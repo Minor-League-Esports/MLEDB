@@ -7,6 +7,20 @@ import {<%= Name %>} from "./<%= Name %>.type";
 import {<%= Name %>Input} from "./<%= Name %>.inputs";
 import {orm} from "../../index";
 
+<%
+    if(locals.keyType){
+        keyType = locals.keyType
+    } else {
+        keyType = "Number"
+    }
+
+    if(locals.keyName){
+        keyName = locals.keyName
+    } else {
+        keyName = "id"
+    }
+%>
+
 @Resolver(of => <%= Name %>)
 export class <%= Name %>Resolver {
 
@@ -17,8 +31,8 @@ export class <%= Name %>Resolver {
     }
 
     @Query(() => <%= Name %>)
-    async <%= h.changeCase.lower(name) %>(@Arg("id") id: number){
-        return await orm.em.findOneOrFail(<%= Name %>, {id});
+    async <%= h.changeCase.lower(name) %>(@Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
+        return await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>});
     }
 
 
@@ -30,8 +44,8 @@ export class <%= Name %>Resolver {
     }
 
     @Mutation(() => <%= Name %>)
-    async update<%= Name %>(@Arg("data") data: <%= Name %>Input, @Arg("id") id: number){
-        let <%= h.changeCase.lower(name) %> = await orm.em.findOneOrFail(<%= Name %>, {id});
+    async update<%= Name %>(@Arg("data") data: <%= Name %>Input, @Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
+        let <%= h.changeCase.lower(name) %> = await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>});
         <%= h.changeCase.lower(name) %> = Object.assign(<%= h.changeCase.lower(name) %>, data);
         await orm.em.persistAndFlush([<%= h.changeCase.lower(name) %>]);
         return <%= h.changeCase.lower(name) %>;
