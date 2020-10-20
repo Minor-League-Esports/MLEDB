@@ -4,7 +4,7 @@ to: src/models/<%= Name %>/<%= Name %>.resolver.ts
 
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {<%= Name %>} from "./<%= Name %>.type";
-import {<%= Name %>Input} from "./<%= Name %>.inputs";
+import {<%= Name %>Input, <%= Name %>Query} from "./<%= Name %>.inputs";
 import {orm} from "../../index";
 
 <%
@@ -32,9 +32,13 @@ export class <%= Name %>Resolver {
 
     @Query(() => <%= Name %>)
     async <%= h.changeCase.lower(name) %>(@Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
-        return await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>});
+        return await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>}, {populate:true});
     }
 
+    @Query(()=> [<%= Name %>])
+    async <%= h.inflection.pluralize(name)%>(@Arg("q") q: <%= Name %>Query){
+        return await orm.em.find(<%= Name %>, Object.assign(q), {populate: true})
+    }
 
     @Mutation(() => <%= Name %>)
     async create<%= Name %>(@Arg("data") data: <%= Name %>Input) {
