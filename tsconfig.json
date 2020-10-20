@@ -3,9 +3,18 @@
     "target": "es2018",
     "module": "commonjs",
     "strict": true,
+    "rootDir": "src",
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false
-  }
+  },
+  "exclude": [
+    "types",
+    "node_modules",
+    "src"
+  ],
+  "include": [
+    "**/*.ts"
+  ]
 }
