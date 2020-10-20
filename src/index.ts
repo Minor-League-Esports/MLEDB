@@ -17,7 +17,7 @@ async function main() {
     if(process.env.DEV){
         console.log("Recreating schema...");
         const schemaGenerator = orm.getSchemaGenerator();
-        const deleteDump = await schemaGenerator.dropSchema();
+        // const deleteDump = await schemaGenerator.dropSchema();
         const updateDump = await schemaGenerator.updateSchema(true, false);
     }
     const schema = await buildSchema(
@@ -26,7 +26,7 @@ async function main() {
         }
     );
     const server = new ApolloServer({schema, tracing:true});
-    await server.listen(4000);
+    await server.listen({port: 4000, host:"0.0.0.0"});
     console.log("Server has started!");
 }
 
