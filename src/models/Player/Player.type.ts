@@ -1,16 +1,70 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {
+    Collection,
+    Entity, Index, ManyToOne,
+    OneToMany,
+    PrimaryKey, Property, Unique,
+} from "@mikro-orm/core";
 import {PlayerInput} from "./Player.inputs";
+import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 import {Team} from "../Team/Team.type";
 import {League} from "../Enums/League";
+import {Role} from "../Enums/Role";
+import {Platform} from "../Enums/Platform";
+import {Timezone} from "../Enums/Timezone";
+
+
+@Entity({abstract:true})
+@ObjectType()
+@Index({properties: ["mleid"]})
+export abstract class PlayerCore {
+    @Property()
+    @Field(()=>Number)
+    mleid: number;
+
+    @Field(()=>String)
+    @Property()
+    name: string;
+
+    @Field(()=>Number)
+    @Property({default: "-1", defaultRaw: "-1"})
+    salary: number;
+
+    @Field(()=>Team)
+    @ManyToOne(()=>Team, {default: "FA"})
+    team: Team;
+
+    @Field(()=>League, {defaultValue:League.UNKNOWN})
+    @Property({default:League.UNKNOWN})
+    league: League;
+
+    @Field(()=>Role, {defaultValue:Role.NONE})
+    @Property({nullable:true})
+    role: Role
+
+
+    @Field(()=>Platform, {nullable:true})
+    @Property({nullable:true})
+    preferredPlatform: Platform;
+
+    @Field(()=>Number, {nullable:true, defaultValue: 0})
+    @Property({nullable:true, default: 0})
+    peakMMR: number;
+
+    @Field(()=>Timezone, {defaultValue: Timezone.UNKNOWN})
+    @Property({default: Timezone.UNKNOWN})
+    timezone: Timezone;
+}
 
 @Entity()
 @ObjectType()
-export class Player {
+@Unique({properties: ["name"]})
+export class Player extends PlayerCore{
     constructor(input: PlayerInput){
         /*
             Assign all values from your CreatePlayerInput here
         */
+        super();
         Object.assign(this, input);
     }
 
@@ -21,20 +75,7 @@ export class Player {
     @Field(()=>Number)
     id: number;
 
-    @Field(()=>String)
-    @Unique()
-    @Property()
-    name: string;
-
-    @Field(()=>Number)
-    @Property({default: "-1", defaultRaw: "-1"})
-    salary: number;
-
-    @Field(()=>Team)
-    @ManyToOne(()=>Team, {default: "FA"})
-    team: Team
-
-    @Field(()=>League)
-    @Property({default:League.UNKNOWN})
-    league: League
+    @Field(()=>[PlayerAccount])
+    @OneToMany(()=>PlayerAccount, "player")
+    accounts = new Collection<PlayerAccount>(this);
 }

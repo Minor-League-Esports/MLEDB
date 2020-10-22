@@ -1,26 +1,45 @@
 import {Field, InputType} from "type-graphql";
 import {League} from "../Enums/League";
+import {Entity} from "@mikro-orm/core";
+import {Role} from "../Enums/Role";
+import {Platform} from "../Enums/Platform";
+import {Timezone} from "../Enums/Timezone";
 
 @InputType()
 export class PlayerInput {
     /*
         Put your inputs here
     */
-    @Field(()=>String, {nullable: true})
+    @Field(() => Number, {nullable: true})
+    mleid: number;
+
+    @Field(() => String, {nullable: true})
     name: string;
 
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     salary: number;
 
-    @Field(()=>String, {nullable: true})
+    @Field(() => String, {nullable: true})
     team: string;
 
-    @Field(()=>League, {nullable: true})
-    league: League
+    @Field(() => League, {nullable: true})
+    league: League;
+
+    @Field(() => Role, {nullable: true})
+    role: Role;
+
+    @Field(()=>Platform, {nullable:true})
+    preferredPlatform: Platform;
+
+    @Field(()=>Number, {nullable:true})
+    peakMMR: number;
+
+    @Field(()=>Timezone, {nullable:true})
+    timezone: Timezone;
 }
 
 @InputType()
-export class PlayerQuery extends PlayerInput{
-    @Field(()=>Number, {nullable: true})
+export class PlayerQuery extends PlayerInput {
+    @Field(() => Number, {nullable: true})
     id: number
 }

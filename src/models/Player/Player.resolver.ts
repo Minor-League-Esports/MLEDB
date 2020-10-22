@@ -1,11 +1,30 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {Player} from "./Player.type";
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
+import {Player, PlayerCore} from "./Player.type";
 import {PlayerInput, PlayerQuery} from "./Player.inputs";
 import {orm} from "../../index";
-import {League} from "../Enums/League";
+import {Platform} from "../Enums/Platform";
+
+@Resolver(of => PlayerCore)
+export class PlayerCoreResolver {
+    @FieldResolver()
+    preferredPlatform(@Root() player: PlayerCore|Player): Platform {
+        if(player.preferredPlatform === null){
+            if(player.hasOwnProperty("accounts")){
+                const accounts = (player as Player).accounts.getItems();
+                if(accounts.length){
+                    return accounts[0].platform as Platform;
+                }
+            }
+            return Platform.UNKNOWN;
+        } else {
+            return player.preferredPlatform as Platform;
+        }
+    }
+
+}
 
 @Resolver(of => Player)
-export class PlayerResolver {
+export class PlayerResolver extends PlayerCoreResolver{
 
     // Return all instances of Player
     @Query(() => [Player])

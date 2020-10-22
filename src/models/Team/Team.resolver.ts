@@ -3,6 +3,7 @@ import {Team} from "./Team.type";
 import {TeamInput, TeamQuery} from "./Team.inputs";
 import {orm} from "../../index";
 import {Player} from "../Player/Player.type";
+import {League} from "../Enums/League";
 
 
 
@@ -10,8 +11,34 @@ import {Player} from "../Player/Player.type";
 export class TeamResolver {
 
     @FieldResolver()
-    async averageSalary(@Root() team: Team){
-        return team.players.getItems().reduce((v, p) => v + p.salary, 0) / team.players.count()
+    async averageSalary(@Root() team: Team, @Arg("league", {nullable:true}) league: League){
+        if(league) {
+            let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase())
+            if(leaguePlayers.length === 0) return 0;
+            return leaguePlayers.reduce((v, p) => v + p.salary, 0) / leaguePlayers.length;
+        } else {
+            return team.players.getItems().reduce((v, p) => v + p.salary, 0) / team.players.count()
+        }
+    }
+
+    @FieldResolver()
+    async totalSalary(@Root() team: Team, @Arg("league", {nullable:true}) league: League){
+        if(league) {
+            let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase())
+            if(leaguePlayers.length === 0) return 0;
+            return leaguePlayers.reduce((v, p) => v + p.salary, 0);
+        } else {
+            return team.players.getItems().reduce((v, p) => v + p.salary, 0);
+        }
+    }
+
+    @FieldResolver()
+    async players(@Root() team: Team, @Arg("league", {nullable: true}) league: League){
+        if(league){
+            return team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
+        } else {
+            return team.players;
+        }
     }
 
     // Return all instances of Team

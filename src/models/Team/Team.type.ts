@@ -22,7 +22,7 @@ export class Team {
     name: string;
 
     @OneToMany(() => Player, p => p.team)
-    @Field(() => [Player])
+    @Field(() => [Player], {defaultValue: []})
     players = new Collection<Player>(this);
 
     @ManyToOne(() => Division, {default: "N/A"})
@@ -39,4 +39,7 @@ export class Team {
 
     @Field(()=>Number, {defaultValue:0})
     averageSalary: number
+
+    @Field(()=>Number, {defaultValue:0})
+    totalSalary: number
 }

@@ -1,0 +1,26 @@
+import {Field, InputType, registerEnumType} from "type-graphql";
+
+export enum Timezone {
+    // US
+    US_HAWAII = "US_HAWAII",
+    US_ALASKA = "US_ALASKA",
+    US_PACIFIC = "US_PACIFIC",
+    US_CENTRAL = "US_CENTRAL",
+    US_EAST = "US_EAST",
+    // EU
+    EU_WEST = "EU_WEST",
+    EU_CENTRAL = "EU_CENTRAL",
+    EU_EAST = "EU_EAST",
+    // Misc
+    UNKNOWN = "UNKNOWN"
+}
+
+@InputType()
+class TimezoneInput {
+    @Field(type => Timezone)
+    timezone: Timezone;
+}
+
+registerEnumType(Timezone, {
+    name: "Timezone"
+})
