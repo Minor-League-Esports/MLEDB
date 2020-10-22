@@ -26,32 +26,32 @@ export class <%= Name %>Resolver {
 
     // Return all instances of <%= Name %>
     @Query(() => [<%= Name %>])
-    async all<%= Name %>s() {
+    async <%= h.inflection.pluralize(h.inflection.camelize("all"+name, true)) %>() {
         return await orm.em.find(<%= Name %>, {}, {populate:true});
     }
 
     @Query(() => <%= Name %>)
-    async <%= h.changeCase.lower(name) %>(@Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
+    async <%= h.inflection.camelize(name, true) %>(@Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
         return await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>}, {populate:true});
     }
 
     @Query(()=> [<%= Name %>])
-    async <%= h.inflection.pluralize(name)%>(@Arg("q") q: <%= Name %>Query){
+    async <%= h.inflection.pluralize(h.inflection.camelize(name, true))%>(@Arg("q") q: <%= Name %>Query){
         return await orm.em.find(<%= Name %>, Object.assign(q), {populate: true})
     }
 
     @Mutation(() => <%= Name %>)
     async create<%= Name %>(@Arg("data") data: <%= Name %>Input) {
-        const <%= h.changeCase.lower(name) %> = new <%= Name %>(data);
-        await orm.em.persistAndFlush([<%= h.changeCase.lower(name) %>]);
-        return <%= h.changeCase.lower(name) %>;
+        const <%= h.inflection.camelize(name, true) %> = new <%= Name %>(data);
+        await orm.em.persistAndFlush([<%= h.inflection.camelize(name, true) %>]);
+        return <%= h.inflection.camelize(name, true) %>;
     }
 
     @Mutation(() => <%= Name %>)
     async update<%= Name %>(@Arg("data") data: <%= Name %>Input, @Arg("<%= h.changeCase.lower(keyName) %>") <%= h.changeCase.lower(keyName) %>: <%= h.changeCase.lower(keyType) %>){
-        let <%= h.changeCase.lower(name) %> = await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>});
-        <%= h.changeCase.lower(name) %> = Object.assign(<%= h.changeCase.lower(name) %>, data);
-        await orm.em.persistAndFlush([<%= h.changeCase.lower(name) %>]);
-        return <%= h.changeCase.lower(name) %>;
+        let <%= h.inflection.camelize(name, true) %> = await orm.em.findOneOrFail(<%= Name %>, {<%= h.changeCase.lower(keyName) %>});
+        <%= h.inflection.camelize(name, true) %> = Object.assign(<%= h.inflection.camelize(name, true) %>, data);
+        await orm.em.persistAndFlush([<%= h.inflection.camelize(name, true) %>]);
+        return <%= h.inflection.camelize(name, true) %>;
     }
 }

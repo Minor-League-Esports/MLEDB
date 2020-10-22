@@ -26,7 +26,7 @@ export class <%= Name %>Input {
 %>
 
 @InputType()
-export class <%= Name %>Query{
+export class <%= Name %>Query extends <%= Name %>Input {
     @Field(()=><%= h.capitalize(keyType)%>, {nullable: true})
     <%= keyName %>: <%= h.changeCase.lower(keyType) %>
 }
