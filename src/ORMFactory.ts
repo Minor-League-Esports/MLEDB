@@ -7,9 +7,9 @@ let orm: MikroORM;
 export async function getORM(): Promise<MikroORM>{
     if(orm) return orm;
     orm = await MikroORM.init({
-        entities: ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"],
+        entities: process.env.DOCKER ? ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"] : ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"],
         type: "sqlite",
-        dbName: "./db.sqlite",
+        dbName: "./volumes/db/db.sqlite",
         subscribers: Subscribers,
         pool: {
             max: 2,
