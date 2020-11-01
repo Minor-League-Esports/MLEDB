@@ -1,0 +1,45 @@
+import {Field, ObjectType} from "type-graphql";
+import {Entity, ManyToOne, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {SeriesInput} from "./Series.inputs";
+import {League} from "../Enums/League";
+import {Fixture} from "../Fixture/Fixture.type";
+import {StreamEvent} from "../StreamEvent/StreamEvent.type";
+
+@Entity()
+@ObjectType()
+@Unique({properties: ["league", "fixture"]})
+export class Series {
+    constructor(input: SeriesInput){
+        /*
+            Assign all values from your CreateSeriesInput here
+        */
+        Object.assign(this, input);
+    }
+
+    /*
+        Put your properties here
+    */
+    @PrimaryKey()
+    @Field(()=>Number)
+    id: number;
+
+    @Property({default:League.UNKNOWN})
+    @Field(()=>League)
+    league: League;
+
+    @Property({nullable:true})
+    @Field(()=>Date, {nullable: true})
+    submission_timestamp: Date;
+
+    @Property({nullable:true})
+    @Field(()=>Date, {nullable: true})
+    scheduled_time: Date;
+
+    @ManyToOne(()=>Fixture)
+    @Field(()=>Fixture)
+    fixture: Fixture;
+
+    @OneToOne({nullable:true, entity:()=>StreamEvent, mappedBy: se=>se.series})
+    @Field(()=>StreamEvent, {nullable:true})
+    stream_event: StreamEvent;
+}

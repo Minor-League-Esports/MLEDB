@@ -1,4 +1,4 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
+import {Arg, FieldResolver, Mutation, PubSub, PubSubEngine, Query, Resolver, Root, Subscription} from "type-graphql";
 import {Player, PlayerCore} from "./Player.type";
 import {PlayerInput, PlayerQuery} from "./Player.inputs";
 import {Platform} from "../Enums/Platform";
@@ -6,6 +6,12 @@ import {getORM} from "../../ORMFactory";
 
 @Resolver(of => PlayerCore)
 export class PlayerCoreResolver {
+    @FieldResolver()
+    elo(){
+        return Math.random() * 100;
+    }
+
+
     @FieldResolver()
     preferredPlatform(@Root() player: PlayerCore|Player): Platform {
         if(player.preferredPlatform === null){
@@ -50,10 +56,19 @@ export class PlayerResolver extends PlayerCoreResolver{
     }
 
     @Mutation(() => Player)
-    async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number){
+    async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine){
         let player = await (await getORM()).em.findOneOrFail(Player, {id});
+        if(data.salary && player.salary !== data.salary){
+            await pubSub.publish("SALARY", player);
+        }
         player = Object.assign(player, data);
+
         await (await getORM()).em.persistAndFlush([player]);
+        return player;
+    }
+
+    @Subscription(()=>Player, {topics: "SALARY"})
+    salaryChanges(@Root() player: Player) {
         return player;
     }
 }
