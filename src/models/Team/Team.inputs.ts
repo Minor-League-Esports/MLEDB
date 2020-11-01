@@ -17,6 +17,9 @@ export class TeamInput {
 
     @Field(()=>Number, {nullable:true})
     assistantGeneralManager: number;
+
+    @Field(()=>Number, {nullable:true})
+    prSupport: number
 }
 
 @InputType()

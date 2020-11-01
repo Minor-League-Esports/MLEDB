@@ -4,23 +4,10 @@ import {buildSchema} from "type-graphql";
 import {MikroORM} from "@mikro-orm/core";
 import {Resolvers} from "./models/Resolvers";
 import {Subscribers} from "./models/EventSubscribers";
-
-// This needs to be passed around to the resolvers
-export let orm: MikroORM;
-
+import {getORM} from "./ORMFactory";
 
 async function main() {
-    orm = await MikroORM.init({
-        entities: ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"],
-        type: "sqlite",
-        dbName: "./db.sqlite",
-        subscribers: Subscribers,
-        pool: {
-            max: 2,
-            maxWaitingClients: 4
-        },
-        debug: Boolean(process.env.DEV)
-    });
+    const orm = await getORM();
     if(process.env.DEV){
         console.log("Recreating schema...");
         const schemaGenerator = orm.getSchemaGenerator();
