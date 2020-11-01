@@ -1,8 +1,9 @@
 import {Job, Worker} from "bullmq";
 import {Player} from "../../models/Player/Player.type";
 import {getORM} from "../../ORMFactory";
+import {getRedis} from "../../IORedisFactory";
 
-export const WaiverWorker = new Worker("waiver", handleWaiver);
+export const WaiverWorker = new Worker("waiver", handleWaiver, {connection: getRedis()});
 
 WaiverWorker.on("waiting", async (job: Job) => {
     console.log("| " + Object.keys(job));
@@ -10,7 +11,7 @@ WaiverWorker.on("waiting", async (job: Job) => {
 })
 
 async function handleWaiver(job: Job){
-    await job.log("Gotta say something!");
+    console.log("Evaluating waivers...");
     const orm = await getORM();
     let players = await orm.em.find(Player, {team: "Waivers"} as any)
     for(let player of players){
