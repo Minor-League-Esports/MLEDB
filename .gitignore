@@ -4,4 +4,4 @@ node_modules/
 .idea/
 
 .js
-db.sqlite
+volumes/db/db.sqlite

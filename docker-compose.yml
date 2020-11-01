@@ -1,0 +1,26 @@
+version: "3.3"
+services:
+  gql:
+    build:
+      context: .
+      dockerfile: gql.Dockerfile
+    environment:
+        - DOCKER=1
+    ports:
+      - "4000:4000"
+    links:
+      - redis
+    volumes:
+      - "./volumes/db:/app/volumes/db"
+  bull_worker:
+    build:
+      context: .
+      dockerfile: bull_worker.Dockerfile
+    environment:
+      - DOCKER=1
+    links:
+      - redis
+    volumes:
+      - "./volumes/db:/app/volumes/db"
+  redis:
+    image: redis
