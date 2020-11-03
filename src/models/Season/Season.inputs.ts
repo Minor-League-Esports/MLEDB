@@ -6,9 +6,6 @@ export class SeasonInput {
         Put your inputs here
     */
 
-    @Field(()=>Number)
-    seasonNumber: number;
-
     @Field(()=>Date)
     startDate: Date;
 

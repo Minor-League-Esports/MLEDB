@@ -22,21 +22,33 @@ export class SeriesReplay {
     @Field(()=>Number)
     id: number;
 
-    @Property()
+    @Property({nullable: true})
     @Field(()=>Map)
     map: Map;
 
-    @Property()
+    @Property({nullable:true})
     @Field(()=>String)
-    match_guid: string;
+    matchGuid: string;
+
+    @Property({nullable:true})
+    @Field(()=>String)
+    ballchasingId: string;
 
     @Property()
     @Field(()=>Number)
     duration: number;
 
+    @Property( {columnType: "bit", default:false})
+    @Field(()=>Boolean)
+    ncp: boolean;
+
     @Property()
     @Field(()=>Boolean)
     overtime: boolean;
+
+    @Property({default:0})
+    @Field(()=>Number)
+    overtimeSeconds: number;
 
     @ManyToOne(()=>Series)
     @Field(()=>Series)
@@ -44,9 +56,9 @@ export class SeriesReplay {
 
     @ManyToOne(()=>Team)
     @Field(()=>Team)
-    team: Team;
+    winner: Team;
 
-    @Property()
+    @Property({nullable: true})
     @Field(()=>Date)
     played: Date;
 }

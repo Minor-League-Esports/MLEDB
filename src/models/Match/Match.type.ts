@@ -1,11 +1,13 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {MatchInput} from "./Match.inputs";
 import {Fixture} from "../Fixture/Fixture.type";
+import {Map} from "../Enums/Map";
+import {Season} from "../Season/Season.type";
 
 @Entity()
 @ObjectType()
-@Unique({properties: ["season", "match_number"]})
+@Unique({properties: ["season", "matchNumber"]})
 export class Match {
     constructor(input: MatchInput) {
         /*
@@ -29,17 +31,21 @@ export class Match {
     @Field(() => Date)
     to: Date;
 
-    @Property()
+    @Property({columnType: "bit"})
     @Field(() => Boolean)
     isDoubleHeader: boolean;
 
-    @Property()
-    @Field(() => Number)
-    season: number;
+    @ManyToOne(()=>Season, {fieldName:"season"})
+    @Field(() => Season)
+    season: Season;
 
     @Property()
     @Field(() => Number)
-    match_number: number;
+    matchNumber: number;
+
+    @Property()
+    @Field(()=>Map)
+    map: Map;
 
     @OneToMany(() => Fixture, f => f.match)
     @Field(() => [Fixture])

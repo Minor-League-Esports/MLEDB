@@ -15,8 +15,8 @@ export class SeasonResolver {
     }
 
     @Query(() => Season)
-    async season(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(Season, {id}, {populate:true});
+    async season(@Arg("seasonNumber") seasonNumber: number){
+        return await (await getORM()).em.findOneOrFail(Season, {seasonNumber}, {populate:true});
     }
 
     @Query(()=> [Season])
@@ -32,8 +32,8 @@ export class SeasonResolver {
     }
 
     @Mutation(() => Season)
-    async updateSeason(@Arg("data") data: SeasonInput, @Arg("id") id: number){
-        let season = await (await getORM()).em.findOneOrFail(Season, {id});
+    async updateSeason(@Arg("data") data: SeasonInput, @Arg("seasonNumber") seasonNumber: number){
+        let season = await (await getORM()).em.findOneOrFail(Season, {seasonNumber});
         season = Object.assign(season, data);
         await (await getORM()).em.persistAndFlush([season]);
         return season;

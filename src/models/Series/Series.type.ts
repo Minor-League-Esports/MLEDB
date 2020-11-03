@@ -36,6 +36,10 @@ export class Series {
     @Field(()=>Date, {nullable: true})
     scheduled_time: Date;
 
+    @Property({default:false, columnType:"bit"})
+    @Field(()=>Boolean)
+    fullNcp: boolean;
+
     @ManyToOne(()=>Fixture)
     @Field(()=>Fixture)
     fixture: Fixture;
