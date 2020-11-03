@@ -1,4 +1,4 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {PlayerStatsCore} from "./PlayerStatsCore.type";
 import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "./PlayerStatsCore.inputs";
 import {getORM} from "../../ORMFactory";
@@ -7,6 +7,11 @@ import {getORM} from "../../ORMFactory";
 
 @Resolver(of => PlayerStatsCore)
 export class PlayerStatsCoreResolver {
+
+    @FieldResolver(()=>Number)
+    mvpr(@Root() stats: PlayerStatsCore): Number{
+        return stats.goals + (stats.assists * 0.75) + (stats.saves * 0.6) + (stats.shots / 3);
+    }
 
     // Return all instances of PlayerStatsCore
     @Query(() => [PlayerStatsCore])

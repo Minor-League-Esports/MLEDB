@@ -25,8 +25,9 @@ export class PlayerStatsCore {
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @ManyToOne(()=>Player)
-    @Field(()=>Player)
+    // Sadly must be nullable because the player may not be in the directory as of creation
+    @ManyToOne(()=>Player, {nullable:true})
+    @Field(()=>Player, {nullable:true})
     player: Player;
 
     @Property()
@@ -52,5 +53,8 @@ export class PlayerStatsCore {
     @Property()
     @Field(()=>Boolean)
     mvp: boolean;
+
+    @Field(()=>Number)
+    mvpr: number;
 
 }

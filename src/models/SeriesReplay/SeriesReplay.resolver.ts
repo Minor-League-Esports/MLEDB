@@ -1,4 +1,4 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {SeriesReplay} from "./SeriesReplay.type";
 import {SeriesReplayInput, SeriesReplayQuery} from "./SeriesReplay.inputs";
 import {getORM} from "../../ORMFactory";

@@ -5,6 +5,9 @@ import {Map} from "../Enums/Map";
 import {Series} from "../Series/Series.type";
 import {Team} from "../Team/Team.type";
 import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
+import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
+import {Player} from "../Player/Player.type";
+import {PlayerStats} from "../PlayerStats/PlayerStats.type";
 
 @Entity()
 @ObjectType()
@@ -66,4 +69,12 @@ export class SeriesReplay {
     @OneToMany(()=>TeamCoreStats, tcs=>tcs.replay)
     @Field(()=>[TeamCoreStats])
     teamStats = new Collection<TeamCoreStats>(this);
+
+    @OneToMany(()=>PlayerStatsCore, psc => psc.replay)
+    @Field(()=>[PlayerStatsCore])
+    playerCoreStats = new Collection<PlayerStatsCore>(this);
+
+    @OneToMany(()=>PlayerStats, ps => ps.replay)
+    @Field(()=>[PlayerStats])
+    playerExtraStats = new Collection<PlayerStats>(this);
 }
