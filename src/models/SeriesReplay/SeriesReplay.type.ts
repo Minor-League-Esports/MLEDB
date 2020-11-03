@@ -1,9 +1,10 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
 import {SeriesReplayInput} from "./SeriesReplay.inputs";
 import {Map} from "../Enums/Map";
 import {Series} from "../Series/Series.type";
 import {Team} from "../Team/Team.type";
+import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
 
 @Entity()
 @ObjectType()
@@ -61,4 +62,8 @@ export class SeriesReplay {
     @Property({nullable: true})
     @Field(()=>Date)
     played: Date;
+
+    @OneToMany(()=>TeamCoreStats, tcs=>tcs.replay)
+    @Field(()=>[TeamCoreStats])
+    teamStats = new Collection<TeamCoreStats>(this);
 }

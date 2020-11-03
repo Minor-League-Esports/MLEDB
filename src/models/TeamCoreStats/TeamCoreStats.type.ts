@@ -30,23 +30,23 @@ export class TeamCoreStats {
     @Field(()=>Team)
     team: Team;
 
-    @Property()
-    @Field(()=>Color)
+    @Property({nullable:true})
+    @Field(()=>Color, {nullable: true})
     color: Color;
 
-    @Property()
-    @Field(()=>Number)
+    @Property({nullable:true})
+    @Field(()=>Number, {nullable: true})
     goals: number;
 
-    @Property()
-    @Field(()=>Number)
+    @Property({nullable:true})
+    @Field(()=>Number, {nullable: true})
     goals_against: number;
 
-    @Property()
-    @Field(()=>Number)
+    @Property({nullable:true})
+    @Field(()=>Number, {nullable: true})
     possession_time: number;
 
-    @Property()
-    @Field(()=>Number)
+    @Property({nullable:true})
+    @Field(()=>Number, {nullable: true})
     time_in_side: number;
 }
