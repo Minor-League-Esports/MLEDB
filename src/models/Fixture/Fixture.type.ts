@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {FixtureInput} from "./Fixture.inputs";
 import {Team} from "../Team/Team.type";
 import {Match} from "../Match/Match.type";
@@ -7,6 +7,7 @@ import {Series} from "../Series/Series.type";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["home","away","match"]})
 export class Fixture {
     constructor(input: FixtureInput){
         /*

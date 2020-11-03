@@ -1,9 +1,10 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {SeriesInput} from "./Series.inputs";
 import {League} from "../Enums/League";
 import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
+import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 
 @Entity()
 @ObjectType()
@@ -42,4 +43,8 @@ export class Series {
     @OneToOne({nullable:true, entity:()=>StreamEvent, mappedBy: se=>se.series})
     @Field(()=>StreamEvent, {nullable:true})
     stream_event: StreamEvent;
+
+    @OneToMany(()=>SeriesReplay, sr=>sr.series)
+    @Field(()=>[SeriesReplay])
+    replays = new Collection<SeriesReplay>(this);
 }
