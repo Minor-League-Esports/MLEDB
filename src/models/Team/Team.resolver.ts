@@ -10,8 +10,8 @@ import {getORM} from "../../ORMFactory";
 @Resolver(of => Team)
 export class TeamResolver {
 
-    @FieldResolver()
-    async averageSalary(@Root() team: Team, @Arg("league", {nullable:true}) league: League){
+    @FieldResolver(()=>Number)
+    async averageSalary(@Root() team: Team, @Arg("league", {nullable:true}) league?: League){
         let output = 0;
         if(league) {
             let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());

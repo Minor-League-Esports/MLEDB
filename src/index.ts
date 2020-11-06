@@ -8,7 +8,7 @@ import {getORM} from "./ORMFactory";
 
 async function main() {
     const orm = await getORM();
-    if(process.env.DEV){
+    if(process.env.NODE_ENV === "development"){
         console.log("Recreating schema...");
         const schemaGenerator = orm.getSchemaGenerator();
         // const deleteDump = await schemaGenerator.dropSchema();
