@@ -37,6 +37,10 @@ export class Team {
     @Field(() => Player, {nullable: true})
     assistantGeneralManager: Player
 
+    @OneToOne({entity: () => Player, nullable: true})
+    @Field(() => Player, {nullable: true})
+    prSupport: Player
+
     @Field(()=>Number, {defaultValue:0})
     averageSalary: number
 

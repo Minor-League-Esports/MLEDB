@@ -1,0 +1,35 @@
+import {Field, ObjectType} from "type-graphql";
+import {Collection, Entity, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {SeasonInput} from "./Season.inputs";
+import {Match} from "../Match/Match.type";
+
+@Entity()
+@ObjectType()
+export class Season {
+    constructor(input: SeasonInput){
+        /*
+            Assign all values from your CreateSeasonInput here
+        */
+        Object.assign(this, input);
+    }
+
+    /*
+        Put your properties here
+    */
+
+    @PrimaryKey()
+    @Field(()=>Number)
+    seasonNumber: number;
+
+    @Property()
+    @Field(()=>Date)
+    startDate: Date;
+
+    @Property()
+    @Field(()=>Date)
+    endDate: Date;
+
+    @OneToMany(()=>Match, m=>m.season)
+    @Field(()=>[Match])
+    matches = new Collection<Match>(this);
+}

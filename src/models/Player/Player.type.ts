@@ -54,6 +54,10 @@ export abstract class PlayerCore {
     @Field(()=>Timezone, {defaultValue: Timezone.UNKNOWN})
     @Property({default: Timezone.UNKNOWN})
     timezone: Timezone;
+
+    @Field(()=>Number)
+    elo: Number;
+
 }
 
 @Entity()
