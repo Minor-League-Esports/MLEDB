@@ -1,12 +1,26 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {Fixture} from "./Fixture.type";
 import {FixtureInput, FixtureQuery} from "./Fixture.inputs";
 import {getORM} from "../../ORMFactory";
+import {Team} from "../Team/Team.type";
+import {League} from "../Enums/League";
+import {Series} from "../Series/Series.type";
 
 
 
 @Resolver(of => Fixture)
 export class FixtureResolver {
+
+    @FieldResolver()
+    async series(@Root() fixture: Fixture, @Arg("league", {nullable: true}) league: League){
+        if(league){
+            return fixture.series.getItems().filter(s => s.league.toLowerCase() === league.toLowerCase())
+        } else {
+            return fixture.series;
+        }
+    }
+
+
 
     // Return all instances of Fixture
     @Query(() => [Fixture])
