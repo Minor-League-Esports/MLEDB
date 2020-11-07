@@ -7,7 +7,7 @@ import {League} from "../models/Enums/League";
 
 
 @Discord("!",{
-    import: Path.join(__dirname, "commands", "*.command.ts")
+    import: Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts")
 })
 export abstract class Bot {
 

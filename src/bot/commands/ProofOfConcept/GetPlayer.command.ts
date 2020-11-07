@@ -1,8 +1,8 @@
 import {Command, CommandMessage} from "@typeit/discord";
-import {getORM} from "../../ORMFactory";
-import {Player} from "../../models/Player/Player.type";
-import {PlayerHistory} from "../../models/PlayerHistory/PlayerHistory.type";
-import {WithTyping} from "../WithTyping";
+import {getORM} from "../../../ORMFactory";
+import {Player} from "../../../models/Player/Player.type";
+import {PlayerHistory} from "../../../models/PlayerHistory/PlayerHistory.type";
+import {WithTyping} from "../../WithTyping";
 
 export abstract class GetPlayerCommands {
     @Command("player :mleid")
@@ -30,6 +30,18 @@ export abstract class GetPlayerCommands {
             await command.reply(output);
         } catch (e) {
             await command.reply("Oopsie woopsie I did a fucky wucky");
+            console.log(e);
+        }
+    }
+    @Command("whoami")
+    @WithTyping()
+    async whoami(command: CommandMessage) {
+        try{
+            const orm = (await getORM());
+            const player = await orm.em.findOneOrFail(Player, {discordId: command.author.id});
+            await command.reply(`You are ${player.name}!`)
+        } catch (e) {
+            await command.reply("You do not appear to be in MLE!");
             console.log(e);
         }
     }

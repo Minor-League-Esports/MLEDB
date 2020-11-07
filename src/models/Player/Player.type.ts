@@ -55,6 +55,10 @@ export abstract class PlayerCore {
     @Property({default: Timezone.UNKNOWN})
     timezone: Timezone;
 
+    @Field(()=>String, {nullable:true})
+    @Property({nullable:true})
+    discordId: string;
+
     @Field(()=>Number)
     elo: Number;
 

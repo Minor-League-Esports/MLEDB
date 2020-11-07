@@ -3,7 +3,7 @@ import {Client} from "@typeit/discord";
 async function start() {
     const client = new Client({
         classes: [
-            `${__dirname}/bot/**/*discord.ts`
+            `${__dirname}/bot/**/*bot.ts`
         ],
         silent: false,
         variablesChar: ":"

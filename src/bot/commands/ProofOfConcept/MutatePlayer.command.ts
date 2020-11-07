@@ -1,7 +1,7 @@
 import {Command, CommandMessage} from "@typeit/discord";
-import {getORM} from "../../ORMFactory";
-import {Player} from "../../models/Player/Player.type";
-import {PlayerInput} from "../../models/Player/Player.inputs";
+import {getORM} from "../../../ORMFactory";
+import {Player} from "../../../models/Player/Player.type";
+import {PlayerInput} from "../../../models/Player/Player.inputs";
 
 export abstract class MutatePlayerCommands {
     @Command("change :mleid")
