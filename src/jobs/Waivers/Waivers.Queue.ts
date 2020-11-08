@@ -9,4 +9,4 @@ WaiverQueue.on("waiting", (job)=>{
     console.log(`A job with ID ${job.id} is waiting`);
 })
 // TODO: Change this to some weekly time
-WaiverQueue.add("waiver", {}, {repeat: {cron: "* * * * *"}})
+// WaiverQueue.add("waiver", {}, {repeat: {cron: "* * * * *"}})

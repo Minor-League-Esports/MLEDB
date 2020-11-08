@@ -17,7 +17,7 @@ export async function getORM(): Promise<MikroORM>{
             max: 2,
             maxWaitingClients: 4
         },
-        debug: Boolean(process.env.NODE_ENV === "development")
+        debug: false // Boolean(process.env.NODE_ENV === "development")
     });
     return orm;
 }

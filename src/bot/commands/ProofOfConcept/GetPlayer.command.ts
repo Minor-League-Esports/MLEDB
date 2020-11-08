@@ -18,6 +18,7 @@ export abstract class GetPlayerCommands {
         }
     }
     @Command("history :mleid")
+    @WithTyping()
     async history(command: CommandMessage) {
         try {
             const orm = (await getORM());
@@ -33,16 +34,5 @@ export abstract class GetPlayerCommands {
             console.log(e);
         }
     }
-    @Command("whoami")
-    @WithTyping()
-    async whoami(command: CommandMessage) {
-        try{
-            const orm = (await getORM());
-            const player = await orm.em.findOneOrFail(Player, {discordId: command.author.id});
-            await command.reply(`You are ${player.name}!`)
-        } catch (e) {
-            await command.reply("You do not appear to be in MLE!");
-            console.log(e);
-        }
-    }
+
 }

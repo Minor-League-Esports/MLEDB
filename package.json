@@ -5,22 +5,18 @@
   "main": "index.js",
   "scripts": {
     "start": "nodemon -w src --ext ts --exec ts-node src/index.ts",
-
     "start:database": "nodemon -w src --ext ts --exec ts-node src/index.ts",
     "docker:database": "per-env",
     "docker:database:development": "npm run start:database",
     "docker:database:production": "node ./dist/index.js",
-
     "start:bull_worker": "nodemon -w src --ext ts --exec ts-node src/jobs.index.ts",
     "docker:bull_worker": "per-env",
     "docker:bull_worker:development": "npm run start:bull_worker",
     "docker:bull_worker:production": "node ./dist/jobs.index.js",
-
     "start:bot": "nodemon -w src --ext ts --exec ts-node src/bot.index.ts",
     "docker:bot": "per-env",
     "docker:bot:development": "npm run start:bot",
     "docker:bot:production": "node ./dist/bot.index.js",
-
     "build": "npx tsc --outDir dist -p tsconfig.json",
     "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json"
   },

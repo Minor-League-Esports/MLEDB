@@ -1,0 +1,49 @@
+import { MikroORM, NotFoundError } from "@mikro-orm/core";
+import { Command, CommandMessage } from "@typeit/discord";
+import { Player } from "../../../models/Player/Player.type";
+import { getORM } from "../../../ORMFactory";
+import {PlayerService} from "../../../services/Player/PlayerService";
+import { WithTyping } from "../../WithTyping";
+
+
+
+export abstract class GetPlayerSalary {
+    playerService: PlayerService;
+    orm: MikroORM;
+
+    constructor(){
+        // todo: Dependency Injection?
+        this.playerService = new PlayerService();
+        // TODO: Investigate the race condition that this might cause...
+
+    }
+
+
+    // TODO: At some point, write a notnull argument guard
+    @Command("salary :mleid")
+    // @WithTyping()
+    async getSalary(command: CommandMessage): Promise<void> {
+        if(!command.args["mleid"]) {
+            await command.reply("MLEID is missing, please use format `!salary [mleid]`");
+            return;
+        }
+        const mleid = command.args["mleid"];
+        
+        try{
+            let player: Player;
+            if(mleid === "me"){
+                player = await this.playerService.getPlayerByDiscordId(command.author.id);
+            } else {
+                player = await this.playerService.getPlayerByMLEID(mleid);
+            }
+            
+            await command.reply(`The player ${player.name} has a current salary is ${player.salary}!`);
+        } catch (_e){
+            const e: Error = _e;
+            if(e instanceof NotFoundError){
+                await command.reply("Invalid MLEID given, did you type it correctly?");
+                return;
+            }
+        }
+    }
+}

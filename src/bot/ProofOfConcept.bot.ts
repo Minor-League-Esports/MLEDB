@@ -4,6 +4,7 @@ import {getORM} from "../ORMFactory";
 import {Team} from "../models/Team/Team.type";
 import {TeamResolver} from "../models/Team/Team.resolver";
 import {League} from "../models/Enums/League";
+import { WithTyping } from "./WithTyping";
 
 
 @Discord("!",{
@@ -12,13 +13,8 @@ import {League} from "../models/Enums/League";
 export abstract class Bot {
 
     @CommandNotFound()
+    @WithTyping()
     async notFoundA(command: CommandMessage){
-        command.channel.startTyping()
-        const test = new TeamResolver();
-        const orm = (await getORM());
-        const team = await orm.em.findOneOrFail(Team, {name:"Knights"}, {populate: true});
-
-        await command.reply(await test.averageSalary(team))
-        await command.channel.stopTyping();
+        await command.reply("Sorry, I don't know how to do that!");
     };
 }
