@@ -2,37 +2,28 @@ import {Command, CommandMessage} from "@typeit/discord";
 import {getORM} from "../../../ORMFactory";
 import {Player} from "../../../models/Player/Player.type";
 import {PlayerHistory} from "../../../models/PlayerHistory/PlayerHistory.type";
-import {WithTyping} from "../../WithTyping";
+import {MLECommand} from "../../MLECommand";
 
 export abstract class GetPlayerCommands {
     @Command("player :mleid")
-    @WithTyping()
+    @MLECommand()
     async hello(command: CommandMessage) {
-        try{
-            const orm = (await getORM());
-            const player = await orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
-            await command.reply(`${player.mleid} | ${player.name} | ${player.salary} | ${player.team.name}`);
-        } catch (e) {
-            await command.reply("Oopsie woopsie I did a fucky wucky");
-            console.log(e);
-        }
+        const orm = (await getORM());
+        const player = await orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
+        await command.reply(`${player.mleid} | ${player.name} | ${player.salary} | ${player.team.name}`);
     }
+
     @Command("history :mleid")
-    @WithTyping()
+    @MLECommand()
     async history(command: CommandMessage) {
-        try {
-            const orm = (await getORM());
-            const player = await orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
-            const playerHistory = await orm.em.find(PlayerHistory, {mleid: command.args["mleid"]});
-            let output = `${player.name}, currently of the ${player.team.name}\n`;
-            playerHistory.forEach((ph: PlayerHistory)=> {
-                output += `${ph.timestamp} | ${ph.role} of ${ph.team.name} | ${ph.salary}\n`
-            });
-            await command.reply(output);
-        } catch (e) {
-            await command.reply("Oopsie woopsie I did a fucky wucky");
-            console.log(e);
-        }
+        const orm = (await getORM());
+        const player = await orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
+        const playerHistory = await orm.em.find(PlayerHistory, {mleid: command.args["mleid"]});
+        let output = `${player.name}, currently of the ${player.team.name}\n`;
+        playerHistory.forEach((ph: PlayerHistory) => {
+            output += `${ph.timestamp} | ${ph.role} of ${ph.team.name} | ${ph.salary}\n`
+        });
+        await command.reply(output);
     }
 
 }

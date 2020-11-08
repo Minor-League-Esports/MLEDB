@@ -3,7 +3,7 @@ import { Command, CommandMessage } from "@typeit/discord";
 import { Player } from "../../../models/Player/Player.type";
 import { getORM } from "../../../ORMFactory";
 import { PlayerService } from "../../../services/Player/PlayerService";
-import { WithTyping } from "../../WithTyping";
+import { MLECommand } from "../../MLECommand";
 
 
 
@@ -11,16 +11,14 @@ export abstract class GetPlayerSalary {
     playerService: PlayerService;
     orm: MikroORM;
 
-    constructor() {
+    protected constructor() {
         // todo: Dependency Injection?
         this.playerService = new PlayerService();
-        // TODO: Investigate the race condition that this might cause...
-
     }
 
     // TODO: At some point, write a notnull argument guard
     @Command("salary :mleid")
-    // @WithTyping()
+    @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {
             await command.reply("MLEID is missing, please use format `!salary [mleid]`");

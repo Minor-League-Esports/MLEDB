@@ -4,7 +4,7 @@ import {getORM} from "../ORMFactory";
 import {Team} from "../models/Team/Team.type";
 import {TeamResolver} from "../models/Team/Team.resolver";
 import {League} from "../models/Enums/League";
-import { WithTyping } from "./WithTyping";
+import { MLECommand } from "./MLECommand";
 
 
 @Discord("!",{
@@ -13,7 +13,7 @@ import { WithTyping } from "./WithTyping";
 export abstract class Bot {
 
     @CommandNotFound()
-    @WithTyping()
+    @MLECommand()
     async notFoundA(command: CommandMessage){
         await command.reply("Sorry, I don't know how to do that!");
     };

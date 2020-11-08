@@ -1,11 +1,11 @@
 import { Command, CommandMessage } from "@typeit/discord";
 import { Player } from "../../../models/Player/Player.type";
 import { getORM } from "../../../ORMFactory";
-import { WithTyping } from "../../WithTyping";
+import { MLECommand } from "../../MLECommand";
 
 export abstract class GetPlayerSalary {
     @Command("whoami")
-    @WithTyping()
+    @MLECommand()
     async whoami(command: CommandMessage) {
         try{
             const orm = (await getORM());

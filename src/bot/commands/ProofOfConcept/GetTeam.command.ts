@@ -2,16 +2,17 @@ import { NotFoundError } from "@mikro-orm/core";
 import { Command, CommandMessage } from "@typeit/discord";
 import { Team } from "../../../models/Team/Team.type";
 import { TeamService } from "../../../services/Team/TeamService";
+import {MLECommand} from "../../MLECommand";
 
 export abstract class GetTeam {
     teamService: TeamService;
 
-    constructor() {
+    protected constructor() {
         this.teamService = new TeamService();
     }
 
     @Command("team :mleid")
-    // @WithTyping()
+    @MLECommand()
     async getTeam(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {
             await command.reply("MLEID is missing , please use format `!team [mleid]`");
