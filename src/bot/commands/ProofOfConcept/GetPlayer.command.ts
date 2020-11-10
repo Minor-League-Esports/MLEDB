@@ -2,7 +2,7 @@ import {Command, CommandMessage} from "@typeit/discord";
 import {getORM} from "../../../ORMFactory";
 import {Player} from "../../../models/Player/Player.type";
 import {PlayerHistory} from "../../../models/PlayerHistory/PlayerHistory.type";
-import {MLECommand} from "../../MLECommand";
+import {MLECommand} from "../../helpers/MLECommand";
 
 export abstract class GetPlayerCommands {
     @Command("player :mleid")

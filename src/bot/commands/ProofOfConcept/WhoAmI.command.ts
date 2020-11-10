@@ -1,7 +1,7 @@
 import { Command, CommandMessage } from "@typeit/discord";
 import { Player } from "../../../models/Player/Player.type";
 import { getORM } from "../../../ORMFactory";
-import { MLECommand } from "../../MLECommand";
+import {MLECommand} from "../../helpers/MLECommand";
 
 export abstract class GetPlayerSalary {
     @Command("whoami")

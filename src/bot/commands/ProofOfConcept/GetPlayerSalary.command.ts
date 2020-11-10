@@ -1,9 +1,8 @@
 import { MikroORM, NotFoundError } from "@mikro-orm/core";
 import { Command, CommandMessage } from "@typeit/discord";
 import { Player } from "../../../models/Player/Player.type";
-import { getORM } from "../../../ORMFactory";
 import { PlayerService } from "../../../services/Player/PlayerService";
-import { MLECommand } from "../../MLECommand";
+import {MLECommand} from "../../helpers/MLECommand";
 
 
 

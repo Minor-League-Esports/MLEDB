@@ -1,7 +1,6 @@
 import {CommandMessage} from "@typeit/discord";
 
 export function MLECommand(errorMsg: string = "Sorry, we've encountered an error"): CallableFunction {
-    console.log(errorMsg);
     return (target: any, key: any, descriptor: any) => {
         const method = descriptor.value;
         descriptor.value = async function () {
@@ -15,6 +14,7 @@ export function MLECommand(errorMsg: string = "Sorry, we've encountered an error
                 await message.reply(errorMsg);
                 console.log(e);
             }
+            await message.channel.stopTyping();
         }
         return descriptor;
     }
