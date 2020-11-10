@@ -16,6 +16,7 @@ services:
     command: "npm run docker:bot"
     environment:
       - NODE_ENV
+      - bot_template
     volumes:
       - "./volumes/db:/app/volumes/db"
       - "./src:/app/src"
