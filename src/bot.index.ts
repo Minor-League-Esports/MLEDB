@@ -1,15 +1,22 @@
 import {Client} from "@typeit/discord";
 
-async function start() {
+async function start(botName: string, botAuthToken: string) {
     const client = new Client({
         classes: [
-            `${__dirname}/bot/**/*bot.ts`
+            `${__dirname}/bot/${botName}.bot.ts`
         ],
         silent: false,
         variablesChar: ":"
     });
-    await client.login("Nzc0MDk5NDY1MDc3NTIyNDUy.X6S2Tg.39ZcV3V4YaXm7zfZKZSdk2-5GUQ");
-    console.log("Bot is ready!");
+    await client.login(botAuthToken);
+    console.log(`${botName} Bot is ready!`);
 }
-console.log(process.version)
-start();
+if(process.env["bot"]){
+    if(process.env["bot_token"]){
+        start(process.env["bot"], process.env["bot_token"]);
+    } else {
+        throw new Error("Bot token not found!");
+    }
+} else {
+    throw new Error("Bot name not found!");
+}

@@ -26,13 +26,29 @@ services:
     volumes:
       - "./volumes/db:/app/volumes/db"
       - "./src:/app/src"
-  bot_handler:
+  proof_of_concept_bot:
     build:
       context: .
       dockerfile: Dockerfile_12
     command: "npm run docker:bot"
     environment:
       - NODE_ENV
+      - bot=ProofOfConcept
+      - bot_token
+    links:
+      - redis
+    volumes:
+      - "./volumes/db:/app/volumes/db"
+      - "./src:/app/src"
+  for_realsies_bot:
+    build:
+      context: .
+      dockerfile: Dockerfile_12
+    command: "npm run docker:bot"
+    environment:
+      - NODE_ENV
+      - bot=ForRealsies
+      - bot_token
     links:
       - redis
     volumes:
