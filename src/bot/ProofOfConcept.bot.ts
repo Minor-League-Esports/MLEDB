@@ -1,10 +1,6 @@
 import {CommandMessage, CommandNotFound, Discord} from "@typeit/discord";
 import * as Path from "path";
-import {getORM} from "../ORMFactory";
-import {Team} from "../models/Team/Team.type";
-import {TeamResolver} from "../models/Team/Team.resolver";
-import {League} from "../models/Enums/League";
-import { MLECommand } from "./MLECommand";
+import { MLECommand } from "./helpers/MLECommand";
 
 
 @Discord("!",{
