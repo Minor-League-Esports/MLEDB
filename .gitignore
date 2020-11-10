@@ -6,3 +6,5 @@ node_modules/
 .js
 
 *.bak
+
+docker-compose.override.yml

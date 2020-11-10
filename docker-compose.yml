@@ -1,58 +1,45 @@
 version: "3.4"
 services:
   gql:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    extends:
+      file: service-templates.yml
+      service: node_10_template
     command: "npm run docker:database"
-    environment:
-      - NODE_ENV
     ports:
       - "4000:4000"
     links:
       - redis
-    volumes:
-      - "./volumes/db:/app/volumes/db"
-      - "./src:/app/src"
+
   bull_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    extends:
+      file: service-templates.yml
+      service: node_10_template
     command: "npm run docker:bull_worker"
-    environment:
-      - NODE_ENV
     links:
       - redis
-    volumes:
-      - "./volumes/db:/app/volumes/db"
-      - "./src:/app/src"
+
+
   proof_of_concept_bot:
-    build:
-      context: .
-      dockerfile: Dockerfile_12
-    command: "npm run docker:bot"
+    extends:
+      file: service-templates.yml
+      service: bot_template
     environment:
       - NODE_ENV
       - bot=ProofOfConcept
-      - bot_token
-    links:
-      - redis
     volumes:
       - "./volumes/db:/app/volumes/db"
       - "./src:/app/src"
+
   for_realsies_bot:
-    build:
-      context: .
-      dockerfile: Dockerfile_12
+    extends:
+      file: service-templates.yml
+      service: bot_template
     command: "npm run docker:bot"
     environment:
       - NODE_ENV
       - bot=ForRealsies
-      - bot_token
     links:
       - redis
-    volumes:
-      - "./volumes/db:/app/volumes/db"
-      - "./src:/app/src"
+
   redis:
     image: redis
