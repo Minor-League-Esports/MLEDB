@@ -39,6 +39,8 @@
     "class-validator": "0.12.x",
     "discord.js": "^12.4.1",
     "graphql": "^15.3.0",
+    "inversify": "^5.0.1",
+    "inversify-inject-decorators": "^3.1.0",
     "per-env": "^1.0.2",
     "reflect-metadata": "^0.1.13",
     "type-graphql": "^1.1.0"

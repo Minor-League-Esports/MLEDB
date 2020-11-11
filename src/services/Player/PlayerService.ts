@@ -1,21 +1,16 @@
 import { MikroORM } from "@mikro-orm/core";
 import { Player } from "../../models/Player/Player.type";
-import { getORM } from "../../ORMFactory";
+import {inject, injectable} from "inversify";
+import {TYPES} from "../types";
 
 export interface IPlayerService {
     getPlayerByMLEID(mleid: number): Promise<Player>;
     getPlayerByDiscordId(discordId: string): Promise<Player>;
 }
 
+@injectable()
 export class PlayerService implements IPlayerService {
-    orm: MikroORM;
-
-    constructor() {
-        // TODO: Investigate the race condition that this might cause...
-        (async () => {
-            this.orm = await getORM();
-        })()
-    }
+    @inject(TYPES.ORM) orm: MikroORM;
 
     async getPlayerByMLEID(mleid: number): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, { mleid });

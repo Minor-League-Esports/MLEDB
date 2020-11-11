@@ -5,8 +5,10 @@ import {MikroORM} from "@mikro-orm/core";
 import {Resolvers} from "./models/Resolvers";
 import {Subscribers} from "./models/EventSubscribers";
 import {getORM} from "./ORMFactory";
+import {initInversify} from "./services/inversify.config";
 
 async function main() {
+    await initInversify();
     const orm = await getORM();
     if(process.env.NODE_ENV === "development"){
         console.log("Recreating schema...");

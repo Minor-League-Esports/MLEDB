@@ -1,19 +1,25 @@
-import { MikroORM, NotFoundError } from "@mikro-orm/core";
-import { Command, CommandMessage } from "@typeit/discord";
-import { Player } from "../../../models/Player/Player.type";
-import { PlayerService } from "../../../services/Player/PlayerService";
+import {MikroORM, NotFoundError} from "@mikro-orm/core";
+import {Command, CommandMessage} from "@typeit/discord";
+import {Player} from "../../../models/Player/Player.type";
+import {IPlayerService} from "../../../services/Player/PlayerService";
 import {MLECommand} from "../../helpers/MLECommand";
+import {TYPES} from "../../../services/types";
+import { lazyInject } from "../../../services/inversify.config";
 
 
-
-export abstract class GetPlayerSalary {
-    playerService: PlayerService;
+export class GetPlayerSalary {
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     orm: MikroORM;
 
-    protected constructor() {
-        // todo: Dependency Injection?
-        this.playerService = new PlayerService();
+    @Command("test")
+    async TestCommand(command: CommandMessage): Promise<void> {
+        await command.react("👍");
     }
+
+    // protected constructor() {
+    //     this.init();
+    //     console.log("Doing a thing!")
+    // }
 
     // TODO: At some point, write a notnull argument guard
     @Command("salary :mleid")
@@ -24,7 +30,6 @@ export abstract class GetPlayerSalary {
             return;
         }
         const mleid = command.args["mleid"];
-
         try {
             let player: Player;
             if (mleid === "me") {
@@ -32,7 +37,6 @@ export abstract class GetPlayerSalary {
             } else {
                 player = await this.playerService.getPlayerByMLEID(mleid);
             }
-
             await command.reply(`The player ${player.name} has a current salary is ${player.salary}!`);
         } catch (_e) {
             const e: Error = _e;
