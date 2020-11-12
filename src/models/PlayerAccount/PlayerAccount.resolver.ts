@@ -2,11 +2,16 @@ import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {PlayerAccount} from "./PlayerAccount.type";
 import {PlayerAccountInput, PlayerAccountQuery} from "./PlayerAccount.inputs";
 import {getORM} from "../../ORMFactory";
+import {IPlayerAccountService} from "../../services/Player/PlayerAccountService";
+import {lazyInject} from "../../services/inversify.config";
+import {TYPES} from "../../services/types";
 
 
 
 @Resolver(of => PlayerAccount)
 export class PlayerAccountResolver {
+
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
 
     // Return all instances of PlayerAccount
     @Query(() => [PlayerAccount])
@@ -26,18 +31,11 @@ export class PlayerAccountResolver {
 
     @Mutation(() => PlayerAccount)
     async createPlayerAccount(@Arg("data") data: PlayerAccountInput) {
-        const playerAccount = new PlayerAccount(data);
-        playerAccount.id = 0;
-        console.log(playerAccount);
-        await (await getORM()).em.persistAndFlush([playerAccount]);
-        return playerAccount;
+        return this.playerAccountService.createPlayerAccount(data);
     }
 
     @Mutation(() => PlayerAccount)
     async updatePlayerAccount(@Arg("data") data: PlayerAccountInput, @Arg("id") id: number){
-        let playerAccount = await (await getORM()).em.findOneOrFail(PlayerAccount, {id});
-        playerAccount = Object.assign(playerAccount, data);
-        await (await getORM()).em.persistAndFlush([playerAccount]);
-        return playerAccount;
+        return this.playerAccountService.updatePlayerAccount(data, id);
     }
 }
