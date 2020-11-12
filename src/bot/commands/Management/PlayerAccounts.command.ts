@@ -7,6 +7,11 @@ import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/PlayerAccount/PlayerAccount.type";
 import {Player} from "../../../models/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import {Message, User} from "discord.js";
+import * as superagent from "superagent";
+import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
+import {Platform} from "../../../models/Enums/Platform";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
@@ -31,7 +36,7 @@ export abstract class PlayerAccountsCommand {
                 accounts = await this.playerAccountService.getPlayerAccounts(mleid);
                 player = await this.playerService.getPlayerByMLEID(mleid);
             }
-            await command.reply(`${player.name}'s accounts: \n${accounts.map(a=>`${a.platform} | ${a.tracker}`).join("\n")}`);
+            await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker}`).join("\n")}`);
         } catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {
@@ -40,5 +45,71 @@ export abstract class PlayerAccountsCommand {
             }
             throw e;
         }
+    }
+
+    @Command("addAccount")
+    @MLECommand()
+    async addPlayerAccount(command: CommandMessage) {
+        await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
+        const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
+
+        collector.on('collect', MessageCollectorHelper({
+            collector,
+            initiator: command
+        }, undefined, async (message: Message): Promise<[boolean, string?]> => {
+            // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
+            const content = message.content.split("/").slice(0,7).join("/");
+
+            // Validate Message Content
+            if (!content.startsWith("https://rocketleague.tracker.network/rocket-league/profile/")) {
+                return [false, "That does not appear to be a valid Rocket League tracker link!"];
+            }
+            // Validate Link Uniqueness
+            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(message.content);
+            if (trackerExists) {
+                return [false, "That tracker link has already been claimed!"]
+            }
+            // Validate Link Validity
+            // This is probably bad
+            const response = await superagent.get(content).catch(e => {
+                return {notFound: true}
+            });
+            if (response.notFound) {
+                return [false, "That tracker link appears to be invalid!"]
+            }
+
+            // At this point, we have a valid url, that is not taken already, so we can need to get confirmation from the player that they know it cannot be removed.
+            const confirmationMessage = await message.reply("Adding a new account is permanent, and it cannot be removed. \nPlease be sure you are the sole owner of this account before adding it. If you are sure, react with ✅, if you want to cancel, react with ❌");
+            await confirmationMessage.react("✅");
+            await confirmationMessage.react("❌");
+            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === '✅' || '❌') && user.id === command.author.id, {max: 1, time: 60000, errors: ['time'] })).first()
+            if(confirmation){
+                if(confirmation.emoji.name === "✅"){
+                    const account = new PlayerAccountInput();
+                    const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                    switch(content.split("/")[5]){
+                        case "steam":
+                            account.platform = Platform.STEAM
+                            break;
+                        case "xbl":
+                            account.platform = Platform.XBOX;
+                            break;
+                        case "psn":
+                            account.platform = Platform.PS4;
+                            break;
+                        default:
+                            return [false, "Could not auto-detect platform, please try again, and message League Ops if this continues."];
+                    }
+                    account.player = player.id;
+                    account.tracker = content;
+                    await this.playerAccountService.createPlayerAccount(account);
+                    await message.reply("Account added! You can run `!accounts me` to confirm.");
+                    return [true];
+                }
+                return [false, "Canceled."];
+            } return [false, "Timed out."];
+        }))
+
+
     }
 }
