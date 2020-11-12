@@ -1,6 +1,6 @@
 import {Client} from "@typeit/discord";
 import {initInversify} from "./services/inversify.config";
-import {Channel, Guild, TextChannel} from "discord.js";
+import {TextChannel} from "discord.js";
 
 
 

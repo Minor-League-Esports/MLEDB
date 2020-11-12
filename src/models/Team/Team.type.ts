@@ -30,7 +30,7 @@ export class Team {
     division: Division
 
     @OneToOne({entity: () => Player, nullable: true})
-    @Field(() => Player)
+    @Field(() => Player, {nullable: true})
     generalManager: Player
 
     @OneToOne({entity: () => Player, nullable: true})
@@ -41,9 +41,9 @@ export class Team {
     @Field(() => Player, {nullable: true})
     prSupport: Player
 
-    @Field(()=>Number, {defaultValue:0})
+    @Field(() => Number, {defaultValue: 0})
     averageSalary: number
 
-    @Field(()=>Number, {defaultValue:0})
+    @Field(() => Number, {defaultValue: 0})
     totalSalary: number
 }

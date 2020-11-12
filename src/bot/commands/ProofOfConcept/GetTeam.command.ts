@@ -3,13 +3,11 @@ import {Command, CommandMessage} from "@typeit/discord";
 import { Team } from "../../../models/Team/Team.type";
 import { TeamService } from "../../../services/Team/TeamService";
 import {MLECommand} from "../../helpers/MLECommand";
+import {lazyInject} from "../../../services/inversify.config";
+import {TYPES} from "../../../services/types";
 
 export abstract class GetTeam {
-    teamService: TeamService;
-
-    protected constructor() {
-        this.teamService = new TeamService();
-    }
+    @lazyInject(TYPES.TeamService) teamService: TeamService;
 
     @Command("team :mleid")
     @MLECommand()

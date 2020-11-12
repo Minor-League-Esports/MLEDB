@@ -1,4 +1,4 @@
-import {IPlayerAccountService, PlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage} from "@typeit/discord";
@@ -7,7 +7,7 @@ import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/PlayerAccount/PlayerAccount.type";
 import {Player} from "../../../models/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Message, User} from "discord.js";
+import {Message} from "discord.js";
 import * as superagent from "superagent";
 import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
@@ -58,7 +58,7 @@ export abstract class PlayerAccountsCommand {
             initiator: command
         }, undefined, async (message: Message): Promise<[boolean, string?]> => {
             // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
-            const content = message.content.split("/").slice(0,7).join("/");
+            const content = message.content.split("/").slice(0, 7).join("/");
 
             // Validate Message Content
             if (!content.startsWith("https://rocketleague.tracker.network/rocket-league/profile/")) {
@@ -82,12 +82,16 @@ export abstract class PlayerAccountsCommand {
             const confirmationMessage = await message.reply("Adding a new account is permanent, and it cannot be removed. \nPlease be sure you are the sole owner of this account before adding it. If you are sure, react with ✅, if you want to cancel, react with ❌");
             await confirmationMessage.react("✅");
             await confirmationMessage.react("❌");
-            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === '✅' || '❌') && user.id === command.author.id, {max: 1, time: 60000, errors: ['time'] })).first()
-            if(confirmation){
-                if(confirmation.emoji.name === "✅"){
+            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === '✅' || '❌') && user.id === command.author.id, {
+                max: 1,
+                time: 60000,
+                errors: ['time']
+            })).first()
+            if (confirmation) {
+                if (confirmation.emoji.name === "✅") {
                     const account = new PlayerAccountInput();
                     const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-                    switch(content.split("/")[5]){
+                    switch (content.split("/")[5]) {
                         case "steam":
                             account.platform = Platform.STEAM
                             break;
@@ -107,7 +111,8 @@ export abstract class PlayerAccountsCommand {
                     return [true];
                 }
                 return [false, "Canceled."];
-            } return [false, "Timed out."];
+            }
+            return [false, "Timed out."];
         }))
 
 

@@ -4,10 +4,12 @@ import { MLECommand } from "./helpers/MLECommand";
 
 
 @Discord("!",{
-    import: [Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),Path.join(__dirname, "commands", "Management", "*.command.ts")]
+    import: [
+        Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
+        Path.join(__dirname, "commands", "Management", "*.command.ts")
+    ]
 })
 export abstract class Bot {
-
     @CommandNotFound()
     @MLECommand()
     async notFoundA(command: CommandMessage){
