@@ -1,7 +1,6 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {Team} from "./Team.type";
 import {TeamInput, TeamQuery} from "./Team.inputs";
-import {Player} from "../Player/Player.type";
 import {League} from "../Enums/League";
 import {getORM} from "../../ORMFactory";
 import {lazyInject} from "../../services/inversify.config";
