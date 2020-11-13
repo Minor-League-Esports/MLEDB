@@ -1,5 +1,6 @@
 import {Container} from "inversify";
 import {TYPES} from "./types";
+import {ILeagueService, LeagueService} from "./League/LeagueService";
 import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
@@ -19,6 +20,7 @@ export const initInversify = async () => {
     myContainer.bind<IPlayerService>(TYPES.PlayerService).to(PlayerService);
     myContainer.bind<IPlayerAccountService>(TYPES.PlayerAccountService).to(PlayerAccountService);
     myContainer.bind<ITeamService>(TYPES.TeamService).to(TeamService);
+    myContainer.bind<ILeagueService>(TYPES.LeagueService).to(LeagueService);
 
     // Singleton bindings
 
