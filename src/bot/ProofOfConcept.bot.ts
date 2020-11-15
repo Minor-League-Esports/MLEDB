@@ -3,7 +3,7 @@ import * as Path from "path";
 import {MLECommand} from "./helpers/MLECommand";
 
 
-@Discord("!",{
+@Discord("!", {
     import: [
         Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
         Path.join(__dirname, "commands", "Management", "*.command.ts")
@@ -12,7 +12,7 @@ import {MLECommand} from "./helpers/MLECommand";
 export abstract class Bot {
     @CommandNotFound()
     @MLECommand()
-    async notFoundA(command: CommandMessage){
+    async notFoundA(command: CommandMessage) {
         await command.reply("Sorry, I don't know how to do that!");
     };
 }

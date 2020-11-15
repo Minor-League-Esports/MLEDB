@@ -6,33 +6,32 @@ export class SeriesReplayInput {
     /*
         Put your inputs here
     */
-    @Field(()=>Map)
+    @Field(() => Map)
     map: Map;
 
-    @Field(()=>String)
+    @Field(() => String)
     match_guid: string;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     duration: number;
 
-    @Field(()=>Boolean)
+    @Field(() => Boolean)
     overtime: boolean;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     series: number;
 
-    @Field(()=>String)
+    @Field(() => String)
     team: string;
 
-    @Field(()=>Date)
+    @Field(() => Date)
     played: Date;
 
 }
 
 
-
 @InputType()
 export class SeriesReplayQuery extends SeriesReplayInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

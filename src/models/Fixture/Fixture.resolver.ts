@@ -12,8 +12,8 @@ export class FixtureResolver {
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
 
     @FieldResolver()
-    async series(@Root() fixture: Fixture, @Arg("league", {nullable: true}) league: League){
-        if(league){
+    async series(@Root() fixture: Fixture, @Arg("league", {nullable: true}) league: League) {
+        if (league) {
             return fixture.series.getItems().filter(s => s.league.toLowerCase() === league.toLowerCase())
         } else {
             return fixture.series;
@@ -27,12 +27,12 @@ export class FixtureResolver {
     }
 
     @Query(() => Fixture)
-    async fixture(@Arg("id") id: number){
+    async fixture(@Arg("id") id: number) {
         return this.fixtureService.getFixtureById(id, true);
     }
 
-    @Query(()=> [Fixture])
-    async fixtures(@Arg("q") q: FixtureQuery){
+    @Query(() => [Fixture])
+    async fixtures(@Arg("q") q: FixtureQuery) {
         return this.fixtureService.getFixtures(q, true);
     }
 
@@ -42,7 +42,7 @@ export class FixtureResolver {
     }
 
     @Mutation(() => Fixture)
-    async updateFixture(@Arg("data") data: FixtureInput, @Arg("id") id: number){
+    async updateFixture(@Arg("data") data: FixtureInput, @Arg("id") id: number) {
         return this.fixtureService.updateFixture(data, id);
     }
 }

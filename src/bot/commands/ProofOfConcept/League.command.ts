@@ -7,10 +7,11 @@ import {TYPES} from "../../../services/types";
 
 export abstract class LeagueCommand {
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+
     @Command("league :league")
     @MLECommand()
-    async resolveLeague(command: CommandMessage){
-        if(!command.args["league"]){
+    async resolveLeague(command: CommandMessage) {
+        if (!command.args["league"]) {
             await command.reply("Missing the league dumbass");
             return;
         } else {

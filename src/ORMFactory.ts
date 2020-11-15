@@ -4,8 +4,8 @@ import {Subscribers} from "./models/EventSubscribers";
 let orm: MikroORM;
 
 
-export async function getORM(): Promise<MikroORM>{
-    if(orm) return orm;
+export async function getORM(): Promise<MikroORM> {
+    if (orm) return orm;
     orm = await MikroORM.init({
         entities: process.env.NODE_ENV === "development"
             ? ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"]

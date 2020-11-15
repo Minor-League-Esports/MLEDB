@@ -17,12 +17,12 @@ export class MatchResolver {
     }
 
     @Query(() => Match)
-    async match(@Arg("id") id: number){
+    async match(@Arg("id") id: number) {
         return this.matchService.getMatchById(id, true);
     }
 
-    @Query(()=> [Match])
-    async matches(@Arg("q") q: MatchQuery){
+    @Query(() => [Match])
+    async matches(@Arg("q") q: MatchQuery) {
         return this.matchService.getMatches(q, true);
     }
 
@@ -32,7 +32,7 @@ export class MatchResolver {
     }
 
     @Mutation(() => Match)
-    async updateMatch(@Arg("data") data: MatchInput, @Arg("id") id: number){
+    async updateMatch(@Arg("data") data: MatchInput, @Arg("id") id: number) {
         return this.matchService.updateMatch(data, id);
     }
 }

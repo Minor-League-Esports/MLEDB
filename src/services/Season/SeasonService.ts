@@ -7,9 +7,13 @@ import {MikroORM} from "@mikro-orm/core";
 
 export interface ISeasonService {
     getAllSeason(populate?: boolean): Promise<Array<Season>>;
+
     getSeasonByNumber(seasonNumber: number, populate?: boolean): Promise<Season>;
+
     getSeasons(query: SeasonQuery, populate?: boolean): Promise<Array<Season>>;
+
     createSeason(data: SeasonInput): Promise<Season>;
+
     updateSeason(data: SeasonInput, seasonNumber: number): Promise<Season>;
 }
 
@@ -26,7 +30,7 @@ export class SeasonService implements ISeasonService {
     }
 
     async getSeasons(query: SeasonQuery, populate?: boolean): Promise<Array<Season>> {
-        return this.orm.em.find(Season, <any>query, {populate})
+        return this.orm.em.find(Season, <any>query, {populate});
     }
 
     async createSeason(data: SeasonInput): Promise<Season> {

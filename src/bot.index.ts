@@ -15,10 +15,10 @@ async function start(botName: string, botAuthToken: string) {
     });
     await client.login(botAuthToken);
     console.log(`${botName} Bot is ready!`);
-    const onlineChannel = <TextChannel> await client.channels.fetch("776250968165318736");
+    const onlineChannel = <TextChannel>await client.channels.fetch("776250968165318736");
     const onlineMessage = await onlineChannel.messages.fetch("776250990135214100");
     const reaction = await onlineMessage.react("✅")
-    const removeReaction =async ()=>{
+    const removeReaction = async () => {
         console.log("Removing online reaction");
         await reaction.remove();
         process.kill(process.pid, "SIGUSR2");
@@ -27,11 +27,12 @@ async function start(botName: string, botAuthToken: string) {
     process.once("disconnect", removeReaction);
     process.once("SIGUSR2", removeReaction);
 }
-if(process.env["bot"]){
-    if(process.env["bot_token"]){
-        initInversify().then(()=>{
+
+if (process.env["bot"]) {
+    if (process.env["bot_token"]) {
+        initInversify().then(() => {
             console.log("Inversify has initialized");
-            start(process.env["bot"]?? "", process.env["bot_token"]?? "");
+            start(process.env["bot"] ?? "", process.env["bot_token"] ?? "");
         })
     } else {
         throw new Error("Bot token not found!");

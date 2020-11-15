@@ -7,9 +7,13 @@ import {TYPES} from "../types";
 
 export interface IMatchService {
     getAllMatches(populate?: boolean): Promise<Array<Match>>;
+
     getMatchById(id: number, populate?: boolean): Promise<Match>;
+
     getMatches(query: MatchQuery, populate?: boolean): Promise<Array<Match>>;
+
     createMatch(data: MatchInput): Promise<Match>;
+
     updateMatch(data: MatchInput, id: number): Promise<Match>;
 }
 
@@ -22,7 +26,7 @@ export class MatchService implements IMatchService {
     }
 
     async getMatchById(id: number, populate?: boolean): Promise<Match> {
-        return this.orm.em.findOneOrFail(Match, {id}, {populate:true});
+        return this.orm.em.findOneOrFail(Match, {id}, {populate: true});
     }
 
     async getMatches(query: MatchQuery, populate?: boolean): Promise<Array<Match>> {

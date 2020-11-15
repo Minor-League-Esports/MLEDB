@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum Conference{
+export enum Conference {
     BLUE = "BLUE",
     ORANGE = "ORANGE"
 }

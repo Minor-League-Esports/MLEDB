@@ -13,7 +13,7 @@ export abstract class WhoAmICommand {
     @Command("whoami")
     @MLECommand()
     async whoami(command: CommandMessage) {
-        try{
+        try {
             const player = await this.orm.em.findOneOrFail(Player, {discordId: command.author.id});
             await command.reply(`You are ${player.name} and your MLEID is ${player.mleid}.`)
         } catch (e) {

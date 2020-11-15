@@ -11,8 +11,8 @@ import {TYPES} from "../../services/types";
 export class PlayerHistoryResolver extends PlayerCoreResolver {
     @lazyInject(TYPES.PlayerHistoryService) playerHistoryService: IPlayerHistoryService;
 
-    @Query(()=> [PlayerHistory])
-    async playerHistories(@Arg("q") q: PlayerHistoryQuery){
+    @Query(() => [PlayerHistory])
+    async playerHistories(@Arg("q") q: PlayerHistoryQuery) {
         return this.playerHistoryService.getPlayerHistories(q, true);
     }
 }

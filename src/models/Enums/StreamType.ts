@@ -1,9 +1,9 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum StreamType{
-    COMPETITIVE="COMPETITIVE",
-    FRIENDLY="FRIENDLY",
-    TOURNAMENT ="TOURNAMENT",
+export enum StreamType {
+    COMPETITIVE = "COMPETITIVE",
+    FRIENDLY = "FRIENDLY",
+    TOURNAMENT = "TOURNAMENT",
 }
 
 @InputType()

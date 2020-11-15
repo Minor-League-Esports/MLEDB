@@ -1,5 +1,7 @@
 export const TYPES = {
     // Services
+    TeamCoreStatsService: Symbol.for("TeamCoreStatsService"),
+    StreamEventService: Symbol.for("StreamEventService"),
     SeriesService: Symbol.for("SeriesService"),
     SeasonService: Symbol.for("SeasonService"),
     PlayerStatsCoreService: Symbol.for("PlayerStatsCoreService"),

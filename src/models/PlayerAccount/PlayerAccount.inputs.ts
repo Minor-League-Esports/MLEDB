@@ -6,20 +6,19 @@ export class PlayerAccountInput {
     /*
         Put your inputs here
     */
-    @Field(()=>String, {nullable:true})
+    @Field(() => String, {nullable: true})
     tracker: string;
 
-    @Field(()=>Platform, {nullable:true})
+    @Field(() => Platform, {nullable: true})
     platform: Platform;
 
-    @Field(()=>Number, {nullable:true})
+    @Field(() => Number, {nullable: true})
     player: number;
 }
 
 
-
 @InputType()
 export class PlayerAccountQuery extends PlayerAccountInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

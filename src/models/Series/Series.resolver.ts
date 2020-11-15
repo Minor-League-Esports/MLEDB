@@ -10,11 +10,9 @@ import {ISeriesService} from "../../services/Series/SeriesService";
 export class SeriesResolver {
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
 
-
     @FieldResolver()
-    scheduled_time(@Root() series: Series){
-        if(series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
-        return series.scheduled_time;
+    scheduled_time(@Root() series: Series) {
+        return this.seriesService.getScheduledTime(series);
     }
 
     // Return all instances of Series
@@ -24,12 +22,12 @@ export class SeriesResolver {
     }
 
     @Query(() => Series)
-    async oneSeries(@Arg("id") id: number){
+    async oneSeries(@Arg("id") id: number) {
         return this.seriesService.getSeriesById(id, true);
     }
 
-    @Query(()=> [Series])
-    async series(@Arg("q") q: SeriesQuery){
+    @Query(() => [Series])
+    async series(@Arg("q") q: SeriesQuery) {
         return this.seriesService.getSeries(q, true);
     }
 
@@ -39,7 +37,7 @@ export class SeriesResolver {
     }
 
     @Mutation(() => Series)
-    async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number){
+    async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number) {
         return this.seriesService.updateSeries(data, id);
     }
 }

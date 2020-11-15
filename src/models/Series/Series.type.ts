@@ -10,7 +10,7 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 @ObjectType()
 @Unique({properties: ["league", "fixture"]})
 export class Series {
-    constructor(input: SeriesInput){
+    constructor(input: SeriesInput) {
         /*
             Assign all values from your CreateSeriesInput here
         */
@@ -21,34 +21,34 @@ export class Series {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
-    @Property({default:League.UNKNOWN})
-    @Field(()=>League)
+    @Property({default: League.UNKNOWN})
+    @Field(() => League)
     league: League;
 
-    @Property({nullable:true})
-    @Field(()=>Date, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Date, {nullable: true})
     submission_timestamp: Date;
 
-    @Property({nullable:true})
-    @Field(()=>Date, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Date, {nullable: true})
     scheduled_time: Date;
 
-    @Property({default:false, columnType:"bit"})
-    @Field(()=>Boolean)
+    @Property({default: false, columnType: "bit"})
+    @Field(() => Boolean)
     fullNcp: boolean;
 
-    @ManyToOne(()=>Fixture)
-    @Field(()=>Fixture)
+    @ManyToOne(() => Fixture)
+    @Field(() => Fixture)
     fixture: Fixture;
 
-    @OneToOne({nullable:true, entity:()=>StreamEvent, mappedBy: se=>se.series})
-    @Field(()=>StreamEvent, {nullable:true})
+    @OneToOne({nullable: true, entity: () => StreamEvent, mappedBy: se => se.series})
+    @Field(() => StreamEvent, {nullable: true})
     stream_event: StreamEvent;
 
-    @OneToMany(()=>SeriesReplay, sr=>sr.series)
-    @Field(()=>[SeriesReplay])
+    @OneToMany(() => SeriesReplay, sr => sr.series)
+    @Field(() => [SeriesReplay])
     replays = new Collection<SeriesReplay>(this);
 }

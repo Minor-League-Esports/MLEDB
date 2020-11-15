@@ -18,12 +18,12 @@ export class PlayerAccountResolver {
     }
 
     @Query(() => PlayerAccount)
-    async playerAccount(@Arg("id") id: number){
+    async playerAccount(@Arg("id") id: number) {
         return this.playerAccountService.getPlayerAccountById(id, true);
     }
 
-    @Query(()=> [PlayerAccount])
-    async playerAccounts(@Arg("q") q: PlayerAccountQuery){
+    @Query(() => [PlayerAccount])
+    async playerAccounts(@Arg("q") q: PlayerAccountQuery) {
         return this.playerAccountService.getPlayerAccounts(q, true);
     }
 
@@ -33,7 +33,7 @@ export class PlayerAccountResolver {
     }
 
     @Mutation(() => PlayerAccount)
-    async updatePlayerAccount(@Arg("data") data: PlayerAccountInput, @Arg("id") id: number){
+    async updatePlayerAccount(@Arg("data") data: PlayerAccountInput, @Arg("id") id: number) {
         return this.playerAccountService.updatePlayerAccount(data, id);
     }
 }

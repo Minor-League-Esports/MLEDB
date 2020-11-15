@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum Role{
+export enum Role {
     PlayerA = "PLAYERA",
     PlayerB = "PLAYERB",
     PlayerC = "PLAYERC",

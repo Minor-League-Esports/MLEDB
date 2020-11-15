@@ -14,12 +14,12 @@ const defaultOptions: CollectorHelperOptions = {
     resetTimerOnFail: true
 }
 
-export const MessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: (...args: any[]) => [boolean, string?] | Promise<[boolean,string?]>): (...args: any[]) => void => {
+export const MessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: (...args: any[]) => [boolean, string?] | Promise<[boolean, string?]>): (...args: any[]) => void => {
     return async (...iArgs) => {
         let context: TextChannel;
-        if(iArgs[0] instanceof Message) {
-            const message = <Message> iArgs[0];
-            if(message.content === "cancel"){
+        if (iArgs[0] instanceof Message) {
+            const message = <Message>iArgs[0];
+            if (message.content === "cancel") {
                 await message.reply("Canceled.");
                 args.collector.stop();
                 return;
@@ -32,11 +32,11 @@ export const MessageCollectorHelper = (args: CollectorHelperArgs, opts: Collecto
 
         const result = await func(...iArgs);
 
-        if(!result[0] && opts.resetTimerOnFail){
+        if (!result[0] && opts.resetTimerOnFail) {
             await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
             args.collector.resetTimer();
         }
-        if(result[1]){
+        if (result[1]) {
             args.collector.stop();
         }
     }

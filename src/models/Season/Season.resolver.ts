@@ -17,12 +17,12 @@ export class SeasonResolver {
     }
 
     @Query(() => Season)
-    async season(@Arg("seasonNumber") seasonNumber: number){
+    async season(@Arg("seasonNumber") seasonNumber: number) {
         return this.seasonService.getSeasonByNumber(seasonNumber, true);
     }
 
-    @Query(()=> [Season])
-    async seasons(@Arg("q") q: SeasonQuery){
+    @Query(() => [Season])
+    async seasons(@Arg("q") q: SeasonQuery) {
         return this.seasonService.getSeasons(q, true);
     }
 
@@ -32,7 +32,7 @@ export class SeasonResolver {
     }
 
     @Mutation(() => Season)
-    async updateSeason(@Arg("data") data: SeasonInput, @Arg("seasonNumber") seasonNumber: number){
+    async updateSeason(@Arg("data") data: SeasonInput, @Arg("seasonNumber") seasonNumber: number) {
         return this.seasonService.updateSeason(data, seasonNumber);
     }
 }

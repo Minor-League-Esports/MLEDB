@@ -7,7 +7,7 @@ import {Platform} from "../Enums/Platform";
 @Entity()
 @ObjectType()
 export class PlayerAccount {
-    constructor(input: PlayerAccountInput){
+    constructor(input: PlayerAccountInput) {
         /*
             Assign all values from your CreatePlayerAccountInput here
         */
@@ -18,18 +18,18 @@ export class PlayerAccount {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
     @Property()
-    @Field(()=>Platform)
+    @Field(() => Platform)
     platform: Platform;
 
     @Property()
-    @Field(()=>String)
+    @Field(() => String)
     tracker: string;
 
-    @ManyToOne(()=>Player, {default: -1})
-    @Field(()=>Player)
+    @ManyToOne(() => Player, {default: -1})
+    @Field(() => Player)
     player: Player
 }

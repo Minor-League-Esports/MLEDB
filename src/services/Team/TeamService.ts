@@ -4,6 +4,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {League} from "../../models/Enums/League";
+import {Player} from "../../models/Player/Player.type";
 
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
@@ -13,6 +14,10 @@ export interface ITeamService {
     getTeamByName(teamName: string): Promise<Team>;
 
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
+
+    getTotalSalaryForTeam(team: Team, league?: League): Promise<number>;
+
+    getPlayers(team: Team, league?: League): Promise<Array<Player>>;
 }
 
 @injectable()
@@ -46,5 +51,23 @@ export class TeamService implements ITeamService {
             output = team.players.getItems().reduce((v, p) => v + p.salary, 0) / team.players.count();
         }
         return Math.round(output * 100) / 100;
+    }
+
+    async getTotalSalaryForTeam(team: Team, league?: League): Promise<number> {
+        if (league) {
+            let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase())
+            if (leaguePlayers.length === 0) return 0;
+            return leaguePlayers.reduce((v, p) => v + p.salary, 0);
+        } else {
+            return team.players.getItems().reduce((v, p) => v + p.salary, 0);
+        }
+    }
+
+    async getPlayers(team: Team, league?: League): Promise<Array<Player>> {
+        if (league) {
+            return team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
+        } else {
+            return team.players.getItems();
+        }
     }
 }

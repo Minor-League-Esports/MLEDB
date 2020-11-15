@@ -10,11 +10,11 @@ WaiverWorker.on("waiting", async (job: Job) => {
     console.log(`A job with ID ${job.id} is waiting`);
 })
 
-async function handleWaiver(job: Job){
+async function handleWaiver(job: Job) {
     console.log("Evaluating waivers...");
     const orm = await getORM();
     let players = await orm.em.find(Player, {team: "Waivers"} as any)
-    for(let player of players){
+    for (let player of players) {
         player = Object.assign(player, {team: "FA"});
         console.log(`${player.name} is now a FA!`);
     }

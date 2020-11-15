@@ -1,32 +1,33 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {TeamCoreStats} from "./TeamCoreStats.type";
 import {TeamCoreStatsInput, TeamCoreStatsQuery} from "./TeamCoreStats.inputs";
-import {getORM} from "../../ORMFactory";
+import {lazyInject} from "../../services/inversify.config";
+import {ITeamCoreStatsService} from "../../services/TeamCoreStats/TeamCoreStatsService";
+import {TYPES} from "../../services/types";
 
 
 @Resolver(of => TeamCoreStats)
 export class TeamCoreStatsResolver {
+    @lazyInject(TYPES.TeamCoreStatsService) teamCoreStatsService: ITeamCoreStatsService;
 
     // Return all instances of TeamCoreStats
     @Query(() => [TeamCoreStats])
     async allTeamCoreStats() {
-        return await (await getORM()).em.find(TeamCoreStats, {}, {populate:true});
+        return this.teamCoreStatsService.getAllTeamCoreStats(true);
     }
 
     @Query(() => TeamCoreStats)
-    async oneTeamCoreStats(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(TeamCoreStats, {id}, {populate:true});
+    async oneTeamCoreStats(@Arg("id") id: number) {
+        return this.teamCoreStatsService.getTeamCoreStatsByNumber(id, true);
     }
 
-    @Query(()=> [TeamCoreStats])
-    async teamCoreStats(@Arg("q") q: TeamCoreStatsQuery){
-        return await (await getORM()).em.find(TeamCoreStats, Object.assign(q), {populate: true})
+    @Query(() => [TeamCoreStats])
+    async teamCoreStats(@Arg("q") q: TeamCoreStatsQuery) {
+        return this.teamCoreStatsService.getTeamCoreStats(q, true);
     }
 
     @Mutation(() => TeamCoreStats)
     async createTeamCoreStats(@Arg("data") data: TeamCoreStatsInput) {
-        const teamCoreStats = new TeamCoreStats(data);
-        await (await getORM()).em.persistAndFlush([teamCoreStats]);
-        return teamCoreStats;
+        return this.teamCoreStatsService.createTeamCoreStats(data);
     }
 }

@@ -15,6 +15,8 @@ export interface ISeriesService {
     createSeries(data: SeriesInput): Promise<Series>;
 
     updateSeries(data: SeriesInput, id: number): Promise<Series>;
+
+    getScheduledTime(data: Series): Date
 }
 
 @injectable()
@@ -44,5 +46,10 @@ export class SeriesService implements ISeriesService {
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;
+    }
+
+    getScheduledTime(series: Series): Date {
+        if (series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
+        return series.scheduled_time;
     }
 }

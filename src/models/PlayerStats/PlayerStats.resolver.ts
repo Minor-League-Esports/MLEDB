@@ -17,12 +17,12 @@ export class PlayerStatsResolver {
     }
 
     @Query(() => PlayerStats)
-    async onePlayerStat(@Arg("id") id: number){
+    async onePlayerStat(@Arg("id") id: number) {
         return this.playerStatsService.getPlayerStatsById(id, true);
     }
 
-    @Query(()=> [PlayerStats])
-    async playerStats(@Arg("q") q: PlayerStatsQuery){
+    @Query(() => [PlayerStats])
+    async playerStats(@Arg("q") q: PlayerStatsQuery) {
         return this.playerStatsService.getPlayerStats(q, true);
     }
 
@@ -32,7 +32,7 @@ export class PlayerStatsResolver {
     }
 
     @Mutation(() => PlayerStats)
-    async updatePlayerStats(@Arg("data") data: PlayerStatsInput, @Arg("id") id: number){
+    async updatePlayerStats(@Arg("data") data: PlayerStatsInput, @Arg("id") id: number) {
         return this.playerStatsService.updatePlayerStats(data, id);
     }
 }

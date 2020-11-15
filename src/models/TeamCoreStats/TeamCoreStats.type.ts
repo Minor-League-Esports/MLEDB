@@ -8,7 +8,7 @@ import {Color} from "../Enums/Color";
 @Entity()
 @ObjectType()
 export class TeamCoreStats {
-    constructor(input: TeamCoreStatsInput){
+    constructor(input: TeamCoreStatsInput) {
         /*
             Assign all values from your CreateTeamCoreStatsInput here
         */
@@ -19,34 +19,34 @@ export class TeamCoreStats {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
-    @ManyToOne(()=>SeriesReplay)
-    @Field(()=>SeriesReplay)
+    @ManyToOne(() => SeriesReplay)
+    @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @ManyToOne(()=>Team)
-    @Field(()=>Team)
+    @ManyToOne(() => Team)
+    @Field(() => Team)
     team: Team;
 
-    @Property({nullable:true})
-    @Field(()=>Color, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Color, {nullable: true})
     color: Color;
 
-    @Property({nullable:true})
-    @Field(()=>Number, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Number, {nullable: true})
     goals: number;
 
-    @Property({nullable:true})
-    @Field(()=>Number, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Number, {nullable: true})
     goals_against: number;
 
-    @Property({nullable:true})
-    @Field(()=>Number, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Number, {nullable: true})
     possession_time: number;
 
-    @Property({nullable:true})
-    @Field(()=>Number, {nullable: true})
+    @Property({nullable: true})
+    @Field(() => Number, {nullable: true})
     time_in_side: number;
 }

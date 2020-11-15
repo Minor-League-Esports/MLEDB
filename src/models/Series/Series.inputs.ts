@@ -6,23 +6,22 @@ export class SeriesInput {
     /*
         Put your inputs here
     */
-    @Field(()=>League, {nullable: true})
+    @Field(() => League, {nullable: true})
     league: League;
 
-    @Field(()=>Date, {nullable: true})
+    @Field(() => Date, {nullable: true})
     submission_timestamp: Date;
 
-    @Field(()=>Date, {nullable: true})
+    @Field(() => Date, {nullable: true})
     scheduled_time: Date;
 
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     fixture: Number;
 }
 
 
-
 @InputType()
 export class SeriesQuery extends SeriesInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

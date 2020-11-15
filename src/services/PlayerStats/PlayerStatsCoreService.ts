@@ -7,9 +7,13 @@ import {MikroORM} from "@mikro-orm/core";
 
 export interface IPlayerStatsCoreService {
     getAllPlayerStatsCore(populate?: boolean): Promise<Array<PlayerStatsCore>>;
+
     getPlayerStatsCoreById(id: number, populate?: boolean): Promise<PlayerStatsCore>;
+
     getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: boolean): Promise<Array<PlayerStatsCore>>;
+
     createPlayerStatsCore(data: PlayerStatsCoreInput): Promise<PlayerStatsCore>;
+
     updatePlayerStatsCore(data: PlayerStatsCoreInput, id: number): Promise<PlayerStatsCore>;
 
     getMVPR(stats: PlayerStatsCore): number;

@@ -23,8 +23,8 @@ export class DivisionResolver {
         return this.divisionService.getDivisionByName(name, true);
     }
 
-    @Query(()=>[Division])
-    async divisions(@Arg("q") q: DivisionQuery){
+    @Query(() => [Division])
+    async divisions(@Arg("q") q: DivisionQuery) {
         return this.divisionService.getDivisions(q, true);
     }
 

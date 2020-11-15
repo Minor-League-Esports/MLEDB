@@ -1,7 +1,6 @@
 import {inject, injectable} from "inversify";
 import {PlayerHistory} from "../../models/PlayerHistory/PlayerHistory.type";
 import {PlayerHistoryQuery} from "../../models/PlayerHistory/PlayerHistory.inputs";
-import {getORM} from "../../ORMFactory";
 import {MikroORM} from "@mikro-orm/core";
 import {TYPES} from "../types";
 

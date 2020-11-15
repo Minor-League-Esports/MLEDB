@@ -7,9 +7,13 @@ import {MikroORM} from "@mikro-orm/core";
 
 export interface IFixtureService {
     getAllFixtures(populate?: boolean): Promise<Array<Fixture>>;
+
     getFixtureById(id: number, populate?: boolean): Promise<Fixture>;
+
     getFixtures(query: FixtureQuery, populate?: boolean): Promise<Array<Fixture>>;
+
     createFixture(data: FixtureInput): Promise<Fixture>;
+
     updateFixture(data: FixtureInput, id: number): Promise<Fixture>;
 }
 

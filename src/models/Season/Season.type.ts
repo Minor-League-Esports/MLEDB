@@ -6,7 +6,7 @@ import {Match} from "../Match/Match.type";
 @Entity()
 @ObjectType()
 export class Season {
-    constructor(input: SeasonInput){
+    constructor(input: SeasonInput) {
         /*
             Assign all values from your CreateSeasonInput here
         */
@@ -18,18 +18,18 @@ export class Season {
     */
 
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     seasonNumber: number;
 
     @Property()
-    @Field(()=>Date)
+    @Field(() => Date)
     startDate: Date;
 
     @Property()
-    @Field(()=>Date)
+    @Field(() => Date)
     endDate: Date;
 
-    @OneToMany(()=>Match, m=>m.season)
-    @Field(()=>[Match])
+    @OneToMany(() => Match, m => m.season)
+    @Field(() => [Match])
     matches = new Collection<Match>(this);
 }

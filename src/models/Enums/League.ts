@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum League{
+export enum League {
     FOUNDATION = "FOUNDATION",
     ACADEMY = "ACADEMY",
     CHAMPION = "CHAMPION",
