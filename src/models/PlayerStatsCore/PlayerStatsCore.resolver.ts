@@ -2,36 +2,40 @@ import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql"
 import {PlayerStatsCore} from "./PlayerStatsCore.type";
 import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "./PlayerStatsCore.inputs";
 import {getORM} from "../../ORMFactory";
+import {IPlayerStatsCoreService} from "../../services/PlayerStats/PlayerStatsCoreService";
+import {lazyInject} from "../../services/inversify.config";
+import {TYPES} from "../../services/types";
 
 
 @Resolver(of => PlayerStatsCore)
 export class PlayerStatsCoreResolver {
+    @lazyInject(TYPES.PlayerStatsCoreService) playerStatsCoreService: IPlayerStatsCoreService;
+
 
     @FieldResolver(()=>Number)
     mvpr(@Root() stats: PlayerStatsCore): Number{
-        return stats.goals + (stats.assists * 0.75) + (stats.saves * 0.6) + (stats.shots / 3);
+        return this.playerStatsCoreService.getMVPR(stats);
     }
 
     // Return all instances of PlayerStatsCore
+    // TODO: Maybe nuke this
     @Query(() => [PlayerStatsCore])
     async allPlayerStatsCores() {
-        return await (await getORM()).em.find(PlayerStatsCore, {}, {populate:true});
+        return this.playerStatsCoreService.getAllPlayerStatsCore(true);
     }
 
     @Query(() => PlayerStatsCore)
     async playerStatsCore(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(PlayerStatsCore, {id}, {populate:true});
+        return this.playerStatsCoreService.getPlayerStatsCoreById(id);
     }
 
     @Query(()=> [PlayerStatsCore])
     async playerStatsCores(@Arg("q") q: PlayerStatsCoreQuery){
-        return await (await getORM()).em.find(PlayerStatsCore, Object.assign(q), {populate: true})
+        return this.playerStatsCoreService.getPlayerStatsCore(q, true);
     }
 
     @Mutation(() => PlayerStatsCore)
     async createPlayerStatsCore(@Arg("data") data: PlayerStatsCoreInput) {
-        const playerStatsCore = new PlayerStatsCore(data);
-        await (await getORM()).em.persistAndFlush([playerStatsCore]);
-        return playerStatsCore;
+        return this.playerStatsCoreService.createPlayerStatsCore(data);
     }
 }

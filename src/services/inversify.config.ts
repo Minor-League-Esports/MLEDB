@@ -1,3 +1,6 @@
+import {SeriesService, ISeriesService} from './Series/SeriesService.ts'
+import {SeasonService, ISeasonService} from './Season/SeasonService.ts'
+import {PlayerStatsCoreService, IPlayerStatsCoreService} from './PlayerStats/PlayerStatsCoreService.ts'
 import {PlayerStatsService, IPlayerStatsService} from './PlayerStats/PlayerStatsService.ts'
 import {PlayerHistoryService, IPlayerHistoryService} from './PlayerHistory/PlayerHistoryService.ts'
 import {MatchService, IMatchService} from './Match/MatchService.ts'
@@ -16,8 +19,11 @@ import {Redis} from "ioredis";
 import {getRedis} from "../IORedisFactory";
 
 let initialized = false;
+    myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
 export let myContainer = new Container();
+    myContainer.bind<ISeasonService>(TYPES.SeasonService).to(SeasonService);
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
+    myContainer.bind<IPlayerStatsCoreService>(TYPES.PlayerStatsCoreService).to(PlayerStatsCoreService);
 export const initInversify = async () => {
     myContainer.bind<IPlayerStatsService>(TYPES.PlayerStatsService).to(PlayerStatsService);
     if (initialized) return;

@@ -1,0 +1,48 @@
+import {inject, injectable} from "inversify";
+import {Series} from "../../models/Series/Series.type";
+import {SeriesInput, SeriesQuery} from "../../models/Series/Series.inputs";
+import {TYPES} from "../types";
+import {MikroORM} from "@mikro-orm/core";
+
+
+export interface ISeriesService {
+    getAllSeries(populate?: boolean): Promise<Array<Series>>;
+
+    getSeriesById(id: number, populate?: boolean): Promise<Series>;
+
+    getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>>;
+
+    createSeries(data: SeriesInput): Promise<Series>;
+
+    updateSeries(data: SeriesInput, id: number): Promise<Series>;
+}
+
+@injectable()
+export class SeriesService implements ISeriesService {
+    @inject(TYPES.ORM) orm: MikroORM;
+
+    async getAllSeries(populate?: boolean): Promise<Array<Series>> {
+        return this.orm.em.find(Series, {}, {populate});
+    }
+
+    async getSeriesById(id: number, populate?: boolean): Promise<Series> {
+        return this.orm.em.findOneOrFail(Series, {id}, {populate});
+    }
+
+    async getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>> {
+        return this.orm.em.find(Series, <any>query, {populate})
+    }
+
+    async createSeries(data: SeriesInput): Promise<Series> {
+        const playerStats = new Series(data);
+        await this.orm.em.persistAndFlush([playerStats]);
+        return playerStats;
+    }
+
+    async updateSeries(data: SeriesInput, id: number): Promise<Series> {
+        let playerStats = await this.orm.em.findOneOrFail(Series, {id});
+        playerStats = Object.assign(playerStats, data);
+        await this.orm.em.persistAndFlush([playerStats]);
+        return playerStats;
+    }
+}

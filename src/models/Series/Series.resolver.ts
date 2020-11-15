@@ -1,11 +1,15 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {Series} from "./Series.type";
 import {SeriesInput, SeriesQuery} from "./Series.inputs";
-import {getORM} from "../../ORMFactory";
+import {lazyInject} from "../../services/inversify.config";
+import {TYPES} from "../../services/types";
+import {ISeriesService} from "../../services/Series/SeriesService";
 
 
 @Resolver(of => Series)
 export class SeriesResolver {
+    @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
+
 
     @FieldResolver()
     scheduled_time(@Root() series: Series){
@@ -16,31 +20,26 @@ export class SeriesResolver {
     // Return all instances of Series
     @Query(() => [Series])
     async allSeries() {
-        return await (await getORM()).em.find(Series, {}, {populate:true});
+        return this.seriesService.getAllSeries(true);
     }
 
     @Query(() => Series)
     async oneSeries(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(Series, {id}, {populate:true});
+        return this.seriesService.getSeriesById(id, true);
     }
 
     @Query(()=> [Series])
     async series(@Arg("q") q: SeriesQuery){
-        return await (await getORM()).em.find(Series, Object.assign(q), {populate: true})
+        return this.seriesService.getSeries(q, true);
     }
 
     @Mutation(() => Series)
     async createSeries(@Arg("data") data: SeriesInput) {
-        const series = new Series(data);
-        await (await getORM()).em.persistAndFlush([series]);
-        return series;
+        return this.seriesService.createSeries(data);
     }
 
     @Mutation(() => Series)
     async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number){
-        let series = await (await getORM()).em.findOneOrFail(Series, {id});
-        series = Object.assign(series, data);
-        await (await getORM()).em.persistAndFlush([series]);
-        return series;
+        return this.seriesService.updateSeries(data, id);
     }
 }
