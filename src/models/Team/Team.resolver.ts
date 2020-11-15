@@ -24,7 +24,7 @@ export class TeamResolver {
 
     @FieldResolver()
     async players(@Root() team: Team, @Arg("league", {nullable: true}) league: League) {
-
+        return this.teamService.getPlayers(team, league);
     }
 
     // Return all instances of Team
