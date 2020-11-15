@@ -1,3 +1,4 @@
+import "reflect-metadata";
 import {Client} from "@typeit/discord";
 import {initInversify} from "./services/inversify.config";
 import {TextChannel} from "discord.js";

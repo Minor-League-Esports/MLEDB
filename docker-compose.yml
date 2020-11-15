@@ -26,9 +26,9 @@ services:
     environment:
       - NODE_ENV
       - bot=ProofOfConcept
-    volumes:
-      - "./volumes/db:/app/volumes/db"
-      - "./src:/app/src"
+    links:
+      - redis
+
 
   for_realsies_bot:
     extends:
