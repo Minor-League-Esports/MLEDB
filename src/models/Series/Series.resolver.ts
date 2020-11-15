@@ -1,47 +1,43 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {Series} from "./Series.type";
 import {SeriesInput, SeriesQuery} from "./Series.inputs";
-import {getORM} from "../../ORMFactory";
-
+import {lazyInject} from "../../services/inversify.config";
+import {TYPES} from "../../services/types";
+import {ISeriesService} from "../../services/Series/SeriesService";
 
 
 @Resolver(of => Series)
 export class SeriesResolver {
+    @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
 
     @FieldResolver()
-    scheduled_time(@Root() series: Series){
-        if(series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
-        return series.scheduled_time;
+    scheduled_time(@Root() series: Series) {
+        return this.seriesService.getScheduledTime(series);
     }
 
     // Return all instances of Series
     @Query(() => [Series])
     async allSeries() {
-        return await (await getORM()).em.find(Series, {}, {populate:true});
+        return this.seriesService.getAllSeries(true);
     }
 
     @Query(() => Series)
-    async oneSeries(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(Series, {id}, {populate:true});
+    async oneSeries(@Arg("id") id: number) {
+        return this.seriesService.getSeriesById(id, true);
     }
 
-    @Query(()=> [Series])
-    async series(@Arg("q") q: SeriesQuery){
-        return await (await getORM()).em.find(Series, Object.assign(q), {populate: true})
+    @Query(() => [Series])
+    async series(@Arg("q") q: SeriesQuery) {
+        return this.seriesService.getSeries(q, true);
     }
 
     @Mutation(() => Series)
     async createSeries(@Arg("data") data: SeriesInput) {
-        const series = new Series(data);
-        await (await getORM()).em.persistAndFlush([series]);
-        return series;
+        return this.seriesService.createSeries(data);
     }
 
     @Mutation(() => Series)
-    async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number){
-        let series = await (await getORM()).em.findOneOrFail(Series, {id});
-        series = Object.assign(series, data);
-        await (await getORM()).em.persistAndFlush([series]);
-        return series;
+    async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number) {
+        return this.seriesService.updateSeries(data, id);
     }
 }

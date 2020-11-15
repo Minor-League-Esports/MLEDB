@@ -7,7 +7,7 @@ import {StreamType} from "../Enums/StreamType";
 @Entity()
 @ObjectType()
 export class StreamEvent {
-    constructor(input: StreamEventInput){
+    constructor(input: StreamEventInput) {
         /*
             Assign all values from your CreateStreamEventInput here
         */
@@ -18,26 +18,26 @@ export class StreamEvent {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
     @Property()
-    @Field(()=>String)
+    @Field(() => String)
     channel: string;
 
-    @OneToOne({nullable:true, entity: ()=>Series})
-    @Field(()=>Series, {nullable:true})
+    @OneToOne({nullable: true, entity: () => Series})
+    @Field(() => Series, {nullable: true})
     series: Series;
 
     @Property()
-    @Field(()=>Date)
+    @Field(() => Date)
     event_time: Date;
 
     @Property()
-    @Field(()=>String)
-    description:string;
+    @Field(() => String)
+    description: string;
 
     @Property()
-    @Field(()=>StreamType)
-    format:StreamType;
+    @Field(() => StreamType)
+    format: StreamType;
 }

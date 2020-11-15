@@ -1,6 +1,5 @@
 import {Field, InputType} from "type-graphql";
 import {League} from "../Enums/League";
-import {Entity} from "@mikro-orm/core";
 import {Role} from "../Enums/Role";
 import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";
@@ -28,13 +27,13 @@ export class PlayerInput {
     @Field(() => Role, {nullable: true})
     role: Role;
 
-    @Field(()=>Platform, {nullable:true})
+    @Field(() => Platform, {nullable: true})
     preferredPlatform: Platform;
 
-    @Field(()=>Number, {nullable:true})
+    @Field(() => Number, {nullable: true})
     peakMMR: number;
 
-    @Field(()=>Timezone, {nullable:true})
+    @Field(() => Timezone, {nullable: true})
     timezone: Timezone;
 }
 

@@ -6,17 +6,16 @@ export class SeasonInput {
         Put your inputs here
     */
 
-    @Field(()=>Date)
+    @Field(() => Date)
     startDate: Date;
 
-    @Field(()=>Date)
+    @Field(() => Date)
     endDate: Date;
 }
 
 
-
 @InputType()
 export class SeasonQuery extends SeasonInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

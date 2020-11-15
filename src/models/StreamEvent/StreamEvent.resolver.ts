@@ -1,39 +1,37 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {StreamEvent} from "./StreamEvent.type";
 import {StreamEventInput, StreamEventQuery} from "./StreamEvent.inputs";
-import {getORM} from "../../ORMFactory";
+import {lazyInject} from "../../services/inversify.config";
+import {IStreamEventService} from "../../services/StreamEvent/StreamEventService";
+import {TYPES} from "../../services/types";
 
 @Resolver(of => StreamEvent)
 export class StreamEventResolver {
+    @lazyInject(TYPES.StreamEventService) streamEventService: IStreamEventService;
 
     // Return all instances of StreamEvent
     @Query(() => [StreamEvent])
     async allStreamEvents() {
-        return await (await getORM()).em.find(StreamEvent, {}, {populate: true});
+        return this.streamEventService.getAllStreamEvent(true);
     }
 
     @Query(() => StreamEvent)
-    async streamEvent(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(StreamEvent, {id}, {populate:true});
+    async streamEvent(@Arg("id") id: number) {
+        return this.streamEventService.getStreamEventById(id, true);
     }
 
-    @Query(()=> [StreamEvent])
-    async streamEvents(@Arg("q") q: StreamEventQuery){
-        return await (await getORM()).em.find(StreamEvent, Object.assign(q), {populate: true})
+    @Query(() => [StreamEvent])
+    async streamEvents(@Arg("q") q: StreamEventQuery) {
+        return this.streamEventService.getStreamEvent(q, true);
     }
 
     @Mutation(() => StreamEvent)
     async createStreamEvent(@Arg("data") data: StreamEventInput) {
-        const streamEvent = new StreamEvent(data);
-        await (await getORM()).em.persistAndFlush([streamEvent]);
-        return streamEvent;
+        return this.streamEventService.createStreamEvent(data);
     }
 
     @Mutation(() => StreamEvent)
-    async updateStreamEvent(@Arg("data") data: StreamEventInput, @Arg("id") id: number){
-        let streamEvent = await (await getORM()).em.findOneOrFail(StreamEvent, {id});
-        streamEvent = Object.assign(streamEvent, data);
-        await (await getORM()).em.persistAndFlush([streamEvent]);
-        return streamEvent;
+    async updateStreamEvent(@Arg("data") data: StreamEventInput, @Arg("id") id: number) {
+        return this.streamEventService.updateStreamEvent(data, id);
     }
 }

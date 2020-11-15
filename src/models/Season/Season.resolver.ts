@@ -1,41 +1,38 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {Season} from "./Season.type";
 import {SeasonInput, SeasonQuery} from "./Season.inputs";
-import {getORM} from "../../ORMFactory";
-
+import {lazyInject} from "../../services/inversify.config";
+import {ISeasonService} from "../../services/Season/SeasonService";
+import {TYPES} from "../../services/types";
 
 
 @Resolver(of => Season)
 export class SeasonResolver {
+    @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
 
     // Return all instances of Season
     @Query(() => [Season])
     async allSeasons() {
-        return await (await getORM()).em.find(Season, {}, {populate:true});
+        return this.seasonService.getAllSeason(true);
     }
 
     @Query(() => Season)
-    async season(@Arg("seasonNumber") seasonNumber: number){
-        return await (await getORM()).em.findOneOrFail(Season, {seasonNumber}, {populate:true});
+    async season(@Arg("seasonNumber") seasonNumber: number) {
+        return this.seasonService.getSeasonByNumber(seasonNumber, true);
     }
 
-    @Query(()=> [Season])
-    async seasons(@Arg("q") q: SeasonQuery){
-        return await (await getORM()).em.find(Season, Object.assign(q), {populate: true})
+    @Query(() => [Season])
+    async seasons(@Arg("q") q: SeasonQuery) {
+        return this.seasonService.getSeasons(q, true);
     }
 
     @Mutation(() => Season)
     async createSeason(@Arg("data") data: SeasonInput) {
-        const season = new Season(data);
-        await (await getORM()).em.persistAndFlush([season]);
-        return season;
+        return this.seasonService.createSeason(data);
     }
 
     @Mutation(() => Season)
-    async updateSeason(@Arg("data") data: SeasonInput, @Arg("seasonNumber") seasonNumber: number){
-        let season = await (await getORM()).em.findOneOrFail(Season, {seasonNumber});
-        season = Object.assign(season, data);
-        await (await getORM()).em.persistAndFlush([season]);
-        return season;
+    async updateSeason(@Arg("data") data: SeasonInput, @Arg("seasonNumber") seasonNumber: number) {
+        return this.seasonService.updateSeason(data, seasonNumber);
     }
 }

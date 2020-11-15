@@ -1,29 +1,29 @@
 import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
-import {Player, PlayerCore} from "./Player.type";
+import {Player} from "./Player.type";
 import {PlayerHistory} from "../PlayerHistory/PlayerHistory.type";
 import {WaiverQueue} from "../../jobs/Waivers/Waivers.Queue";
 import {Role} from "../Enums/Role";
 
 @Subscriber()
-export class PlayerSubscriber implements EventSubscriber<Player>{
+export class PlayerSubscriber implements EventSubscriber<Player> {
     getSubscribedEntities(): EntityName<Player>[] {
         return [Player]
     }
 
-    async beforeUpdate(args: EventArgs<Player>): Promise<void>{
+    async beforeUpdate(args: EventArgs<Player>): Promise<void> {
         const special_teams = [
             "FA",
             "RFA",
             "Waivers"
-        ]
-        if(special_teams.includes(args.entity.team.name)){
+        ];
+        if (special_teams.includes(args.entity.team.name)) {
             args.entity.role = Role.NONE;
         }
     }
 
-    async afterUpdate(args: EventArgs<Player>): Promise<void>{
+    async afterUpdate(args: EventArgs<Player>): Promise<void> {
         const history = PlayerHistory.create(args.entity);
-        if(history.team.name === "Waivers"){
+        if (history.team.name === "Waivers") {
             await WaiverQueue.add(history.mleid.toString(), history, {delay: 5000});
         }
         const em = args.em.fork(false, false);

@@ -1,0 +1,48 @@
+import {inject, injectable} from "inversify";
+import {TYPES} from "../types";
+import {MikroORM} from "@mikro-orm/core";
+import {StreamEvent} from "../../models/StreamEvent/StreamEvent.type";
+import {StreamEventInput, StreamEventQuery} from "../../models/StreamEvent/StreamEvent.inputs";
+
+
+export interface IStreamEventService {
+    getAllStreamEvent(populate?: boolean): Promise<Array<StreamEvent>>;
+
+    getStreamEventById(id: number, populate?: boolean): Promise<StreamEvent>;
+
+    getStreamEvent(query: StreamEventQuery, populate?: boolean): Promise<Array<StreamEvent>>;
+
+    createStreamEvent(data: StreamEventInput): Promise<StreamEvent>;
+
+    updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent>;
+}
+
+@injectable()
+export class StreamEventService implements IStreamEventService {
+    @inject(TYPES.ORM) orm: MikroORM;
+
+    async getAllStreamEvent(populate?: boolean): Promise<Array<StreamEvent>> {
+        return this.orm.em.find(StreamEvent, {}, {populate});
+    }
+
+    async getStreamEventById(id: number, populate?: boolean): Promise<StreamEvent> {
+        return this.orm.em.findOneOrFail(StreamEvent, {id}, {populate});
+    }
+
+    async getStreamEvent(query: StreamEventQuery, populate?: boolean): Promise<Array<StreamEvent>> {
+        return this.orm.em.find(StreamEvent, <any>query, {populate})
+    }
+
+    async createStreamEvent(data: StreamEventInput): Promise<StreamEvent> {
+        const playerStats = new StreamEvent(data);
+        await this.orm.em.persistAndFlush([playerStats]);
+        return playerStats;
+    }
+
+    async updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent> {
+        let playerStats = await this.orm.em.findOneOrFail(StreamEvent, {id});
+        playerStats = Object.assign(playerStats, data);
+        await this.orm.em.persistAndFlush([playerStats]);
+        return playerStats;
+    }
+}

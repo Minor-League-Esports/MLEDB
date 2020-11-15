@@ -4,10 +4,12 @@ import {Subscribers} from "./models/EventSubscribers";
 let orm: MikroORM;
 
 
-export async function getORM(): Promise<MikroORM>{
-    if(orm) return orm;
+export async function getORM(): Promise<MikroORM> {
+    if (orm) return orm;
     orm = await MikroORM.init({
-        entities: process.env.DOCKER ? ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"] : ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"],
+        entities: process.env.NODE_ENV === "development"
+            ? ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"]
+            : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "sqlite",
         dbName: "./volumes/db/db.sqlite",
         subscribers: Subscribers,
@@ -15,7 +17,7 @@ export async function getORM(): Promise<MikroORM>{
             max: 2,
             maxWaitingClients: 4
         },
-        debug: Boolean(process.env.DEV)
+        debug: false // Boolean(process.env.NODE_ENV === "development")
     });
     return orm;
 }

@@ -1,10 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {
-    Collection,
-    Entity, Index, ManyToOne,
-    OneToMany,
-    PrimaryKey, Property, Unique,
-} from "@mikro-orm/core";
+import {Collection, Entity, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
 import {PlayerInput} from "./Player.inputs";
 import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 import {Team} from "../Team/Team.type";
@@ -14,48 +9,52 @@ import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";
 
 
-@Entity({abstract:true})
+@Entity({abstract: true})
 @ObjectType()
 @Index({properties: ["mleid"]})
 export abstract class PlayerCore {
     @Property()
-    @Field(()=>Number)
+    @Field(() => Number)
     mleid: number;
 
-    @Field(()=>String)
+    @Field(() => String)
     @Property()
     name: string;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     @Property({default: "-1", defaultRaw: "-1"})
     salary: number;
 
-    @Field(()=>Team)
-    @ManyToOne(()=>Team, {default: "FA"})
+    @Field(() => Team)
+    @ManyToOne(() => Team, {default: "FA"})
     team: Team;
 
-    @Field(()=>League, {defaultValue:League.UNKNOWN})
-    @Property({default:League.UNKNOWN})
+    @Field(() => League, {defaultValue: League.UNKNOWN})
+    @Property({default: League.UNKNOWN})
     league: League;
 
-    @Field(()=>Role, {defaultValue:Role.NONE})
-    @Property({nullable:true})
+    @Field(() => Role, {defaultValue: Role.NONE})
+    @Property({nullable: true})
     role: Role
 
 
-    @Field(()=>Platform, {nullable:true})
-    @Property({nullable:true})
+    @Field(() => Platform, {nullable: true})
+    @Property({nullable: true})
     preferredPlatform: Platform;
 
-    @Field(()=>Number, {nullable:true, defaultValue: 0})
-    @Property({nullable:true, default: 0})
+    @Field(() => Number, {nullable: true, defaultValue: 0})
+    @Property({nullable: true, default: 0})
     peakMMR: number;
 
-    @Field(()=>Timezone, {defaultValue: Timezone.UNKNOWN})
+    @Field(() => Timezone, {defaultValue: Timezone.UNKNOWN})
     @Property({default: Timezone.UNKNOWN})
     timezone: Timezone;
 
-    @Field(()=>Number)
+    @Field(() => String, {nullable: true})
+    @Property({nullable: true})
+    discordId: string;
+
+    @Field(() => Number)
     elo: Number;
 
 }
@@ -63,8 +62,8 @@ export abstract class PlayerCore {
 @Entity()
 @ObjectType()
 @Unique({properties: ["name"]})
-export class Player extends PlayerCore{
-    constructor(input: PlayerInput){
+export class Player extends PlayerCore {
+    constructor(input: PlayerInput) {
         /*
             Assign all values from your CreatePlayerInput here
         */
@@ -76,10 +75,10 @@ export class Player extends PlayerCore{
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
-    @Field(()=>[PlayerAccount])
-    @OneToMany(()=>PlayerAccount, "player")
+    @Field(() => [PlayerAccount])
+    @OneToMany(() => PlayerAccount, "player")
     accounts = new Collection<PlayerAccount>(this);
 }

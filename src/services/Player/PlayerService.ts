@@ -1,0 +1,58 @@
+import {MikroORM} from "@mikro-orm/core";
+import {Player} from "../../models/Player/Player.type";
+import {inject, injectable} from "inversify";
+import {TYPES} from "../types";
+import {PlayerInput, PlayerQuery} from "../../models/Player/Player.inputs";
+import {PubSubEngine} from "graphql-subscriptions";
+
+
+export interface IPlayerService {
+    getPlayerByMLEID(mleid: number): Promise<Player>;
+
+    getPlayerByDiscordId(discordId: string): Promise<Player>;
+
+    getPlayerById(id: number): Promise<Player>;
+
+    getPlayerById(id: number, populate?: boolean): Promise<Player>;
+
+    getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>>;
+
+    createPlayer(data: PlayerInput): Promise<Player>;
+
+    updatePlayer(data: PlayerInput, id: number, pubSub?: PubSubEngine): Promise<Player>;
+}
+
+@injectable()
+export class PlayerService implements IPlayerService {
+    @inject(TYPES.ORM) orm: MikroORM;
+
+    async getPlayerById(id: number, populate?: boolean): Promise<Player> {
+        return this.orm.em.findOneOrFail(Player, {id}, {populate});
+    }
+
+    async getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>> {
+        return this.orm.em.find(Player, Object.assign(q), {populate})
+    }
+
+    async createPlayer(data: PlayerInput): Promise<Player> {
+        const player = new Player(data);
+        await this.orm.em.persistAndFlush([player]);
+        return player;
+    }
+
+    async updatePlayer(data: PlayerInput, id: number): Promise<Player> {
+        let player = await this.orm.em.findOneOrFail(Player, {id});
+        player = Object.assign(player, data);
+        await this.orm.em.persistAndFlush([player]);
+        return player;
+    }
+
+    async getPlayerByMLEID(mleid: number): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {mleid});
+    }
+
+    async getPlayerByDiscordId(discordId: string): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {discordId});
+    }
+
+}

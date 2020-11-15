@@ -7,7 +7,7 @@ import {Team} from "../Team/Team.type";
 @Entity()
 @ObjectType()
 export class Division {
-    constructor(input: DivisionInput){
+    constructor(input: DivisionInput) {
         /*
             Assign all values from your CreateDivisionInput here
         */
@@ -18,14 +18,14 @@ export class Division {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>String)
+    @Field(() => String)
     name: string;
 
     @Property()
-    @Field(()=>Conference)
+    @Field(() => Conference)
     conference: Conference;
 
-    @OneToMany(()=>Team, team => team.division)
-    @Field(()=>[Team])
+    @OneToMany(() => Team, team => team.division)
+    @Field(() => [Team])
     teams = new Collection<Team>(this);
 }

@@ -6,10 +6,14 @@ export class DivisionInput {
     /*
         Put your inputs here
     */
-    @Field(()=>String)
+    @Field(() => String)
     name: string;
 
-    @Field(()=>Conference)
-    conference:Conference;
+    @Field(() => Conference)
+    conference: Conference;
 }
 
+@InputType()
+export class DivisionQuery extends DivisionInput {
+
+}

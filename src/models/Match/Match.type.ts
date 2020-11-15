@@ -35,7 +35,7 @@ export class Match {
     @Field(() => Boolean)
     isDoubleHeader: boolean;
 
-    @ManyToOne(()=>Season, {fieldName:"season"})
+    @ManyToOne(() => Season, {fieldName: "season"})
     @Field(() => Season)
     season: Season;
 
@@ -44,7 +44,7 @@ export class Match {
     matchNumber: number;
 
     @Property()
-    @Field(()=>Map)
+    @Field(() => Map)
     map: Map;
 
     @OneToMany(() => Fixture, f => f.match)

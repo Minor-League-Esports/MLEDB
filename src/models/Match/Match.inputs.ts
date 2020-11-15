@@ -6,26 +6,25 @@ export class MatchInput {
         Put your inputs here
     */
 
-    @Field(()=>Date, {nullable:true})
+    @Field(() => Date, {nullable: true})
     from: Date;
 
-    @Field(()=>Date, {nullable:true})
+    @Field(() => Date, {nullable: true})
     to: Date;
 
-    @Field(()=>Boolean, {nullable:true})
+    @Field(() => Boolean, {nullable: true})
     isDoubleHeader: boolean;
 
-    @Field(()=>Number, {nullable:true})
+    @Field(() => Number, {nullable: true})
     season: number;
 
-    @Field(()=>Number, {nullable:true})
+    @Field(() => Number, {nullable: true})
     match_number: number;
 }
 
 
-
 @InputType()
 export class MatchQuery extends MatchInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

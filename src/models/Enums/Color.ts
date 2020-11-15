@@ -1,8 +1,8 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum Color{
-    BLUE="BLUE",
-    ORANGE="ORANGE"
+export enum Color {
+    BLUE = "BLUE",
+    ORANGE = "ORANGE"
 }
 
 @InputType()

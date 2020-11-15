@@ -1,15 +1,18 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
+import {Arg, Query, Resolver} from "type-graphql";
 import {PlayerHistory} from "./PlayerHistory.type";
-import {PlayerHistoryInput, PlayerHistoryQuery} from "./PlayerHistory.inputs";
+import {PlayerHistoryQuery} from "./PlayerHistory.inputs";
 import {PlayerCoreResolver} from "../Player/Player.resolver";
-import {getORM} from "../../ORMFactory";
-
+import {lazyInject} from "../../services/inversify.config";
+import {IPlayerHistoryService} from "../../services/PlayerHistory/PlayerHistoryService";
+import {TYPES} from "../../services/types";
 
 
 @Resolver(of => PlayerHistory)
 export class PlayerHistoryResolver extends PlayerCoreResolver {
-    @Query(()=> [PlayerHistory])
-    async playerHistories(@Arg("q") q: PlayerHistoryQuery){
-        return await (await getORM()).em.find(PlayerHistory, q as any, {populate: true})
+    @lazyInject(TYPES.PlayerHistoryService) playerHistoryService: IPlayerHistoryService;
+
+    @Query(() => [PlayerHistory])
+    async playerHistories(@Arg("q") q: PlayerHistoryQuery) {
+        return this.playerHistoryService.getPlayerHistories(q, true);
     }
 }

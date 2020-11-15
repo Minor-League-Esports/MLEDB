@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum EventFormat{
+export enum EventFormat {
     FRIENDLY = "FRIENDLY",
     COMPETITIVE = "COMPETITIVE",
     TOURNAMENT = "TOURNAMENT"

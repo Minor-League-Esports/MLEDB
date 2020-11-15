@@ -1,7 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {ManyToOne, Property} from "@mikro-orm/core";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Player} from "../Player/Player.type";
 
 @InputType()
 export class PlayerStatsCoreInput {
@@ -11,32 +8,31 @@ export class PlayerStatsCoreInput {
     @Field(() => Number)
     replay: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     player: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     score: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     shots: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     goals: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     saves: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     assists: number;
 
-    @Field(()=>Boolean)
+    @Field(() => Boolean)
     mvp: boolean;
 }
 
 
-
 @InputType()
 export class PlayerStatsCoreQuery extends PlayerStatsCoreInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

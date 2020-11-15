@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Unique} from "@mikro-orm/core";
 import {FixtureInput} from "./Fixture.inputs";
 import {Team} from "../Team/Team.type";
 import {Match} from "../Match/Match.type";
@@ -7,9 +7,9 @@ import {Series} from "../Series/Series.type";
 
 @Entity()
 @ObjectType()
-@Unique({properties: ["home","away","match"]})
+@Unique({properties: ["home", "away", "match"]})
 export class Fixture {
-    constructor(input: FixtureInput){
+    constructor(input: FixtureInput) {
         /*
             Assign all values from your CreateFixtureInput here
         */
@@ -20,22 +20,22 @@ export class Fixture {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
-    @ManyToOne(()=>Team)
-    @Field(()=>Team)
+    @ManyToOne(() => Team)
+    @Field(() => Team)
     home: Team;
 
-    @ManyToOne(()=>Team)
-    @Field(()=>Team)
+    @ManyToOne(() => Team)
+    @Field(() => Team)
     away: Team;
 
-    @ManyToOne(()=>Match)
-    @Field(()=>Match)
+    @ManyToOne(() => Match)
+    @Field(() => Match)
     match: Match;
 
-    @OneToMany(()=>Series, s=>s.fixture)
-    @Field(()=>[Series])
+    @OneToMany(() => Series, s => s.fixture)
+    @Field(() => [Series])
     series = new Collection<Series>(this);
 }

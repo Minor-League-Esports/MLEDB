@@ -1,0 +1,21 @@
+export const TYPES = {
+    // Services
+    TeamCoreStatsService: Symbol.for("TeamCoreStatsService"),
+    StreamEventService: Symbol.for("StreamEventService"),
+    SeriesService: Symbol.for("SeriesService"),
+    SeasonService: Symbol.for("SeasonService"),
+    PlayerStatsCoreService: Symbol.for("PlayerStatsCoreService"),
+    PlayerStatsService: Symbol.for("PlayerStatsService"),
+    PlayerHistoryService: Symbol.for("PlayerHistoryService"),
+    MatchService: Symbol.for("MatchService"),
+    FixtureService: Symbol.for("FixtureService"),
+    DivisionService: Symbol.for("DivisionService"),
+    LeagueService: Symbol.for("LeagueService"),
+    PlayerService: Symbol.for("PlayerService"),
+    PlayerAccountService: Symbol.for("PlayerAccountService"),
+    TeamService: Symbol.for("TeamService"),
+
+    // Singletons
+    ORM: Symbol.for("ORM"),
+    Redis: Symbol.for("REDIS")
+}

@@ -1,247 +1,243 @@
 import {Field, InputType} from "type-graphql";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
-import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 
 @InputType()
 export class PlayerStatsInput {
     /*
         Put your inputs here
     */
-    @Field(()=>Number)
+    @Field(() => Number)
     replay: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     startTime: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     endTime: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     player: number;
 
-    @Field(()=>String)
+    @Field(() => String)
     carName: string;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     carId: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     steeringSensitivity: number;
 
-    @Field(()=>String)
+    @Field(() => String)
     playerId: string;
 
-    @Field(()=>Platform)
+    @Field(() => Platform)
     playerPlatform: Platform;
 
     // Camera Columns
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraFov: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraHeight: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraPitch: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraDistance: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraStiffness: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraSwivelSpeed: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     cameraTransitionSpeed: number;
 
     // Core Stats
-    @Field(()=>Number)
+    @Field(() => Number)
     coreStatsId: number;
 
     // Boost Stats
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPerMinute: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCollectedPerMinute: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostAverage: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCollected: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostStolen: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCollectedBig: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostStolenBig: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCollectedSmall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostStolenSmall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCountCollectedBig: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCountStolenBig: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCountCollectedSmall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostCountStolenSmall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostOverfill: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostOverfillStolen: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostWasted: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTimeEmpty: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercentEmpty: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTimeFull: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercentFull: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTime0To25: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTime25To50: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTime50To75: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostTime75To100: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercent0To25: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercent25To50: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercent50To75: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     boostPercent75To100: number;
 
     // Movement Stats
-    @Field(()=>Number)
+    @Field(() => Number)
     avgDistanceToBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     avgDistanceToBallPossession: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     avgDistanceToBallNoPossession: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     avgDistanceToMates: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeDefensiveThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeNeutralThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeOffensiveThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeDefensiveHalf: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeOffensiveHalf: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeBehindBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeInfrontBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeMostBack: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeMostForward: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     goalsAgainstWhileLastDefender: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeClosestToBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     timeFarthestFromBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentDefensiveThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentOffensiveThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentNeutralThird: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentDefensiveHalf: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentOffensiveHalf: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentBehindBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentInfrontBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentMostBack: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentMostForward: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentClosestToBall: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     percentFarthestFromBall: number;
 
     // Demo Stats
-    @Field(()=>Number)
+    @Field(() => Number)
     demosInflicted: number;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     demosTaken: number;
 
 }
 
 
-
 @InputType()
 export class PlayerStatsQuery extends PlayerStatsInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }
