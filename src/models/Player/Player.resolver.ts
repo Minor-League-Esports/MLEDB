@@ -3,6 +3,9 @@ import {Player, PlayerCore} from "./Player.type";
 import {PlayerInput, PlayerQuery} from "./Player.inputs";
 import {Platform} from "../Enums/Platform";
 import {getORM} from "../../ORMFactory";
+import {IPlayerService} from "../../services/Player/PlayerService";
+import {TYPES} from "../../services/types";
+import {lazyInject} from "../../services/inversify.config";
 
 @Resolver(of => PlayerCore)
 export class PlayerCoreResolver {
@@ -31,6 +34,7 @@ export class PlayerCoreResolver {
 
 @Resolver(of => Player)
 export class PlayerResolver extends PlayerCoreResolver{
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     // Return all instances of Player
     @Query(() => [Player])
     async allPlayers() {
@@ -40,30 +44,26 @@ export class PlayerResolver extends PlayerCoreResolver{
 
     @Query(() => Player)
     async player(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(Player, {id}, {populate: true});
+        return this.playerService.getPlayerById(id, true);
     }
 
     @Query(()=> [Player])
     async players(@Arg("q") q: PlayerQuery){
-        return await (await getORM()).em.find(Player, Object.assign(q), {populate: true})
+        return this.playerService.getPlayers(q, true);
     }
 
     @Mutation(() => Player)
     async createPlayer(@Arg("data") data: PlayerInput) {
-        const player = new Player(data);
-        await (await getORM()).em.persistAndFlush([player]);
-        return player;
+        return this.playerService.createPlayer(data);
     }
 
     @Mutation(() => Player)
     async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine){
-        let player = await (await getORM()).em.findOneOrFail(Player, {id});
-        if(data.salary && player.salary !== data.salary){
+        const player = await this.playerService.updatePlayer(data, id, pubSub);
+        if(data.salary && player.salary !== data.salary && pubSub){
             await pubSub.publish("SALARY", player);
         }
-        player = Object.assign(player, data);
 
-        await (await getORM()).em.persistAndFlush([player]);
         return player;
     }
 

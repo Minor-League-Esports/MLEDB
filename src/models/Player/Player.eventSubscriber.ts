@@ -15,7 +15,7 @@ export class PlayerSubscriber implements EventSubscriber<Player>{
             "FA",
             "RFA",
             "Waivers"
-        ]
+        ];
         if(special_teams.includes(args.entity.team.name)){
             args.entity.role = Role.NONE;
         }

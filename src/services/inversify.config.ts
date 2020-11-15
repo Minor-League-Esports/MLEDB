@@ -1,3 +1,5 @@
+import {PlayerStatsService, IPlayerStatsService} from './PlayerStats/PlayerStatsService.ts'
+import {PlayerHistoryService, IPlayerHistoryService} from './PlayerHistory/PlayerHistoryService.ts'
 import {MatchService, IMatchService} from './Match/MatchService.ts'
 import {FixtureService, IFixtureService} from './Fixture/FixtureService.ts'
 import {DivisionService, IDivisionService} from './Division/DivisionService.ts'
@@ -17,7 +19,9 @@ let initialized = false;
 export let myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 export const initInversify = async () => {
+    myContainer.bind<IPlayerStatsService>(TYPES.PlayerStatsService).to(PlayerStatsService);
     if (initialized) return;
+    myContainer.bind<IPlayerHistoryService>(TYPES.PlayerHistoryService).to(PlayerHistoryService);
 
     myContainer.bind<IMatchService>(TYPES.MatchService).to(MatchService);
     // Service bindings

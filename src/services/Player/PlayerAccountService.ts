@@ -3,14 +3,17 @@ import {IPlayerService} from "./PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
-import {PlayerAccountInput} from "../../models/PlayerAccount/PlayerAccount.inputs";
+import {PlayerAccountInput, PlayerAccountQuery} from "../../models/PlayerAccount/PlayerAccount.inputs";
 
 export interface IPlayerAccountService {
-    getPlayerAccounts(mleid: number): Promise<PlayerAccount[]>
-    getPlayerAccountsByDiscordId(discordId: string): Promise<PlayerAccount[]>
-    getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount>
-    createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>
-    updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>
+    getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount>;
+    getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>>;
+    getPlayerAccountsByMLEID(mleid: number): Promise<Array<PlayerAccount>>;
+    getPlayerAccountsByDiscordId(discordId: string): Promise<Array<PlayerAccount>>;
+    getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount>;
+    createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
+    updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>;
+    getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>>;
 }
 
 @injectable()
@@ -18,7 +21,19 @@ export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getPlayerAccounts(mleid: number): Promise<PlayerAccount[]> {
+    async getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>> {
+        return this.orm.em.find(PlayerAccount, {}, {populate});
+    }
+
+    async getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>> {
+        return this.orm.em.find(PlayerAccount, Object.assign(q), {populate});
+    }
+
+    async getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount> {
+        return this.orm.em.findOneOrFail(PlayerAccount, {id}, {populate:true});
+    }
+
+    async getPlayerAccountsByMLEID(mleid: number): Promise<PlayerAccount[]> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
         const accounts = await player.accounts.init()
         return accounts.getItems();

@@ -1,40 +1,38 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {PlayerStats} from "./PlayerStats.type";
 import {PlayerStatsInput, PlayerStatsQuery} from "./PlayerStats.inputs";
-import {getORM} from "../../ORMFactory";
+import {IPlayerStatsService} from "../../services/PlayerStats/PlayerStatsService";
+import {TYPES} from "../../services/types";
+import {lazyInject} from "../../services/inversify.config";
 
 
 @Resolver(of => PlayerStats)
 export class PlayerStatsResolver {
+    @lazyInject(TYPES.PlayerStatsService) playerStatsService: IPlayerStatsService;
 
     // Return all instances of PlayerStats
     @Query(() => [PlayerStats])
     async allPlayerStats() {
-        return await (await getORM()).em.find(PlayerStats, {}, {populate:true});
+        return this.playerStatsService.getAllPlayerStats(true);
     }
 
     @Query(() => PlayerStats)
     async onePlayerStat(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(PlayerStats, {id}, {populate:true});
+        return this.playerStatsService.getPlayerStatsById(id, true);
     }
 
     @Query(()=> [PlayerStats])
     async playerStats(@Arg("q") q: PlayerStatsQuery){
-        return await (await getORM()).em.find(PlayerStats, Object.assign(q), {populate: true})
+        return this.playerStatsService.getPlayerStats(q, true);
     }
 
     @Mutation(() => PlayerStats)
     async createPlayerStats(@Arg("data") data: PlayerStatsInput) {
-        const playerStats = new PlayerStats(data);
-        await (await getORM()).em.persistAndFlush([playerStats]);
-        return playerStats;
+        return this.playerStatsService.createPlayerStats(data);
     }
 
     @Mutation(() => PlayerStats)
     async updatePlayerStats(@Arg("data") data: PlayerStatsInput, @Arg("id") id: number){
-        let playerStats = await (await getORM()).em.findOneOrFail(PlayerStats, {id});
-        playerStats = Object.assign(playerStats, data);
-        await (await getORM()).em.persistAndFlush([playerStats]);
-        return playerStats;
+        return this.playerStatsService.updatePlayerStats(data, id);
     }
 }
