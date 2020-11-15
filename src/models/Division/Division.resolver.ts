@@ -1,44 +1,40 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {Division} from "./Division.type";
-import {DivisionInput} from "./Division.inputs";
-import {getORM} from "../../ORMFactory";
+import {DivisionInput, DivisionQuery} from "./Division.inputs";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
-import {MikroORM} from "@mikro-orm/core";
 import {injectable} from "inversify";
-
+import {IDivisionService} from "../../services/Division/DivisionService";
 
 
 @Resolver(of => Division)
 @injectable()
 export class DivisionResolver {
-    @lazyInject(TYPES.ORM) orm: MikroORM;
-    
+    @lazyInject(TYPES.DivisionService) divisionService: IDivisionService;
+
     // Return all instances of Division
     @Query(() => [Division])
     async allDivisions() {
-        return await this.orm.em.find(Division, {}, {populate:true});
+        return this.divisionService.getAllDivisions()
     }
 
     @Query(() => Division)
-    async division(@Arg("name") name: string){
-        return await this.orm.em.findOneOrFail(Division, {name}, {populate:true});
+    async division(@Arg("name") name: string) {
+        return this.divisionService.getDivisionByName(name, true);
     }
 
+    @Query(()=>[Division])
+    async divisions(@Arg("q") q: DivisionQuery){
+        return this.divisionService.getDivisions(q, true);
+    }
 
     @Mutation(() => Division)
     async createDivision(@Arg("data") data: DivisionInput) {
-        const division = new Division(data);
-        await this.orm.em.persistAndFlush([division]);
-        return division;
+        return this.divisionService.createDivision(data);
     }
 
     @Mutation(() => Division)
-    async updateDivision(@Arg("data") data: DivisionInput, @Arg("name") name: string){
-        const orm = await getORM();
-        let division = await orm.em.findOneOrFail(Division, {name});
-        division = Object.assign(division, data);
-        await orm.em.persistAndFlush([division]);
-        return division;
+    async updateDivision(@Arg("data") data: DivisionInput, @Arg("name") name: string) {
+        return this.divisionService.updateDivision(data, name);
     }
 }

@@ -4,7 +4,6 @@ import {PlayerStatsInput, PlayerStatsQuery} from "./PlayerStats.inputs";
 import {getORM} from "../../ORMFactory";
 
 
-
 @Resolver(of => PlayerStats)
 export class PlayerStatsResolver {
 

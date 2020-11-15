@@ -1,6 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {OneToOne, Property} from "@mikro-orm/core";
-import {Series} from "../Series/Series.type";
 import {StreamType} from "../Enums/StreamType";
 
 @InputType()

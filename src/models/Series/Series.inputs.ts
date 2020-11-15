@@ -1,6 +1,5 @@
 import {Field, InputType} from "type-graphql";
 import {League} from "../Enums/League";
-import {Fixture} from "../Fixture/Fixture.type";
 
 @InputType()
 export class SeriesInput {

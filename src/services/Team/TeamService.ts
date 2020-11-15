@@ -1,8 +1,6 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Player} from "../../models/Player/Player.type";
 import {Team} from "../../models/Team/Team.type";
-import {getORM} from "../../ORMFactory";
-import {IPlayerService, PlayerService} from "../Player/PlayerService";
+import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {League} from "../../models/Enums/League";

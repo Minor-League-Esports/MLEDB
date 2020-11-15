@@ -1,10 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {
-    Collection,
-    Entity, Index, ManyToOne,
-    OneToMany,
-    PrimaryKey, Property, Unique,
-} from "@mikro-orm/core";
+import {Collection, Entity, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
 import {PlayerInput} from "./Player.inputs";
 import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 import {Team} from "../Team/Team.type";

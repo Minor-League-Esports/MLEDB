@@ -1,6 +1,6 @@
 import {CommandMessage, CommandNotFound, Discord} from "@typeit/discord";
 import * as Path from "path";
-import { MLECommand } from "./helpers/MLECommand";
+import {MLECommand} from "./helpers/MLECommand";
 
 
 @Discord("!",{

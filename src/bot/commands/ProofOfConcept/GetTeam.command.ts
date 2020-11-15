@@ -1,7 +1,7 @@
-import { NotFoundError } from "@mikro-orm/core";
+import {NotFoundError} from "@mikro-orm/core";
 import {Command, CommandMessage} from "@typeit/discord";
-import { Team } from "../../../models/Team/Team.type";
-import { TeamService } from "../../../services/Team/TeamService";
+import {Team} from "../../../models/Team/Team.type";
+import {TeamService} from "../../../services/Team/TeamService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";

@@ -4,7 +4,6 @@ import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 import {PlayerAccountInput} from "../../models/PlayerAccount/PlayerAccount.inputs";
-import {getORM} from "../../ORMFactory";
 
 export interface IPlayerAccountService {
     getPlayerAccounts(mleid: number): Promise<PlayerAccount[]>

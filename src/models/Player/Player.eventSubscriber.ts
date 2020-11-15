@@ -1,5 +1,5 @@
 import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
-import {Player, PlayerCore} from "./Player.type";
+import {Player} from "./Player.type";
 import {PlayerHistory} from "../PlayerHistory/PlayerHistory.type";
 import {WaiverQueue} from "../../jobs/Waivers/Waivers.Queue";
 import {Role} from "../Enums/Role";

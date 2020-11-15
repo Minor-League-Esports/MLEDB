@@ -1,15 +1,15 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
 import {Fixture} from "./Fixture.type";
 import {FixtureInput, FixtureQuery} from "./Fixture.inputs";
-import {getORM} from "../../ORMFactory";
-import {Team} from "../Team/Team.type";
 import {League} from "../Enums/League";
-import {Series} from "../Series/Series.type";
-
+import {IFixtureService} from "../../services/Fixture/FixtureService";
+import {TYPES} from "../../services/types";
+import {lazyInject} from "../../services/inversify.config";
 
 
 @Resolver(of => Fixture)
 export class FixtureResolver {
+    @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
 
     @FieldResolver()
     async series(@Root() fixture: Fixture, @Arg("league", {nullable: true}) league: League){
@@ -20,36 +20,29 @@ export class FixtureResolver {
         }
     }
 
-
-
     // Return all instances of Fixture
     @Query(() => [Fixture])
     async allFixtures() {
-        return await (await getORM()).em.find(Fixture, {}, {populate:true});
+        return this.fixtureService.getAllFixtures(true);
     }
 
     @Query(() => Fixture)
     async fixture(@Arg("id") id: number){
-        return await (await getORM()).em.findOneOrFail(Fixture, {id}, {populate:true});
+        return this.fixtureService.getFixtureById(id, true);
     }
 
     @Query(()=> [Fixture])
     async fixtures(@Arg("q") q: FixtureQuery){
-        return await (await getORM()).em.find(Fixture, Object.assign(q), {populate: true})
+        return this.fixtureService.getFixtures(q, true);
     }
 
     @Mutation(() => Fixture)
     async createFixture(@Arg("data") data: FixtureInput) {
-        const fixture = new Fixture(data);
-        await (await getORM()).em.persistAndFlush([fixture]);
-        return fixture;
+        return this.fixtureService.createFixture(data);
     }
 
     @Mutation(() => Fixture)
     async updateFixture(@Arg("data") data: FixtureInput, @Arg("id") id: number){
-        let fixture = await (await getORM()).em.findOneOrFail(Fixture, {id});
-        fixture = Object.assign(fixture, data);
-        await (await getORM()).em.persistAndFlush([fixture]);
-        return fixture;
+        return this.fixtureService.updateFixture(data, id);
     }
 }

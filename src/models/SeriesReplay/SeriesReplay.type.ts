@@ -6,7 +6,6 @@ import {Series} from "../Series/Series.type";
 import {Team} from "../Team/Team.type";
 import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
-import {Player} from "../Player/Player.type";
 import {PlayerStats} from "../PlayerStats/PlayerStats.type";
 
 @Entity()

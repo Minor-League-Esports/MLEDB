@@ -1,7 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {ManyToOne, Property} from "@mikro-orm/core";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Player} from "../Player/Player.type";
 
 @InputType()
 export class PlayerStatsCoreInput {

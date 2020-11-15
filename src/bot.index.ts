@@ -4,7 +4,6 @@ import {initInversify} from "./services/inversify.config";
 import {TextChannel} from "discord.js";
 
 
-
 async function start(botName: string, botAuthToken: string) {
     console.log("Starting...");
     const client = new Client({

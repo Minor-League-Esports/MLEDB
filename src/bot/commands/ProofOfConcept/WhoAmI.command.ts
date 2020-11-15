@@ -1,5 +1,5 @@
-import { Command, CommandMessage } from "@typeit/discord";
-import { Player } from "../../../models/Player/Player.type";
+import {Command, CommandMessage} from "@typeit/discord";
+import {Player} from "../../../models/Player/Player.type";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
@@ -7,7 +7,7 @@ import {MikroORM} from "@mikro-orm/core";
 import {injectable} from "inversify";
 
 @injectable()
-export abstract class GetPlayerSalary {
+export abstract class WhoAmICommand {
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
     @Command("whoami")

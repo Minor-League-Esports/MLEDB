@@ -1,6 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Team} from "../Team/Team.type";
 import {Color} from "../Enums/Color";
 
 @InputType()

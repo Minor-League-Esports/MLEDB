@@ -4,7 +4,6 @@ import {SeriesInput, SeriesQuery} from "./Series.inputs";
 import {getORM} from "../../ORMFactory";
 
 
-
 @Resolver(of => Series)
 export class SeriesResolver {
 

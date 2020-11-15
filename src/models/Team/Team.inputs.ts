@@ -1,5 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {Division} from "../Division/Division.type";
 
 @InputType()
 export class TeamInput {

@@ -1,7 +1,5 @@
 import {Field, InputType} from "type-graphql";
 import {Map} from "../Enums/Map";
-import {Series} from "../Series/Series.type";
-import {Team} from "../Team/Team.type";
 
 @InputType()
 export class SeriesReplayInput {

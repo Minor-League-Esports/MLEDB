@@ -8,7 +8,6 @@ import {TYPES} from "../../services/types";
 import {ITeamService} from "../../services/Team/TeamService";
 
 
-
 @Resolver(of => Team)
 export class TeamResolver {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;

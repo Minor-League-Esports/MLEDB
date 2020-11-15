@@ -1,6 +1,5 @@
 import {Field, InputType} from "type-graphql";
 import {League} from "../Enums/League";
-import {Entity} from "@mikro-orm/core";
 import {Role} from "../Enums/Role";
 import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";

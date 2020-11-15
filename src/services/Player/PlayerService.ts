@@ -1,5 +1,5 @@
-import { MikroORM } from "@mikro-orm/core";
-import { Player } from "../../models/Player/Player.type";
+import {MikroORM} from "@mikro-orm/core";
+import {Player} from "../../models/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 

@@ -4,7 +4,7 @@ import {Player} from "../../../models/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {TYPES} from "../../../services/types";
-import { lazyInject } from "../../../services/inversify.config";
+import {lazyInject} from "../../../services/inversify.config";
 
 
 export class GetPlayerSalary {

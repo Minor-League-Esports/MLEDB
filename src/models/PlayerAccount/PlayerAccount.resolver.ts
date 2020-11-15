@@ -7,7 +7,6 @@ import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 
 
-
 @Resolver(of => PlayerAccount)
 export class PlayerAccountResolver {
 

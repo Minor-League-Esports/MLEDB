@@ -1,7 +1,4 @@
 import {Field, InputType} from "type-graphql";
-import {ManyToOne} from "@mikro-orm/core";
-import {Team} from "../Team/Team.type";
-import {Match} from "../Match/Match.type";
 
 @InputType()
 export class FixtureInput {

@@ -1,8 +1,5 @@
 import {Field, InputType} from "type-graphql";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
-import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 
 @InputType()
 export class PlayerStatsInput {

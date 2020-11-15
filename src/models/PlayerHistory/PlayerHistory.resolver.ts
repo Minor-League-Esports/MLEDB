@@ -1,9 +1,8 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
+import {Arg, Query, Resolver} from "type-graphql";
 import {PlayerHistory} from "./PlayerHistory.type";
-import {PlayerHistoryInput, PlayerHistoryQuery} from "./PlayerHistory.inputs";
+import {PlayerHistoryQuery} from "./PlayerHistory.inputs";
 import {PlayerCoreResolver} from "../Player/Player.resolver";
 import {getORM} from "../../ORMFactory";
-
 
 
 @Resolver(of => PlayerHistory)

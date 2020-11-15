@@ -1,4 +1,4 @@
-import {Channel, Collector, Message, TextChannel} from "discord.js";
+import {Collector, Message, TextChannel} from "discord.js";
 import {CommandMessage} from "@typeit/discord";
 
 export interface CollectorHelperArgs {

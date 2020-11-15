@@ -13,3 +13,7 @@ export class DivisionInput {
     conference:Conference;
 }
 
+@InputType()
+export class DivisionQuery extends DivisionInput {
+
+}

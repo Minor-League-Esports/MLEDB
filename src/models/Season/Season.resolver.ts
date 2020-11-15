@@ -4,7 +4,6 @@ import {SeasonInput, SeasonQuery} from "./Season.inputs";
 import {getORM} from "../../ORMFactory";
 
 
-
 @Resolver(of => Season)
 export class SeasonResolver {
 
