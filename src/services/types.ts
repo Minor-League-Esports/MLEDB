@@ -14,6 +14,7 @@ export const TYPES = {
     PlayerService: Symbol.for("PlayerService"),
     PlayerAccountService: Symbol.for("PlayerAccountService"),
     TeamService: Symbol.for("TeamService"),
+    PsyonixService: Symbol.for("PsyonixService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
