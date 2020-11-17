@@ -2,12 +2,12 @@ import { Command, CommandMessage } from "@typeit/discord";
 import { MLECommand } from "../../helpers/MLECommand";
 import { lazyInject } from "../../../services/inversify.config";
 import { TYPES } from "../../../services/types";
-import { PsyonixService } from "../../../services/Psyonix/PsyonixService";
+import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import { injectable } from "inversify";
 
 @injectable()
 export abstract class PsyonixPostCommand {
-    @lazyInject(TYPES.PsyonixService) psyonixService: PsyonixService;
+    @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
     @Command("psyonixpost :platform :trackerId")
     @MLECommand()
