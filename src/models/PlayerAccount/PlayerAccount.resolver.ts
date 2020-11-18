@@ -8,7 +8,6 @@ import {TYPES} from "../../services/types";
 
 @Resolver(of => PlayerAccount)
 export class PlayerAccountResolver {
-
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
 
     // Return all instances of PlayerAccount

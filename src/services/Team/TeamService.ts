@@ -5,6 +5,8 @@ import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {League} from "../../models/Enums/League";
 import {Player} from "../../models/Player/Player.type";
+import {TeamInput, TeamQuery} from "../../models/Team/Team.inputs";
+import {getORM} from "../../ORMFactory";
 
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
@@ -18,6 +20,14 @@ export interface ITeamService {
     getTotalSalaryForTeam(team: Team, league?: League): Promise<number>;
 
     getPlayers(team: Team, league?: League): Promise<Array<Player>>;
+
+    getTeams(q: TeamQuery, populate: boolean): Promise<Array<Team>>;
+
+    getAllTeams(populate: boolean): Promise<Array<Team>>;
+
+    createTeam(data: TeamInput): Promise<Team>;
+
+    updateTeam(data: TeamInput, name: string): Promise<Team>;
 }
 
 @injectable()
@@ -69,5 +79,27 @@ export class TeamService implements ITeamService {
         } else {
             return team.players.getItems();
         }
+    }
+
+    getAllTeams(populate: boolean): Promise<Array<Team>> {
+        return this.orm.em.find(Team, {}, {populate});
+    }
+
+    getTeams(q: TeamQuery, populate: boolean): Promise<Array<Team>> {
+        return this.orm.em.find(Team, Object.assign(q), {populate});
+    }
+
+    async createTeam(data: TeamInput): Promise<Team> {
+        const team = new Team(data);
+        await this.orm.em.persistAndFlush([team]);
+        return team;
+
+    }
+
+    async updateTeam(data: TeamInput, name: string): Promise<Team> {
+        let team = this.orm.em.findOneOrFail(Team, {name});
+        team = Object.assign(team, data);
+        await this.orm.em.persistAndFlush([team]);
+        return team;
     }
 }

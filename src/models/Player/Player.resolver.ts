@@ -9,6 +9,8 @@ import {lazyInject} from "../../services/inversify.config";
 
 @Resolver(of => PlayerCore)
 export class PlayerCoreResolver {
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+
     @FieldResolver()
     elo() {
         return Math.random() * 100;
@@ -16,25 +18,14 @@ export class PlayerCoreResolver {
 
 
     @FieldResolver()
-    preferredPlatform(@Root() player: PlayerCore | Player): Platform {
-        if (player.preferredPlatform === null) {
-            if (player.hasOwnProperty("accounts")) {
-                const accounts = (player as Player).accounts.getItems();
-                if (accounts.length) {
-                    return accounts[0].platform as Platform;
-                }
-            }
-            return Platform.UNKNOWN;
-        } else {
-            return player.preferredPlatform as Platform;
-        }
+    preferredPlatform(@Root() player: PlayerCore | Player): Promise<Platform> {
+        return this.playerService.getPreferredPlatform(player);
     }
 
 }
 
 @Resolver(of => Player)
 export class PlayerResolver extends PlayerCoreResolver {
-    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     // Return all instances of Player
     @Query(() => [Player])
@@ -69,7 +60,7 @@ export class PlayerResolver extends PlayerCoreResolver {
     }
 
     @Subscription(() => Player, {topics: "SALARY"})
-    salaryChanges(@Root() player: Player) {
-        return player;
+    salaryChanges(@Root() player: Player, @Arg("id") id: number) {
+        return this.playerService.getPlayerById(id);
     }
 }
