@@ -1,3 +1,4 @@
+import {SeriesReplayService, ISeriesReplayService} from './SeriesReplay/SeriesReplayService'
 import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
 import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService'
 import {ISeriesService, SeriesService} from './Series/SeriesService'
@@ -33,6 +34,7 @@ export const initInversify = async () => {
 
 
     // Service bindings
+    myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
     myContainer.bind<ITeamCoreStatsService>(TYPES.TeamCoreStatsService).to(TeamCoreStatsService);
     myContainer.bind<IFixtureService>(TYPES.FixtureService).to(FixtureService);
     myContainer.bind<IPlayerService>(TYPES.PlayerService).to(PlayerService);

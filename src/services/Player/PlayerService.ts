@@ -1,9 +1,10 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Player} from "../../models/Player/Player.type";
+import {Player, PlayerCore} from "../../models/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {PlayerInput, PlayerQuery} from "../../models/Player/Player.inputs";
 import {PubSubEngine} from "graphql-subscriptions";
+import {Platform} from "../../models/Enums/Platform";
 
 
 export interface IPlayerService {
@@ -20,6 +21,8 @@ export interface IPlayerService {
     createPlayer(data: PlayerInput): Promise<Player>;
 
     updatePlayer(data: PlayerInput, id: number, pubSub?: PubSubEngine): Promise<Player>;
+
+    getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
 }
 
 @injectable()
@@ -53,6 +56,20 @@ export class PlayerService implements IPlayerService {
 
     async getPlayerByDiscordId(discordId: string): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, {discordId});
+    }
+
+    async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {
+        if (data.preferredPlatform === null) {
+            if (data.hasOwnProperty("accounts")) {
+                const accounts = (data as Player).accounts.getItems();
+                if (accounts.length) {
+                    return accounts[0].platform as Platform;
+                }
+            }
+            return Platform.UNKNOWN;
+        } else {
+            return data.preferredPlatform as Platform;
+        }
     }
 
 }

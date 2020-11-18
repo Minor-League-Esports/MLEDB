@@ -30,32 +30,28 @@ export class TeamResolver {
     // Return all instances of Team
     @Query(() => [Team])
     async allTeams() {
-        return await (await getORM()).em.find(Team, {}, {populate: true});
+        return this.teamService.getAllTeams(true);
+
     }
 
     @Query(() => Team)
     async team(@Arg("name") name: string) {
-        return await (await getORM()).em.findOneOrFail(Team, {name}, {populate: true});
+        return this.teamService.getTeamByName(name);
     }
 
     @Query(() => [Team])
     async teams(@Arg("q") q: TeamQuery) {
-        return await (await getORM()).em.find(Team, Object.assign(q), {populate: true});
+        return this.teamService.getTeams(q, true);
     }
 
 
     @Mutation(() => Team)
     async createTeam(@Arg("data") data: TeamInput) {
-        const team = new Team(data);
-        await (await getORM()).em.persistAndFlush([team]);
-        return team;
+        return this.teamService.createTeam(data);
     }
 
     @Mutation(() => Team)
     async updateTeam(@Arg("data") data: TeamInput, @Arg("name") name: string) {
-        let team = await (await getORM()).em.findOneOrFail(Team, {name});
-        team = Object.assign(team, data);
-        await (await getORM()).em.persistAndFlush([team]);
-        return team;
+        return this.teamService.updateTeam(data, name);
     }
 }
