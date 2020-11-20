@@ -9,17 +9,18 @@ import { injectable } from "inversify";
 export abstract class PsyonixPostCommand {
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
-    @Command("psyonixpost :platform :trackerId")
+    @Command("psyonixpost :mleid")
     @MLECommand()
     async psyonixpost(command: CommandMessage): Promise<void> {
-        const platform = command.args["platform"];
-        const trackerId = command.args["trackerId"];
+        const mleid = command.args["mleid"];
 
         try {
-            const response = await this.psyonixService.post(platform, [trackerId]);
-
-            const json = await response.json();
-            console.log(JSON.stringify(json, null, 2));
+            const responses = [];
+            const response = await this.psyonixService.postPlayerAccountsByMleid(mleid);
+            for (let r of response) {
+                responses.push(await r.json());
+            }
+            console.log(JSON.stringify(responses, null, 2));
 
             await command.reply("I am definitely working in some capacity!");
         } catch (e) {
