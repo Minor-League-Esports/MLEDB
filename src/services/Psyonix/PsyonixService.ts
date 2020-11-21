@@ -4,11 +4,12 @@ import { Platform } from "../../models/Enums/Platform";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
+import { PsyonixApiResponse } from "../../models/Psyonix/PsyonixApiResponse.type"
 
 export interface IPsyonixService {
     getPlatformCode(platform: string): Promise<string>;
-    post(platform: string, trackerIds: Array<string>): Promise<fetch.Response>;
-    postPlayerAccountsByMleid(mleid: number): Promise<Array<fetch.Response>>;
+    getResponseByTrackerIds(platform: string, trackerIds: Array<string>): Promise<PsyonixApiResponse>;
+    getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>>;
 }
 
 @injectable()
@@ -28,13 +29,15 @@ export class PsyonixService implements IPsyonixService {
                 return "xboxone";
 
             case Platform.EPIC: // fall-through
+            case Platform.UNKNOWN:
             default:
                 return "";
         }
     }
 
-    async post(platform: string, trackerIds: Array<string>): Promise<fetch.Response> {
-        const response = await fetch.default(`https://api.rocketleague.com/api/v1/${platform}/playerskills/`, {
+    async getResponseByTrackerIds(platform: Platform, trackerIds: Array<string>): Promise<PsyonixApiResponse> {
+        const platformCode = await this.getPlatformCode(platform);
+        const response = await fetch.default(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`, {
             method: "post",
             headers: [
                 ["content-type", "application/json"],
@@ -43,19 +46,17 @@ export class PsyonixService implements IPsyonixService {
             body: JSON.stringify({ "player_ids": trackerIds })
         });
 
-        return response;
+        return new PsyonixApiResponse(platform, response);
     }
 
-    async postPlayerAccountsByMleid(mleid: number): Promise<Array<fetch.Response>> {
+    async getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>> {
         const responses = [];
         const player = await this.playerService.getPlayerByMLEID(mleid);
-
         await player.accounts.loadItems();
 
         for (let playerAccount of player.accounts) {
             const trackerId = playerAccount.tracker.split("/")[playerAccount.tracker.split("/").length - 1];
-            const platform = await this.getPlatformCode(playerAccount.platform);
-            const response = await this.post(platform, [trackerId]);
+            const response = await this.getResponseByTrackerIds(playerAccount.platform, [trackerId]);
             responses.push(response);
         }
 

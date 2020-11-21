@@ -16,9 +16,10 @@ export abstract class PsyonixPostCommand {
 
         try {
             const responses = [];
-            const response = await this.psyonixService.postPlayerAccountsByMleid(mleid);
+            const response = await this.psyonixService.getResponseByMleid(mleid);
             for (let r of response) {
-                responses.push(await r.json());
+                await r.init();
+                responses.push(r);
             }
             console.log(JSON.stringify(responses, null, 2));
 
