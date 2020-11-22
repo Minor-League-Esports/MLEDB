@@ -83,8 +83,8 @@ export class Player extends PlayerCore {
     @OneToMany(() => PlayerAccount, "player")
     accounts = new Collection<PlayerAccount>(this);
 
-    @Field(()=>[OrgTeam], {defaultValue: []})
-    @OneToMany(()=>PlayerToOrg, pto => pto.player, {lazy: false})
+    @Field(() => [OrgTeam], {defaultValue: []})
+    @OneToMany(() => PlayerToOrg, pto => pto.player, {lazy: false})
     orgTeams = new Collection<PlayerToOrg>(this);
 
 }

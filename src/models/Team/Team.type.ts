@@ -38,8 +38,8 @@ export class Team {
     @Field(() => Player, {nullable: true})
     assistantGeneralManager: Player | undefined
 
-    @Field(()=>[Player], {name: "captains"})
-    @OneToMany(()=>TeamToCaptain, ttc => ttc.team)
+    @Field(() => [Player], {name: "captains"})
+    @OneToMany(() => TeamToCaptain, ttc => ttc.team)
     captains = new Collection<TeamToCaptain>(this);
 
     @OneToOne({entity: () => Player, nullable: true})

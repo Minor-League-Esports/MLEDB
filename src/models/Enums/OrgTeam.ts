@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum OrgTeam{
+export enum OrgTeam {
     MLEDB_ADMIN,
     LEADERSHIP,
     COUNCIL,

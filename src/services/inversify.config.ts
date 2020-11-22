@@ -1,5 +1,5 @@
 import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
-import {SeriesReplayService, ISeriesReplayService} from './SeriesReplay/SeriesReplayService'
+import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
 import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
 import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService'
 import {ISeriesService, SeriesService} from './Series/SeriesService'
@@ -58,7 +58,7 @@ export const initInversify = async (withBot: boolean = false) => {
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
-    if(withBot){
+    if (withBot) {
         console.log("Creating bot!");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }

@@ -7,7 +7,7 @@ import {OrgTeam} from "../Enums/OrgTeam";
 @Entity()
 @ObjectType()
 export class PlayerToOrg {
-    constructor(input: PlayerToOrgInput){
+    constructor(input: PlayerToOrgInput) {
         /*
             Assign all values from your CreatePlayerToOrgInput here
         */
@@ -18,14 +18,14 @@ export class PlayerToOrg {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
     // Hide from GraphQL
-    @ManyToOne(()=>Player)
+    @ManyToOne(() => Player)
     player: Player;
 
-    @Field(()=>OrgTeam)
+    @Field(() => OrgTeam)
     @Property()
     orgTeam: OrgTeam;
 }

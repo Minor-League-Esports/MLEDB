@@ -1,6 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum AuthenticationTier{
+export enum AuthenticationTier {
     /**
      * MLEDB Developer Team
      */
@@ -34,7 +34,7 @@ export enum AuthenticationTier{
 @InputType()
 class AuthenticationTierInput {
     @Field(type => AuthenticationTier)
-    authenticationtier: AuthenticationTier;
+    authenticationTier: AuthenticationTier;
 }
 
 registerEnumType(AuthenticationTier, {

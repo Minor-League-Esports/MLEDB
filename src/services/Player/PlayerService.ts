@@ -76,7 +76,7 @@ export class PlayerService implements IPlayerService {
     }
 
     async getOrgTeams(player: Player): Promise<Array<OrgTeam>> {
-        if(player.orgTeams.isInitialized(true)){
+        if (player.orgTeams.isInitialized(true)) {
             return player.orgTeams.getItems().map(otp => otp.orgTeam);
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);

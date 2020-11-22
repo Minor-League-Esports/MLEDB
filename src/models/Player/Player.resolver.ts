@@ -32,7 +32,7 @@ export class PlayerResolver extends PlayerCoreResolver {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
 
     @FieldResolver()
-    orgTeams(@Root() player: Player): Promise<Array<OrgTeam>>{
+    orgTeams(@Root() player: Player): Promise<Array<OrgTeam>> {
         return this.playerService.getOrgTeams(player);
     }
 
@@ -53,7 +53,7 @@ export class PlayerResolver extends PlayerCoreResolver {
         return this.playerService.getPlayers(q, true);
     }
 
-    @Query(()=>AuthenticationTier)
+    @Query(() => AuthenticationTier)
     async authTier(@Arg("discordId") did: string) {
         return this.authService.getPermissionLevelByDiscordId(did);
     }

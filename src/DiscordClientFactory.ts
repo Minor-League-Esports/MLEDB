@@ -33,8 +33,7 @@ export async function getDiscordClient(): Promise<Client> {
             process.once("SIGINT", removeReaction);
         } else {
             client = new Client({
-                classes: [
-                ],
+                classes: [],
                 silent: false,
                 variablesChar: ":"
             });

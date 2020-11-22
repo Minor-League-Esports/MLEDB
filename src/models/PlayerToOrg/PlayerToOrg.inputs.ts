@@ -6,17 +6,16 @@ export class PlayerToOrgInput {
     /*
         Put your inputs here
     */
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     player: number;
 
-    @Field(()=>OrgTeam, {nullable: true})
+    @Field(() => OrgTeam, {nullable: true})
     orgTeam: OrgTeam;
 }
 
 
-
 @InputType()
 export class PlayerToOrgQuery extends PlayerToOrgInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

@@ -6,7 +6,6 @@ import {TYPES} from "../types";
 import {League} from "../../models/Enums/League";
 import {Player} from "../../models/Player/Player.type";
 import {TeamInput, TeamQuery} from "../../models/Team/Team.inputs";
-import {getORM} from "../../ORMFactory";
 
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
@@ -85,7 +84,7 @@ export class TeamService implements ITeamService {
 
     async getCaptains(team: Team): Promise<Array<Player>> {
         console.log(team.generalManager?.name);
-        if(team.captains.isInitialized(true)){
+        if (team.captains.isInitialized(true)) {
             return team.captains.getItems().map(ttc => ttc.player);
         } else {
             return (await team.captains.loadItems()).map(ttc => ttc.player);

@@ -5,17 +5,16 @@ export class TeamToCaptainInput {
     /*
         Put your inputs here
     */
-    @Field(()=>String)
+    @Field(() => String)
     team: string;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     player: number
 }
 
 
-
 @InputType()
 export class TeamToCaptainQuery extends TeamToCaptainInput {
-    @Field(()=>Number, {nullable: true})
+    @Field(() => Number, {nullable: true})
     id: number
 }

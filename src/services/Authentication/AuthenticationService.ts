@@ -11,6 +11,7 @@ import {Client} from "@typeit/discord";
 
 export interface IAuthenticationService {
     getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier>;
+
     getPermissionLevelForDiscordUser(user: User): Promise<AuthenticationTier>;
 }
 
@@ -30,27 +31,25 @@ export class AuthenticationService implements IAuthenticationService {
         // Things that are checked first take priority over things that are checked later.
         const player: Player = await this.playerService.getPlayerByDiscordId(user.id, true);
         const orgTeams: OrgTeam[] = await this.playerService.getOrgTeams(player);
-        if(orgTeams.includes(OrgTeam.MLEDB_ADMIN)) {
+        if (orgTeams.includes(OrgTeam.MLEDB_ADMIN)) {
             return AuthenticationTier.ADMIN;
-        }
-        else if(orgTeams.includes(OrgTeam.COUNCIL)) {
+        } else if (orgTeams.includes(OrgTeam.COUNCIL)) {
             return AuthenticationTier.COUNCIL;
-        }
-        else if(orgTeams.includes(OrgTeam.LEAGUE_OPERATIONS)) {
+        } else if (orgTeams.includes(OrgTeam.LEAGUE_OPERATIONS)) {
             return AuthenticationTier.LO;
         }
         // Compare ids to prevent reference errors
-        if(player.team.assistantGeneralManager?.id === player.id || player.team.generalManager?.id === player.id) {
+        if (player.team.assistantGeneralManager?.id === player.id || player.team.generalManager?.id === player.id) {
             return AuthenticationTier.FRANCHISE_LEADERSHIP;
         }
 
         const teamCaptains: Player[] = await this.teamService.getCaptains(player.team);
         // Compare ids to prevent reference errors
-        if(teamCaptains.map(c => c.id).includes(player.id)) {
+        if (teamCaptains.map(c => c.id).includes(player.id)) {
             return AuthenticationTier.CAPTAIN;
         }
 
-        if(player.team.name !== "Community"){
+        if (player.team.name !== "Community") {
             return AuthenticationTier.PLAYER;
         }
 
