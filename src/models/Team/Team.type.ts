@@ -37,6 +37,10 @@ export class Team {
     @Field(() => Player, {nullable: true})
     assistantGeneralManager: Player
 
+    @OneToMany(()=>Player)
+    @Field(()=>[Player])
+    captains = new Collection<Player>(this);
+
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
     prSupport: Player

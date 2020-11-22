@@ -1,3 +1,5 @@
+import {TeamToCaptainResolver} from "./TeamToCaptain/TeamToCaptain.resolver";
+import {PlayerToOrgResolver} from "./PlayerToOrg/PlayerToOrg.resolver";
 import {PlayerStatsResolver} from "./PlayerStats/PlayerStats.resolver";
 import {PlayerStatsCoreResolver} from "./PlayerStatsCore/PlayerStatsCore.resolver";
 import {SeriesReplayResolver} from "./SeriesReplay/SeriesReplay.resolver";
@@ -14,6 +16,8 @@ import {PlayerResolver} from "./Player/Player.resolver";
 import {TeamResolver} from "./Team/Team.resolver";
 
 export const Resolvers: [Function, ...Function[]] = [
+    TeamToCaptainResolver,
+    PlayerToOrgResolver,
     PlayerStatsResolver,
     PlayerStatsCoreResolver,
     SeriesReplayResolver,

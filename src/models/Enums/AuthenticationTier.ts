@@ -1,0 +1,42 @@
+import {Field, InputType, registerEnumType} from "type-graphql";
+
+export enum AuthenticationTier{
+    /**
+     * MLEDB Developer Team
+     */
+    ADMIN,
+    /**
+     * MLE Council and Leadership Members
+     */
+    COUNCIL,
+    /**
+     * League Operations
+     */
+    LO,
+    /**
+     * Franchise Manager, General Managers, Assistant General Managers
+     */
+    FRANCHISE_LEADERSHIP,
+    /**
+     * Team Captains
+     */
+    CAPTAIN,
+    /**
+     * MLE Players (Post FA Processing)
+     */
+    PLAYER,
+    /**
+     * Former Players, New Players (Pre FA Processing)
+     */
+    COMMUNITY_MEMBER
+}
+
+@InputType()
+class AuthenticationTierInput {
+    @Field(type => AuthenticationTier)
+    authenticationtier: AuthenticationTier;
+}
+
+registerEnumType(AuthenticationTier, {
+    name: "AuthenticationTier"
+})
