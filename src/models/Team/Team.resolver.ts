@@ -2,10 +2,10 @@ import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql"
 import {Team} from "./Team.type";
 import {TeamInput, TeamQuery} from "./Team.inputs";
 import {League} from "../Enums/League";
-import {getORM} from "../../ORMFactory";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 import {ITeamService} from "../../services/Team/TeamService";
+import {Player} from "../Player/Player.type";
 
 
 @Resolver(of => Team)
@@ -27,16 +27,20 @@ export class TeamResolver {
         return this.teamService.getPlayers(team, league);
     }
 
+    @FieldResolver()
+    async captains(@Root() team: Team): Promise<Array<Player>> {
+        return this.teamService.getCaptains(team);
+    }
+
     // Return all instances of Team
     @Query(() => [Team])
     async allTeams() {
         return this.teamService.getAllTeams(true);
-
     }
 
     @Query(() => Team)
     async team(@Arg("name") name: string) {
-        return this.teamService.getTeamByName(name);
+        return this.teamService.getTeamByName(name, true);
     }
 
     @Query(() => [Team])

@@ -5,12 +5,13 @@ import {TYPES} from "../types";
 import {PlayerInput, PlayerQuery} from "../../models/Player/Player.inputs";
 import {PubSubEngine} from "graphql-subscriptions";
 import {Platform} from "../../models/Enums/Platform";
+import {OrgTeam} from "../../models/Enums/OrgTeam";
 
 
 export interface IPlayerService {
     getPlayerByMLEID(mleid: number): Promise<Player>;
 
-    getPlayerByDiscordId(discordId: string): Promise<Player>;
+    getPlayerByDiscordId(discordId: string, populate?: boolean): Promise<Player>;
 
     getPlayerById(id: number): Promise<Player>;
 
@@ -23,6 +24,8 @@ export interface IPlayerService {
     updatePlayer(data: PlayerInput, id: number, pubSub?: PubSubEngine): Promise<Player>;
 
     getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
+
+    getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
 }
 
 @injectable()
@@ -54,8 +57,8 @@ export class PlayerService implements IPlayerService {
         return await this.orm.em.findOneOrFail(Player, {mleid});
     }
 
-    async getPlayerByDiscordId(discordId: string): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {discordId});
+    async getPlayerByDiscordId(discordId: string, populate: boolean = false): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {
@@ -69,6 +72,14 @@ export class PlayerService implements IPlayerService {
             return Platform.UNKNOWN;
         } else {
             return data.preferredPlatform as Platform;
+        }
+    }
+
+    async getOrgTeams(player: Player): Promise<Array<OrgTeam>> {
+        if (player.orgTeams.isInitialized(true)) {
+            return player.orgTeams.getItems().map(otp => otp.orgTeam);
+        } else {
+            return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
         }
     }
 

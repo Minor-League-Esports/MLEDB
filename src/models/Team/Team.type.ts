@@ -3,6 +3,7 @@ import {Collection, Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey} from "@m
 import {TeamInput} from "./Team.inputs";
 import {Player} from "../Player/Player.type";
 import {Division} from "../Division/Division.type";
+import {TeamToCaptain} from "../TeamToCaptain/TeamToCaptain.type";
 
 @Entity()
 @ObjectType()
@@ -31,15 +32,19 @@ export class Team {
 
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
-    generalManager: Player
+    generalManager: Player | undefined
 
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
-    assistantGeneralManager: Player
+    assistantGeneralManager: Player | undefined
+
+    @Field(() => [Player], {name: "captains"})
+    @OneToMany(() => TeamToCaptain, ttc => ttc.team)
+    captains = new Collection<TeamToCaptain>(this);
 
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
-    prSupport: Player
+    prSupport: Player | undefined
 
     @Field(() => Number, {defaultValue: 0})
     averageSalary: number

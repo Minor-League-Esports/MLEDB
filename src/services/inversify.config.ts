@@ -1,4 +1,5 @@
-import {SeriesReplayService, ISeriesReplayService} from './SeriesReplay/SeriesReplayService'
+import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
+import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
 import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
 import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService'
 import {ISeriesService, SeriesService} from './Series/SeriesService'
@@ -20,6 +21,8 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../IORedisFactory";
+import {Client} from "@typeit/discord";
+import {getDiscordClient} from "../DiscordClientFactory";
 
 
 let initialized = false;
@@ -28,12 +31,13 @@ export let myContainer = new Container();
 
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
-export const initInversify = async () => {
+export const initInversify = async (withBot: boolean = false) => {
 
     if (initialized) return;
 
 
     // Service bindings
+    myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
     myContainer.bind<ITeamCoreStatsService>(TYPES.TeamCoreStatsService).to(TeamCoreStatsService);
     myContainer.bind<IFixtureService>(TYPES.FixtureService).to(FixtureService);
@@ -54,7 +58,10 @@ export const initInversify = async () => {
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
-
+    if (withBot) {
+        console.log("Creating bot!");
+        myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
+    }
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;

@@ -1,7 +1,7 @@
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Command, CommandMessage} from "@typeit/discord";
+import {Command, CommandMessage, Guard} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/PlayerAccount/PlayerAccount.type";
@@ -12,6 +12,8 @@ import * as superagent from "superagent";
 import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/Enums/Platform";
+import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
@@ -19,6 +21,7 @@ export abstract class PlayerAccountsCommand {
 
 
     @Command("accounts :mleid")
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage) {
         if (!command.args["mleid"]) {

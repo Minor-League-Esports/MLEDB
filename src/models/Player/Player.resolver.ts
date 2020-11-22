@@ -6,6 +6,9 @@ import {getORM} from "../../ORMFactory";
 import {IPlayerService} from "../../services/Player/PlayerService";
 import {TYPES} from "../../services/types";
 import {lazyInject} from "../../services/inversify.config";
+import {OrgTeam} from "../Enums/OrgTeam";
+import {AuthenticationTier} from "../Enums/AuthenticationTier";
+import {IAuthenticationService} from "../../services/Authentication/AuthenticationService";
 
 @Resolver(of => PlayerCore)
 export class PlayerCoreResolver {
@@ -26,6 +29,12 @@ export class PlayerCoreResolver {
 
 @Resolver(of => Player)
 export class PlayerResolver extends PlayerCoreResolver {
+    @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+
+    @FieldResolver()
+    orgTeams(@Root() player: Player): Promise<Array<OrgTeam>> {
+        return this.playerService.getOrgTeams(player);
+    }
 
     // Return all instances of Player
     @Query(() => [Player])
@@ -42,6 +51,11 @@ export class PlayerResolver extends PlayerCoreResolver {
     @Query(() => [Player])
     async players(@Arg("q") q: PlayerQuery) {
         return this.playerService.getPlayers(q, true);
+    }
+
+    @Query(() => AuthenticationTier)
+    async authTier(@Arg("discordId") did: string) {
+        return this.authService.getPermissionLevelByDiscordId(did);
     }
 
     @Mutation(() => Player)
