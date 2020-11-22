@@ -13,21 +13,23 @@ export interface ITeamService {
 
     getTeamByDiscordId(discordId: string): Promise<Team>;
 
-    getTeamByName(teamName: string): Promise<Team>;
-
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
 
     getTotalSalaryForTeam(team: Team, league?: League): Promise<number>;
 
     getPlayers(team: Team, league?: League): Promise<Array<Player>>;
 
-    getTeams(q: TeamQuery, populate: boolean): Promise<Array<Team>>;
+    getTeams(q: TeamQuery, populate?: boolean): Promise<Array<Team>>;
+
+    getTeamByName(teamName: string, populate?: boolean): Promise<Team>;
 
     getAllTeams(populate: boolean): Promise<Array<Team>>;
 
     createTeam(data: TeamInput): Promise<Team>;
 
     updateTeam(data: TeamInput, name: string): Promise<Team>;
+
+    getCaptains(team: Team): Promise<Array<Player>>;
 }
 
 @injectable()
@@ -45,9 +47,9 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByName(teamName: string): Promise<Team> {
+    async getTeamByName(teamName: string, populate: boolean = false): Promise<Team> {
         teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
-        return this.orm.em.findOneOrFail(Team, {name: teamName});
+        return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
     }
 
     async getAverageSalaryForTeam(team: Team, league?: League): Promise<number> {
@@ -78,6 +80,15 @@ export class TeamService implements ITeamService {
             return team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
         } else {
             return team.players.getItems();
+        }
+    }
+
+    async getCaptains(team: Team): Promise<Array<Player>> {
+        console.log(team.generalManager?.name);
+        if(team.captains.isInitialized(true)){
+            return team.captains.getItems().map(ttc => ttc.player);
+        } else {
+            return (await team.captains.loadItems()).map(ttc => ttc.player);
         }
     }
 

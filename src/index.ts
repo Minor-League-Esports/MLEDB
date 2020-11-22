@@ -6,7 +6,7 @@ import {getORM} from "./ORMFactory";
 import {initInversify} from "./services/inversify.config";
 
 async function main() {
-    await initInversify();
+    await initInversify(true);
     const orm = await getORM();
     if (process.env.NODE_ENV === "development") {
         console.log("Recreating schema...");

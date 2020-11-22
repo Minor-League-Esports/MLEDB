@@ -19,5 +19,6 @@ export const TYPES = {
 
     // Singletons
     ORM: Symbol.for("ORM"),
-    Redis: Symbol.for("REDIS")
+    Redis: Symbol.for("REDIS"),
+    DiscordClient: Symbol.for("DISCORDCLIENT")
 }

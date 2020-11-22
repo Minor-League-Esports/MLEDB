@@ -8,6 +8,7 @@ import {Role} from "../Enums/Role";
 import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";
 import {PlayerToOrg} from "../PlayerToOrg/PlayerToOrg.type";
+import {OrgTeam} from "../Enums/OrgTeam";
 
 
 @Entity({abstract: true})
@@ -82,7 +83,7 @@ export class Player extends PlayerCore {
     @OneToMany(() => PlayerAccount, "player")
     accounts = new Collection<PlayerAccount>(this);
 
-    @Field(()=>[PlayerToOrg], {defaultValue: []})
+    @Field(()=>[OrgTeam], {defaultValue: []})
     @OneToMany(()=>PlayerToOrg, pto => pto.player, {lazy: false})
     orgTeams = new Collection<PlayerToOrg>(this);
 

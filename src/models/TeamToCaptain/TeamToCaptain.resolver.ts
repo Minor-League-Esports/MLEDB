@@ -3,6 +3,7 @@ import {TeamToCaptain} from "./TeamToCaptain.type";
 import {TeamToCaptainInput, TeamToCaptainQuery} from "./TeamToCaptain.inputs";
 import {TYPES} from "../../services/types";
 import {lazyInject} from "../../services/inversify.config";
+import {MikroORM} from "@mikro-orm/core";
 
 
 

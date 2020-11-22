@@ -21,6 +21,8 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../IORedisFactory";
+import {Client} from "@typeit/discord";
+import {getDiscordClient} from "../DiscordClientFactory";
 
 
 let initialized = false;
@@ -29,7 +31,7 @@ export let myContainer = new Container();
 
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
-export const initInversify = async () => {
+export const initInversify = async (withBot: boolean = false) => {
 
     if (initialized) return;
 
@@ -56,7 +58,10 @@ export const initInversify = async () => {
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
-
+    if(withBot){
+        console.log("Creating bot!");
+        myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
+    }
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
