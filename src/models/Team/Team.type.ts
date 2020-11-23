@@ -32,11 +32,20 @@ export class Team {
 
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
+    franchiseManager: Player | undefined
+
+    @OneToOne({entity: () => Player, nullable: true})
+    @Field(() => Player, {nullable: true})
     generalManager: Player | undefined
 
     @OneToOne({entity: () => Player, nullable: true})
     @Field(() => Player, {nullable: true})
-    assistantGeneralManager: Player | undefined
+    doublesAssistantGeneralManager: Player | undefined
+
+    @OneToOne({entity: () => Player, nullable: true})
+    @Field(() => Player, {nullable: true})
+    standardAssistantGeneralManager: Player | undefined
+
 
     @Field(() => [Player], {name: "captains"})
     @OneToMany(() => TeamToCaptain, ttc => ttc.team)

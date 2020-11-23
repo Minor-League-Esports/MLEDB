@@ -9,6 +9,7 @@ import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";
 import {PlayerToOrg} from "../PlayerToOrg/PlayerToOrg.type";
 import {OrgTeam} from "../Enums/OrgTeam";
+import {ModePreference} from "../Enums/ModePreference";
 
 
 @Entity({abstract: true})
@@ -55,9 +56,12 @@ export abstract class PlayerCore {
     @Property({nullable: true})
     discordId: string;
 
+    @Field(()=>ModePreference, {defaultValue: ModePreference.BOTH})
+    @Property({default: ModePreference.BOTH})
+    modePreference: ModePreference;
+
     @Field(() => Number)
     elo: Number;
-
 }
 
 @Entity()

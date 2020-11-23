@@ -39,7 +39,9 @@ export class AuthenticationService implements IAuthenticationService {
             return AuthenticationTier.LO;
         }
         // Compare ids to prevent reference errors
-        if (player.team.assistantGeneralManager?.id === player.id || player.team.generalManager?.id === player.id) {
+        if (player.team.doublesAssistantGeneralManager?.id === player.id
+         || player.team.generalManager?.id === player.id
+         || player.team.standardAssistantGeneralManager?.id === player.id) {
             return AuthenticationTier.FRANCHISE_LEADERSHIP;
         }
 

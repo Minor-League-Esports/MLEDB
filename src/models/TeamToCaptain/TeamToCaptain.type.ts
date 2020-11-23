@@ -1,8 +1,9 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey} from "@mikro-orm/core";
+import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {TeamToCaptainInput} from "./TeamToCaptain.inputs";
 import {Player} from "../Player/Player.type";
 import {Team} from "../Team/Team.type";
+import {League} from "../Enums/League";
 
 @Entity()
 @ObjectType()
@@ -28,4 +29,8 @@ export class TeamToCaptain {
     @Field(() => Team)
     @ManyToOne(() => Team)
     team: Team;
+
+    @Field(()=>League, {defaultValue: League.UNKNOWN})
+    @Property({default: League.UNKNOWN})
+    league: League;
 }
