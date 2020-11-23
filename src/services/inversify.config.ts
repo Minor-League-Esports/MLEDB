@@ -1,3 +1,5 @@
+import {TeamToCaptainService, ITeamToCaptainService} from './TeamToCaptain/TeamToCaptainService'
+import {TeamManagementService, ITeamManagementService} from './Team/TeamManagementService'
 import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
 import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
 import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
@@ -37,6 +39,8 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
+    myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
+    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
     myContainer.bind<ITeamCoreStatsService>(TYPES.TeamCoreStatsService).to(TeamCoreStatsService);
