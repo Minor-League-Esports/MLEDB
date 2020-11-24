@@ -1,5 +1,3 @@
-import {TransactionService, ITransactionService} from './Team/TransactionService'
-import {SalaryCapService, ISalaryCapService} from './SalaryCap/SalaryCapService'
 import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
 import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
 import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
@@ -39,7 +37,6 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
-    myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
     myContainer.bind<ITeamCoreStatsService>(TYPES.TeamCoreStatsService).to(TeamCoreStatsService);
@@ -70,4 +67,3 @@ export const initInversify = async (withBot: boolean = false) => {
     initialized = true;
     console.log("Done.")
 }
-    myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
