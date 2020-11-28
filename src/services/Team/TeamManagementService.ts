@@ -13,11 +13,19 @@ import { TeamToCaptainInput } from "../../models/TeamToCaptain/TeamToCaptain.inp
 export interface ITeamManagementService {
     assignFranchiseManager(team: Team, player?: Player): Promise<Team>;
 
+    removeFranchiseManager(team: Team): Promise<Team>;
+
     assignGeneralManager(team: Team, player?: Player): Promise<Team>;
+
+    removeGeneralManager(team: Team): Promise<Team>;
 
     assignAssistantGeneralManager(team: Team, mode: Mode, player?: Player): Promise<Team>;
 
+    removeAssistantGeneralManager(team: Team, mode: Mode): Promise<Team>;
+
     assignCaptain(team: Team, league: League, player?: Player): Promise<Team>;
+
+    removeCaptain(team: Team, league: League): Promise<Team>;
 }
 
 @injectable()
@@ -29,11 +37,25 @@ export class TeamManagementService implements ITeamManagementService {
         await this.orm.em.persistAndFlush(team);
         return team;
     }
+
+    async removeFranchiseManager(team: Team): Promise<Team> {
+        team.franchiseManager = undefined;
+        await this.orm.em.persistAndFlush(team);
+        return team;
+    }
+
     async assignGeneralManager(team: Team, player?: Player): Promise<Team> {
         team.generalManager = player;
         await this.orm.em.persistAndFlush(team);
         return team;
     }
+
+    async removeGeneralManager(team: Team): Promise<Team> {
+        team.generalManager = undefined;
+        await this.orm.em.persistAndFlush(team);
+        return team;
+    }
+
     async assignAssistantGeneralManager(team: Team, mode: Mode, player?: Player): Promise<Team> {
         if(mode == Mode.DOUBLES){
             team.doublesAssistantGeneralManager = player;
@@ -46,14 +68,42 @@ export class TeamManagementService implements ITeamManagementService {
         return team;
 
     }
-    async assignCaptain(team: Team, league: League, player?: Player): Promise<Team> {
+    
+    async removeAssistantGeneralManager(team: Team, mode: Mode): Promise<Team> {
+        if(mode == Mode.DOUBLES){
+            team.doublesAssistantGeneralManager = undefined;
+        } else if(mode == Mode.STANDARD){
+            team.standardAssistantGeneralManager = undefined;
+        } else {
+            throw new Error("Mode is invalid, must be doubles or standard.");
+        }
+        await this.orm.em.persistAndFlush(team);
+        return team;
+    }
+
+    async assignCaptain(team: Team, league: League, player: Player): Promise<Team> {
         const teamToCaptainInput = new TeamToCaptainInput();
         teamToCaptainInput.league = league;
-        teamToCaptainInput.player = player?.id;
+        teamToCaptainInput.player = player.id;
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(!captain){
             await this.teamToCaptainService.createTeamToCaptain(teamToCaptainInput);
+        } else {
+            await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
+        }
+        await team.captains.loadItems();
+        return team;
+    }
+    
+    async removeCaptain(team: Team, league: League): Promise<Team> {
+        const teamToCaptainInput = new TeamToCaptainInput();
+        teamToCaptainInput.league = league;
+        teamToCaptainInput.player = undefined;
+        teamToCaptainInput.team = team.name;
+        const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        if(!captain){
+            throw new Error(`The ${league} ${team.name} does not have a captain.`);
         } else {
             await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
         }
