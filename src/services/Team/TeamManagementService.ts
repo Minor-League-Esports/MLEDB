@@ -1,5 +1,5 @@
 import {inject, injectable} from "inversify";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, NotFoundError} from "@mikro-orm/core";
 import { League } from "../../models/Enums/League";
 import { Mode } from "../../models/Enums/Mode";
 import { Player } from "../../models/Player/Player.type";
@@ -8,6 +8,7 @@ import { TYPES } from "../types";
 import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
 import { TeamToCaptain } from "../../models/TeamToCaptain/TeamToCaptain.type";
 import { TeamToCaptainInput } from "../../models/TeamToCaptain/TeamToCaptain.inputs";
+import { UserInputError } from "apollo-server";
 
 
 export interface ITeamManagementService {
@@ -86,7 +87,7 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.league = league;
         teamToCaptainInput.player = player.id;
         teamToCaptainInput.team = team.name;
-        const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(!captain){
             await this.teamToCaptainService.createTeamToCaptain(teamToCaptainInput);
         } else {
@@ -99,11 +100,11 @@ export class TeamManagementService implements ITeamManagementService {
     async removeCaptain(team: Team, league: League): Promise<Team> {
         const teamToCaptainInput = new TeamToCaptainInput();
         teamToCaptainInput.league = league;
-        teamToCaptainInput.player = undefined;
+        //teamToCaptainInput.player = null;
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(!captain){
-            throw new Error(`The ${league} ${team.name} does not have a captain.`);
+            throw new UserInputError(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
         } else {
             await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
         }
