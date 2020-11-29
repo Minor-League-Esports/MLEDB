@@ -9,6 +9,8 @@ import {lazyInject} from "../../services/inversify.config";
 import {OrgTeam} from "../Enums/OrgTeam";
 import {AuthenticationTier} from "../Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../services/Authentication/AuthenticationService";
+import {Team} from "../Team/Team.type";
+import {League} from "../Enums/League";
 
 @Resolver(of => PlayerCore)
 export class PlayerCoreResolver {
@@ -30,6 +32,11 @@ export class PlayerCoreResolver {
 @Resolver(of => Player)
 export class PlayerResolver extends PlayerCoreResolver {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+
+    @FieldResolver()
+    async accounts(@Root() player: Player, @Arg("platform", {nullable: true}) platform: Platform) {
+        return this.playerService.getPlayerAccountsByPlatform(player,platform);
+    }
 
     @FieldResolver()
     orgTeams(@Root() player: Player): Promise<Array<OrgTeam>> {
