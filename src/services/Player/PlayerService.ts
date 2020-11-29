@@ -6,6 +6,7 @@ import {PlayerInput, PlayerQuery} from "../../models/Player/Player.inputs";
 import {PubSubEngine} from "graphql-subscriptions";
 import {Platform} from "../../models/Enums/Platform";
 import {OrgTeam} from "../../models/Enums/OrgTeam";
+import {PlayerAccount} from "../../models/PlayerAccount/PlayerAccount.type";
 
 
 export interface IPlayerService {
@@ -26,6 +27,9 @@ export interface IPlayerService {
     getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
 
     getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
+
+    getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
+
 }
 
 @injectable()
@@ -80,6 +84,14 @@ export class PlayerService implements IPlayerService {
             return player.orgTeams.getItems().map(otp => otp.orgTeam);
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
+        }
+    }
+
+    async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{
+        if(platform){
+            return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase())
+        } else{
+            return player.accounts.getItems()
         }
     }
 
