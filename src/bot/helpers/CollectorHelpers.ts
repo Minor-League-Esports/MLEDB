@@ -14,11 +14,17 @@ const defaultOptions: CollectorHelperOptions = {
     resetTimerOnFail: true
 }
 
-export type CollectorHelperFunction = (...args: any[]) => [boolean, string?] | Promise<[boolean, string?]>;
-
-
+export type CollectorHelperFunctionOutput =
+    [boolean, string?]
+    | [CollectorHelperExitStatus, string?];
+export type CollectorHelperFunction = (...args: any[]) => Promise<CollectorHelperFunctionOutput> | CollectorHelperFunctionOutput;
 export type CollectorFilterFunction = (message: Message) => boolean;
 
+export enum CollectorHelperExitStatus {
+    SUCCESS,
+    WAIT,
+    FAIL,
+}
 
 export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
     return async (...iArgs) => {
@@ -36,14 +42,27 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
             context = <TextChannel>args.initiator.channel;
         }
 
-        const result = await func(...iArgs);
+        const result: CollectorHelperFunctionOutput = await func(...iArgs);
+        // Map booleans to enums so we can use them moving forward
+        if (typeof result[0] === 'boolean') {
+            if (result[0]) result[0] = CollectorHelperExitStatus.SUCCESS;
+            else result[0] = CollectorHelperExitStatus.FAIL;
+        }
 
-        if (!result[0] && opts.resetTimerOnFail) {
-            await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
-            args.collector.resetTimer();
-        } else {
-            await context.send(`${result[1] ?? ""}`);
-            args.collector.stop();
+        switch(result[0]) {
+            case CollectorHelperExitStatus.FAIL:
+                await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
+                if (opts.resetTimerOnFail) {
+                    args.collector.resetTimer();
+                }
+                break;
+            case CollectorHelperExitStatus.WAIT:
+                if(result[1]) await context.send(`${result[1]}`);
+                break;
+            case CollectorHelperExitStatus.SUCCESS:
+                if(result[1]) await context.send(`${result[1]}`);
+                args.collector.stop();
+                break;
         }
     }
 }
@@ -77,7 +96,7 @@ export class MultiMessageCollectorHelper {
     start(...args: any[]) {
         if (this.functions.length) {
             const funcPair = this.functions.pop();
-            if (funcPair) { // If htis isn't hit something is very very wrong
+            if (funcPair) { // If this isn't hit something is very very wrong
                 this.collector = this.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
                 this.collector.on('collect', SingleMessageCollectorHelper({
                     collector: this.collector,
@@ -87,9 +106,10 @@ export class MultiMessageCollectorHelper {
             }
         }
     }
+
     next(messages: Map<string, Message>) {
-        for(const message of messages.values()) {
-            if(message.content === "cancel") {
+        for (const message of messages.values()) {
+            if (message.content === "cancel") {
                 return;
             }
         }
