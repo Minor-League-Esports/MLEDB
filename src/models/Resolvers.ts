@@ -1,3 +1,4 @@
+import {SalaryCapResolver} from "./SalaryCap/SalaryCap.resolver";
 import {TeamToCaptainResolver} from "./TeamToCaptain/TeamToCaptain.resolver";
 import {PlayerToOrgResolver} from "./PlayerToOrg/PlayerToOrg.resolver";
 import {PlayerStatsResolver} from "./PlayerStats/PlayerStats.resolver";
@@ -32,5 +33,7 @@ export const Resolvers: [Function, ...Function[]] = [
     TeamResolver,
     DivisionResolver,
     PlayerResolver,
+    SalaryCapResolver,
 ]
+
 
