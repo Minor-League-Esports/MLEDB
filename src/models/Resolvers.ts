@@ -33,7 +33,7 @@ export const Resolvers: [Function, ...Function[]] = [
     TeamResolver,
     DivisionResolver,
     PlayerResolver,
+    SalaryCapResolver,
 ]
 
 
-    SalaryCapResolver,

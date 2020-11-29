@@ -39,6 +39,7 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
+    myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
@@ -70,4 +71,3 @@ export const initInversify = async (withBot: boolean = false) => {
     initialized = true;
     console.log("Done.")
 }
-    myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);

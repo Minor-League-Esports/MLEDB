@@ -21,9 +21,7 @@ export class TransactionService implements ITransactionService {
     @inject(TYPES.TeamService) teamService: ITeamService;
 
     async dropPlayerFromTeam(player: Player): Promise<Team> {
-        if (player.team.name === "FA"){
-            throw new Error("Player must be rostered on your team")
-        }
+
         const special_teams = [
             "FA",
             "RFA",
