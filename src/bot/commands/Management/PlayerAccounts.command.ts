@@ -9,7 +9,7 @@ import {Player} from "../../../models/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Message} from "discord.js";
 import * as superagent from "superagent";
-import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {SingleMessageCollectorHelper} from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/Enums/Platform";
 import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
@@ -56,7 +56,7 @@ export abstract class PlayerAccountsCommand {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
         const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
 
-        collector.on('collect', MessageCollectorHelper({
+        collector.on('collect', SingleMessageCollectorHelper({
             collector,
             initiator: command
         }, undefined, async (message: Message): Promise<[boolean, string?]> => {

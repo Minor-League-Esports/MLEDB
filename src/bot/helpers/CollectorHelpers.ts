@@ -1,4 +1,4 @@
-import {Collector, Message, TextChannel} from "discord.js";
+import {Collector, DMChannel, Message, MessageCollector, NewsChannel, TextChannel} from "discord.js";
 import {CommandMessage} from "@typeit/discord";
 
 export interface CollectorHelperArgs {
@@ -14,7 +14,13 @@ const defaultOptions: CollectorHelperOptions = {
     resetTimerOnFail: true
 }
 
-export const MessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: (...args: any[]) => [boolean, string?] | Promise<[boolean, string?]>): (...args: any[]) => void => {
+export type CollectorHelperFunction = (...args: any[]) => [boolean, string?] | Promise<[boolean, string?]>;
+
+
+export type CollectorFilterFunction = (message: Message) => boolean;
+
+
+export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
     return async (...iArgs) => {
         let context: TextChannel;
         if (iArgs[0] instanceof Message) {
@@ -35,9 +41,59 @@ export const MessageCollectorHelper = (args: CollectorHelperArgs, opts: Collecto
         if (!result[0] && opts.resetTimerOnFail) {
             await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
             args.collector.resetTimer();
-        }
-        if (result[1]) {
+        } else {
+            await context.send(`${result[1] ?? ""}`);
             args.collector.stop();
         }
     }
 }
+
+interface CollectorFunctionFilterPair {
+    func: CollectorHelperFunction;
+    filter: CollectorFilterFunction;
+    timeout: number;
+}
+
+export class MultiMessageCollectorHelper {
+    channel: TextChannel | DMChannel | NewsChannel;
+    authorId: string;
+    functions: Array<CollectorFunctionFilterPair> = new Array<CollectorFunctionFilterPair>();
+    collector: MessageCollector;
+    initiator: CommandMessage
+
+    defaultFilterFunction: CollectorFilterFunction = (message: Message): boolean => message.author.id === this.authorId;
+
+    constructor(initiator: CommandMessage) {
+        this.channel = initiator.channel;
+        this.authorId = initiator.author.id;
+        this.initiator = initiator;
+    }
+
+    add(func: CollectorHelperFunction, timeout: number = 30000, filterFunction: CollectorFilterFunction = this.defaultFilterFunction): MultiMessageCollectorHelper {
+        this.functions = [({func, filter: filterFunction, timeout}), ...this.functions];
+        return this;
+    }
+
+    start(...args: any[]) {
+        if (this.functions.length) {
+            const funcPair = this.functions.pop();
+            if (funcPair) { // If htis isn't hit something is very very wrong
+                this.collector = this.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
+                this.collector.on('collect', SingleMessageCollectorHelper({
+                    collector: this.collector,
+                    initiator: this.initiator
+                }, undefined, funcPair.func));
+                this.collector.on('end', this.next.bind(this))
+            }
+        }
+    }
+    next(messages: Map<string, Message>) {
+        for(const message of messages.values()) {
+            if(message.content === "cancel") {
+                return;
+            }
+        }
+        this.start.bind(this)();
+    }
+}
+
