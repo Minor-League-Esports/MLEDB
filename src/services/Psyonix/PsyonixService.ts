@@ -1,7 +1,6 @@
 import { inject, injectable } from "inversify";
 import * as fetch from "node-fetch";
 import { Platform } from "../../models/Enums/Platform";
-import { IPlayerAccountService } from "../Player/PlayerAccountService";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
 import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type"
@@ -15,7 +14,6 @@ export interface IPsyonixService {
 @injectable()
 export class PsyonixService implements IPsyonixService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
-    @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
 
     async getPlatformCode(platform: Platform): Promise<string> {
         switch (platform) {
