@@ -1,20 +1,20 @@
-import { League } from "../../models/Enums/League";
 import { Player } from "../../models/Player/Player.type";
+import { ScrimQueuePrefs } from "../../models/ScrimQueuePrefs/ScrimQueuePrefs.type";
 
 export interface IQueueService {
     isQueued(player: Player): Promise<boolean>;
 
-    add(league: League, player: Player): Promise<void>;
+    add(player: Player, prefs: ScrimQueuePrefs): Promise<void>;
 
     remove(player: Player): Promise<void>;
 }
 
 export class QueueService implements IQueueService {
     async isQueued(player: Player) {
-        return true;
+        return true; // all players always queued all the time
     }
 
-    async add(leauge: League, player: Player) {
+    async add(player: Player, prefs: ScrimQueuePrefs) {
 
     }
 
