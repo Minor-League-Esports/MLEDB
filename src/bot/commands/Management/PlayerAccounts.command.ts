@@ -9,7 +9,11 @@ import {Player} from "../../../models/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Message} from "discord.js";
 import * as superagent from "superagent";
-import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {
+    CollectorHelperExitStatus,
+    CollectorHelperFunctionOutput,
+    SingleMessageCollectorHelper
+} from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/Enums/Platform";
 import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
@@ -56,21 +60,21 @@ export abstract class PlayerAccountsCommand {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
         const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
 
-        collector.on('collect', MessageCollectorHelper({
+        collector.on('collect', SingleMessageCollectorHelper({
             collector,
             initiator: command
-        }, undefined, async (message: Message): Promise<[boolean, string?]> => {
+        }, undefined, async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
             const content = message.content.split("/").slice(0, 7).join("/");
 
             // Validate Message Content
             if (!content.startsWith("https://rocketleague.tracker.network/rocket-league/profile/")) {
-                return [false, "That does not appear to be a valid Rocket League tracker link!"];
+                return [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid Rocket League tracker link!"];
             }
             // Validate Link Uniqueness
             const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(message.content);
             if (trackerExists) {
-                return [false, "That tracker link has already been claimed!"]
+                return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"]
             }
             // Validate Link Validity
             // This is probably bad
@@ -78,7 +82,7 @@ export abstract class PlayerAccountsCommand {
                 return {notFound: true}
             });
             if (response.notFound) {
-                return [false, "That tracker link appears to be invalid!"]
+                return [CollectorHelperExitStatus.FAIL, "That tracker link appears to be invalid!"]
             }
 
             // At this point, we have a valid url, that is not taken already, so we can need to get confirmation from the player that they know it cannot be removed.
@@ -105,17 +109,17 @@ export abstract class PlayerAccountsCommand {
                             account.platform = Platform.PS4;
                             break;
                         default:
-                            return [false, "Could not auto-detect platform, please try again, and message League Ops if this continues."];
+                            return [CollectorHelperExitStatus.FAIL, "Could not auto-detect platform, please try again, and message League Ops if this continues."];
                     }
                     account.player = player.id;
                     account.tracker = content;
                     await this.playerAccountService.createPlayerAccount(account);
                     await message.reply("Account added! You can run `!accounts me` to confirm.");
-                    return [true];
+                    return [CollectorHelperExitStatus.SUCCESS];
                 }
-                return [false, "Canceled."];
+                return [CollectorHelperExitStatus.FAIL, "Canceled."];
             }
-            return [false, "Timed out."];
+            return [CollectorHelperExitStatus.FAIL, "Timed out."];
         }))
 
 
