@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, ManyToOne, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {TeamToCaptainInput} from "./TeamToCaptain.inputs";
 import {Player} from "../Player/Player.type";
 import {Team} from "../Team/Team.type";
@@ -7,6 +7,7 @@ import {League} from "../Enums/League";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["team", "league"]})
 export class TeamToCaptain {
     constructor(input: TeamToCaptainInput) {
         /*
@@ -27,7 +28,7 @@ export class TeamToCaptain {
     player: Player;
 
     @Field(() => Team)
-    @OneToOne(() => Team)
+    @ManyToOne(() => Team)
     team: Team;
 
     @Field(()=>League, {defaultValue: League.UNKNOWN})
