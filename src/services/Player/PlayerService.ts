@@ -61,7 +61,7 @@ export class PlayerService implements IPlayerService {
         return await this.orm.em.findOneOrFail(Player, {mleid});
     }
 
-    async getPlayerByDiscordId(discordId: string, populate: boolean = false): Promise<Player> {
+    async getPlayerByDiscordId(discordId: string, populate = false): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 

@@ -1,6 +1,6 @@
 import {CommandMessage} from "@typeit/discord";
 
-export function MLECommand(errorMsg: string = "Sorry, we've encountered an error"): CallableFunction {
+export function MLECommand(errorMsg = "Sorry, we've encountered an error"): CallableFunction {
     return (target: any, key: any, descriptor: any) => {
         const method = descriptor.value;
         descriptor.value = async function () {

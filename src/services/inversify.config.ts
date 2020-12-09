@@ -34,7 +34,7 @@ export let myContainer = new Container();
 
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
-export const initInversify = async (withBot: boolean = false) => {
+export const initInversify = async (withBot = false) => {
 
     if (initialized) return;
 

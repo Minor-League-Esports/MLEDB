@@ -88,7 +88,7 @@ export class MultiMessageCollectorHelper {
         this.initiator = initiator;
     }
 
-    add(func: CollectorHelperFunction, timeout: number = 30000, filterFunction: CollectorFilterFunction = this.defaultFilterFunction): MultiMessageCollectorHelper {
+    add(func: CollectorHelperFunction, timeout = 30000, filterFunction: CollectorFilterFunction = this.defaultFilterFunction): MultiMessageCollectorHelper {
         this.functions = [({func, filter: filterFunction, timeout}), ...this.functions];
         return this;
     }
