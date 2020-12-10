@@ -13,7 +13,7 @@ async function main() {
         const schemaGenerator = orm.getSchemaGenerator();
         // const deleteDump = await schemaGenerator.dropSchema();
         const updateDump = await schemaGenerator.updateSchema(true, true);
-        console.log(await schemaGenerator.getUpdateSchemaSQL(true, false));
+        console.log(await schemaGenerator.getUpdateSchemaSQL(true, true));
     }
     const schema = await buildSchema(
         {

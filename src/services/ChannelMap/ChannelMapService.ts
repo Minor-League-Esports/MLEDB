@@ -8,10 +8,12 @@ import {KeyType, Redis} from "ioredis";
 
 export interface IChannelMapService {
     getChannelIdByType(type: ChannelType): Promise<string>;
+    getChannelTypesById(channelId: string): Promise<ChannelType[]>;
 
     createChannelMap(channelId: string, type: ChannelType): Promise<ChannelMap>;
 
     updateChannelMap(channelId: string, type: ChannelType): Promise<ChannelMap>;
+    deleteChannelMapByType(channelType: ChannelType): Promise<void>;
 }
 
 @injectable()
@@ -28,6 +30,7 @@ export class ChannelMapService implements IChannelMapService {
             default:
                 const cachedValue = await this.redis.get(`channel-type-cache-${type}`)
                 if (cachedValue) {
+                    console.log("Using cached channel type...");
                     return cachedValue;
                 } else {
                     const dbValue = (await this.orm.em.findOneOrFail(ChannelMap, {channelType: type})).channelId;
@@ -35,6 +38,9 @@ export class ChannelMapService implements IChannelMapService {
                     return dbValue;
                 }
         }
+    }
+    async getChannelTypesById(channelId: string): Promise<ChannelType[]> {
+        return (await this.orm.em.find(ChannelMap, {channelId})).map(v => v.channelType);
     }
 
     async createChannelMap(channelId: string, type: ChannelType): Promise<ChannelMap> {
@@ -57,4 +63,14 @@ export class ChannelMapService implements IChannelMapService {
         ]);
         return channelMap;
     }
+
+    async deleteChannelMapByType(channelType: ChannelType): Promise<void> {
+        const value = await this.orm.em.findOneOrFail(ChannelMap, {channelType});
+
+        await Promise.all([
+            this.orm.em.removeAndFlush(value),
+            this.redis.expire(`channel-type-cache-${channelType}`, 0)
+        ])
+    }
+
 }

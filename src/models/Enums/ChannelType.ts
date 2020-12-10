@@ -4,9 +4,11 @@ export enum ChannelType{
     // Special Cases
     // These are either abstract or hard-coded
     DIRECT_MESSAGE,
-    FALLBACK
+    FALLBACK,
     // Concrete Channel Types
     // i.e. #looking-for-game
+    GENERAL,
+    DEBUG,
 }
 
 @InputType()

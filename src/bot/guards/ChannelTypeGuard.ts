@@ -1,7 +1,7 @@
 import {IChannelMapService} from "../../services/ChannelMap/ChannelMapService";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
-import {GuardFunction} from "@typeit/discord";
+import {Client, GuardFunction} from "@typeit/discord";
 import {ChannelType} from "../../models/Enums/ChannelType";
 
 class ChannelGuard {

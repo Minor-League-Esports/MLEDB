@@ -67,7 +67,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Creating bot!");
+        console.log("Connecting bot!");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 
