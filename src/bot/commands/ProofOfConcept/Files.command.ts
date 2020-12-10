@@ -3,7 +3,7 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
-import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
 import {
     CollectorHelperExitStatus,

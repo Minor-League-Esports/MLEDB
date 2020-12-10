@@ -1,3 +1,4 @@
+import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService'
 import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService'
 import {TransactionService, ITransactionService} from './Team/TransactionService'
 import {SalaryCapService, ISalaryCapService} from './SalaryCap/SalaryCapService'
@@ -40,6 +41,7 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
+    myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);

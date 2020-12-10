@@ -1,3 +1,4 @@
+import {ChannelMapResolver} from "./ChannelMap/ChannelMap.resolver";
 import {SalaryCapResolver} from "./SalaryCap/SalaryCap.resolver";
 import {TeamToCaptainResolver} from "./TeamToCaptain/TeamToCaptain.resolver";
 import {PlayerToOrgResolver} from "./PlayerToOrg/PlayerToOrg.resolver";
@@ -17,6 +18,7 @@ import {PlayerResolver} from "./Player/Player.resolver";
 import {TeamResolver} from "./Team/Team.resolver";
 
 export const Resolvers: [Function, ...Function[]] = [
+    ChannelMapResolver,
     TeamToCaptainResolver,
     PlayerToOrgResolver,
     PlayerStatsResolver,
