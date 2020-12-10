@@ -13,6 +13,10 @@ export interface IAuthenticationService {
     getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier>;
 
     getPermissionLevelForDiscordUser(user: User): Promise<AuthenticationTier>;
+
+    getPermissionLevelByPlayer(player: Player): Promise<AuthenticationTier>;
+
+    getPermissionLevelByMLEID(mleid: number): Promise<AuthenticationTier>;
 }
 
 @injectable()
@@ -22,14 +26,10 @@ export class AuthenticationService implements IAuthenticationService {
     @inject(TYPES.DiscordClient) client: Client;
 
     async getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier> {
-        const user: User = await this.client.users.fetch(id);
-        return this.getPermissionLevelForDiscordUser(user);
+        const player: Player = await this.playerService.getPlayerByDiscordId(id, true);
+        return this.getPermissionLevelByPlayer(player);
     }
-
-    async getPermissionLevelForDiscordUser(user: User): Promise<AuthenticationTier> {
-        // Note that the order of this function is *very* important
-        // Things that are checked first take priority over things that are checked later.
-        const player: Player = await this.playerService.getPlayerByDiscordId(user.id, true);
+    async getPermissionLevelByPlayer(player: Player): Promise<AuthenticationTier> {
         const orgTeams: OrgTeam[] = await this.playerService.getOrgTeams(player);
         if (orgTeams.includes(OrgTeam.MLEDB_ADMIN)) {
             return AuthenticationTier.ADMIN;
@@ -54,6 +54,17 @@ export class AuthenticationService implements IAuthenticationService {
         }
 
         return AuthenticationTier.COMMUNITY_MEMBER;
+    }
+    async getPermissionLevelByMLEID(mleid: number): Promise<AuthenticationTier> {
+        const player: Player = await this.playerService.getPlayerByMLEID(mleid);
+        return this.getPermissionLevelByPlayer(player);
+    }
+
+    async getPermissionLevelForDiscordUser(user: User): Promise<AuthenticationTier> {
+        // Note that the order of this function is *very* important
+        // Things that are checked first take priority over things that are checked later.
+        const player: Player = await this.playerService.getPlayerByDiscordId(user.id, true);
+        return this.getPermissionLevelByPlayer(player);
     }
 
 }
