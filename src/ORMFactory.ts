@@ -19,5 +19,8 @@ export async function getORM(): Promise<MikroORM> {
         },
         debug: false // Boolean(process.env.NODE_ENV === "development")
     });
+    console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
+        return `${name} | ${meta.tableName}`
+    }).join("\n\t"));
     return orm;
 }
