@@ -1,23 +1,23 @@
-import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard} from "@typeit/discord";
-import {MLECommand} from "../../helpers/MLECommand";
-import {NotFoundError} from "@mikro-orm/core";
-import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
-import {Player} from "../../../models/db/Player/Player.type";
-import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Message} from "discord.js";
+import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { Command, CommandMessage, Guard } from "@typeit/discord";
+import { MLECommand } from "../../helpers/MLECommand";
+import { NotFoundError } from "@mikro-orm/core";
+import { PlayerAccount } from "../../../models/db/PlayerAccount/PlayerAccount.type";
+import { Player } from "../../../models/db/Player/Player.type";
+import { IPlayerService } from "../../../services/Player/PlayerService";
+import { Message } from "discord.js";
 import * as superagent from "superagent";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,
-    SingleMessageCollectorHelper
 } from "../../helpers/CollectorHelpers";
-import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import {Platform} from "../../../models/db/Enums/Platform";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
+import { Platform } from "../../../models/db/Enums/Platform";
+import { AuthenticationGuard } from "../../helpers/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { SingleMessageCollectorHelper } from "../../helpers/CollectorHelpers/SingleMessageCollectorHelper";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
@@ -58,7 +58,7 @@ export abstract class PlayerAccountsCommand {
     @MLECommand()
     async addPlayerAccount(command: CommandMessage) {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
-        const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
+        const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, { time: 10000 });
 
         collector.on('collect', SingleMessageCollectorHelper({
             collector,
@@ -79,7 +79,7 @@ export abstract class PlayerAccountsCommand {
             // Validate Link Validity
             // This is probably bad
             const response = await superagent.get(content).catch(e => {
-                return {notFound: true}
+                return { notFound: true }
             });
             if (response.notFound) {
                 return [CollectorHelperExitStatus.FAIL, "That tracker link appears to be invalid!"]

@@ -7,10 +7,10 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {
     CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    MultiMessageCollectorHelper
+    CollectorHelperFunctionOutput
 } from "../../helpers/CollectorHelpers";
-import {Message} from "discord.js";
+import { Message } from "discord.js";
+import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 
 
 export abstract class FilesCommand {
@@ -23,6 +23,7 @@ export abstract class FilesCommand {
         await command.reply("Please upload your files now... you have 5 minutes")
 
         const collector = new MultiMessageCollectorHelper(command);
+
         const messages: Message[] = [];
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             if (message.content === "continue") {

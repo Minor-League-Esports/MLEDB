@@ -1,6 +1,7 @@
 import { ScrimType } from "./ScrimType";
 import { ScrimStatus } from "./ScrimStatus";
 import { Player } from "../../db/Player/Player.type";
+import { Mode } from "../../db/Enums/Mode";
 
 export class Scrim {
     scrimType: ScrimType;

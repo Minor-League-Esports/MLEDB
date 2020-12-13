@@ -1,6 +1,6 @@
-import {CommandMessage, CommandNotFound, Discord} from "@typeit/discord";
+import { CommandMessage, CommandNotFound, Discord } from "@typeit/discord";
 import * as Path from "path";
-import {MLECommand} from "./helpers/MLECommand";
+import { MLECommand } from "./helpers/MLECommand";
 
 
 @Discord("!", {
@@ -8,6 +8,7 @@ import {MLECommand} from "./helpers/MLECommand";
         Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
         Path.join(__dirname, "commands", "Management", "*.command.ts"),
         Path.join(__dirname, "commands", "Administration", "*.command.ts"),
+        Path.join(__dirname, "commands", "Scrim", "*.command.ts")
     ]
 })
 export abstract class ProofOfConceptBot {
