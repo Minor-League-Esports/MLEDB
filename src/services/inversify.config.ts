@@ -1,3 +1,5 @@
+import {TeamToCaptainService, ITeamToCaptainService} from './TeamToCaptain/TeamToCaptainService'
+import {TeamManagementService, ITeamManagementService} from './Team/TeamManagementService'
 import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService'
 import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService'
 import {TransactionService, ITransactionService} from './Team/TransactionService'
@@ -41,6 +43,8 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
+    myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
+    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
@@ -67,7 +71,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Connecting bot!");
+        console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 

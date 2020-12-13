@@ -19,6 +19,10 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         if (special_teams.includes(args.entity.team.name)) {
             args.entity.role = Role.NONE;
         }
+        const deprecated_roles = [Role.ReserveA,Role.ReserveB,Role.ReserveC];
+        if(deprecated_roles.includes(args.entity.role)){
+            throw new Error("Reserve Roles have been deprecated and new reserves may not be signed.")
+        }
     }
 
     async afterUpdate(args: EventArgs<Player>): Promise<void> {

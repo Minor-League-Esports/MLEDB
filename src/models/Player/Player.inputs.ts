@@ -3,6 +3,7 @@ import {League} from "../Enums/League";
 import {Role} from "../Enums/Role";
 import {Platform} from "../Enums/Platform";
 import {Timezone} from "../Enums/Timezone";
+import {ModePreference} from "../Enums/ModePreference";
 
 @InputType()
 export class PlayerInput {
@@ -29,6 +30,9 @@ export class PlayerInput {
 
     @Field(() => Platform, {nullable: true})
     preferredPlatform: Platform;
+
+    @Field(()=>ModePreference, {nullable: true})
+    modePreference: ModePreference;
 
     @Field(() => Number, {nullable: true})
     peakMMR: number;
