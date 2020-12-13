@@ -46,8 +46,7 @@ export class Team {
     @Field(() => Player, {nullable: true})
     standardAssistantGeneralManager: Player | undefined
 
-
-    @Field(() => [Player], {name: "captains"})
+    @Field(()=>[Player], {nullable: true})
     @OneToMany(() => TeamToCaptain, ttc => ttc.team)
     captains = new Collection<TeamToCaptain>(this);
 
