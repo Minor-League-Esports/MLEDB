@@ -16,7 +16,7 @@ import {
 } from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/Enums/Platform";
-import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
 
 export abstract class PlayerAccountsCommand {

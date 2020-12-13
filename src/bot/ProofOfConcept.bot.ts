@@ -6,7 +6,8 @@ import {MLECommand} from "./helpers/MLECommand";
 @Discord("!", {
     import: [
         Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
-        Path.join(__dirname, "commands", "Management", "*.command.ts")
+        Path.join(__dirname, "commands", "Management", "*.command.ts"),
+        Path.join(__dirname, "commands", "Administration", "*.command.ts"),
     ]
 })
 export abstract class Bot {
