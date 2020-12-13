@@ -36,6 +36,7 @@
     "@typeit/discord": "^4.0.8",
     "apollo-server": "^2.19.0",
     "bullmq": "^1.12.0",
+    "@types/uuid": "^8.3.0",
     "class-validator": "0.12.x",
     "discord.js": "^12.5.1",
     "graphql": "^15.4.0",
@@ -45,6 +46,7 @@
     "reflect-metadata": "^0.1.13",
     "superagent": "^6.1.0",
     "type-graphql": "^1.1.1"
+    "uuid": "^8.3.2"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^1.0.0-rc.10",

@@ -1,3 +1,4 @@
+import {GuidService, IGuidService} from './Guid/GuidService'
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -47,6 +48,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
     myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
+    myContainer.bind<IGuidService>(TYPES.GuidService).to(GuidService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
