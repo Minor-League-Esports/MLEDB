@@ -100,7 +100,7 @@ export class TeamManagementService implements ITeamManagementService {
     async removeCaptain(team: Team, league: League): Promise<Team> {
         const teamToCaptainInput = new TeamToCaptainInput();
         teamToCaptainInput.league = league;
-        //teamToCaptainInput.player = null;
+        teamToCaptainInput.player = undefined;
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(!captain){
