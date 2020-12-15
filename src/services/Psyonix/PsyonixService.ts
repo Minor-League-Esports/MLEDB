@@ -4,9 +4,14 @@ import { Platform } from "../../models/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
 import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type"
+import { getORM } from "../../ORMFactory";
+import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
 
 export interface IPsyonixService {
-    getPlatformCode(platform: string): Promise<string>;
+    getAccountsByPlatform(platform: Platform): Promise<Array<PlayerAccount>>;
+    getTrackerIdsFromAccounts(accounts: Array<PlayerAccount>): Promise<Array<Array<string>>>;
+
+    getPlatformCode(platform: Platform): Promise<string>;
     getResponseByTrackerIds(platform: string, trackerIds: Array<string>): Promise<PsyonixApiResponse>;
     getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>>;
 }
@@ -14,6 +19,24 @@ export interface IPsyonixService {
 @injectable()
 export class PsyonixService implements IPsyonixService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+
+    async getAccountsByPlatform(platform: Platform) {
+        const orm = await getORM();
+        const accounts = await orm.em.find(PlayerAccount, { platform: platform } as any);
+        return accounts;
+    }
+
+    async getTrackerIdsFromAccounts(accounts: Array<PlayerAccount>) {
+        const trackerIdArrs = [];
+        while (accounts.length > 0) {
+            const splice = accounts.splice(0, 100);
+            const arr = splice.map((e) => {
+                return e.tracker.split("/")[e.tracker.split("/").length - 1];
+            });
+            trackerIdArrs.push(arr);
+        }
+        return trackerIdArrs;
+    }
 
     async getPlatformCode(platform: Platform): Promise<string> {
         switch (platform) {
