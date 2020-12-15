@@ -3,16 +3,16 @@ import * as fetch from "node-fetch";
 import { Platform } from "../../models/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
-import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type"
-import { getORM } from "../../ORMFactory";
+import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type"=
 import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
 
 export interface IPsyonixService {
-    getAccountsByPlatform(platform: Platform): Promise<Array<PlayerAccount>>;
-    getTrackerIdsFromAccounts(accounts: Array<PlayerAccount>): Promise<Array<Array<string>>>;
-
     getPlatformCode(platform: Platform): Promise<string>;
-    getResponseByTrackerIds(platform: string, trackerIds: Array<string>): Promise<PsyonixApiResponse>;
+
+    getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<Array<string>>;
+
+    getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse>;
+
     getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>>;
 }
 
@@ -20,24 +20,10 @@ export interface IPsyonixService {
 export class PsyonixService implements IPsyonixService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    async getAccountsByPlatform(platform: Platform) {
-        const orm = await getORM();
-        const accounts = await orm.em.find(PlayerAccount, { platform: platform } as any);
-        return accounts;
-    }
-
-    async getTrackerIdsFromAccounts(accounts: Array<PlayerAccount>) {
-        const trackerIdArrs = [];
-        while (accounts.length > 0) {
-            const splice = accounts.splice(0, 100);
-            const arr = splice.map((e) => {
-                return e.tracker.split("/")[e.tracker.split("/").length - 1];
-            });
-            trackerIdArrs.push(arr);
-        }
-        return trackerIdArrs;
-    }
-
+    /**
+     * Get a Platform string formatted for Psyonix.
+     * @param platform 
+     */
     async getPlatformCode(platform: Platform): Promise<string> {
         switch (platform) {
             case Platform.STEAM:
@@ -57,11 +43,23 @@ export class PsyonixService implements IPsyonixService {
     }
 
     /**
-     * Get a single PsyonixApiResponse for up to 100 tracker IDs on a single platform.
+     * Get an array of trackerIds formatted for Psyonix, from PlayerAccounts.
+     * @param accounts 
+     */
+    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>) {
+        const trackerIdArrs = accounts.map((e) => {
+            return e.tracker.split("/")[e.tracker.split("/").length - 1];
+        });
+        return trackerIdArrs;
+    }
+
+    /**
+     * Get a single PsyonixApiResponse for up to 100 PlayerAccounts that share a platform.
      * Providing more than 100 responses will cause the Psyonix API to return an error instead of data.
      */
-    async getResponseByTrackerIds(platform: Platform, trackerIds: Array<string>): Promise<PsyonixApiResponse> {
+    async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
+        const trackerIds = await this.getTrackerIdsFromPlayerAccounts(accounts);
         const response = await fetch.default(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`, {
             method: "post",
             headers: [
@@ -75,32 +73,32 @@ export class PsyonixService implements IPsyonixService {
     }
 
     /**
-     * Populates an array with a PsyonixApiResponse per platform on which an MLEID has an account, then returns that array.
+     * Creates an array with one PsyonixApiResponse per platform on which an MLEID has an account.
      */
     async getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>> {
-        const responses = [];
         const player = await this.playerService.getPlayerByMLEID(mleid);
         await player.accounts.loadItems();
 
-        const steamIds = [];
-        const xboxIds = [];
-        const ps4Ids = [];
+        const steamAccounts = [];
+        const xboxAccounts = [];
+        const ps4Accounts = [];
+        const epicAccounts = [];
         for (let account of player.accounts) {
-            // Should this line be broken out into its own function somewhere else? 
-            // I imagine there will be other circumstances  where we want just the account ID from the link
-            const trackerId = account.tracker.split("/")[account.tracker.split("/").length - 1];
-
             switch (account.platform) {
                 case Platform.STEAM:
-                    steamIds.push(trackerId);
+                    steamAccounts.push(account);
                     break;
 
                 case Platform.XBOX:
-                    xboxIds.push(trackerId);
+                    xboxAccounts.push(account);
                     break;
 
                 case Platform.PS4:
-                    ps4Ids.push(trackerId);
+                    ps4Accounts.push(account);
+                    break;
+
+                case Platform.EPIC:
+                    epicAccounts.push(account);
                     break;
 
                 default:
@@ -108,18 +106,25 @@ export class PsyonixService implements IPsyonixService {
             }
         }
 
-        if (steamIds.length) {
-            const response = await this.getResponseByTrackerIds(Platform.STEAM, steamIds);
+        const responses = [];
+        if (steamAccounts.length) {
+            let response = await this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts);
             responses.push(response);
         }
-        if (xboxIds.length) {
-            const response = await this.getResponseByTrackerIds(Platform.XBOX, xboxIds);
+        if (xboxAccounts.length) {
+            let response = await this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts);
             responses.push(response);
         }
-        if (ps4Ids.length) {
-            const response = await this.getResponseByTrackerIds(Platform.PS4, ps4Ids);
+        if (ps4Accounts.length) {
+            let response = await this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts);
             responses.push(response);
         }
+        // Commented out because epic isn't supported by Psyonix yet
+        // One day it will be, and we can un-comment this
+        // if (epicAccounts.length) {
+        //     let response = await this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts);
+        //     responses.push(response);
+        // }
 
         return responses;
     }
