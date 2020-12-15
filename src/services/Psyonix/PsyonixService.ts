@@ -3,7 +3,7 @@ import * as fetch from "node-fetch";
 import { Platform } from "../../models/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
-import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type"=
+import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
 
 export interface IPsyonixService {
