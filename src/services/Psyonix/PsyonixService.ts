@@ -36,7 +36,7 @@ export class PsyonixService implements IPsyonixService {
                 return "xboxone";
 
             case Platform.EPIC: // fall-through
-            case Platform.UNKNOWN:
+            case Platform.UNKNOWN: // fall-through
             default:
                 return "";
         }
@@ -56,6 +56,7 @@ export class PsyonixService implements IPsyonixService {
     /**
      * Get a single PsyonixApiResponse for up to 100 PlayerAccounts that share a platform.
      * Providing more than 100 responses will cause the Psyonix API to return an error instead of data.
+     * The Psyonix API also returns an error if any 1 account provided does not work.
      */
     async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
@@ -81,8 +82,8 @@ export class PsyonixService implements IPsyonixService {
 
         const steamAccounts = [];
         const xboxAccounts = [];
-        const ps4Accounts = [];
         const epicAccounts = [];
+        const ps4Accounts = [];
         for (let account of player.accounts) {
             switch (account.platform) {
                 case Platform.STEAM:
@@ -106,26 +107,12 @@ export class PsyonixService implements IPsyonixService {
             }
         }
 
-        const responses = [];
-        if (steamAccounts.length) {
-            let response = await this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts);
-            responses.push(response);
-        }
-        if (xboxAccounts.length) {
-            let response = await this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts);
-            responses.push(response);
-        }
-        if (ps4Accounts.length) {
-            let response = await this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts);
-            responses.push(response);
-        }
-        // Commented out because epic isn't supported by Psyonix yet
-        // One day it will be, and we can un-comment this
-        // if (epicAccounts.length) {
-        //     let response = await this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts);
-        //     responses.push(response);
-        // }
+        let promises = [];
+        if (steamAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts)); }
+        if (xboxAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts)); }
+        if (epicAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.EPIC, epicAccounts)); }
+        if (ps4Accounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts)); }
 
-        return responses;
+        return await Promise.all(promises);
     }
 }
