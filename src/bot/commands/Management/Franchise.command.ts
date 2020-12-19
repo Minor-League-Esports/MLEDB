@@ -1,24 +1,18 @@
-import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
-import {PlayerAccount} from "../../../models/PlayerAccount/PlayerAccount.type";
-import {Player} from "../../../models/Player/Player.type";
+import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Message} from "discord.js";
-import {MessageCollectorHelper} from "../../helpers/CollectorHelpers";
-import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
-import {Platform} from "../../../models/Enums/Platform";
-import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import { ITeamManagementService } from "../../../services/Team/TeamManagementService";
 import { ITeamService } from "../../../services/Team/TeamService";
-import { Team } from "../../../models/Team/Team.type";
-import { Mode } from "../../../models/Enums/Mode";
+import { Team } from "../../../models/db/Team/Team.type";
+import { Mode } from "../../../models/db/Enums/Mode";
 import { ILeagueService } from "../../../services/League/LeagueService";
-import { League } from "../../../models/Enums/League";
+import { League } from "../../../models/db/Enums/League";
 import { UserInputError } from "apollo-server";
 
 

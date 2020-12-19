@@ -1,10 +1,10 @@
 import {inject, injectable} from "inversify";
-import {AuthenticationTier} from "../../models/Enums/AuthenticationTier";
+import {AuthenticationTier} from "../../models/db/Enums/AuthenticationTier";
 import {User} from "discord.js";
 import {IPlayerService} from "../Player/PlayerService";
 import {TYPES} from "../types";
-import {Player} from "../../models/Player/Player.type";
-import {OrgTeam} from "../../models/Enums/OrgTeam";
+import {Player} from "../../models/db/Player/Player.type";
+import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {ITeamService} from "../Team/TeamService";
 import {Client} from "@typeit/discord";
 

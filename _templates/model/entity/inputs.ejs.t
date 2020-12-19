@@ -1,5 +1,5 @@
 ---
-to: src/models/<%= Name %>/<%= Name %>.inputs.ts
+to: src/models/db/<%= Name %>/<%= Name %>.inputs.ts
 ---
 
 import {Field, InputType} from "type-graphql";

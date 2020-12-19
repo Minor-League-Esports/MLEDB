@@ -1,5 +1,5 @@
 ---
-to: src/models/<%= Name %>/<%= Name %>.type.ts
+to: src/models/db/<%= Name %>/<%= Name %>.type.ts
 ---
 import {Field, ObjectType} from "type-graphql";
 import {Entity, PrimaryKey, Property} from "@mikro-orm/core";

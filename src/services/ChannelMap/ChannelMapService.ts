@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
 import {MikroORM} from "@mikro-orm/core";
 import {TYPES} from "../types";
-import {ChannelMap} from "../../models/ChannelMap/ChannelMap.type";
-import {ChannelType} from "../../models/Enums/ChannelType";
+import {ChannelMap} from "../../models/db/ChannelMap/ChannelMap.type";
+import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {KeyType, Redis} from "ioredis";
 
 

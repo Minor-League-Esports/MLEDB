@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
-import {PlayerStatsCore} from "../../models/PlayerStatsCore/PlayerStatsCore.type";
-import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "../../models/PlayerStatsCore/PlayerStatsCore.inputs";
+import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "../../models/db/PlayerStatsCore/PlayerStatsCore.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 

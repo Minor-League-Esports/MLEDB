@@ -1,8 +1,8 @@
 import {Command, CommandMessage, Guard} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
-import {ChannelType} from "../../../models/Enums/ChannelType";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {ChannelType} from "../../../models/db/Enums/ChannelType";
 import {lazyInject} from "../../../services/inversify.config";
 import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService";
 import {TYPES} from "../../../services/types";

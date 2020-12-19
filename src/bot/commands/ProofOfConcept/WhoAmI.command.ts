@@ -1,5 +1,5 @@
 import {Command, CommandMessage} from "@typeit/discord";
-import {Player} from "../../../models/Player/Player.type";
+import {Player} from "../../../models/db/Player/Player.type";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";

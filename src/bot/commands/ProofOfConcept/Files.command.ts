@@ -4,7 +4,7 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,

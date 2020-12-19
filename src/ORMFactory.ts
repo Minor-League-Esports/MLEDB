@@ -1,5 +1,5 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Subscribers} from "./models/EventSubscribers";
+import {Subscribers} from "./models/db/EventSubscribers";
 
 let orm: MikroORM;
 

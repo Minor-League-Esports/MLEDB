@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
-import {Series} from "../../models/Series/Series.type";
-import {SeriesInput, SeriesQuery} from "../../models/Series/Series.inputs";
+import {Series} from "../../models/db/Series/Series.type";
+import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 

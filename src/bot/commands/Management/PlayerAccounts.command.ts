@@ -4,8 +4,8 @@ import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
-import {PlayerAccount} from "../../../models/PlayerAccount/PlayerAccount.type";
-import {Player} from "../../../models/Player/Player.type";
+import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
+import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Message} from "discord.js";
 import * as superagent from "superagent";
@@ -14,10 +14,10 @@ import {
     CollectorHelperFunctionOutput,
     SingleMessageCollectorHelper
 } from "../../helpers/CollectorHelpers";
-import {PlayerAccountInput} from "../../../models/PlayerAccount/PlayerAccount.inputs";
-import {Platform} from "../../../models/Enums/Platform";
+import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
+import {Platform} from "../../../models/db/Enums/Platform";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService

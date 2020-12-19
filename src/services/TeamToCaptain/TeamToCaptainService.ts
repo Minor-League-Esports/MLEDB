@@ -1,10 +1,9 @@
 import {inject, injectable} from "inversify";
-import {TeamToCaptain} from "../../models/TeamToCaptain/TeamToCaptain.type";
-import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/TeamToCaptain/TeamToCaptain.inputs";
+import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
+import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
-import { Team } from "discord.js";
-import { League } from "../../models/Enums/League";
+import { League } from "../../models/db/Enums/League";
 
 
 export interface ITeamToCaptainService {

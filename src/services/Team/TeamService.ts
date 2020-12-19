@@ -1,12 +1,12 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Team} from "../../models/Team/Team.type";
+import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {League} from "../../models/Enums/League";
-import {Player} from "../../models/Player/Player.type";
-import {TeamInput, TeamQuery} from "../../models/Team/Team.inputs";
-import {Role} from "../../models/Enums/Role";
+import {Player} from "../../models/db/Player/Player.type";
+import {League} from "../../models/db/Enums/League";
+import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
+import {Role} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
 export interface ITeamService {

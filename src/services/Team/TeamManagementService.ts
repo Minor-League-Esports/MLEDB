@@ -1,13 +1,13 @@
 import {inject, injectable} from "inversify";
-import {MikroORM, NotFoundError} from "@mikro-orm/core";
-import { League } from "../../models/Enums/League";
-import { Mode } from "../../models/Enums/Mode";
-import { Player } from "../../models/Player/Player.type";
-import { Team } from "../../models/Team/Team.type";
+import {MikroORM} from "@mikro-orm/core";
+import { League } from "../../models/db/Enums/League";
+import { Mode } from "../../models/db/Enums/Mode";
+import { Player } from "../../models/db/Player/Player.type";
+import { Team } from "../../models/db/Team/Team.type";
 import { TYPES } from "../types";
 import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
-import { TeamToCaptain } from "../../models/TeamToCaptain/TeamToCaptain.type";
-import { TeamToCaptainInput } from "../../models/TeamToCaptain/TeamToCaptain.inputs";
+import { TeamToCaptain } from "../../models/db/TeamToCaptain/TeamToCaptain.type";
+import { TeamToCaptainInput } from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import { UserInputError } from "apollo-server";
 
 

@@ -1,5 +1,5 @@
 import {GuardFunction} from "@typeit/discord";
-import {AuthenticationTier} from "../../models/Enums/AuthenticationTier";
+import {AuthenticationTier} from "../../models/db/Enums/AuthenticationTier";
 import {TYPES} from "../../services/types";
 import {lazyInject} from "../../services/inversify.config";
 import {IAuthenticationService} from "../../services/Authentication/AuthenticationService";

@@ -1,9 +1,9 @@
 import {inject, injectable} from "inversify";
-import {SalaryCap} from "../../models/SalaryCap/SalaryCap.type";
-import {SalaryCapInput, SalaryCapQuery} from "../../models/SalaryCap/SalaryCap.inputs";
+import {SalaryCap} from "../../models/db/SalaryCap/SalaryCap.type";
+import {SalaryCapInput, SalaryCapQuery} from "../../models/db/SalaryCap/SalaryCap.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
-import {League} from "../../models/Enums/League";
+import {League} from "../../models/db/Enums/League";
 
 
 export interface ISalaryCapService {

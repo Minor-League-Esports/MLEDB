@@ -1,5 +1,5 @@
 ---
-to: src/models/<%= Name %>/<%= Name %>.resolver.ts
+to: src/models/db/<%= Name %>/<%= Name %>.resolver.ts
 ---
 
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
