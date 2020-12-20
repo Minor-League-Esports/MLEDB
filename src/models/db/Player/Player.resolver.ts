@@ -2,7 +2,6 @@ import {Arg, FieldResolver, Mutation, PubSub, PubSubEngine, Query, Resolver, Roo
 import {Player, PlayerCore} from "./Player.type";
 import {PlayerInput, PlayerQuery} from "./Player.inputs";
 import {Platform} from "../Enums/Platform";
-import {getORM} from "../../../ORMFactory";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
@@ -46,8 +45,7 @@ export class PlayerResolver extends PlayerCoreResolver {
     // Return all instances of Player
     @Query(() => [Player])
     async allPlayers() {
-        const output = await (await getORM()).em.find(Player, {}, {populate: true});
-        return output;
+        return this.playerService.getAllPlayers();
     }
 
     @Query(() => Player)

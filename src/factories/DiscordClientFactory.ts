@@ -8,7 +8,7 @@ export async function getDiscordClient(): Promise<Client> {
         if (botName) {
             client = new Client({
                 classes: [
-                    `${__dirname}/bot/${botName}.bot.ts`
+                    `${__dirname}/../bot/${botName}.bot.ts`
                 ],
                 silent: false,
                 variablesChar: ":"

@@ -2,7 +2,7 @@ import "reflect-metadata";
 import {ApolloServer} from "apollo-server";
 import {buildSchema} from "type-graphql";
 import {Resolvers} from "./models/Resolvers";
-import {getORM} from "./ORMFactory";
+import {getORM} from "./factories/ORMFactory";
 import {initInversify} from "./services/inversify.config";
 
 async function main() {
@@ -18,7 +18,8 @@ async function main() {
     const schema = await buildSchema(
         {
             resolvers: Resolvers,
-            dateScalarMode: "isoDate"
+            dateScalarMode: "isoDate",
+            validate: false
         }
     );
     const server = new ApolloServer({schema, tracing: true});

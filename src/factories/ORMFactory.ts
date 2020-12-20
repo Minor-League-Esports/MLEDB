@@ -1,5 +1,6 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Subscribers} from "./models/db/EventSubscribers";
+import {Subscribers} from "../models/db/EventSubscribers";
+import {RedisCacheAdapter} from "../models/internal/RedisCacheAdapter";
 
 let orm: MikroORM;
 
@@ -17,7 +18,12 @@ export async function getORM(): Promise<MikroORM> {
             max: 2,
             maxWaitingClients: 4
         },
-        debug: false // Boolean(process.env.NODE_ENV === "development")
+        debug: true, // Boolean(process.env.NODE_ENV === "development")
+        resultCache: {
+            adapter: RedisCacheAdapter,
+            expiration: 500,
+            options: {}
+        }
     });
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
         return `${name} | ${meta.tableName}`

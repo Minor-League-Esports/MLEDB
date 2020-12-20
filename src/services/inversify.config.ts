@@ -24,11 +24,11 @@ import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccoun
 import {ITeamService, TeamService} from "./Team/TeamService";
 import getDecorators from "inversify-inject-decorators";
 import {MikroORM} from "@mikro-orm/core";
-import {getORM} from "../ORMFactory";
+import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
-import {getRedis} from "../IORedisFactory";
+import {getRedis} from "../factories/IORedisFactory";
 import {Client} from "@typeit/discord";
-import {getDiscordClient} from "../DiscordClientFactory";
+import {getDiscordClient} from "../factories/DiscordClientFactory";
 
 
 let initialized = false;

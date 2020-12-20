@@ -30,6 +30,8 @@ export interface IPlayerService {
 
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
 
+    getAllPlayers(): Promise<Array<Player>>;
+
 }
 
 @injectable()
@@ -63,6 +65,10 @@ export class PlayerService implements IPlayerService {
 
     async getPlayerByDiscordId(discordId: string, populate: boolean = false): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
+    }
+
+    async getAllPlayers(): Promise<Array<Player>> {
+        return await this.orm.em.find(Player, {}, {populate: true});
     }
 
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {

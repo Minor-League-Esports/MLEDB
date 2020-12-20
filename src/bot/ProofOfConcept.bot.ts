@@ -10,7 +10,10 @@ import {MLECommand} from "./helpers/MLECommand";
         Path.join(__dirname, "commands", "Administration", "*.command.ts"),
     ]
 })
-export abstract class Bot {
+export abstract class ProofOfConceptBot {
+    protected constructor() {
+        console.log("Instantiating bot!")
+    }
     @CommandNotFound()
     @MLECommand()
     async notFoundA(command: CommandMessage) {
