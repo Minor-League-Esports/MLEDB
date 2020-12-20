@@ -27,4 +27,4 @@ export const TYPES = {
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
-}
+};

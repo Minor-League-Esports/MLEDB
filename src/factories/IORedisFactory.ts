@@ -7,6 +7,6 @@ export function getRedis(): Redis {
     redis = new IORedis({
         port: 6379,
         host: "redis"
-    })
+    });
     return redis;
 }

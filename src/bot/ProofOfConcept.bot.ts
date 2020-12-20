@@ -12,11 +12,11 @@ import {MLECommand} from "./helpers/MLECommand";
 })
 export abstract class ProofOfConceptBot {
     protected constructor() {
-        console.log("Instantiating bot!")
+        console.log("Instantiating bot!");
     }
     @CommandNotFound()
     @MLECommand()
-    async notFoundA(command: CommandMessage) {
+    async notFoundA(command: CommandMessage): Promise<void> {
         await command.reply("Sorry, I don't know how to do that!");
-    };
+    }
 }

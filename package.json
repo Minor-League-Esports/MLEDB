@@ -18,7 +18,9 @@
     "docker:bot:development": "npm run start:bot",
     "docker:bot:production": "node ./dist/bot.index.js",
     "build": "npx tsc --outDir dist -p tsconfig.json",
-    "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json"
+    "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json",
+    "pre-commit": "eslint --config ./.eslintrc.js ./src/**/*.ts",
+    "postinstall": "husky install"
   },
   "repository": {
     "type": "git",

@@ -1,21 +1,21 @@
-import {TeamToCaptainService, ITeamToCaptainService} from './TeamToCaptain/TeamToCaptainService'
-import {TeamManagementService, ITeamManagementService} from './Team/TeamManagementService'
-import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService'
-import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService'
-import {TransactionService, ITransactionService} from './Team/TransactionService'
-import {SalaryCapService, ISalaryCapService} from './SalaryCap/SalaryCapService'
-import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
-import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
-import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
-import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService'
-import {ISeriesService, SeriesService} from './Series/SeriesService'
-import {ISeasonService, SeasonService} from './Season/SeasonService'
-import {IPlayerStatsCoreService, PlayerStatsCoreService} from './PlayerStats/PlayerStatsCoreService'
-import {IPlayerStatsService, PlayerStatsService} from './PlayerStats/PlayerStatsService'
-import {IPlayerHistoryService, PlayerHistoryService} from './PlayerHistory/PlayerHistoryService'
-import {IMatchService, MatchService} from './Match/MatchService'
-import {FixtureService, IFixtureService} from './Fixture/FixtureService'
-import {DivisionService, IDivisionService} from './Division/DivisionService'
+import {TeamToCaptainService, ITeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
+import {TeamManagementService, ITeamManagementService} from "./Team/TeamManagementService";
+import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
+import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
+import {TransactionService, ITransactionService} from "./Team/TransactionService";
+import {SalaryCapService, ISalaryCapService} from "./SalaryCap/SalaryCapService";
+import {AuthenticationService, IAuthenticationService} from "./Authentication/AuthenticationService";
+import {ISeriesReplayService, SeriesReplayService} from "./SeriesReplay/SeriesReplayService";
+import {ITeamCoreStatsService, TeamCoreStatsService} from "./TeamCoreStats/TeamCoreStatsService";
+import {IStreamEventService, StreamEventService} from "./StreamEvent/StreamEventService";
+import {ISeriesService, SeriesService} from "./Series/SeriesService";
+import {ISeasonService, SeasonService} from "./Season/SeasonService";
+import {IPlayerStatsCoreService, PlayerStatsCoreService} from "./PlayerStats/PlayerStatsCoreService";
+import {IPlayerStatsService, PlayerStatsService} from "./PlayerStats/PlayerStatsService";
+import {IPlayerHistoryService, PlayerHistoryService} from "./PlayerHistory/PlayerHistoryService";
+import {IMatchService, MatchService} from "./Match/MatchService";
+import {FixtureService, IFixtureService} from "./Fixture/FixtureService";
+import {DivisionService, IDivisionService} from "./Division/DivisionService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
@@ -33,13 +33,13 @@ import {getDiscordClient} from "../factories/DiscordClientFactory";
 
 let initialized = false;
 
-export let myContainer = new Container();
+export const myContainer = new Container();
 
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
-export const initInversify = async (withBot: boolean = false) => {
+export const initInversify = async (withBot = false): Promise<Container> => {
 
-    if (initialized) return;
+    if (initialized) return myContainer;
 
 
     // Service bindings
@@ -77,5 +77,6 @@ export const initInversify = async (withBot: boolean = false) => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("Done.")
-}
+    console.log("Done.");
+    return myContainer;
+};
