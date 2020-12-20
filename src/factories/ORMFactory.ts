@@ -18,7 +18,7 @@ export async function getORM(): Promise<MikroORM> {
             max: 2,
             maxWaitingClients: 4
         },
-        debug: true, // Boolean(process.env.NODE_ENV === "development")
+        debug: false, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {
             adapter: RedisCacheAdapter,
             expiration: 500,
