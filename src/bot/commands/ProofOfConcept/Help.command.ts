@@ -3,11 +3,13 @@ import {TYPES} from "../../../services/types";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationTier} from "../../../models/Enums/AuthenticationTier";
-import {AuthenticationGuard} from "../../helpers/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
+import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
+import {MessageEmbed} from "discord.js";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
@@ -16,21 +18,26 @@ export abstract class HelpCommand {
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Help Menu",
-        syntax:"!help"
     })
     @MLECommand()
     async help(command: CommandMessage) {
-        console.log(Client.getCommands())
-        //command.reply("@Riz#0359 shut up I'm working")
-        let output: string = await this.helpCommandService.getFilteredCommandByAuthTier(await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id));
-        // for(const commandInfos of await this.helpCommandService.getAllCommands()) {
-        //     //fix this nonsense below.
-        //     //if(commandInfos.infos.authTier >= await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id)){
-        //         output += await this.helpCommandService.getFormattedCommand(commandInfos);
-        //         output += "\n";
-        //    // }
-        // }
-        output += "```";
-        await command.reply(`\n\n${output}`);
+        console.log(Client.getCommands());
+        const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
+        const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
+
+        const helpEmbed = new MessageEmbed()
+            .setColor("#2A4B82")
+            .setThumbnail("https://i.imgur.com/6anH1sI.png")
+            .setTitle("Command List")
+            .setDescription(`All available commands for <@${command.author.id}>`);
+
+        output.forEach(o =>
+            helpEmbed.addField(
+                `${o.prefix}${o.command} ${o.arguments.map(a => `[${a}]`).join(" ")}`,
+                o.description
+            ))
+
+
+        await command.reply(helpEmbed);
     }
 }

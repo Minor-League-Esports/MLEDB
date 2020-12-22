@@ -1,34 +1,32 @@
-import {inject, injectable} from "inversify";
+import {injectable} from "inversify";
 import {Client, CommandInfos} from "@typeit/discord";
+import {AuthenticationTier} from "../../models/db/Enums/AuthenticationTier";
+import {HelpCommandInfo} from "../../models/internal/HelpCommandInfo/HelpCommandInfo";
+
 export interface IHelpCommandService {
-	getAllCommands(): Promise<CommandInfos[]>;
-	getFormattedCommand(command: CommandInfos): Promise<string>;
-	getFilteredCommandByAuthTier(authTier: number) : Promise<string>; //must fix this bs
+	getAllCommands(): Promise<HelpCommandInfo[]>;
+
+	getFilteredCommandByAuthTier(authTier: AuthenticationTier) : Promise<HelpCommandInfo[]>; //must fix this bs
 }
 @injectable()
 export class HelpCommandService implements IHelpCommandService {
-	async getAllCommands(): Promise<CommandInfos[]> {
-		return Client.getCommands();
+	_transformCommandInfos(command:CommandInfos): HelpCommandInfo{
+		const helpCommandInfo = new HelpCommandInfo();
+		helpCommandInfo.prefix = command.prefix.toString();
+		helpCommandInfo.authTier = command.infos?.authTier || AuthenticationTier.ADMIN;
+		helpCommandInfo.description = command.infos.description?.toString()||"Ping Riz He'll fix it";
+		const [commandName, ...args] = command.commandName.toString().split(' :')
+		helpCommandInfo.command = commandName;
+		helpCommandInfo.arguments = args;
+
+		return helpCommandInfo;
 	}
-	async getFormattedCommand(command: CommandInfos): Promise<string> {
-		if (command.infos.description === undefined){
-			return `${command.prefix}${command.commandName} : Ping Riz, he'll fix it.`;
-		}
-
-		return `${command.infos.syntax} : ${command.infos.description}`
-
-		//return `${command.prefix}${command.commandName} : ${command.infos.description}.`;
+	async getAllCommands(): Promise<HelpCommandInfo[]> {
+		return Client.getCommands().map(this._transformCommandInfos);
 	}
 
-	async getFilteredCommandByAuthTier(authTier: number): Promise<string> {
-		let output: string = "```"
-		for(const commandInfos of await this.getAllCommands()) {
-			if(commandInfos.infos.authTier >= authTier){
-				output += await this.getFormattedCommand(commandInfos);
-				output += "\n";
-			}
-		}
-		return output;
+	async getFilteredCommandByAuthTier(authTier: AuthenticationTier): Promise<HelpCommandInfo[]> {
+		return (await this.getAllCommands()).filter(c => authTier <= c.authTier );
 	}
 
 }

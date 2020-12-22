@@ -29,7 +29,7 @@ export abstract class PlayerAccountsCommand {
     @Infos({
         authTier:AuthenticationTier.ADMIN,
         description:"Get all linked tracker accounts for a player",
-        syntax:"!accounts [MLEID]"
+        // syntax:"!accounts [MLEID]"
     })
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @MLECommand()
