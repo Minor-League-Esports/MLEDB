@@ -1,5 +1,5 @@
 import {Queue, QueueScheduler} from "bullmq";
-import {getRedis} from "../../IORedisFactory";
+import {getRedis} from "../../factories/IORedisFactory";
 
 const WaiverQueueScheduler = new QueueScheduler("waiver", {connection: getRedis()});
 export const WaiverQueue = new Queue("waiver", {connection: getRedis()});

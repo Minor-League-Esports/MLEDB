@@ -1,4 +1,8 @@
 import {HelpCommandService, IHelpCommandService} from './HelpCommand/HelpCommandService'
+import {TeamToCaptainService, ITeamToCaptainService} from './TeamToCaptain/TeamToCaptainService'
+import {TeamManagementService, ITeamManagementService} from './Team/TeamManagementService'
+import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService'
+import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService'
 import {TransactionService, ITransactionService} from './Team/TransactionService'
 import {SalaryCapService, ISalaryCapService} from './SalaryCap/SalaryCapService'
 import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
@@ -21,11 +25,11 @@ import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccoun
 import {ITeamService, TeamService} from "./Team/TeamService";
 import getDecorators from "inversify-inject-decorators";
 import {MikroORM} from "@mikro-orm/core";
-import {getORM} from "../ORMFactory";
+import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
-import {getRedis} from "../IORedisFactory";
+import {getRedis} from "../factories/IORedisFactory";
 import {Client} from "@typeit/discord";
-import {getDiscordClient} from "../DiscordClientFactory";
+import {getDiscordClient} from "../factories/DiscordClientFactory";
 
 
 let initialized = false;
@@ -41,6 +45,10 @@ export const initInversify = async (withBot: boolean = false) => {
 
     // Service bindings
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
+    myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
+    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
+    myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
+    myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
@@ -65,7 +73,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Creating bot!");
+        console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 

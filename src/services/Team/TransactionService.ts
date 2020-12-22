@@ -1,11 +1,11 @@
 import {inject, injectable} from "inversify";
-import {Team} from "../../models/Team/Team.type";
-import {Player} from "../../models/Player/Player.type";
-import {Role} from "../../models/Enums/Role";
+import {Team} from "../../models/db/Team/Team.type";
+import {Player} from "../../models/db/Player/Player.type";
+import {Role} from "../../models/db/Enums/Role";
 import {TYPES} from "../types";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "./TeamService";
-import {PlayerInput} from "../../models/Player/Player.inputs";
+import {PlayerInput} from "../../models/db/Player/Player.inputs";
 
 
 export interface ITransactionService {

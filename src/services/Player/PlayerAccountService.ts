@@ -1,9 +1,9 @@
-import {PlayerAccount} from "../../models/PlayerAccount/PlayerAccount.type";
+import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import {IPlayerService} from "./PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
-import {PlayerAccountInput, PlayerAccountQuery} from "../../models/PlayerAccount/PlayerAccount.inputs";
+import {PlayerAccountInput, PlayerAccountQuery} from "../../models/db/PlayerAccount/PlayerAccount.inputs";
 
 export interface IPlayerAccountService {
     getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount>;

@@ -1,11 +1,12 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Team} from "../../models/Team/Team.type";
+import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {League} from "../../models/Enums/League";
-import {Player} from "../../models/Player/Player.type";
-import {TeamInput, TeamQuery} from "../../models/Team/Team.inputs";
+import {Player} from "../../models/db/Player/Player.type";
+import {League} from "../../models/db/Enums/League";
+import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
+import {Role} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
 export interface ITeamService {
@@ -17,7 +18,7 @@ export interface ITeamService {
 
     getTotalSalaryForTeam(team: Team, league?: League): Promise<number>;
 
-    getPlayers(team: Team, league?: League): Promise<Array<Player>>;
+    getPlayers(team: Team, league?: League, includeNonPlaying?: boolean): Promise<Array<Player>>;
 
     getTeams(q: TeamQuery, populate?: boolean): Promise<Array<Team>>;
 
@@ -78,16 +79,16 @@ export class TeamService implements ITeamService {
         }
     }
 
-    async getPlayers(team: Team, league?: League): Promise<Array<Player>> {
+    async getPlayers(team: Team, league?: League, includeNonPlaying: boolean = false): Promise<Array<Player>> {
+        const players = team.players.getItems().filter(p => p.role !== Role.NONE || includeNonPlaying);
         if (league) {
-            return team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
+            return players.filter(p => p.league.toLowerCase() === league.toLowerCase());
         } else {
-            return team.players.getItems();
+            return players;
         }
     }
 
     async getCaptains(team: Team): Promise<Array<Player>> {
-        console.log(team.generalManager?.name);
         if (team.captains.isInitialized(true)) {
             return team.captains.getItems().map(ttc => ttc.player);
         } else {

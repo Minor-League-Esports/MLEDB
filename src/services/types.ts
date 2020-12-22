@@ -1,6 +1,10 @@
 export const TYPES = {
     // Services
     HelpCommandService: Symbol.for("HelpCommandService"),
+    TeamToCaptainService: Symbol.for("TeamToCaptainService"),
+    TeamManagementService: Symbol.for("TeamManagementService"),
+    ChannelMapService: Symbol.for("ChannelMapService"),
+    FileStorageService: Symbol.for("FileStorageService"),
     TransactionService: Symbol.for("TransactionService"),
     SalaryCapService: Symbol.for("SalaryCapService"),
     AuthenticationService: Symbol.for("AuthenticationService"),

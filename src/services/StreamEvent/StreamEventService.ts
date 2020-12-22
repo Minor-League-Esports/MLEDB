@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
-import {StreamEvent} from "../../models/StreamEvent/StreamEvent.type";
-import {StreamEventInput, StreamEventQuery} from "../../models/StreamEvent/StreamEvent.inputs";
+import {StreamEvent} from "../../models/db/StreamEvent/StreamEvent.type";
+import {StreamEventInput, StreamEventQuery} from "../../models/db/StreamEvent/StreamEvent.inputs";
 
 
 export interface IStreamEventService {

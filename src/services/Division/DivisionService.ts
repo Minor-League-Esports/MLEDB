@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
-import {Division} from "../../models/Division/Division.type";
+import {Division} from "../../models/db/Division/Division.type";
 import {MikroORM} from "@mikro-orm/core";
 import {TYPES} from "../types";
-import {DivisionInput, DivisionQuery} from "../../models/Division/Division.inputs";
+import {DivisionInput, DivisionQuery} from "../../models/db/Division/Division.inputs";
 
 
 export interface IDivisionService {
@@ -26,7 +26,7 @@ export class DivisionService implements IDivisionService {
     }
 
     async getDivisionByName(divisionName: string, populate: boolean = false): Promise<Division> {
-        return this.orm.em.findOneOrFail(Division, {name}, {populate});
+        return this.orm.em.findOneOrFail(Division, {name: divisionName}, {populate});
     }
 
     async getDivisions(query: DivisionQuery, populate: boolean = false): Promise<Array<Division>> {
