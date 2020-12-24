@@ -16,7 +16,11 @@ export enum AuthenticationTier {
     /**
      * Franchise Manager, General Managers, Assistant General Managers
      */
-    FRANCHISE_LEADERSHIP,
+    FRANCHISE_MANAGER,
+    /**
+     * Franchise Manager, General Managers, Assistant General Managers
+     */
+    FRANCHISE_STAFF,
     /**
      * Team Captains
      */

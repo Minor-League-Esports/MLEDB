@@ -38,11 +38,14 @@ export class AuthenticationService implements IAuthenticationService {
         } else if (orgTeams.includes(OrgTeam.LEAGUE_OPERATIONS)) {
             return AuthenticationTier.LO;
         }
+        if(player.team.franchiseManager?.id === player.id){
+            return AuthenticationTier.FRANCHISE_MANAGER;
+        }
         // Compare ids to prevent reference errors
         if (player.team.doublesAssistantGeneralManager?.id === player.id
          || player.team.generalManager?.id === player.id
          || player.team.standardAssistantGeneralManager?.id === player.id) {
-            return AuthenticationTier.FRANCHISE_LEADERSHIP;
+            return AuthenticationTier.FRANCHISE_STAFF;
         }
 
         const teamCaptains: Player[] = await this.teamService.getCaptains(player.team);

@@ -17,7 +17,7 @@ export abstract class FilesCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
 
     @Command("upload")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_LEADERSHIP))
+    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @MLECommand()
     async uploadFile(command: CommandMessage) {
         await command.reply("Please upload your files now... you have 5 minutes")
