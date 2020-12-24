@@ -65,17 +65,34 @@ export abstract class PlayerAccountsCommand {
             initiator: command
         }, undefined, async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
-            const content = message.content.split("/").slice(0, 7).join("/");
+            let content: string;
+            const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid rocket league tracker link"];
+            try {
+                const urlContent = new URL(message.content);
+                if(urlContent.hostname !== "rocketleague.tracker.network") {
+                    return INVALID_LINK_TUPLE;
+                }
+                const pathContent = urlContent.pathname.split("/");
+                if(pathContent[0] !== "" || pathContent[1] !== 'rocket-league' || pathContent[2] !== "profile"
+                    || (pathContent.length === 6 && pathContent[5] !== 'overview')
+                    || pathContent.length > 6
+                ) {
+                    return INVALID_LINK_TUPLE;
+                }
 
-            // Validate Message Content
-            if (!content.startsWith("https://rocketleague.tracker.network/rocket-league/profile/")) {
-                return [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid Rocket League tracker link!"];
+                content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
+
+            } catch (e) {
+                await command.reply("");
+                return INVALID_LINK_TUPLE
             }
+
             // Validate Link Uniqueness
-            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(message.content);
+            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
             if (trackerExists) {
                 return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"]
             }
+
             // Validate Link Validity
             // This is probably bad
             const response = await superagent.get(content).catch(e => {
