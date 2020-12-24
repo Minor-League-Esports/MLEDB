@@ -31,6 +31,7 @@ import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
+import { IScrimService, ScrimService } from "./Scrim/ScrimService";
 
 
 let initialized = false;
@@ -69,6 +70,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<ISeasonService>(TYPES.SeasonService).to(SeasonService);
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
+    myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
 
 
     // Singleton bindings
