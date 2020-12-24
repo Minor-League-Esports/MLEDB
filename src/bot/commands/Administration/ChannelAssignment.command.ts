@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Guard} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
@@ -15,6 +15,11 @@ export abstract class ChannelAssignmentCommands {
     @Guard(
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
+    @Infos({
+        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
+        description:"Assign a discord channel for a Channel Type", //a short description of the command
+
+    })
     @MLECommand()
     async assignChannel(message: CommandMessage) {
         // Do some fucky null-coalesence stuff to treat missing and misformatted answer the same
@@ -41,6 +46,11 @@ export abstract class ChannelAssignmentCommands {
     @Guard(
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
+    @Infos({
+        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
+        description:"Get channel Type for a specific channel", //a short description of the command
+
+    })
     @MLECommand()
     async getChannelType(message: CommandMessage) {
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
@@ -75,6 +85,11 @@ export abstract class ChannelAssignmentCommands {
     @Guard(
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
+    @Infos({
+        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
+        description:"Clear channel type for a specific channel", //a short description of the command
+
+    })
     @MLECommand()
     async unassignChannel(message: CommandMessage) {
         const channelType: ChannelType = parseInt(message.args["channelType"] || "0");

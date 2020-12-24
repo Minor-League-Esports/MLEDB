@@ -27,11 +27,10 @@ export abstract class PlayerAccountsCommand {
 
     @Command("accounts :mleid")
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get all linked tracker accounts for a player",
-        // syntax:"!accounts [MLEID]"
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage) {
         if (!command.args["mleid"]) {
@@ -62,6 +61,11 @@ export abstract class PlayerAccountsCommand {
     }
 
     @Command("addAccount")
+    @Infos({
+        authTier:AuthenticationTier.PLAYER,
+        description:"Get all linked tracker accounts for a player",
+    })
+    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
     @MLECommand()
     async addPlayerAccount(command: CommandMessage) {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);

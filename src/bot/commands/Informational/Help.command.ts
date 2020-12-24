@@ -1,7 +1,5 @@
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
-import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
@@ -19,6 +17,7 @@ export abstract class HelpCommand {
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Help Menu",
     })
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
     @MLECommand()
     async help(command: CommandMessage) {
         console.log(Client.getCommands());
@@ -36,7 +35,6 @@ export abstract class HelpCommand {
                 `${o.prefix}${o.command} ${o.arguments.map(a => `[${a}]`).join(" ")}`,
                 o.description
             ))
-
 
         await command.reply(helpEmbed);
     }

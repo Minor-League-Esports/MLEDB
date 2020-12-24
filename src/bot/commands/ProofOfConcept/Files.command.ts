@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Guard} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
@@ -17,6 +17,10 @@ export abstract class FilesCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
 
     @Command("upload")
+    @Infos({
+        authTier:AuthenticationTier.FRANCHISE_STAFF,
+        description:"Upload Files",
+    })
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @MLECommand()
     async uploadFile(command: CommandMessage) {
@@ -52,6 +56,10 @@ export abstract class FilesCommand {
 
     @Command("bucketDebug")
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Infos({
+        authTier:AuthenticationTier.ADMIN,
+        description:"Lists all files in bucket",
+    })
     @MLECommand()
     async bucketDebug(command: CommandMessage) {
         let reply: string;
