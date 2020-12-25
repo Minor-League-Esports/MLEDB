@@ -1,9 +1,9 @@
 import { Job, Worker } from "bullmq";
 import { inject, injectable } from "inversify";
-import { getRedis } from "../../IORedisFactory";
-import { Platform } from "../../models/Enums/Platform";
-import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
-import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type";
+import { getRedis } from "../../factories/IORedisFactory";
+import { Platform } from "../../models/db/Enums/Platform";
+import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
+import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IPlayerAccountService } from "../../services/Player/PlayerAccountService";
 import { IPsyonixService } from "../../services/Psyonix/PsyonixService";
 import { TYPES } from "../../services/types";

@@ -1,5 +1,5 @@
 import { Queue, QueueScheduler } from "bullmq";
-import { getRedis } from "../../IORedisFactory";
+import { getRedis } from "../../factories/IORedisFactory";
 
 const PsyonixQueueScheduler = new QueueScheduler("psyonix", { connection: getRedis() });
 export const PsyonixQueue = new Queue("psyonix", { connection: getRedis() });
@@ -12,4 +12,4 @@ PsyonixQueue.on("waiting", (job) => {
 // What time zone should the cron job be formatted for?
 // Currently assuming PST for local testing purposes.
 // Assuming the dev environment to be UTC.
-PsyonixQueue.add("psyonix", {}, { repeat: { cron: "*/1 * * * *" } });
+PsyonixQueue.add("psyonix", {}, { repeat: { cron: "* * * * *" } });
