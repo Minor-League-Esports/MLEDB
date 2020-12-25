@@ -31,12 +31,15 @@ export interface ITeamService {
     updateTeam(data: TeamInput, name: string): Promise<Team>;
 
     getCaptains(team: Team): Promise<Array<Player>>;
+
+    getExtraSalaryCap(team: Team, league: League): Promise<number>;
 }
 
 @injectable()
 export class TeamService implements ITeamService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
 
     async getTeamByMLEID(mleid: number): Promise<Team> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
@@ -113,5 +116,11 @@ export class TeamService implements ITeamService {
         team = Object.assign(team, data);
         await this.orm.em.persistAndFlush([team]);
         return team;
+    }
+
+    async getExtraSalaryCap(team: Team, league: League): Promise<number> {
+        const cap = await this.salaryCapService.getSalaryCapByLeague(league);
+        const teamSalary = await this.getTotalSalaryForTeam(team,league);
+        return cap - teamSalary;
     }
 }
