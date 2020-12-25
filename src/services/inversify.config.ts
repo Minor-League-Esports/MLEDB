@@ -30,6 +30,7 @@ import { SalaryCapService, ISalaryCapService } from './SalaryCap/SalaryCapServic
 import { IPsyonixService, PsyonixService } from './Psyonix/PsyonixService';
 import { Client } from "@typeit/discord";
 import { getDiscordClient } from "../factories/DiscordClientFactory";
+import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
 
 
 let initialized = false;
