@@ -1,9 +1,10 @@
-import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
-import {IPlayerService} from "./PlayerService";
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
-import {PlayerAccountInput, PlayerAccountQuery} from "../../models/db/PlayerAccount/PlayerAccount.inputs";
+import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
+import { IPlayerService } from "./PlayerService";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { MikroORM } from "@mikro-orm/core";
+import { PlayerAccountInput, PlayerAccountQuery } from "../../models/PlayerAccount/PlayerAccount.inputs";
+import { Platform } from "../../models/Enums/Platform";
 
 export interface IPlayerAccountService {
     getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount>;
@@ -14,7 +15,9 @@ export interface IPlayerAccountService {
 
     getPlayerAccountsByDiscordId(discordId: string): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount>;
+    getPlayerAccountsByPlatform(platform: Platform, populate?: boolean): Promise<Array<PlayerAccount>>;
+
+    getPlayerAccountByTrackerLink(trackerLink: string, populate?: boolean): Promise<PlayerAccount>;
 
     createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
 
@@ -29,15 +32,15 @@ export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>> {
-        return this.orm.em.find(PlayerAccount, {}, {populate});
+        return this.orm.em.find(PlayerAccount, {}, { populate });
     }
 
     async getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>> {
-        return this.orm.em.find(PlayerAccount, Object.assign(q), {populate});
+        return this.orm.em.find(PlayerAccount, Object.assign(q), { populate });
     }
 
     async getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount> {
-        return this.orm.em.findOneOrFail(PlayerAccount, {id}, {populate: true});
+        return this.orm.em.findOneOrFail(PlayerAccount, { id }, { populate: true });
     }
 
     async getPlayerAccountsByMLEID(mleid: number): Promise<PlayerAccount[]> {
@@ -52,8 +55,12 @@ export class PlayerAccountService implements IPlayerAccountService {
         return accounts.getItems();
     }
 
-    async getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount> {
-        return this.orm.em.findOne(PlayerAccount, <any>{tracker: trackerLink});
+    async getPlayerAccountsByPlatform(platform: Platform, populate: boolean = false): Promise<Array<PlayerAccount>> {
+        return this.orm.em.find(PlayerAccount, { platform: platform } as any, { populate });
+    }
+
+    async getPlayerAccountByTrackerLink(trackerLink: string, populate: boolean = false): Promise<PlayerAccount> {
+        return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink }, { populate });
     }
 
     async createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount> {
@@ -63,7 +70,7 @@ export class PlayerAccountService implements IPlayerAccountService {
     }
 
     async updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount> {
-        let playerAccount = await this.orm.em.findOneOrFail(PlayerAccount, {id});
+        let playerAccount = await this.orm.em.findOneOrFail(PlayerAccount, { id });
         playerAccount = Object.assign(playerAccount, input);
         await this.orm.em.persistAndFlush([playerAccount]);
         return playerAccount;

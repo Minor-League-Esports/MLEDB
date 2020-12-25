@@ -1,32 +1,29 @@
-import {TeamToCaptainService, ITeamToCaptainService} from './TeamToCaptain/TeamToCaptainService'
-import {TeamManagementService, ITeamManagementService} from './Team/TeamManagementService'
-import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService'
-import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService'
-import {TransactionService, ITransactionService} from './Team/TransactionService'
-import {SalaryCapService, ISalaryCapService} from './SalaryCap/SalaryCapService'
-import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService'
-import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService'
-import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService'
-import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService'
-import {ISeriesService, SeriesService} from './Series/SeriesService'
-import {ISeasonService, SeasonService} from './Season/SeasonService'
-import {IPlayerStatsCoreService, PlayerStatsCoreService} from './PlayerStats/PlayerStatsCoreService'
-import {IPlayerStatsService, PlayerStatsService} from './PlayerStats/PlayerStatsService'
-import {IPlayerHistoryService, PlayerHistoryService} from './PlayerHistory/PlayerHistoryService'
-import {IMatchService, MatchService} from './Match/MatchService'
-import {FixtureService, IFixtureService} from './Fixture/FixtureService'
-import {DivisionService, IDivisionService} from './Division/DivisionService'
-import {Container} from "inversify";
-import {TYPES} from "./types";
-import {ILeagueService, LeagueService} from "./League/LeagueService";
-import {IPlayerService, PlayerService} from "./Player/PlayerService";
-import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
-import {ITeamService, TeamService} from "./Team/TeamService";
+import { Container } from "inversify";
+import { TYPES } from "./types";
 import getDecorators from "inversify-inject-decorators";
-import {MikroORM} from "@mikro-orm/core";
-import {getORM} from "../factories/ORMFactory";
-import {Redis} from "ioredis";
-import {getRedis} from "../factories/IORedisFactory";
+import { MikroORM } from "@mikro-orm/core";
+import { getORM } from "../ORMFactory";
+import { Redis } from "ioredis";
+import { getRedis } from "../IORedisFactory";
+import { TeamToCaptainService, ITeamToCaptainService } from './TeamToCaptain/TeamToCaptainService';
+import { TeamManagementService, ITeamManagementService } from './Team/TeamManagementService';
+import { ChannelMapService, IChannelMapService } from './ChannelMap/ChannelMapService';
+import { FileStorageService, IFileStorageService } from './FileStorage/FileStorageService';
+import { TransactionService, ITransactionService } from './Team/TransactionService';
+import { SalaryCapService, ISalaryCapService } from './SalaryCap/SalaryCapService';
+import { AuthenticationService, IAuthenticationService } from './Authentication/AuthenticationService';
+import { ISeriesReplayService, SeriesReplayService } from './SeriesReplay/SeriesReplayService';
+import { ITeamCoreStatsService, TeamCoreStatsService } from './TeamCoreStats/TeamCoreStatsService';
+import { IStreamEventService, StreamEventService } from './StreamEvent/StreamEventService';
+import { ISeriesService, SeriesService } from './Series/SeriesService';
+import { ISeasonService, SeasonService } from './Season/SeasonService';
+import { IPlayerStatsCoreService, PlayerStatsCoreService } from './PlayerStats/PlayerStatsCoreService';
+import { IPlayerStatsService, PlayerStatsService } from './PlayerStats/PlayerStatsService';
+import { IPlayerHistoryService, PlayerHistoryService} from './PlayerHistory/PlayerHistoryService';
+import { IMatchService, MatchService } from './Match/MatchService';
+import { FixtureService, IFixtureService } from './Fixture/FixtureService';
+import { DivisionService, IDivisionService } from './Division/DivisionService';
+import { IPsyonixService, PsyonixService } from './Psyonix/PsyonixService';
 import {Client} from "@typeit/discord";
 import {getDiscordClient} from "../factories/DiscordClientFactory";
 
@@ -65,6 +62,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<IPlayerStatsCoreService>(TYPES.PlayerStatsCoreService).to(PlayerStatsCoreService);
     myContainer.bind<ISeasonService>(TYPES.SeasonService).to(SeasonService);
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
+    myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
 
 
     // Singleton bindings

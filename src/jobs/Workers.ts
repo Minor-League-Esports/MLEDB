@@ -1,1 +1,1 @@
-export {WaiverWorker} from "./Waivers/Waivers.Worker";
+export { WaiverWorker } from "./Waivers/Waivers.Worker";
