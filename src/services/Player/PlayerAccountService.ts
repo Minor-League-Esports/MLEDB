@@ -15,9 +15,9 @@ export interface IPlayerAccountService {
 
     getPlayerAccountsByDiscordId(discordId: string): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountsByPlatform(platform: Platform): Promise<Array<PlayerAccount>>;
+    getPlayerAccountsByPlatform(platform: Platform, populate?: boolean): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount>;
+    getPlayerAccountByTrackerLink(trackerLink: string, populate?: boolean): Promise<PlayerAccount>;
 
     createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
 
@@ -55,12 +55,12 @@ export class PlayerAccountService implements IPlayerAccountService {
         return accounts.getItems();
     }
 
-    async getPlayerAccountsByPlatform(platform: Platform): Promise<Array<PlayerAccount>> {
-        return this.orm.em.find(PlayerAccount, { platform: platform } as any);
+    async getPlayerAccountsByPlatform(platform: Platform, populate: boolean = false): Promise<Array<PlayerAccount>> {
+        return this.orm.em.find(PlayerAccount, { platform: platform } as any, { populate });
     }
 
-    async getPlayerAccountByTrackerLink(trackerLink: string): Promise<PlayerAccount> {
-        return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink });
+    async getPlayerAccountByTrackerLink(trackerLink: string, populate: boolean = false): Promise<PlayerAccount> {
+        return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink }, { populate });
     }
 
     async createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount> {

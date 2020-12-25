@@ -35,8 +35,6 @@ export class PsyonixService implements IPsyonixService {
             case Platform.XBOX:
                 return "xboxone";
 
-            case Platform.EPIC: // fall-through
-            case Platform.UNKNOWN: // fall-through
             default:
                 return "";
         }
