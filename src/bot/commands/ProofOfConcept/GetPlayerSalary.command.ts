@@ -1,6 +1,6 @@
 import {MikroORM, NotFoundError} from "@mikro-orm/core";
 import {Command, CommandMessage} from "@typeit/discord";
-import {Player} from "../../../models/Player/Player.type";
+import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {TYPES} from "../../../services/types";

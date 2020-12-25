@@ -1,29 +1,45 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Team} from "../../models/Team/Team.type";
+import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {League} from "../../models/Enums/League";
-import {Player} from "../../models/Player/Player.type";
+import {Player} from "../../models/db/Player/Player.type";
+import {League} from "../../models/db/Enums/League";
+import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
+import {Role} from "../../models/db/Enums/Role";
+import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
 
     getTeamByDiscordId(discordId: string): Promise<Team>;
 
-    getTeamByName(teamName: string): Promise<Team>;
-
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
 
     getTotalSalaryForTeam(team: Team, league?: League): Promise<number>;
 
-    getPlayers(team: Team, league?: League): Promise<Array<Player>>;
+    getPlayers(team: Team, league?: League, includeNonPlaying?: boolean): Promise<Array<Player>>;
+
+    getTeams(q: TeamQuery, populate?: boolean): Promise<Array<Team>>;
+
+    getTeamByName(teamName: string, populate?: boolean): Promise<Team>;
+
+    getAllTeams(populate: boolean): Promise<Array<Team>>;
+
+    createTeam(data: TeamInput): Promise<Team>;
+
+    updateTeam(data: TeamInput, name: string): Promise<Team>;
+
+    getCaptains(team: Team): Promise<Array<Player>>;
+
+    getExtraSalaryCap(team: Team, league: League): Promise<number>;
 }
 
 @injectable()
 export class TeamService implements ITeamService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
 
     async getTeamByMLEID(mleid: number): Promise<Team> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
@@ -35,9 +51,9 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByName(teamName: string): Promise<Team> {
+    async getTeamByName(teamName: string, populate: boolean = false): Promise<Team> {
         teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
-        return this.orm.em.findOneOrFail(Team, {name: teamName});
+        return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
     }
 
     async getAverageSalaryForTeam(team: Team, league?: League): Promise<number> {
@@ -63,11 +79,48 @@ export class TeamService implements ITeamService {
         }
     }
 
-    async getPlayers(team: Team, league?: League): Promise<Array<Player>> {
+    async getPlayers(team: Team, league?: League, includeNonPlaying: boolean = false): Promise<Array<Player>> {
+        const players = team.players.getItems().filter(p => p.role !== Role.NONE || includeNonPlaying);
         if (league) {
-            return team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
+            return players.filter(p => p.league.toLowerCase() === league.toLowerCase());
         } else {
-            return team.players.getItems();
+            return players;
         }
+    }
+
+    async getCaptains(team: Team): Promise<Array<Player>> {
+        if (team.captains.isInitialized(true)) {
+            return team.captains.getItems().map(ttc => ttc.player);
+        } else {
+            return (await team.captains.loadItems()).map(ttc => ttc.player);
+        }
+    }
+
+    getAllTeams(populate: boolean): Promise<Array<Team>> {
+        return this.orm.em.find(Team, {}, {populate});
+    }
+
+    getTeams(q: TeamQuery, populate: boolean): Promise<Array<Team>> {
+        return this.orm.em.find(Team, Object.assign(q), {populate});
+    }
+
+    async createTeam(data: TeamInput): Promise<Team> {
+        const team = new Team(data);
+        await this.orm.em.persistAndFlush([team]);
+        return team;
+
+    }
+
+    async updateTeam(data: TeamInput, name: string): Promise<Team> {
+        let team = this.orm.em.findOneOrFail(Team, {name});
+        team = Object.assign(team, data);
+        await this.orm.em.persistAndFlush([team]);
+        return team;
+    }
+
+    async getExtraSalaryCap(team: Team, league: League): Promise<number> {
+        const cap = await this.salaryCapService.getSalaryCapByLeague(league);
+        const teamSalary = await this.getTotalSalaryForTeam(team,league);
+        return cap - teamSalary;
     }
 }

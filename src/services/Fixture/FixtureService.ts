@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
-import {Fixture} from "../../models/Fixture/Fixture.type";
-import {FixtureInput, FixtureQuery} from "../../models/Fixture/Fixture.inputs";
+import {Fixture} from "../../models/db/Fixture/Fixture.type";
+import {FixtureInput, FixtureQuery} from "../../models/db/Fixture/Fixture.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 

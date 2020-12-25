@@ -1,7 +1,7 @@
 import {Job, Worker} from "bullmq";
-import {Player} from "../../models/Player/Player.type";
-import {getORM} from "../../ORMFactory";
-import {getRedis} from "../../IORedisFactory";
+import {Player} from "../../models/db/Player/Player.type";
+import {getORM} from "../../factories/ORMFactory";
+import {getRedis} from "../../factories/IORedisFactory";
 
 export const WaiverWorker = new Worker("waiver", handleWaiver, {connection: getRedis()});
 

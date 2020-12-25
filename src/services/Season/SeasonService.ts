@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
-import {Season} from "../../models/Season/Season.type";
-import {SeasonInput, SeasonQuery} from "../../models/Season/Season.inputs";
+import {Season} from "../../models/db/Season/Season.type";
+import {SeasonInput, SeasonQuery} from "../../models/db/Season/Season.inputs";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 
