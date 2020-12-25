@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
-import {MatchInput, MatchQuery} from "../../models/Match/Match.inputs";
-import {Match} from "../../models/Match/Match.type";
+import {MatchInput, MatchQuery} from "../../models/db/Match/Match.inputs";
+import {Match} from "../../models/db/Match/Match.type";
 import {MikroORM} from "@mikro-orm/core";
 import {TYPES} from "../types";
 

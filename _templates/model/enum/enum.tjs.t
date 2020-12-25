@@ -1,5 +1,5 @@
 ---
-to: src/models/Enums/<%= Name %>.ts
+to: src/models/Enums/db/<%= Name %>.ts
 ---
 
 import {Field, InputType, registerEnumType} from "type-graphql";

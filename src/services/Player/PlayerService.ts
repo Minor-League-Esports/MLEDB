@@ -1,11 +1,12 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Player, PlayerCore} from "../../models/Player/Player.type";
+import {Player, PlayerCore} from "../../models/db/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {PlayerInput, PlayerQuery} from "../../models/Player/Player.inputs";
+import {PlayerInput, PlayerQuery} from "../../models/db/Player/Player.inputs";
 import {PubSubEngine} from "graphql-subscriptions";
-import {Platform} from "../../models/Enums/Platform";
-import {OrgTeam} from "../../models/Enums/OrgTeam";
+import {Platform} from "../../models/db/Enums/Platform";
+import {OrgTeam} from "../../models/db/Enums/OrgTeam";
+import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 
 
 export interface IPlayerService {
@@ -26,6 +27,11 @@ export interface IPlayerService {
     getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
 
     getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
+
+    getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
+
+    getAllPlayers(): Promise<Array<Player>>;
+
 }
 
 @injectable()
@@ -61,6 +67,10 @@ export class PlayerService implements IPlayerService {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 
+    async getAllPlayers(): Promise<Array<Player>> {
+        return await this.orm.em.find(Player, {}, {populate: true});
+    }
+
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {
         if (data.preferredPlatform === null) {
             if (data.hasOwnProperty("accounts")) {
@@ -80,6 +90,14 @@ export class PlayerService implements IPlayerService {
             return player.orgTeams.getItems().map(otp => otp.orgTeam);
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
+        }
+    }
+
+    async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{
+        if(platform){
+            return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase())
+        } else{
+            return player.accounts.getItems()
         }
     }
 

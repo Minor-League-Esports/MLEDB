@@ -1,4 +1,4 @@
-import {League} from "../../models/Enums/League";
+import {League} from "../../models/db/Enums/League";
 import {injectable} from "inversify";
 
 export interface ILeagueService {
