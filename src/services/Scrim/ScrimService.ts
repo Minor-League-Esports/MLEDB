@@ -1,4 +1,5 @@
 import { Message, MessageEmbed } from "discord.js"
+import { injectable } from "inversify";
 
 export interface IScrimService {
     reactions(): Promise<Array<string>>;
@@ -15,6 +16,10 @@ export interface IScrimService {
 
     queueOptionStandard(): Promise<Array<string>>;
 
+    queueOptionBo5(): Promise<Array<string>>;
+
+    queueOptionBo7(): Promise<Array<string>>;
+
     queueOption4mans(): Promise<Array<string>>;
 
     getInitEmbed(): Promise<MessageEmbed>;
@@ -26,9 +31,10 @@ export interface IScrimService {
     initializeStartScrim(message: Message): Promise<Message>;
 }
 
+@injectable()
 export class ScrimService implements IScrimService {
     async reactions() {
-        return ["✅", "🚫", "2️⃣", "3️⃣", "🔠"];
+        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🔠"];
     }
 
     async defaultColor() {
@@ -50,18 +56,23 @@ Press 🚫 at any time to cancel.`;
     }
 
     async queueOptionDoubles() {
-        return ["2️⃣ - Doubles", "Enter the 2s queue"];
+        return ["2️⃣ - Doubles", "Create a 2s scrim (default)"];
     }
 
     async queueOptionStandard() {
-        return ["3️⃣ - Standard", "Enter the 3s queue"];
+        return ["3️⃣ - Standard", "Create a 3s scrim"];
+    }
+
+    async queueOptionBo5() {
+        return ["5️⃣ - Best of 5", "Create a Best of 5 Scrim (default)"];
+    }
+
+    async queueOptionBo7() {
+        return ["7️⃣ - Best of 7", "Create a Best of 7 Scrim"];
     }
 
     async queueOption4mans() {
-        return [
-            "🔠 - 4mans",
-            "Enter the 4mans-style queue. \nThis option may **increase** queue times."
-        ];
+        return ["🔠 - 4mans", "Create a 4mans-style scrim. This option works for both 2s and 3s."];
     }
 
     async getInitEmbed() {
@@ -88,6 +99,8 @@ Press 🚫 at any time to cancel.`;
             .setDescription(await this.queueDescription())
             .addField((await this.queueOptionDoubles())[0], (await this.queueOptionDoubles())[1])
             .addField((await this.queueOptionStandard())[0], (await this.queueOptionStandard())[1])
+            .addField((await this.queueOptionBo5())[0], (await this.queueOptionBo5())[1])
+            .addField((await this.queueOptionBo7())[0], (await this.queueOptionBo7())[1])
             .addField((await this.queueOption4mans())[0], (await this.queueOption4mans())[1]);
         return embed;
     }
