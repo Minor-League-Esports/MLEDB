@@ -1,4 +1,3 @@
-import * as fetch from "node-fetch";
 import { Platform } from "../Enums/Platform";
 
 interface PlayerSkill {
@@ -12,22 +11,16 @@ interface PlayerSkill {
     mu: number;
 }
 
-interface User {
-    user_id: string;
-    user_name: string;
-    player_skills: Array<PlayerSkill>
-}
-
 export class PsyonixApiPlayerSkills {
-    constructor(playerSkill: PlayerSkill) {
-        this.playlist = playerSkill.playlist;
-        this.tier = playerSkill.tier;
-        this.division = playerSkill.division;
-        this.skill = playerSkill.skill;
-        this.matchesPlayed = playerSkill.matches_played;
-        this.winStreak = playerSkill.win_streak;
-        this.sigma = playerSkill.sigma;
-        this.mu = playerSkill.mu;
+    constructor({ playlist, tier, division, skill, matches_played, win_streak, sigma, mu }: PlayerSkill) {
+        this.playlist = playlist;
+        this.tier = tier;
+        this.division = division;
+        this.skill = skill;
+        this.matchesPlayed = matches_played;
+        this.winStreak = win_streak;
+        this.sigma = sigma;
+        this.mu = mu;
     }
 
     playlist: number;
@@ -41,43 +34,59 @@ export class PsyonixApiPlayerSkills {
 }
 
 export class PsyonixApiUser {
-    constructor(user: User) {
-        this.userId = user.user_id;
-        this.userName = user.user_name;
-        this.playlists = [];
-
-        for (let playerSkill of user.player_skills) {
-            this.playlists.push(new PsyonixApiPlayerSkills(playerSkill));
-        }
+    constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
+        this.userName = userName;
+        this.playlists = playlists;
+        this.userId = userId;
     }
 
-    userId: string;
+    userId?: string;
     userName: string;
     playlists: Array<PsyonixApiPlayerSkills>;
 }
 
 export class PsyonixApiResponse {
-    constructor(platform: Platform, response: fetch.Response) {
+    constructor(platform: Platform, users: Array<PsyonixApiUser>) {
         this.platform = platform;
-        this.rawResponse = response;
-        this.users = [];
-    }
-
-    /**
-     * Parses the rawResponse into usable data.
-     * Must be called separately due to async being required.
-     */
-    init = async () => {
-        const json = await this.rawResponse.json();
-        if (Array.isArray(json)) {
-            for (let user of json) {
-                this.users.push(new PsyonixApiUser(user));
-            }
-        }
-        return Promise.resolve();
+        this.users = users;
     }
 
     platform: Platform;
-    rawResponse: fetch.Response;
     users: Array<PsyonixApiUser>;
+}
+
+function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
+    if (!data.hasOwnProperty("playlist") ||
+        !data.hasOwnProperty("tier") ||
+        !data.hasOwnProperty("division") ||
+        !data.hasOwnProperty("skill") ||
+        !data.hasOwnProperty("matches_played") ||
+        !data.hasOwnProperty("win_streak") ||
+        !data.hasOwnProperty("sigma") ||
+        !data.hasOwnProperty("mu")
+    ) {
+        throw new Error("Found malformed player_skill.");
+    }
+
+    // PlayerSkill Interface contract is now enforcable. 
+    return new PsyonixApiPlayerSkills(data as PlayerSkill);
+}
+
+function PsyonixApiUserFactory(data: any): PsyonixApiUser {
+    if (!data.hasOwnProperty("user_name") ||
+        !data.hasOwnProperty("player_skills") ||
+        !Array.isArray(data.player_skills)) {
+        throw new Error("Found malformed user.");
+    }
+
+    let userId: string, userName: string, playlists: Array<PsyonixApiPlayerSkills>;
+    userName = data.user_name;
+    playlists = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
+    userId = data.user_id;
+
+    return new PsyonixApiUser(userName, playlists, userId);
+}
+
+export function PsyonixApiResponseFactory(platform: Platform, data: any): PsyonixApiResponse {
+    return new PsyonixApiResponse(platform, data.map(PsyonixApiUserFactory));
 }

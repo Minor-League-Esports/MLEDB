@@ -1,10 +1,10 @@
 import { inject, injectable } from "inversify";
-import * as fetch from "node-fetch";
 import { Platform } from "../../models/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
-import { PsyonixApiResponse } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type";
+import { PsyonixApiResponse, PsyonixApiResponseFactory } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
+import superagent from "superagent";
 
 export interface IPsyonixService {
     getPlatformCode(platform: Platform): Promise<string>;
@@ -60,16 +60,16 @@ export class PsyonixService implements IPsyonixService {
     async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
         const trackerIds = await this.getTrackerIdsFromPlayerAccounts(accounts);
-        const response = await fetch.default(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`, {
-            method: "post",
-            headers: [
-                ["content-type", "application/json"],
-                ["Authorization", process.env["psyonix_token"] || ""]
-            ],
-            body: JSON.stringify({ "player_ids": trackerIds })
-        });
+        const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
+            .set("content-type", "application/json")
+            .set("Authorization", process.env["psyonix_token"] ?? "")
+            .send({ player_ids: trackerIds });
 
-        return new PsyonixApiResponse(platform, response);
+        if (response.statusType === 2) {
+            return PsyonixApiResponseFactory(platform, response.body);
+        }
+
+        throw new Error(`Unexpected status ${response.status} from Psyonix API.`);
     }
 
     /**
