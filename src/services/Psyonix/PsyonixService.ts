@@ -48,7 +48,8 @@ export class PsyonixService implements IPsyonixService {
      */
     async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>) {
         const trackerIdArrs = accounts.map((e) => {
-            return e.tracker.split("/")[e.tracker.split("/").length - 1];
+            const parsedUrl = new URL(e.tracker);
+            return parsedUrl.pathname.split("/")[4];
         });
         return trackerIdArrs;
     }
