@@ -1,9 +1,9 @@
 import { inject, injectable } from "inversify";
-import { Platform } from "../../models/Enums/Platform";
+import { Platform } from "../../models/db/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
-import { PsyonixApiResponse, PsyonixApiResponseFactory } from "../../models/PsyonixApiResponse/PsyonixApiResponse.type";
-import { PlayerAccount } from "../../models/PlayerAccount/PlayerAccount.type";
+import { PsyonixApiResponse, PsyonixApiResponseFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
 
 export interface IPsyonixService {

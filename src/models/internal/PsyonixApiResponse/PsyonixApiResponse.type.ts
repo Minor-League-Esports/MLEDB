@@ -1,4 +1,4 @@
-import { Platform } from "../Enums/Platform";
+import { Platform } from "../../db/Enums/Platform";
 
 interface PlayerSkill {
     playlist: number;
