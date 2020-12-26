@@ -15,7 +15,7 @@ import {
 } from "../../helpers/CollectorHelpers";
 import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
 import { Platform } from "../../../models/db/Enums/Platform";
-import { AuthenticationGuard } from "../../helpers/AuthenticationGuard";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
 import { SingleMessageCollectorHelper } from "../../helpers/CollectorHelpers/SingleMessageCollectorHelper";
 
