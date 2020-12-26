@@ -19,16 +19,20 @@ export abstract class StartScrimCommand {
     @Command("startScrim")
     @MLECommand()
     async startScrim(command: CommandMessage) {
-        const collector = new MultiMessageCollectorHelper(command);
-        const embed = await this.scrimService.initializeStartScrim(command);
 
         const scrim = new Scrim();
         scrim.scrimType = ScrimType.CASUAL;
         scrim.mode = Mode.DOUBLES;
         scrim.numGames = 5;
 
+        const response = await command.reply(await this.scrimService.getInitEmbed());
+        await this.scrimService.setupInitEmbed(response);
+        response.edit(await this.scrimService.getQueueEmbed(scrim));
+
+        const collector = new MultiMessageCollectorHelper(command);
         collector.add(async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
             await reaction.users.remove(user.id);
+
             switch (reaction.emoji.name) {
                 case "✅":
                     scrim.status = ScrimStatus.CREATED;
@@ -41,35 +45,44 @@ export abstract class StartScrimCommand {
 
                 case "2️⃣":
                     scrim.mode = Mode.DOUBLES;
-                    return [CollectorHelperExitStatus.WAIT, "Game mode set to: Doubles"];
+                    break;
 
                 case "3️⃣":
                     scrim.mode = Mode.STANDARD;
-                    return [CollectorHelperExitStatus.WAIT, "Game mode set to: Standard"];
+                    break;
 
                 case "5️⃣":
                     scrim.numGames = 5;
-                    return [CollectorHelperExitStatus.WAIT, "numGames set to: Best of 5"];
+                    break;
 
                 case "7️⃣":
                     scrim.numGames = 7;
-                    return [CollectorHelperExitStatus.WAIT, "numGames set to: Best of 7"];
+                    break;
+
+                case "🤝":
+                    scrim.scrimType = ScrimType.CASUAL;
+                    break;
+
+                case "💪":
+                    scrim.scrimType = ScrimType.COMPETITIVE;
+                    break;
 
                 case "🔠":
                     scrim.scrimType = ScrimType.FOURMANS;
-                    return [CollectorHelperExitStatus.WAIT, "Scrim Type set to: Four Mans"];
+                    break;
 
                 default:
                     return [CollectorHelperExitStatus.FAIL, "Reaction not supported, setup cancelled."];
             }
 
+            await response.edit(await this.scrimService.getQueueEmbed(scrim));
+            return [CollectorHelperExitStatus.WAIT];
         }, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: embed,
+            collectorTarget: response,
             timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
         });
 
         collector.start();
-
     }
 }

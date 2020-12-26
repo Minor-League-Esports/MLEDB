@@ -1,5 +1,7 @@
 import { Message, MessageEmbed } from "discord.js"
 import { injectable } from "inversify";
+import { modeToString } from "../../models/db/Enums/Mode";
+import { Scrim } from "../../models/internal/Scrim/Scrim";
 
 export interface IScrimService {
     reactions(): Promise<Array<string>>;
@@ -12,13 +14,9 @@ export interface IScrimService {
 
     queueDescription(): Promise<string>;
 
-    queueOptionDoubles(): Promise<Array<string>>;
+    queueOptionBo5(): Promise<[string, string, boolean]>;
 
-    queueOptionStandard(): Promise<Array<string>>;
-
-    queueOptionBo5(): Promise<Array<string>>;
-
-    queueOptionBo7(): Promise<Array<string>>;
+    queueOptionBo7(): Promise<[string, string, boolean]>;
 
     queueOption4mans(): Promise<Array<string>>;
 
@@ -26,15 +24,13 @@ export interface IScrimService {
 
     setupInitEmbed(message: Message): Promise<void>;
 
-    getQueueEmbed(): Promise<MessageEmbed>;
-
-    initializeStartScrim(message: Message): Promise<Message>;
+    getQueueEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
 
 @injectable()
 export class ScrimService implements IScrimService {
     async reactions() {
-        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🔠"];
+        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
     }
 
     async defaultColor() {
@@ -55,24 +51,36 @@ When you are finished, press ✅ to enter the queue.
 Press 🚫 at any time to cancel.`;
     }
 
-    async queueOptionDoubles() {
-        return ["2️⃣ - Doubles", "Create a 2s scrim (default)"];
+    async queueOptionDoubles(): Promise<[string, string, boolean]> {
+        return ["2️⃣ - Doubles", "Create a 2s scrim", true];
     }
 
-    async queueOptionStandard() {
-        return ["3️⃣ - Standard", "Create a 3s scrim"];
+    async queueOptionStandard(): Promise<[string, string, boolean]> {
+        return ["3️⃣ - Standard", "Create a 3s scrim", true];
     }
 
-    async queueOptionBo5() {
-        return ["5️⃣ - Best of 5", "Create a Best of 5 Scrim (default)"];
+    async queueOptionBo5(): Promise<[string, string, boolean]> {
+        return ["5️⃣ - Best of 5", "Create a Best of 5 Scrim", true];
     }
 
-    async queueOptionBo7() {
-        return ["7️⃣ - Best of 7", "Create a Best of 7 Scrim"];
+    async queueOptionBo7(): Promise<[string, string, boolean]> {
+        return ["7️⃣ - Best of 7", "Create a Best of 7 Scrim", true];
     }
 
-    async queueOption4mans() {
-        return ["🔠 - 4mans", "Create a 4mans-style scrim. This option works for both 2s and 3s."];
+    async queueOptionCasual(): Promise<[string, string]> {
+        return ["🤝 - Casual", "Create a casual scrim.\nThis will not impact Elo or eligibility."];
+    }
+
+    async queueOptionCompetitive(): Promise<[string, string]> {
+        return ["💪 - Best Of", "Create a best of scrim."];
+    }
+
+    async queueOption4mans(): Promise<[string, string]> {
+        return ["🔠 - 4mans", "Create a 4mans-style scrim."];
+    }
+
+    async queueOptionCurrent(scrim: Scrim): Promise<[string, string]> {
+        return ["Current Settings", `Format: ${scrim.scrimType}\nGames: ${scrim.numGames}\nMode: ${modeToString(scrim.mode)}`];
     }
 
     async getInitEmbed() {
@@ -91,24 +99,22 @@ Press 🚫 at any time to cancel.`;
         return;
     }
 
-    async getQueueEmbed() {
+    async getQueueEmbed(scrim: Scrim) {
         const embed = new MessageEmbed()
             .setColor(await this.defaultColor())
             .setThumbnail(await this.logoUrl())
             .setTitle(await this.initTitle())
             .setDescription(await this.queueDescription())
-            .addField((await this.queueOptionDoubles())[0], (await this.queueOptionDoubles())[1])
-            .addField((await this.queueOptionStandard())[0], (await this.queueOptionStandard())[1])
-            .addField((await this.queueOptionBo5())[0], (await this.queueOptionBo5())[1])
-            .addField((await this.queueOptionBo7())[0], (await this.queueOptionBo7())[1])
-            .addField((await this.queueOption4mans())[0], (await this.queueOption4mans())[1]);
+            .addField(...(await this.queueOptionDoubles()))
+            .addField(...(await this.queueOptionStandard()))
+            .addField("\u200b", "\u200b")
+            .addField(...(await this.queueOptionBo5()))
+            .addField(...(await this.queueOptionBo7()))
+            .addField("\u200b", "\u200b")
+            .addField(...(await this.queueOptionCasual()))
+            .addField(...(await this.queueOptionCompetitive()))
+            .addField(...(await this.queueOption4mans()))
+            .addField(...(await this.queueOptionCurrent(scrim)));
         return embed;
-    }
-
-    async initializeStartScrim(message: Message) {
-        const embedMessage = await message.reply(await this.getInitEmbed());
-        await this.setupInitEmbed(embedMessage);
-        await embedMessage.edit(await this.getQueueEmbed());
-        return embedMessage;
     }
 }
