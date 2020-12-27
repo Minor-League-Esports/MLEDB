@@ -22,7 +22,7 @@ export class GetPlayerSalary {
     // }
 
     // TODO: At some point, write a notnull argument guard
-    @Command("salary :mleid")
+    @Command("PlayerSalary :mleid")
     @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {

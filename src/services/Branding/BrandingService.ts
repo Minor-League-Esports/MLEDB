@@ -1,5 +1,6 @@
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
+import {Role} from "../../models/db/Enums/Role";
 
 export interface LeagueMetaInfo {
     color:string;
@@ -17,6 +18,8 @@ export interface IBrandingService {
     getMLEColors(): Promise<string>;
     getLeagueBadge(leagueName: League): Promise <string>;
     getRandomFooter(): Promise<string>;
+    toProperCase(input:string): Promise<string>;
+    roleSyntax(input:string): Promise<string>;
 }
 
 @injectable()
@@ -99,6 +102,24 @@ export class BrandingService implements IBrandingService {
 
     async getRandomFooter(): Promise<string> {
         return (this.footer)[Math.floor(Math.random()*this.footer.length)];
+    }
+
+    async roleSyntax(input: string): Promise<string> {
+        if(input === "FA"){
+            return "Free Agent"
+        }
+        else if(input === "WW"){
+            return "Waiver Wire"
+        }
+        else {
+            const role = await this.toProperCase(input.slice(0,input.length-1))
+            const letter = input.slice(input.length-1);
+            return `${role} ${letter}`;
+        }
+    }
+
+    async toProperCase(input: string): Promise<string> {
+        return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
     }
 
 }

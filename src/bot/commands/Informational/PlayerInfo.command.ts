@@ -3,30 +3,71 @@ import {Player} from "../../../models/db/Player/Player.type";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {MikroORM} from "@mikro-orm/core";
 import {injectable} from "inversify";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {MessageEmbed} from "discord.js";
+import {IBrandingService} from "../../../services/Branding/BrandingService";
 
 @injectable()
-export abstract class WhoAmICommand {
+export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
 
-    @Command("salary")
+    @Command("salary :identification")
     @Infos({
-        authTier:AuthenticationTier.PLAYER, //assign an authentication tier for command
-        description:"Returns Player Salary Card and Information", //a short description of the command
+        authTier:AuthenticationTier.COMMUNITY_MEMBER, //assign an authentication tier for command
+        description:"Returns Player Salary Card and Information. Identification can be an @ or an MLE ID", //a short description of the command
     })
     @MLECommand()
     async salary(command: CommandMessage) {
         try {
-            const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+            let player: Player;
+            const id = command.args["identification"]?.toString();
 
-            await command.reply(`You are ${player.name} and your MLEID is ${player.mleid}.`)
+            const dIDRegex = id?.match(/^<@!([\d]+)>$/);
+
+            if(dIDRegex){
+                player = await this.playerService.getPlayerByDiscordId(dIDRegex[1]);
+            }
+
+            else{
+                const mleIDRegex = id?.match(/^([\d]+)$/)
+                if(mleIDRegex){
+                    player = await this.playerService.getPlayerByMLEID(mleIDRegex[1]);
+                }
+                else{
+                    player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                }
+            }
+
+            const d = new Date()
+            const playerLeague = player.league;
+            const salaryEmbed = new MessageEmbed()
+                .setColor(await this.brandingService.getColorByLeague(playerLeague))
+                .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
+                .setTitle(`${player.name}'s Salary Card`)
+                .addField("MLE Name", player.name, true)
+                .addField("League", await this.brandingService.toProperCase(playerLeague), true)
+                .addField("Team", await this.brandingService.toProperCase(player.team.name),true)
+                .addField("Salary",player.salary,true)
+                .addField("Peak MMR",player.peakMMR,true)
+                .addField("Role",await this.brandingService.roleSyntax(player.role),true)
+                //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
+                //TODO: See if Player MMR is required and if so include here
+                //TODO: Add Scrim points and Eligibility Information when done with issues.
+                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:'America/New_York'})}`);
+            await command.reply(salaryEmbed)
         } catch (e) {
-            await command.reply(`You do not appear to be a Free Agent in MLE. Please note that once you apply for
-             Free Agency, you won't appear in the Player Directory until we process your application.
-            Please apply for Free Agency using the app in <#435916842343727106>.`);
+            const d = new Date();
+            const notInDBEmbed = new MessageEmbed()
+                .setColor(await this.brandingService.getMLEColors())
+                .setThumbnail(await this.brandingService.getMLELogoLink())
+                .setTitle("This player is not an MLE FA yet!")
+                .setDescription(`This player does not appear to be a Free Agent in MLE. 
+            Please apply for Free Agency using the app in <#435916842343727106>.`)
+                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:'America/New_York'})}` )
+            await command.reply(notInDBEmbed);
             console.log(e);
         }
     }
