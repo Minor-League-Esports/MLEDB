@@ -1,4 +1,4 @@
-import {ArgsOf, Client, CommandMessage, CommandNotFound, Discord, On} from "@typeit/discord";
+import {ArgsOf, CommandMessage, CommandNotFound, Discord, On} from "@typeit/discord";
 import * as Path from "path";
 import {MLECommand} from "./helpers/MLECommand";
 import {lazyInject} from "../services/inversify.config";
@@ -10,7 +10,6 @@ import {PlayerInput} from "../models/db/Player/Player.inputs";
 
 @Discord("!", {
     import: [
-        "ProofOfConceptBotEvents",
         Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
         Path.join(__dirname, "commands", "Management", "*.command.ts"),
         Path.join(__dirname, "commands", "Administration", "*.command.ts"),
@@ -24,7 +23,6 @@ export abstract class ProofOfConceptBot {
 
     @On("guildMemberRemove")
     async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">) {
-
         console.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
         const player = await this.playerService.getPlayerByDiscordId(member.id)
         console.log(`Their previous team was: ${player.team.name}`)
@@ -37,10 +35,10 @@ export abstract class ProofOfConceptBot {
 
     protected constructor() {
         console.log("Instantiating bot!");
-
     }
     @CommandNotFound()
     @MLECommand()
+
     async notFoundA(command: CommandMessage) {
         await command.reply("Sorry, I don't know how to do that!");
     };
