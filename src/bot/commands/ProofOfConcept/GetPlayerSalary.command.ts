@@ -24,7 +24,8 @@ export class GetPlayerSalary {
     }
 
     // TODO: At some point, write a notnull argument guard
-    @Command("salary :mleid")
+
+    @Command("PlayerSalary :mleid")
     @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
