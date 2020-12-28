@@ -8,7 +8,7 @@ import {MLECommand} from "./helpers/MLECommand";
         Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
         Path.join(__dirname, "commands", "Management", "*.command.ts"),
         Path.join(__dirname, "commands", "Administration", "*.command.ts"),
-        Path.join(__dirname, "commands", "Informational", "*.command.ts")
+        Path.join(__dirname, "commands", "Informational", "*.command.ts"),
     ]
 })
 export abstract class ProofOfConceptBot {

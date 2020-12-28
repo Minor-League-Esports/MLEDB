@@ -1,7 +1,7 @@
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
@@ -24,14 +24,20 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
 
+
     @Command("accounts :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
+        description:"Get all linked tracker accounts for a player",
+    })
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage) {
         if (!command.args["mleid"]) {
             await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
             return;
         }
+
         const mleid = command.args["mleid"];
         try {
             let accounts: PlayerAccount[];
@@ -55,6 +61,11 @@ export abstract class PlayerAccountsCommand {
     }
 
     @Command("addAccount")
+    @Infos({
+        authTier:AuthenticationTier.PLAYER,
+        description:"Get all linked tracker accounts for a player",
+    })
+    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
     @MLECommand()
     async addPlayerAccount(command: CommandMessage) {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
