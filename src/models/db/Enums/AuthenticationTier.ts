@@ -14,11 +14,11 @@ export enum AuthenticationTier {
      */
     LO,
     /**
-     * Franchise Manager, General Managers, Assistant General Managers
+     * Franchise Manager
      */
     FRANCHISE_MANAGER,
     /**
-     * Franchise Manager, General Managers, Assistant General Managers
+     * General Managers, Assistant General Managers
      */
     FRANCHISE_STAFF,
     /**
