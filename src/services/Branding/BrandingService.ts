@@ -70,6 +70,12 @@ export class BrandingService implements IBrandingService {
         "What a save!",
         "Whew.",
         "Whoops...",
+        "<@353194025995730945> is stinky",
+        "<@112140878637707264> says 'hello'",
+        "<@190866782926536704> is a pretty cool dude",
+        "Ping Maple if you see this",
+        "There is one horse in one horse",
+        "Healthcare is a human right",
         "gg"
     ]
     constructor() {
