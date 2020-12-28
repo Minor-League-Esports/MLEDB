@@ -8,11 +8,13 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {MessageEmbed} from "discord.js";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
+import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
+    @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
 
     @Command("salary :identification")
     @Infos({
@@ -23,21 +25,24 @@ export abstract class PlayerInfoCommand {
     async salary(command: CommandMessage) {
         try {
             let player: Player;
-            const id = command.args["identification"]?.toString();
-
-            const dIDRegex = id?.match(/^<@!([\d]+)>$/);
-
-            if(dIDRegex){
-                player = await this.playerService.getPlayerByDiscordId(dIDRegex[1]);
+            if(await this.authenticationService.getPermissionLevelByDiscordId(command.author.id) > AuthenticationTier.LO){
+                player = await this.playerService.getPlayerByDiscordId(command.author.id);
             }
+            else {
 
-            else{
-                const mleIDRegex = id?.match(/^([\d]+)$/)
-                if(mleIDRegex){
-                    player = await this.playerService.getPlayerByMLEID(mleIDRegex[1]);
-                }
-                else{
-                    player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                const id = command.args["identification"]?.toString();
+
+                const dIDRegex = id?.match(/^<@!([\d]+)>$/);
+
+                if (dIDRegex) {
+                    player = await this.playerService.getPlayerByDiscordId(dIDRegex[1]);
+                } else {
+                    const mleIDRegex = id?.match(/^([\d]+)$/)
+                    if (mleIDRegex) {
+                        player = await this.playerService.getPlayerByMLEID(mleIDRegex[1]);
+                    } else {
+                        player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                    }
                 }
             }
 
@@ -63,7 +68,7 @@ export abstract class PlayerInfoCommand {
             const notInDBEmbed = new MessageEmbed()
                 .setColor(await this.brandingService.getMLEColors())
                 .setThumbnail(await this.brandingService.getMLELogoLink())
-                .setTitle("This player is not an MLE FA yet!")
+                .setTitle("This player is not an active MLE Free Agent!")
                 .setDescription(`This player does not appear to be a Free Agent in MLE. 
             Please apply for Free Agency using the app in <#435916842343727106>.`)
                 .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:'America/New_York'})}` )
