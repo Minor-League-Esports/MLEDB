@@ -5,12 +5,12 @@ import { Platform } from "../../models/db/Enums/Platform";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
 
-export interface ISalaries {
+export interface ISalaryCheck {
     run(job: Job): Promise<void>;
 }
 
 @injectable()
-export class Salaries implements ISalaries {
+export class SalaryCheck implements ISalaryCheck {
     @inject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
 
     /**
@@ -30,7 +30,7 @@ export class Salaries implements ISalaries {
 }
 
 async function run(job: Job) {
-    const s = new Salaries();
+    const s = new SalaryCheck();
     s.run();
 }
 
