@@ -9,7 +9,7 @@ SalaryCheckQueue.on("waiting", (job) => {
     console.log(`A job with ID ${job.id} is waiting`);
 });
 
-// What time zone should the cron job be formatted for?
-// Currently assuming PST for local testing purposes.
-// Assuming the dev environment to be UTC.
-SalaryCheckQueue.add("salarycheck", {}, { repeat: { cron: "* * * * *" } });
+// TODO: change this to be time zone accurate
+// needs to fire at 10am and 10pm Eastern
+// currently it's in PDT
+SalaryCheckQueue.add("salarycheck", {}, { repeat: { cron: "0 7,19 * * *" } });

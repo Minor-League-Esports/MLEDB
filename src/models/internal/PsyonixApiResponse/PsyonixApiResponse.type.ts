@@ -33,28 +33,6 @@ export class PsyonixApiPlayerSkills {
     mu: number;
 }
 
-export class PsyonixApiUser {
-    constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
-        this.userName = userName;
-        this.playlists = playlists;
-        this.userId = userId;
-    }
-
-    userId?: string;
-    userName: string;
-    playlists: Array<PsyonixApiPlayerSkills>;
-}
-
-export class PsyonixApiResponse {
-    constructor(platform: Platform, users: Array<PsyonixApiUser>) {
-        this.platform = platform;
-        this.users = users;
-    }
-
-    platform: Platform;
-    users: Array<PsyonixApiUser>;
-}
-
 function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
     if (!data.hasOwnProperty("playlist") ||
         !data.hasOwnProperty("tier") ||
@@ -72,6 +50,18 @@ function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
     return new PsyonixApiPlayerSkills(data as PlayerSkill);
 }
 
+export class PsyonixApiUser {
+    constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
+        this.userName = userName;
+        this.playlists = playlists;
+        this.userId = userId;
+    }
+
+    userId?: string;
+    userName: string;
+    playlists: Array<PsyonixApiPlayerSkills>;
+}
+
 function PsyonixApiUserFactory(data: any): PsyonixApiUser {
     if (!data.hasOwnProperty("user_name") ||
         !data.hasOwnProperty("player_skills") ||
@@ -87,6 +77,27 @@ function PsyonixApiUserFactory(data: any): PsyonixApiUser {
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, data: any): PsyonixApiResponse {
-    return new PsyonixApiResponse(platform, data.map(PsyonixApiUserFactory));
+// TODO: Soviet I know you said that we need to keep logic out of constructors
+// That is why I need to speak with you again about my implementation here,
+// because I kinda wrote the Job into a corner while creating the Service.
+/**
+ * Users is populated only on a 200 code response.
+ * Otherwise, it is undefined.
+ */
+export class PsyonixApiResponse {
+    constructor(platform: Platform, response: any) {
+        this.platform = platform;
+        this.status = response.status
+        if (this.status === 200) {
+            this.users = response.body.map(PsyonixApiUserFactory);
+        }
+    }
+
+    platform: Platform;
+    status: number;
+    users?: Array<PsyonixApiUser>;
+}
+
+export function PsyonixApiResponseFactory(platform: Platform, response: any): PsyonixApiResponse {
+    return new PsyonixApiResponse(platform, response);
 }

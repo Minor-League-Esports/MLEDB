@@ -61,19 +61,30 @@ export class PsyonixService implements IPsyonixService {
         const platformCode = await this.getPlatformCode(platform);
         const trackerIds = await this.getTrackerIdsFromPlayerAccounts(accounts);
         const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
+            // by default, superagent throws an error on any failed request
+            // superagent also treats all 4xx and 5xx codes as failures
+            // we want to handle 400 codes ourself, 
+            // so with ok(), we are specifying exactly which codes are "successes" for us
+            // if the status is not ok, then this function is never exited because
+            // superagent threw an error
+            .ok(res => res.status === 200 || res.status === 400)
             .set("content-type", "application/json")
             .set("Authorization", process.env["psyonix_token"] ?? "")
             .send({ player_ids: trackerIds });
 
-        if (response.statusType === 2) {
-            return PsyonixApiResponseFactory(platform, response.body);
-        }
-
-        throw new Error(`Unexpected status ${response.status} from Psyonix API.`);
+        return PsyonixApiResponseFactory(platform, response);
     }
 
     /**
      * Creates an array with one PsyonixApiResponse per platform on which an MLEID has an account.
+     * 
+     * TODO: if a single account on a platform fails at the API level, every account will fail.
+     * This needs to handle that case, at least with console accounts, since their IDs are subject to change.
+     * 
+     * POSSIBLE FIX: the SalaryCheckService has a pingWithSplitOnFail function.
+     * That function automatically saves the responses it gets.
+     * Once saving is implemented, it could be called here instead of getResponseByPlayerAccounts.
+     * It's also possible that this function belongs in SalaryCheckSerice instead of here.
      */
     async getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
