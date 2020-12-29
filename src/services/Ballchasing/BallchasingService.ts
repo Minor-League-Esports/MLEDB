@@ -1,7 +1,5 @@
 import {injectable} from "inversify";
 import superagent from "superagent";
-import FormData from "form-data";
-import * as util from "util";
 
 export interface IBallchasingService {
     ping(): Promise<any>;
@@ -37,7 +35,7 @@ export class BallchasingService implements IBallchasingService {
     async uploadReplay(file: Buffer, filename: string = "mle.replay"): Promise<BallchasingUploadResponse> {
         const response = await superagent
             .post("https://ballchasing.com/api/v2/upload")
-            .attach("file", file, {contentType:"binary/octet-stream", filename:"mle.replay"})
+            .attach("file", file, {contentType:"binary/octet-stream", filename})
             .type("multipart/form-data")
             .set("Authorization", this.apiKey)
             .ok(res => res.status === 409 || res.status === 201)
