@@ -1,3 +1,6 @@
+import {ReplayFileService, IReplayFileService} from './ReplayFile/ReplayFileService'
+import {StreamService, IStreamService} from './Stream/StreamService'
+import {BallchasingService, IBallchasingService} from './Ballchasing/BallchasingService'
 import {HelpCommandService, IHelpCommandService} from './HelpCommand/HelpCommandService';
 import {BrandingService, IBrandingService} from './Branding/BrandingService';
 import {Container} from "inversify";
@@ -46,6 +49,9 @@ export const initInversify = async (withBot: boolean = false) => {
 
 
     // Service bindings
+    myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
+    myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
+    myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);
 
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
