@@ -14,8 +14,9 @@ export class Salaries implements ISalaries {
     @inject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
 
     /**
-     * For each eligible platform, get all PlayerAccounts in groups of 100.
-     * Then ping Psyonix for each group.
+     * For each eligible platform, 
+     * get all PlayerAccounts in arrays of 100,
+     * then ping Psyonix for each group.
      */
     async run() {
         console.log("Running salaries...");
@@ -33,9 +34,9 @@ async function run(job: Job) {
     s.run();
 }
 
-export const PsyonixWorker = new Worker("psyonix", run, { connection: getRedis() });
+export const SalaryCheckWorker = new Worker("psyonix", run, { connection: getRedis() });
 
-PsyonixWorker.on("waiting", async (job: Job) => {
+SalaryCheckWorker.on("waiting", async (job: Job) => {
     console.log("| " + Object.keys(job));
     console.log(`A job with ID ${job.id} is waiting`);
 });

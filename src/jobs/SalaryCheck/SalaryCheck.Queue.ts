@@ -1,10 +1,10 @@
 import { Queue, QueueScheduler } from "bullmq";
 import { getRedis } from "../../factories/IORedisFactory";
 
-const PsyonixQueueScheduler = new QueueScheduler("psyonix", { connection: getRedis() });
-export const PsyonixQueue = new Queue("psyonix", { connection: getRedis() });
+const SalaryCheckQueueScheduler = new QueueScheduler("salarycheck", { connection: getRedis() });
+export const SalaryCheckQueue = new Queue("salarycheck", { connection: getRedis() });
 
-PsyonixQueue.on("waiting", (job) => {
+SalaryCheckQueue.on("waiting", (job) => {
     console.log("| " + Object.keys(job))
     console.log(`A job with ID ${job.id} is waiting`);
 });
@@ -12,4 +12,4 @@ PsyonixQueue.on("waiting", (job) => {
 // What time zone should the cron job be formatted for?
 // Currently assuming PST for local testing purposes.
 // Assuming the dev environment to be UTC.
-PsyonixQueue.add("psyonix", {}, { repeat: { cron: "* * * * *" } });
+SalaryCheckQueue.add("salarycheck", {}, { repeat: { cron: "* * * * *" } });
