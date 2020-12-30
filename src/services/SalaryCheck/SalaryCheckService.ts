@@ -3,11 +3,16 @@ import { Platform } from "../../models/db/Enums/Platform";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
+import { IPlayerService } from "../Player/PlayerService";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
 import { TYPES } from "../types";
 
 export interface ISalaryCheckService {
+    splitArrayUpTo(array: Array<any>, num: number): Promise<Array<Array<any>>>;
+
     getAllAccountsAndSplit(platform: Platform, num?: number): Promise<Array<Array<PlayerAccount>>>;
+
+    getMleidPlatformAccountsAndSplit(platform: Platform, mleid: number, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
     pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
 
@@ -19,28 +24,49 @@ export interface ISalaryCheckService {
 @injectable()
 export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
     /**
      * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
-     * @param platform 
+     */
+    async splitArrayUpTo(array: Array<any>, num: number = 100) {
+        const arr = [];
+        while (array.length > 0) { arr.push(array.splice(0, num)); }
+        return arr;
+    }
+
+    /**
+     * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
+     * num defaults to 100 because that's the most a Psyonix post will accept.
      */
     async getAllAccountsAndSplit(platform: Platform, num: number = 100) {
         const accounts: Array<PlayerAccount> = await this.playerAccountService.getPlayerAccountsByPlatform(platform);
-        const accountsArrays: Array<Array<PlayerAccount>> = [];
-        while (accounts.length > 0) {
-            let splice = accounts.splice(0, num);
-            accountsArrays.push(splice);
+        const accountsArrays: Array<Array<PlayerAccount>> = await this.splitArrayUpTo(accounts, num);
+        return accountsArrays;
+    }
+
+    /**
+     * Get all PlayerAccounts for an MLEID, and split them into arrays of num or fewer.
+     * num defaults to 100 because that's the most a Psyonix post will accept.
+     */
+    async getMleidPlatformAccountsAndSplit(platform: Platform, mleid: number, num: number = 100) {
+        const player = await this.playerService.getPlayerByMLEID(mleid);
+        await player.accounts.loadItems();
+
+        const accounts = [];
+        for (let account of player.accounts) {
+            if (account.platform === platform) { accounts.push(account); }
         }
+
+        const accountsArrays: Array<Array<PlayerAccount>> = await this.splitArrayUpTo(accounts, num);
         return accountsArrays;
     }
 
     /**
      * The array needs to be 100 or fewer in length.
      * This function is recursive if the provided array has a broken tracker in it.
-     * @param platform 
-     * @param array 
      */
     async pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>) {
         const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, array);
@@ -84,6 +110,7 @@ export class SalaryCheckService implements ISalaryCheckService {
          */
 
         console.log("You saved a salary check!");
+        console.log(JSON.stringify(response, null, 2));
     }
 
     async log(platform: Platform, array: Array<PlayerAccount>) {

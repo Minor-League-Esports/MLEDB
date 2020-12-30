@@ -12,8 +12,6 @@ export interface IPsyonixService {
     getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<Array<string>>;
 
     getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse>;
-
-    getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>>;
 }
 
 @injectable()
@@ -73,56 +71,5 @@ export class PsyonixService implements IPsyonixService {
             .send({ player_ids: trackerIds });
 
         return PsyonixApiResponseFactory(platform, response);
-    }
-
-    /**
-     * Creates an array with one PsyonixApiResponse per platform on which an MLEID has an account.
-     * 
-     * TODO: if a single account on a platform fails at the API level, every account will fail.
-     * This needs to handle that case, at least with console accounts, since their IDs are subject to change.
-     * 
-     * POSSIBLE FIX: the SalaryCheckService has a pingWithSplitOnFail function.
-     * That function automatically saves the responses it gets.
-     * Once saving is implemented, it could be called here instead of getResponseByPlayerAccounts.
-     * It's also possible that this function belongs in SalaryCheckSerice instead of here.
-     */
-    async getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>> {
-        const player = await this.playerService.getPlayerByMLEID(mleid);
-        await player.accounts.loadItems();
-
-        const steamAccounts = [];
-        const xboxAccounts = [];
-        const epicAccounts = [];
-        const ps4Accounts = [];
-        for (let account of player.accounts) {
-            switch (account.platform) {
-                case Platform.STEAM:
-                    steamAccounts.push(account);
-                    break;
-
-                case Platform.XBOX:
-                    xboxAccounts.push(account);
-                    break;
-
-                case Platform.PS4:
-                    ps4Accounts.push(account);
-                    break;
-
-                case Platform.EPIC:
-                    epicAccounts.push(account);
-                    break;
-
-                default:
-                    break;
-            }
-        }
-
-        let promises = [];
-        if (steamAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts)); }
-        if (xboxAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts)); }
-        if (epicAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.EPIC, epicAccounts)); }
-        if (ps4Accounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts)); }
-
-        return await Promise.all(promises);
     }
 }
