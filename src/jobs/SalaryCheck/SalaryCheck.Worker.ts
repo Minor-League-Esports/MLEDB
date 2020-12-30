@@ -14,13 +14,9 @@ class SalaryCheck implements ISalaryCheck {
 
     async run() {
         console.log("Running salaries...");
-        // for each eligible platform
         for (let platform of [Platform.STEAM, Platform.PS4, Platform.XBOX]) {
-            // get all PlayerAccounts in arrays of 100 or fewer
-            const accountsArrays = await this.salaryCheckService.getAllAccountsAndSplit(platform);
-            // then for each array of 100 or fewer
+            const accountsArrays = await this.salaryCheckService.getPlatformAccounts(platform);
             for (let array of accountsArrays) {
-                // ping psyonix and handle the response
                 this.salaryCheckService.pingWithSplitOnFail(platform, array);
             }
         }

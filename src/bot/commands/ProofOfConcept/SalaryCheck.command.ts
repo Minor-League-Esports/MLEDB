@@ -13,7 +13,7 @@ export abstract class SalaryCheckCommand {
     async salarycheck(command: CommandMessage): Promise<void> {
         const mleid = command.args["mleid"];
         for (let platform of [Platform.STEAM, Platform.PS4, Platform.XBOX]) {
-            const accountsArrays = await this.salaryCheckService.getMleidPlatformAccountsAndSplit(platform, mleid);
+            const accountsArrays = await this.salaryCheckService.getPlatformAccountsByMleid(platform, mleid);
             for (let array of accountsArrays) {
                 this.salaryCheckService.pingWithSplitOnFail(platform, array);
             }

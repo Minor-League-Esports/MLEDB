@@ -10,9 +10,9 @@ import { TYPES } from "../types";
 export interface ISalaryCheckService {
     splitArrayUpTo(array: Array<any>, num: number): Promise<Array<Array<any>>>;
 
-    getAllAccountsAndSplit(platform: Platform, num?: number): Promise<Array<Array<PlayerAccount>>>;
+    getPlatformAccounts(platform: Platform, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
-    getMleidPlatformAccountsAndSplit(platform: Platform, mleid: number, num?: number): Promise<Array<Array<PlayerAccount>>>;
+    getPlatformAccountsByMleid(platform: Platform, mleid: number, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
     pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
 
@@ -27,6 +27,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
+    // TODO: This function has more utility than just this service, and might belong elsewhere
     /**
      * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
@@ -41,17 +42,17 @@ export class SalaryCheckService implements ISalaryCheckService {
      * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
-    async getAllAccountsAndSplit(platform: Platform, num: number = 100) {
+    async getPlatformAccounts(platform: Platform, num: number = 100) {
         const accounts: Array<PlayerAccount> = await this.playerAccountService.getPlayerAccountsByPlatform(platform);
         const accountsArrays: Array<Array<PlayerAccount>> = await this.splitArrayUpTo(accounts, num);
         return accountsArrays;
     }
 
     /**
-     * Get all PlayerAccounts for an MLEID, and split them into arrays of num or fewer.
+     * Get all PlayerAccounts for a platform associated with the provided MLEID, and split them into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
-    async getMleidPlatformAccountsAndSplit(platform: Platform, mleid: number, num: number = 100) {
+    async getPlatformAccountsByMleid(platform: Platform, mleid: number, num: number = 100) {
         const player = await this.playerService.getPlayerByMLEID(mleid);
         await player.accounts.loadItems();
 
