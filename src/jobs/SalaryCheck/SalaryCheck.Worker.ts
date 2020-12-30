@@ -1,7 +1,6 @@
 import { Job, Worker } from "bullmq";
 import { inject } from "inversify";
 import { getRedis } from "../../factories/IORedisFactory";
-import { Platform } from "../../models/db/Enums/Platform";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
 
@@ -14,12 +13,7 @@ class SalaryCheck implements ISalaryCheck {
 
     async run() {
         console.log("Running salaries...");
-        for (let platform of [Platform.STEAM, Platform.PS4, Platform.XBOX]) {
-            const accountsArrays = await this.salaryCheckService.getPlatformAccounts(platform);
-            for (let array of accountsArrays) {
-                this.salaryCheckService.pingWithSplitOnFail(platform, array);
-            }
-        }
+        this.salaryCheckService.pingAllValidPlatforms();
     }
 }
 

@@ -10,11 +10,15 @@ import { TYPES } from "../types";
 export interface ISalaryCheckService {
     splitArrayUpTo(array: Array<any>, num: number): Promise<Array<Array<any>>>;
 
+    getValidPlatforms(): Promise<Array<Platform>>;
+
     getPlatformAccounts(platform: Platform, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
     getPlatformAccountsByMleid(platform: Platform, mleid: number, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
     pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
+
+    pingAllValidPlatforms(mleid?: number): Promise<void>;
 
     save(response: PsyonixApiResponse): Promise<void>;
 
@@ -36,6 +40,10 @@ export class SalaryCheckService implements ISalaryCheckService {
         const arr = [];
         while (array.length > 0) { arr.push(array.splice(0, num)); }
         return arr;
+    }
+
+    async getValidPlatforms() {
+        return [Platform.STEAM, Platform.PS4, Platform.XBOX];
     }
 
     /**
@@ -95,6 +103,21 @@ export class SalaryCheckService implements ISalaryCheckService {
             default:
                 this.log(psyonixApiResponse, accounts);
                 return;
+        }
+    }
+
+    /**
+     * Check all accounts on all valid platforms a.k.a. "run salaries".
+     * If MLEID is provided, only check that MLEID.
+     */
+    async pingAllValidPlatforms(mleid?: number) {
+        for (let platform of await this.getValidPlatforms()) {
+            const accountsArrays = mleid
+                ? await this.getPlatformAccountsByMleid(platform, mleid)
+                : await this.getPlatformAccounts(platform);
+            for (let array of accountsArrays) {
+                this.pingWithSplitOnFail(platform, array);
+            }
         }
     }
 
