@@ -63,9 +63,8 @@ export class SalaryCheckService implements ISalaryCheckService {
                     return;
                 }
 
-            // fall-through 
-            // We fall through because the only 400 case we care about returns.
-            // if that doesn't return, we need to log it, along with all other remaining cases.
+            // fall-through, because 400 codes have two outcomes: retry, or log and move on
+            // retrys return before the fall-through
             default:
                 this.log(platform, array);
                 return;
@@ -75,7 +74,6 @@ export class SalaryCheckService implements ISalaryCheckService {
     async save(platform: Platform, response: PsyonixApiResponse) {
 
         // TODO: save the responses somewhere
-        // I have no idea where this information belongs
 
         /**
          * If I had to guess, saving a check probably looks like this:
@@ -90,9 +88,8 @@ export class SalaryCheckService implements ISalaryCheckService {
 
     async log(platform: Platform, array: Array<PlayerAccount>) {
 
-        // TODO: log responses that didn't work somewhere
-        // I have no idea where this information belongs
-        // This likely depends on the discord logging framework
+        // TODO: log any response that isn't saved
+        // likely depends on the discord logging framework
 
         console.log("You logged a salary check!");
     }

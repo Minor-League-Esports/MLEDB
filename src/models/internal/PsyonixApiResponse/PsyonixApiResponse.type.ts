@@ -77,9 +77,6 @@ function PsyonixApiUserFactory(data: any): PsyonixApiUser {
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
-// TODO: Soviet I know you said that we need to keep logic out of constructors
-// That is why I need to speak with you again about my implementation here,
-// because I kinda wrote the Job into a corner while creating the Service.
 /**
  * Users is populated only on a 200 code response.
  * Otherwise, it is undefined.
