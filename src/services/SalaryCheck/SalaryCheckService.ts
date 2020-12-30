@@ -16,9 +16,9 @@ export interface ISalaryCheckService {
 
     pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
 
-    save(platform: Platform, response: PsyonixApiResponse): Promise<void>;
+    save(response: PsyonixApiResponse): Promise<void>;
 
-    log(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
+    log(response: PsyonixApiResponse, accounts: Array<PlayerAccount>): Promise<void>;
 }
 
 @injectable()
@@ -68,22 +68,22 @@ export class SalaryCheckService implements ISalaryCheckService {
      * The array needs to be 100 or fewer in length.
      * This function is recursive if the provided array has a broken tracker in it.
      */
-    async pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>) {
-        const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, array);
+    async pingWithSplitOnFail(platform: Platform, accounts: Array<PlayerAccount>) {
+        const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, accounts);
 
         switch (psyonixApiResponse.status) {
 
             // ping is successful, save the response
             case 200:
-                this.save(platform, psyonixApiResponse);
+                this.save(psyonixApiResponse);
                 return;
 
             // ping has at least 1 bad tracker in it
             case 400:
                 // if there is more than 1 tracker in the array, split it and try again
-                if (array.length > 1) {
-                    const arr1 = array.splice(0, Math.ceil(array.length / 2));
-                    const arr2 = array.splice(0, array.length);
+                if (accounts.length > 1) {
+                    const arr1 = accounts.splice(0, Math.ceil(accounts.length / 2));
+                    const arr2 = accounts.splice(0, accounts.length);
                     this.pingWithSplitOnFail(platform, arr1);
                     this.pingWithSplitOnFail(platform, arr2);
                     return;
@@ -92,12 +92,12 @@ export class SalaryCheckService implements ISalaryCheckService {
             // fall-through, because 400 codes have two outcomes: retry, or log and move on
             // retrys return before the fall-through
             default:
-                this.log(platform, array);
+                this.log(psyonixApiResponse, accounts);
                 return;
         }
     }
 
-    async save(platform: Platform, response: PsyonixApiResponse) {
+    async save(response: PsyonixApiResponse) {
 
         // TODO: save the responses somewhere
 
@@ -113,11 +113,13 @@ export class SalaryCheckService implements ISalaryCheckService {
         console.log(JSON.stringify(response, null, 2));
     }
 
-    async log(platform: Platform, array: Array<PlayerAccount>) {
+    async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>) {
 
         // TODO: log any response that isn't saved
         // likely depends on the discord logging framework
 
         console.log("You logged a salary check!");
+        console.log(JSON.stringify(response, null, 2));
+        if (accounts) { console.log(JSON.stringify(accounts, null, 2)); }
     }
 }
