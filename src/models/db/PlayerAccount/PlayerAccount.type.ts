@@ -36,5 +36,6 @@ export class PlayerAccount {
 
     @Property()
     @Field(() => String)
+    @Unique()
     platformID: string;
 }
