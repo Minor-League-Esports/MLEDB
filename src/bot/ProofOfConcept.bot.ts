@@ -7,13 +7,14 @@ import {ITransactionService} from "../services/Team/TransactionService";
 import {IPlayerService} from "../services/Player/PlayerService";
 import {PlayerInput} from "../models/db/Player/Player.inputs";
 
+const extension = process.env["NODE_ENV"] === "development" ? ".ts" : ".js";
 
 @Discord("!", {
     import: [
-        Path.join(__dirname, "commands", "ProofOfConcept", "*.command.ts"),
-        Path.join(__dirname, "commands", "Management", "*.command.ts"),
-        Path.join(__dirname, "commands", "Administration", "*.command.ts"),
-        Path.join(__dirname, "commands", "Informational", "*.command.ts"),
+        Path.join(__dirname, "commands", "ProofOfConcept", `*.command${extension}`),
+        Path.join(__dirname, "commands", "Management", `*.command${extension}`),
+        Path.join(__dirname, "commands", "Administration", `*.command${extension}`),
+        Path.join(__dirname, "commands", "Informational", `*.command${extension}`),
     ]
 })
 
