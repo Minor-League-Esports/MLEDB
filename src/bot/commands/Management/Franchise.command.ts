@@ -13,7 +13,6 @@ import { Team } from "../../../models/db/Team/Team.type";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
-import { UserInputError } from "apollo-server";
 
 
 export abstract class FranchiseCommand {
@@ -363,7 +362,7 @@ export abstract class FranchiseCommand {
             command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
         } catch(_e) {
             const e: Error = _e;
-            if (e instanceof UserInputError) {
+            if (e instanceof Error) {
                 await command.reply(e.message);
                 return;
             }
