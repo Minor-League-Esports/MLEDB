@@ -6,15 +6,14 @@ import {TYPES} from "../services/types";
 import {ITransactionService} from "../services/Team/TransactionService";
 import {IPlayerService} from "../services/Player/PlayerService";
 import {PlayerInput} from "../models/db/Player/Player.inputs";
-
-const extension = process.env["NODE_ENV"] === "development" ? ".ts" : ".js";
+import {fileExtension} from "../constants";
 
 @Discord("!", {
     import: [
-        Path.join(__dirname, "commands", "ProofOfConcept", `*.command${extension}`),
-        Path.join(__dirname, "commands", "Management", `*.command${extension}`),
-        Path.join(__dirname, "commands", "Administration", `*.command${extension}`),
-        Path.join(__dirname, "commands", "Informational", `*.command${extension}`),
+        Path.join(__dirname, "commands", "ProofOfConcept", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
     ]
 })
 
@@ -37,9 +36,9 @@ export abstract class ProofOfConceptBot {
     protected constructor() {
         console.log("Instantiating bot!");
     }
+
     @CommandNotFound()
     @MLECommand()
-
     async notFoundA(command: CommandMessage) {
         await command.reply("Sorry, I don't know how to do that!");
     };
