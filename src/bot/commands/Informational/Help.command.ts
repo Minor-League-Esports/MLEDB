@@ -24,7 +24,6 @@ export abstract class HelpCommand {
     )
     @MLECommand()
     async help(command: CommandMessage) {
-        console.log(Client.getCommands());
         const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
         const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
 
