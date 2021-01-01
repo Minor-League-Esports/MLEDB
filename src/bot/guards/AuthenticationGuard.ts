@@ -13,7 +13,6 @@ class AuthGuard {
             client,
             next
         ) => {
-            console.log("Authentication Guard is called!")
             try {
                 const authorAuthTier = await this.authService.getPermissionLevelByDiscordId(message.author.id);
                 if (authorAuthTier <= minTier) {

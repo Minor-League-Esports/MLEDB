@@ -8,6 +8,7 @@ import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandServ
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
 import {MessageEmbed} from "discord.js";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
@@ -17,7 +18,10 @@ export abstract class HelpCommand {
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Help Menu",
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @MLECommand()
     async help(command: CommandMessage) {
         console.log(Client.getCommands());
