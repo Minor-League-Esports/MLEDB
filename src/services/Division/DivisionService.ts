@@ -19,7 +19,7 @@ export interface IDivisionService {
 
 @injectable()
 export class DivisionService implements IDivisionService {
-    @inject(TYPES.ORM) orm: MikroORM
+    @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllDivisions(populate?: boolean): Promise<Array<Division>> {
         return this.orm.em.find(Division, {}, {populate});
