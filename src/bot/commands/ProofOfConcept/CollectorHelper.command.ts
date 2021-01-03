@@ -14,17 +14,21 @@ export abstract class CollectorHelperCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Lists all files in bucket",
+        description: "Test command for the collector helper",
     })
     @MLECommand()
     async test(command: CommandMessage) {
         const collector = new MultiMessageCollectorHelper(command);
-        collector.add(
-            async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-                if(message.content === "continue")
-                    return [CollectorHelperExitStatus.SUCCESS, "Okay, there should be 1 message following this"];
-                return [CollectorHelperExitStatus.WAIT];
+        const func = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+            if(message.content === "continue"){
+                return [CollectorHelperExitStatus.SUCCESS, "Okay, there should be 1 message following this"];
+            } else if (message.content === "add") {
+                collector.add(func);
             }
+            return [CollectorHelperExitStatus.WAIT];
+        }
+        collector.add(
+            func
         )
         collector.finally(
             async (messages: Map<string, Message>) => {
@@ -32,7 +36,7 @@ export abstract class CollectorHelperCommand {
                 await command.reply("This is the following message!");
             }
         )
-        await command.reply("Please say some stuff, and then say `continue` to proceed");
+        await command.reply("Please say some stuff.\n```continue: proceed to next\nadd: add another copy of the collector function```");
         collector.start();
 
     }

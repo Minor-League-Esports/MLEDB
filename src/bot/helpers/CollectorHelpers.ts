@@ -119,14 +119,19 @@ export class MultiMessageCollectorHelper {
     }
 
     _finally(messages: Map<string, Message>) {
-        this._finalFunction(messages);
+        if(this._functions.length) {
+            if(Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
+                return;
+            }
+            this.start.bind(this)();
+        } else {
+            this._finalFunction(messages);
+        }
     }
 
     _next(messages: Map<string, Message>) {
-        for (const message of messages.values()) {
-            if (message.content === "cancel") {
-                return;
-            }
+        if(Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
+            return;
         }
         this.start.bind(this)();
     }
