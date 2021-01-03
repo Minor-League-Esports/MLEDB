@@ -7,8 +7,6 @@ COPY . ./
 
 RUN npm ci
 RUN npm run build
-VOLUME "./volumes/db:/app/volumes/db"
+
 # From ../service-templates.yml
-RUN ls -la
-RUN ls -la ./dist
 CMD ["node", "./dist/bot.index.js"]
