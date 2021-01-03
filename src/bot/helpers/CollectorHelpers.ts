@@ -73,41 +73,56 @@ interface CollectorFunctionFilterPair {
     timeout: number;
 }
 
-export class MultiMessageCollectorHelper {
-    channel: TextChannel | DMChannel | NewsChannel;
-    authorId: string;
-    functions: Array<CollectorFunctionFilterPair> = new Array<CollectorFunctionFilterPair>();
-    collector: MessageCollector;
-    initiator: CommandMessage
+export type CollectorFinalFunction = (messages: Map<string, Message>) => any;
 
-    defaultFilterFunction: CollectorFilterFunction = (message: Message): boolean => message.author.id === this.authorId;
+export class MultiMessageCollectorHelper {
+    _channel: TextChannel | DMChannel | NewsChannel;
+    _authorId: string;
+    _functions: Array<CollectorFunctionFilterPair> = new Array<CollectorFunctionFilterPair>();
+    _finalFunction: CollectorFinalFunction;
+    _collector: MessageCollector;
+    _initiator: CommandMessage
+
+    defaultFilterFunction: CollectorFilterFunction = (message: Message): boolean => message.author.id === this._authorId;
 
     constructor(initiator: CommandMessage) {
-        this.channel = initiator.channel;
-        this.authorId = initiator.author.id;
-        this.initiator = initiator;
+        this._channel = initiator.channel;
+        this._authorId = initiator.author.id;
+        this._initiator = initiator;
+        this._finalFunction = () => {};
     }
 
     add(func: CollectorHelperFunction, timeout: number = 30000, filterFunction: CollectorFilterFunction = this.defaultFilterFunction): MultiMessageCollectorHelper {
-        this.functions = [({func, filter: filterFunction, timeout}), ...this.functions];
+        this._functions = [({func, filter: filterFunction, timeout}), ...this._functions];
         return this;
     }
 
+    finally(func: CollectorFinalFunction) {
+        this._finalFunction = func;
+    }
+
     start(...args: any[]) {
-        if (this.functions.length) {
-            const funcPair = this.functions.pop();
+        if (this._functions.length) {
+            const funcPair = this._functions.pop();
             if (funcPair) { // If this isn't hit something is very very wrong
-                this.collector = this.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
-                this.collector.on('collect', SingleMessageCollectorHelper({
-                    collector: this.collector,
-                    initiator: this.initiator
+                this._collector = this._channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
+                this._collector.on('collect', SingleMessageCollectorHelper({
+                    collector: this._collector,
+                    initiator: this._initiator
                 }, undefined, funcPair.func));
-                this.collector.on('end', this.next.bind(this))
+                if(this._functions.length)
+                    this._collector.on('end', this._next.bind(this))
+                else
+                    this._collector.on('end', this._finally.bind(this))
             }
         }
     }
 
-    next(messages: Map<string, Message>) {
+    _finally(messages: Map<string, Message>) {
+        this._finalFunction(messages);
+    }
+
+    _next(messages: Map<string, Message>) {
         for (const message of messages.values()) {
             if (message.content === "cancel") {
                 return;
