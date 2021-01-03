@@ -49,7 +49,7 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
             else result[0] = CollectorHelperExitStatus.FAIL;
         }
 
-        switch(result[0]) {
+        switch (result[0]) {
             case CollectorHelperExitStatus.FAIL:
                 await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
                 if (opts.resetTimerOnFail) {
@@ -57,10 +57,10 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
                 }
                 break;
             case CollectorHelperExitStatus.WAIT:
-                if(result[1]) await context.send(`${result[1]}`);
+                if (result[1]) await context.send(`${result[1]}`);
                 break;
             case CollectorHelperExitStatus.SUCCESS:
-                if(result[1]) await context.send(`${result[1]}`);
+                if (result[1]) await context.send(`${result[1]}`);
                 args.collector.stop();
                 break;
         }
@@ -83,14 +83,15 @@ export class MultiMessageCollectorHelper {
     _collector: MessageCollector;
     _initiator: CommandMessage
 
-    defaultFilterFunction: CollectorFilterFunction = (message: Message): boolean => message.author.id === this._authorId;
-
     constructor(initiator: CommandMessage) {
         this._channel = initiator.channel;
         this._authorId = initiator.author.id;
         this._initiator = initiator;
-        this._finalFunction = () => {};
+        this._finalFunction = () => {
+        };
     }
+
+    defaultFilterFunction: CollectorFilterFunction = (message: Message): boolean => message.author.id === this._authorId;
 
     add(func: CollectorHelperFunction, timeout: number = 30000, filterFunction: CollectorFilterFunction = this.defaultFilterFunction): MultiMessageCollectorHelper {
         this._functions = [({func, filter: filterFunction, timeout}), ...this._functions];
@@ -110,30 +111,20 @@ export class MultiMessageCollectorHelper {
                     collector: this._collector,
                     initiator: this._initiator
                 }, undefined, funcPair.func));
-                if(this._functions.length)
-                    this._collector.on('end', this._next.bind(this))
-                else
-                    this._collector.on('end', this._finally.bind(this))
+                this._collector.on('end', this._next.bind(this))
             }
-        }
-    }
-
-    _finally(messages: Map<string, Message>) {
-        if(this._functions.length) {
-            if(Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
-                return;
-            }
-            this.start.bind(this)();
-        } else {
-            this._finalFunction(messages);
         }
     }
 
     _next(messages: Map<string, Message>) {
-        if(Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
+        if (Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
             return;
         }
-        this.start.bind(this)();
+        if (this._functions.length) {
+            this.start.bind(this)();
+        } else {
+            this._finalFunction(messages);
+        }
     }
 }
 
