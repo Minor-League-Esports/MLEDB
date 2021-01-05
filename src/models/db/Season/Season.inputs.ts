@@ -6,11 +6,14 @@ export class SeasonInput {
         Put your inputs here
     */
 
-    @Field(() => Date)
+    @Field(() => Date,{nullable:true})
     startDate: Date;
 
-    @Field(() => Date)
+    @Field(() => Date, {nullable:true})
     endDate: Date;
+
+    @Field(()=> Boolean, {nullable:true})
+    rosterLocked: Boolean;
 }
 
 

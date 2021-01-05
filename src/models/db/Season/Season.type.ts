@@ -2,6 +2,7 @@ import {Field, ObjectType} from "type-graphql";
 import {Collection, Entity, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
 import {SeasonInput} from "./Season.inputs";
 import {Match} from "../Match/Match.type";
+import {GraphQLBoolean} from "graphql";
 
 @Entity()
 @ObjectType()
@@ -28,6 +29,11 @@ export class Season {
     @Property()
     @Field(() => Date)
     endDate: Date;
+
+    @Property({default: false})
+    @Field(() => Boolean)
+    rosterLocked: Boolean;
+
 
     @OneToMany(() => Match, m => m.season)
     @Field(() => [Match])
