@@ -1,14 +1,8 @@
-import {Job, Worker} from "bullmq";
+import {Job} from "bullmq";
 import {Player} from "../../models/db/Player/Player.type";
 import {getORM} from "../../factories/ORMFactory";
-import {getRedis} from "../../factories/IORedisFactory";
-
-export const WaiverWorker = new Worker("waiver", handleWaiver, {connection: getRedis()});
-
-WaiverWorker.on("waiting", async (job: Job) => {
-    console.log("| " + Object.keys(job));
-    console.log(`A job with ID ${job.id} is waiting`);
-})
+import {Jobs} from "../helpers/Jobs";
+import {Worker} from "../helpers/Worker";
 
 async function handleWaiver(job: Job) {
     console.log("Evaluating waivers...");
@@ -20,3 +14,5 @@ async function handleWaiver(job: Job) {
     }
     await orm.em.persistAndFlush(players);
 }
+
+export const WaiverWorker = new Worker(Jobs.WAIVERS, handleWaiver);
