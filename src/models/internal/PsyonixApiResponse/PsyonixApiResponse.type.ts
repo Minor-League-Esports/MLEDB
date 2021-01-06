@@ -85,14 +85,14 @@ export class PsyonixApiResponse {
     constructor(platform: Platform, response: any) {
         this.platform = platform;
         this.status = response.status
-        if (this.status === 200) {
-            this.users = response.body.map(PsyonixApiUserFactory);
-        }
+        this.users = this.status === 200
+            ? response.body.map(PsyonixApiUserFactory)
+            : [];
     }
 
     platform: Platform;
     status: number;
-    users?: Array<PsyonixApiUser>;
+    users: Array<PsyonixApiUser>;
 }
 
 export function PsyonixApiResponseFactory(platform: Platform, response: any): PsyonixApiResponse {
