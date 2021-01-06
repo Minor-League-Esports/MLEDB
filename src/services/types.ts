@@ -24,6 +24,7 @@ export const TYPES = {
     TeamService: Symbol.for("TeamService"),
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
+    ArrayHelperService: Symbol.for("ArrayHelperService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

@@ -2,14 +2,13 @@ import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
 import { IPlayerService } from "../Player/PlayerService";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
 import { TYPES } from "../types";
 
 export interface ISalaryCheckService {
-    splitArrayUpTo(array: Array<any>, num: number): Promise<Array<Array<any>>>;
-
     getValidPlatforms(): Promise<Array<Platform>>;
 
     getPlatformAccounts(platform: Platform, num?: number): Promise<Array<Array<PlayerAccount>>>;
@@ -27,20 +26,10 @@ export interface ISalaryCheckService {
 
 @injectable()
 export class SalaryCheckService implements ISalaryCheckService {
+    @inject(TYPES.ArrayHelperService) arrayHelperService: IArrayHelperService;
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
-
-    // TODO: This function has more utility than just this service, and might belong elsewhere
-    /**
-     * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
-     * num defaults to 100 because that's the most a Psyonix post will accept.
-     */
-    async splitArrayUpTo(array: Array<any>, num: number = 100) {
-        const arr = [];
-        while (array.length > 0) { arr.push(array.splice(0, num)); }
-        return arr;
-    }
 
     async getValidPlatforms() {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
@@ -52,7 +41,7 @@ export class SalaryCheckService implements ISalaryCheckService {
      */
     async getPlatformAccounts(platform: Platform, num: number = 100) {
         const accounts: Array<PlayerAccount> = await this.playerAccountService.getPlayerAccountsByPlatform(platform);
-        const accountsArrays: Array<Array<PlayerAccount>> = await this.splitArrayUpTo(accounts, num);
+        const accountsArrays: Array<Array<PlayerAccount>> = await this.arrayHelperService.splitArrayUpTo(accounts, num);
         return accountsArrays;
     }
 
@@ -69,7 +58,7 @@ export class SalaryCheckService implements ISalaryCheckService {
             if (account.platform === platform) { accounts.push(account); }
         }
 
-        const accountsArrays: Array<Array<PlayerAccount>> = await this.splitArrayUpTo(accounts, num);
+        const accountsArrays: Array<Array<PlayerAccount>> = await this.arrayHelperService.splitArrayUpTo(accounts, num);
         return accountsArrays;
     }
 

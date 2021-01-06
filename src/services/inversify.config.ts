@@ -31,6 +31,7 @@ import { IPsyonixService, PsyonixService } from './Psyonix/PsyonixService';
 import { Client } from "@typeit/discord";
 import { getDiscordClient } from "../factories/DiscordClientFactory";
 import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
+import { IArrayHelperService, ArrayHelperService } from "./ArrayHelper/ArrayHelperService";
 
 
 let initialized = false;
@@ -69,6 +70,7 @@ export const initInversify = async (withBot: boolean = false) => {
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
     myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
+    myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
 
 
     // Singleton bindings
