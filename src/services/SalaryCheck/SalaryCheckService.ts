@@ -77,6 +77,8 @@ export class SalaryCheckService implements ISalaryCheckService {
                 return;
 
             // ping has at least 1 bad tracker in it
+            // this falls through, because 400 codes have two outcomes: retry, or log and move on
+            // retrys return before the fall-through
             case 400:
                 // if there is more than 1 tracker in the array, split it and try again
                 if (accounts.length > 1) {
@@ -87,8 +89,6 @@ export class SalaryCheckService implements ISalaryCheckService {
                     return;
                 }
 
-            // fall-through, because 400 codes have two outcomes: retry, or log and move on
-            // retrys return before the fall-through
             default:
                 this.log(psyonixApiResponse, accounts);
                 return;
