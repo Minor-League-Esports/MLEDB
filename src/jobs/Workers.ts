@@ -1,1 +1,2 @@
 export { WaiverWorker } from "./Waivers/Waivers.Worker";
+export { RFAWorker } from "./RFA/RFA.Worker";
