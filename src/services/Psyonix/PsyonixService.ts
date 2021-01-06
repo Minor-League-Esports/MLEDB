@@ -70,6 +70,13 @@ export class PsyonixService implements IPsyonixService {
             .set("Authorization", process.env["psyonix_token"] ?? "")
             .send({ player_ids: trackerIds });
 
-        return PsyonixApiResponseFactory(platform, response);
+        // PsyonixApiResponseFactory expects an array for the body, 
+        // but the PsyApi returns an object on 400 codes
+        // So we're checking to ensure it's a 200 before sending it, 
+        // and sending an empty array otherwise.
+        const body = response.status === 200
+            ? response.body
+            : [];
+        return PsyonixApiResponseFactory(platform, response.status, body);
     }
 }

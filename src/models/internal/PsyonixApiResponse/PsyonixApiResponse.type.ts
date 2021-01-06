@@ -77,17 +77,11 @@ function PsyonixApiUserFactory(data: any): PsyonixApiUser {
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
-/**
- * Users is populated only on a 200 code response.
- * Otherwise, it is undefined.
- */
 export class PsyonixApiResponse {
-    constructor(platform: Platform, response: any) {
+    constructor(platform: Platform, status: number, users: Array<any>) {
         this.platform = platform;
-        this.status = response.status
-        this.users = this.status === 200
-            ? response.body.map(PsyonixApiUserFactory)
-            : [];
+        this.status = status;
+        this.users = users.map(PsyonixApiUserFactory);
     }
 
     platform: Platform;
@@ -95,6 +89,6 @@ export class PsyonixApiResponse {
     users: Array<PsyonixApiUser>;
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, response: any): PsyonixApiResponse {
-    return new PsyonixApiResponse(platform, response);
+export function PsyonixApiResponseFactory(platform: Platform, status: number, users: Array<any>): PsyonixApiResponse {
+    return new PsyonixApiResponse(platform, status, users);
 }
