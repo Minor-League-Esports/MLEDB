@@ -1,5 +1,4 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Subscribers} from "../models/db/EventSubscribers";
 import {RedisCacheAdapter} from "../models/internal/RedisCacheAdapter";
 
 let orm: MikroORM;
@@ -13,7 +12,7 @@ export async function getORM(): Promise<MikroORM> {
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "sqlite",
         dbName: "./volumes/db/db.sqlite",
-        subscribers: Subscribers,
+        subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
         pool: {
             max: 2,
             maxWaitingClients: 4
