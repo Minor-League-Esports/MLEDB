@@ -1,7 +1,7 @@
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
@@ -24,14 +24,20 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
 
+
     @Command("accounts :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
+        description:"Get all linked tracker accounts for a player",
+    })
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage) {
         if (!command.args["mleid"]) {
             await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
             return;
         }
+
         const mleid = command.args["mleid"];
         try {
             let accounts: PlayerAccount[];
@@ -55,6 +61,11 @@ export abstract class PlayerAccountsCommand {
     }
 
     @Command("addAccount")
+    @Infos({
+        authTier:AuthenticationTier.PLAYER,
+        description:"Get all linked tracker accounts for a player",
+    })
+    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
     @MLECommand()
     async addPlayerAccount(command: CommandMessage) {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
@@ -65,17 +76,34 @@ export abstract class PlayerAccountsCommand {
             initiator: command
         }, undefined, async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
-            const content = message.content.split("/").slice(0, 7).join("/");
+            let content: string;
+            const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid rocket league tracker link"];
+            try {
+                const urlContent = new URL(message.content);
+                if(urlContent.hostname !== "rocketleague.tracker.network") {
+                    return INVALID_LINK_TUPLE;
+                }
+                const pathContent = urlContent.pathname.split("/");
+                if(pathContent[0] !== "" || pathContent[1] !== 'rocket-league' || pathContent[2] !== "profile"
+                    || (pathContent.length === 6 && pathContent[5] !== 'overview')
+                    || pathContent.length > 6
+                ) {
+                    return INVALID_LINK_TUPLE;
+                }
 
-            // Validate Message Content
-            if (!content.startsWith("https://rocketleague.tracker.network/rocket-league/profile/")) {
-                return [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid Rocket League tracker link!"];
+                content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
+
+            } catch (e) {
+                await command.reply("");
+                return INVALID_LINK_TUPLE
             }
+
             // Validate Link Uniqueness
-            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(message.content);
+            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
             if (trackerExists) {
                 return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"]
             }
+
             // Validate Link Validity
             // This is probably bad
             const response = await superagent.get(content).catch(e => {

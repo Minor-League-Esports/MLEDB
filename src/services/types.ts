@@ -1,5 +1,10 @@
 export const TYPES = {
     // Services
+    ReplayFileService: Symbol.for("ReplayFileService"),
+    StreamService: Symbol.for("StreamService"),
+    BallchasingService: Symbol.for("BallchasingService"),
+    HelpCommandService: Symbol.for("HelpCommandService"),
+    BrandingService: Symbol.for("BrandingService"),
     TeamToCaptainService: Symbol.for("TeamToCaptainService"),
     TeamManagementService: Symbol.for("TeamManagementService"),
     ChannelMapService: Symbol.for("ChannelMapService"),
@@ -31,3 +36,4 @@ export const TYPES = {
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
 }
+

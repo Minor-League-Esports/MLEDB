@@ -27,14 +27,4 @@ export class DivisionResolver {
     async divisions(@Arg("q") q: DivisionQuery) {
         return this.divisionService.getDivisions(q, true);
     }
-
-    @Mutation(() => Division)
-    async createDivision(@Arg("data") data: DivisionInput) {
-        return this.divisionService.createDivision(data);
-    }
-
-    @Mutation(() => Division)
-    async updateDivision(@Arg("data") data: DivisionInput, @Arg("name") name: string) {
-        return this.divisionService.updateDivision(data, name);
-    }
 }

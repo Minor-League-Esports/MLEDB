@@ -50,6 +50,7 @@ export function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills
     return new PsyonixApiPlayerSkills(data as PlayerSkill);
 }
 
+
 export class PsyonixApiUser {
     constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
         this.userName = userName;
