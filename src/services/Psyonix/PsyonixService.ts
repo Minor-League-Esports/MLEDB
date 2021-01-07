@@ -2,7 +2,7 @@ import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService"
 import { TYPES } from "../types";
-import { PsyonixApiResponse, PsyonixApiResponseFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import { PsyonixApiResponse, PsyonixApiResponseFactory, PsyonixApiUserFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
 
@@ -74,9 +74,9 @@ export class PsyonixService implements IPsyonixService {
         // but the PsyApi returns an object on 400 codes
         // So we're checking to ensure it's a 200 before sending it, 
         // and sending an empty array otherwise.
-        const body = response.status === 200
-            ? response.body
+        const users = response.status === 200
+            ? response.body.map(PsyonixApiUserFactory)
             : [];
-        return PsyonixApiResponseFactory(platform, response.status, body);
+        return PsyonixApiResponseFactory(platform, response.status, users);
     }
 }

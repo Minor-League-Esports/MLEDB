@@ -33,7 +33,7 @@ export class PsyonixApiPlayerSkills {
     mu: number;
 }
 
-function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
+export function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
     if (!data.hasOwnProperty("playlist") ||
         !data.hasOwnProperty("tier") ||
         !data.hasOwnProperty("division") ||
@@ -62,7 +62,7 @@ export class PsyonixApiUser {
     playlists: Array<PsyonixApiPlayerSkills>;
 }
 
-function PsyonixApiUserFactory(data: any): PsyonixApiUser {
+export function PsyonixApiUserFactory(data: any): PsyonixApiUser {
     if (!data.hasOwnProperty("user_name") ||
         !data.hasOwnProperty("player_skills") ||
         !Array.isArray(data.player_skills)) {
@@ -78,10 +78,10 @@ function PsyonixApiUserFactory(data: any): PsyonixApiUser {
 }
 
 export class PsyonixApiResponse {
-    constructor(platform: Platform, status: number, users: Array<any>) {
+    constructor(platform: Platform, status: number, users: Array<PsyonixApiUser>) {
         this.platform = platform;
         this.status = status;
-        this.users = users.map(PsyonixApiUserFactory);
+        this.users = users;
     }
 
     platform: Platform;
@@ -89,6 +89,6 @@ export class PsyonixApiResponse {
     users: Array<PsyonixApiUser>;
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, status: number, users: Array<any>): PsyonixApiResponse {
+export function PsyonixApiResponseFactory(platform: Platform, status: number, users: Array<PsyonixApiUser>): PsyonixApiResponse {
     return new PsyonixApiResponse(platform, status, users);
 }
