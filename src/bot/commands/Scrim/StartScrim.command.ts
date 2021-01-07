@@ -36,6 +36,7 @@ export abstract class StartScrimCommand {
             switch (reaction.emoji.name) {
                 case "✅":
                     scrim.status = ScrimStatus.CREATED;
+                    // TODO: Scrim authors may not be players, must support Community Members as well
                     scrim.author = await this.playerService.getPlayerByDiscordId(command.author.id);
                     scrim.createdTime = new Date();
                     return [CollectorHelperExitStatus.SUCCESS, "Setup complete."];
