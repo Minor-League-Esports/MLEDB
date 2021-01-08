@@ -6,14 +6,14 @@ import { ScrimStatus } from "../../../models/internal/Scrim/ScrimStatus";
 import { ScrimType } from "../../../models/internal/Scrim/ScrimType";
 import { lazyInject } from "../../../services/inversify.config";
 import { IPlayerService } from "../../../services/Player/PlayerService";
-import { IScrimService } from "../../../services/Scrim/ScrimService";
+import { IScrimCreationService } from "../../../services/Scrim/ScrimCreationService";
 import { TYPES } from "../../../services/types";
 import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType } from "../../helpers/CollectorHelpers";
 import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 import { MLECommand } from "../../helpers/MLECommand";
 
 export abstract class StartScrimCommand {
-    @lazyInject(TYPES.ScrimService) scrimService: IScrimService;
+    @lazyInject(TYPES.ScrimService) scrimService: IScrimCreationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("startScrim")

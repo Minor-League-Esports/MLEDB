@@ -3,7 +3,7 @@ import { injectable } from "inversify";
 import { modeToString } from "../../models/db/Enums/Mode";
 import { Scrim } from "../../models/internal/Scrim/Scrim";
 
-export interface IScrimService {
+export interface IScrimCreationService {
     reactions(): Promise<Array<string>>;
 
     defaultColor(): Promise<string>;
@@ -28,7 +28,7 @@ export interface IScrimService {
 }
 
 @injectable()
-export class ScrimService implements IScrimService {
+export class ScrimCreationService implements IScrimCreationService {
     async reactions() {
         return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
     }
