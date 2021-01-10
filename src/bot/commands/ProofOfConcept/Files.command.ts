@@ -14,6 +14,7 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {IStreamService} from "../../../services/Stream/StreamService";
 import {lazyInject} from "../../../services/inversify.config";
 import {Message} from "discord.js";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 
 export abstract class FilesCommand {
@@ -23,7 +24,10 @@ export abstract class FilesCommand {
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("bucketDebug")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Lists all files in bucket",

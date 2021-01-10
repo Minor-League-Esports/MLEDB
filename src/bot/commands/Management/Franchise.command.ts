@@ -13,7 +13,7 @@ import { Team } from "../../../models/db/Team/Team.type";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
-import { UserInputError } from "apollo-server";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 
 export abstract class FranchiseCommand {
@@ -23,7 +23,10 @@ export abstract class FranchiseCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("assignFM :teamName :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Assign a Franchise Manager", //a short description of the command
@@ -94,7 +97,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("assignGM :teamName :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Assign a General Manager", //a short description of the command
@@ -137,7 +143,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("removeGM :teamName")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Remove a General Manager", //a short description of the command
@@ -165,7 +174,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("assignAGM :teamName :mode :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Assign an Assistant General Manager", //a short description of the command
@@ -221,7 +233,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("removeAGM :teamName :mode")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Remove an Assistant General Manager", //a short description of the command
@@ -262,7 +277,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("assignCaptain :teamName :league :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Assign a captain", //a short description of the command
@@ -320,7 +338,10 @@ export abstract class FranchiseCommand {
     }
 
     @Command("removeCaptain :teamName :league")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
         description:"Remove a captain", //a short description of the command
@@ -363,7 +384,7 @@ export abstract class FranchiseCommand {
             command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
         } catch(_e) {
             const e: Error = _e;
-            if (e instanceof UserInputError) {
+            if (e instanceof Error) {
                 await command.reply(e.message);
                 return;
             }

@@ -1,5 +1,5 @@
-import {ReplayFileService, IReplayFileService} from './ReplayFile/ReplayFileService'
-import {StreamService, IStreamService} from './Stream/StreamService'
+import {IReplayFileService, ReplayFileService} from './ReplayFile/ReplayFileService'
+import {IStreamService, StreamService} from './Stream/StreamService'
 import {BallchasingService, IBallchasingService} from './Ballchasing/BallchasingService'
 import {HelpCommandService, IHelpCommandService} from './HelpCommand/HelpCommandService';
 import {BrandingService, IBrandingService} from './Branding/BrandingService';

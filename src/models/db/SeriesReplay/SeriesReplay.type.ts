@@ -41,7 +41,7 @@ export class SeriesReplay {
     @Field(() => Number)
     duration: number;
 
-    @Property({columnType: "bit", default: false})
+    @Property({columnType: "boolean", default: false})
     @Field(() => Boolean)
     ncp: boolean;
 
