@@ -18,11 +18,11 @@ export enum Timezone {
 }
 
 @InputType()
-class TimezoneInput {
-    @Field(type => Timezone)
+export class TimezoneInput {
+    @Field(() => Timezone)
     timezone: Timezone;
 }
 
 registerEnumType(Timezone, {
     name: "Timezone"
-})
+});

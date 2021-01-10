@@ -26,7 +26,7 @@ export abstract class PlayerInfoCommand {
         description:"Returns Player Salary Card and Information. Identification can be an @ or an MLE ID", //a short description of the command
     })
     @MLECommand()
-    async salary(command: CommandMessage) {
+    async salary(command: CommandMessage): Promise<void> {
         try {
             let player: Player;
             if(await this.authenticationService.getPermissionLevelByDiscordId(command.author.id) > AuthenticationTier.LO){
@@ -41,7 +41,7 @@ export abstract class PlayerInfoCommand {
                 if (dIDRegex) {
                     player = await this.playerService.getPlayerByDiscordId(dIDRegex[1]);
                 } else {
-                    const mleIDRegex = id?.match(/^([\d]+)$/)
+                    const mleIDRegex = id?.match(/^([\d]+)$/);
                     if (mleIDRegex) {
                         player = await this.playerService.getPlayerByMLEID(mleIDRegex[1]);
                     } else {
@@ -50,7 +50,7 @@ export abstract class PlayerInfoCommand {
                 }
             }
 
-            const d = new Date()
+            const d = new Date();
             const playerLeague = player.league;
             const salaryEmbed = new MessageEmbed()
                 .setColor(await this.brandingService.getColorByLeague(playerLeague))
@@ -65,8 +65,8 @@ export abstract class PlayerInfoCommand {
                 //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
                 //TODO: See if Player MMR is required and if so include here
                 //TODO: Add Scrim points and Eligibility Information when done with issues.
-                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:'America/New_York'})}`);
-            await command.reply(salaryEmbed)
+                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+            await command.reply(salaryEmbed);
         } catch (e) {
             const d = new Date();
             const notInDBEmbed = new MessageEmbed()
@@ -75,7 +75,7 @@ export abstract class PlayerInfoCommand {
                 .setTitle("This player is not an active MLE Free Agent!")
                 .setDescription(`This player does not appear to be a Free Agent in MLE. 
             Please apply for Free Agency using the app in <#435916842343727106>.`)
-                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:'America/New_York'})}` )
+                .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}` );
             await command.reply(notInDBEmbed);
             console.log(e);
         }

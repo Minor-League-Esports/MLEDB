@@ -1,10 +1,10 @@
 import {injectable} from "inversify";
-import superagent from "superagent";
+import superagent, {Response} from "superagent";
 
 export interface IBallchasingService {
-    ping(): Promise<any>;
+    ping(): Promise<Response>;
     uploadReplay(file: Buffer, filename?: string): Promise<BallchasingUploadResponse>;
-    getReplayStats(replayId: string): Promise<any>;
+    getReplayStats(replayId: string): Promise<Response>;
 }
 
 export interface BallchasingUploadResponse {
@@ -20,46 +20,46 @@ export class BallchasingService implements IBallchasingService {
     constructor() {
         const key = process.env["ballchasingApiKey"];
         if(!key) {
-            throw new Error("Could not initialize Ballchasing Service: Missing API Key!")
+            throw new Error("Could not initialize Ballchasing Service: Missing API Key!");
         }
         this.apiKey = key;
     }
 
-    async ping(): Promise<any> {
+    async ping(): Promise<Response> {
         return superagent.get("https://ballchasing.com/api")
             .set({
                 Authorization: this.apiKey
-            })
+            });
     }
 
-    async uploadReplay(file: Buffer, filename: string = "mle.replay"): Promise<BallchasingUploadResponse> {
+    async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
         const response = await superagent
             .post("https://ballchasing.com/api/v2/upload")
             .attach("file", file, {contentType:"binary/octet-stream", filename})
             .type("multipart/form-data")
             .set("Authorization", this.apiKey)
-            .ok(res => res.status === 409 || res.status === 201)
+            .ok(res => res.status === 409 || res.status === 201);
 
         if(response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
             return response.body as BallchasingUploadResponse;
         else
-            throw new Error("Malformed response from ballchasing API service")
+            throw new Error("Malformed response from ballchasing API service");
     }
 
-    async getReplayStats(replayId: string, depth: number = 0): Promise<any> {
+    async getReplayStats(replayId: string, depth = 0): Promise<Response> {
         if(depth > 3) {
-            throw new Error("Replay took too long to process")
+            throw new Error("Replay took too long to process");
         }
         console.log(replayId);
         const response = await superagent
             .get(`https://ballchasing.com/api/replays/${replayId}`)
-            .set("Authorization", this.apiKey)
+            .set("Authorization", this.apiKey);
         if(response.body.hasOwnProperty("status") && response.body.status === "pending") {
             // Retry in 10 seconds
-            const sleep = (ms:number) => new Promise(r => setTimeout(r, ms))
-            await sleep(10000)
-            console.log("Retrying...")
-            return this.getReplayStats(replayId, depth + 1)
+            const sleep = (ms:number) => new Promise(r => setTimeout(r, ms));
+            await sleep(10000);
+            console.log("Retrying...");
+            return this.getReplayStats(replayId, depth + 1);
         } else {
             return response.body;
         }

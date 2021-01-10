@@ -79,14 +79,12 @@ function PsyonixApiUserFactory(data: any): PsyonixApiUser {
         throw new Error("Found malformed user.");
     }
 
-    let userId: string, userName: string, playlists: Array<PsyonixApiPlayerSkills>;
-    userName = data.user_name;
-    playlists = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
-    userId = data.user_id;
-
+    const userName: string = data.user_name;
+    const playlists: Array<PsyonixApiPlayerSkills> = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
+    const userId: string = data.user_id;
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, data: any): PsyonixApiResponse {
+export function PsyonixApiResponseFactory(platform: Platform, data: Array<unknown>): PsyonixApiResponse {
     return new PsyonixApiResponse(platform, data.map(PsyonixApiUserFactory));
 }

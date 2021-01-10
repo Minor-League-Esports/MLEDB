@@ -33,7 +33,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async assignFM(command: CommandMessage) {
+    async assignFM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!assignFM [teamName] [mleid]`");
             return;
@@ -65,7 +65,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.assignFranchiseManager(team, player);
-        command.reply(`${player.name} is now the FM of the ${team.name}!`);
+        await command.reply(`${player.name} is now the FM of the ${team.name}!`);
     }
 
     @Command("removeFM :teamName")
@@ -76,7 +76,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async removeFM(command: CommandMessage) {
+    async removeFM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!removeFM [teamName]`");
             return;
@@ -93,7 +93,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.removeFranchiseManager(team);
-        command.reply(`The FM of the ${team.name} has been successfully removed.`)
+        await command.reply(`The FM of the ${team.name} has been successfully removed.`);
     }
 
     @Command("assignGM :teamName :mleid")
@@ -107,7 +107,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async assignGM(command: CommandMessage) {
+    async assignGM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!assignGM [teamName] [mleid]`");
             return;
@@ -139,7 +139,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.assignGeneralManager(team, player);
-        command.reply(`${player.name} is now the GM of the ${team.name}!`);
+        await command.reply(`${player.name} is now the GM of the ${team.name}!`);
     }
 
     @Command("removeGM :teamName")
@@ -153,7 +153,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async removeGM(command: CommandMessage) {
+    async removeGM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!removeGM [teamName]`");
             return;
@@ -170,7 +170,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.removeGeneralManager(team);
-        command.reply(`The GM of the ${team.name} has been successfully removed.`)
+        await command.reply(`The GM of the ${team.name} has been successfully removed.`);
     }
 
     @Command("assignAGM :teamName :mode :mleid")
@@ -184,7 +184,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async assignAGM(command: CommandMessage) {
+    async assignAGM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!assignAGM [teamName] [mode] [mleid]`");
             return;
@@ -209,12 +209,12 @@ export abstract class FranchiseCommand {
             throw e;
         }
         let mode: Mode;
-        if(command.args["mode"] === 'doubles'){
+        if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
-        } else if (command.args["mode"] === 'standard'){
+        } else if (command.args["mode"] === "standard"){
             mode = Mode.STANDARD;
         } else {
-            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.")
+            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
             return;
         }
         let player: Player;
@@ -229,7 +229,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
-        command.reply(`${player.name} is now the AGM of the ${mode} ${team.name}!`);
+        await command.reply(`${player.name} is now the AGM of the ${mode} ${team.name}!`);
     }
 
     @Command("removeAGM :teamName :mode")
@@ -243,7 +243,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async removeAGM(command: CommandMessage) {
+    async removeAGM(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!removeAGM [teamName] [mode]`");
             return;
@@ -264,16 +264,16 @@ export abstract class FranchiseCommand {
             throw e;
         }
         let mode: Mode;
-        if(command.args["mode"] === 'doubles'){
+        if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
-        } else if (command.args["mode"] === 'standard'){
+        } else if (command.args["mode"] === "standard"){
             mode = Mode.STANDARD;
         } else {
-            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.")
+            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
             return;
         }
         await this.teamManagementService.removeAssistantGeneralManager(team, mode);
-        command.reply(`The AGM of the ${mode} ${team.name} has been successfully removed.`);
+        await command.reply(`The AGM of the ${mode} ${team.name} has been successfully removed.`);
     }
 
     @Command("assignCaptain :teamName :league :mleid")
@@ -287,7 +287,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async assignCaptain(command: CommandMessage) {
+    async assignCaptain(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!assignCaptain [teamName] [league] [mleid]`");
             return;
@@ -334,7 +334,7 @@ export abstract class FranchiseCommand {
             throw e;
         }
         await this.teamManagementService.assignCaptain(team, league, player);
-        command.reply(`${player.name} is now the Captain of the ${league} ${team.name}!`);
+        await command.reply(`${player.name} is now the Captain of the ${league} ${team.name}!`);
     }
 
     @Command("removeCaptain :teamName :league")
@@ -348,7 +348,7 @@ export abstract class FranchiseCommand {
 
     })
     @MLECommand()
-    async removeCaptain(command: CommandMessage) {
+    async removeCaptain(command: CommandMessage): Promise<void> {
         if (!command.args["teamName"]) {
             await command.reply("Team name is missing, please use format `!removeCaptain [teamName] [league]`");
             return;
@@ -381,13 +381,11 @@ export abstract class FranchiseCommand {
         }
         try{
             await this.teamManagementService.removeCaptain(team, league);
-            command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
+            await command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
         } catch(_e) {
             const e: Error = _e;
-            if (e instanceof Error) {
-                await command.reply(e.message);
-                return;
-            }
+            await command.reply(e.message);
+            return;
         }
     }
 }

@@ -1,7 +1,7 @@
 import {IChannelMapService} from "../../services/ChannelMap/ChannelMapService";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
-import {Client, GuardFunction} from "@typeit/discord";
+import {GuardFunction} from "@typeit/discord";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 
 class ChannelGuard {
@@ -16,7 +16,7 @@ class ChannelGuard {
                 next
             ) => {
                 if(message.channel.type === "dm") await next();
-            }
+            };
         } else {
             return async (
                 [message],
@@ -28,7 +28,7 @@ class ChannelGuard {
                 // Redis is caching this info so it should be quick enough.
                 const expectedChannel = await this.channelMapService.getChannelIdByType(type);
                 if(message.channel.id === expectedChannel) await next();
-            }
+            };
         }
     }
 }

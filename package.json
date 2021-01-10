@@ -18,7 +18,8 @@
     "docker:bot:development": "npm run start:bot",
     "docker:bot:production": "node ./dist/bot.index.js",
     "build": "npx tsc --outDir dist -p tsconfig.json",
-    "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json"
+    "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json",
+    "postinstall": "husky install"
   },
   "repository": {
     "type": "git",
@@ -55,7 +56,13 @@
     "@typescript-eslint/eslint-plugin": "^4.10.0",
     "@typescript-eslint/parser": "^4.10.0",
     "eslint": "^7.16.0",
+    "husky": "^4.3.6",
     "nodemon": "^2.0.6",
     "ts-node": "^9.1.1"
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "eslint --config ./.eslintrc.js ./src --ext .ts"
+    }
   }
 }

@@ -32,7 +32,7 @@ export class SeriesService implements ISeriesService {
     }
 
     async getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>> {
-        return this.orm.em.find(Series, <any>query, {populate})
+        return this.orm.em.find(Series, <any>query, {populate});
     }
 
     async createSeries(data: SeriesInput): Promise<Series> {

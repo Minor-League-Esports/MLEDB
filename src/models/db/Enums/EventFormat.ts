@@ -7,11 +7,11 @@ export enum EventFormat {
 }
 
 @InputType()
-class EventFormatInput {
-    @Field(type => EventFormat)
+export class EventFormatInput {
+    @Field(() => EventFormat)
     eventformat: EventFormat;
 }
 
 registerEnumType(EventFormat, {
     name: "EventFormat"
-})
+});

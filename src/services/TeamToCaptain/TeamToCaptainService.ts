@@ -37,7 +37,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     }
 
     async getTeamToCaptains(query: TeamToCaptainQuery, populate?: boolean): Promise<Array<TeamToCaptain>> {
-        return this.orm.em.find(TeamToCaptain, <any>query, {populate})
+        return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 
     async createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain> {

@@ -36,11 +36,11 @@ export enum AuthenticationTier {
 }
 
 @InputType()
-class AuthenticationTierInput {
-    @Field(type => AuthenticationTier)
+export class AuthenticationTierInput {
+    @Field(() => AuthenticationTier)
     authenticationTier: AuthenticationTier;
 }
 
 registerEnumType(AuthenticationTier, {
     name: "AuthenticationTier"
-})
+});

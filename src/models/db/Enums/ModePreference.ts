@@ -7,11 +7,11 @@ export enum ModePreference{
 }
 
 @InputType()
-class ModePreferenceInput {
-    @Field(type => ModePreference)
+export class ModePreferenceInput {
+    @Field(() => ModePreference)
     modepreference: ModePreference;
 }
 
 registerEnumType(ModePreference, {
     name: "ModePreference"
-})
+});

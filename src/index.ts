@@ -7,15 +7,14 @@ import {initInversify} from "./services/inversify.config";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
-    const output = await new Promise<MiddlewareFn>(resolve => {
+    return await new Promise<MiddlewareFn>(resolve => {
         const wrappedFunction = async () => {
             const _output = await next();
             resolve(_output);
-        }
+        };
         RequestContext.create(x.em, wrappedFunction);
-    })
-    return output;
-}
+    });
+};
 
 async function main() {
     await initInversify(true);
@@ -23,10 +22,10 @@ async function main() {
     const schemaGenerator = orm.getSchemaGenerator();
     if (process.env.NODE_ENV === "development") {
         // const deleteDump = await schemaGenerator.dropSchema();
-        console.log("Attempting to update schema to match")
-        const updateDump = await schemaGenerator.updateSchema(false);
+        console.log("Attempting to update schema to match");
+        await schemaGenerator.updateSchema(false);
     } else {
-        console.log("SQL To update schema to expectations:")
+        console.log("SQL To update schema to expectations:");
         console.log(await schemaGenerator.getUpdateSchemaSQL(false));
     }
 
@@ -45,5 +44,6 @@ async function main() {
     console.log("Server has started!");
 }
 
+// noinspection JSIgnoredPromiseFromCall
 main();
 

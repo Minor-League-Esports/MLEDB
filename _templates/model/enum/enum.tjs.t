@@ -9,11 +9,11 @@ export enum <%= Name %>{
 }
 
 @InputType()
-class <%= Name %>Input {
-    @Field(type => <%= Name %>)
+export class <%= Name %>Input {
+    @Field(() => <%= Name %>)
     <%= h.changeCase.lower(name) %>: <%= Name %>;
 }
 
 registerEnumType(<%= Name %>, {
     name: "<%= Name %>"
-})
+});

@@ -61,7 +61,7 @@ export abstract class PlayerCore {
     modePreference: ModePreference;
 
     @Field(() => Number)
-    elo: Number;
+    elo: number;
 }
 
 @Entity()
