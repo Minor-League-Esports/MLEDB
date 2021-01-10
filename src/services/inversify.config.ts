@@ -1,9 +1,8 @@
-import {TeamToCaptainService, ITeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
-import {TeamManagementService, ITeamManagementService} from "./Team/TeamManagementService";
+import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
-import {TransactionService, ITransactionService} from "./Team/TransactionService";
-import {SalaryCapService, ISalaryCapService} from "./SalaryCap/SalaryCapService";
+import {ITransactionService, TransactionService} from "./Team/TransactionService";
+import {ISalaryCapService, SalaryCapService} from "./SalaryCap/SalaryCapService";
 import {AuthenticationService, IAuthenticationService} from "./Authentication/AuthenticationService";
 import {ISeriesReplayService, SeriesReplayService} from "./SeriesReplay/SeriesReplayService";
 import {ITeamCoreStatsService, TeamCoreStatsService} from "./TeamCoreStats/TeamCoreStatsService";
@@ -16,11 +15,11 @@ import {IPlayerHistoryService, PlayerHistoryService} from "./PlayerHistory/Playe
 import {IMatchService, MatchService} from "./Match/MatchService";
 import {FixtureService, IFixtureService} from "./Fixture/FixtureService";
 import {DivisionService, IDivisionService} from "./Division/DivisionService";
-import {IReplayFileService, ReplayFileService} from './ReplayFile/ReplayFileService'
-import {IStreamService, StreamService} from './Stream/StreamService'
-import {BallchasingService, IBallchasingService} from './Ballchasing/BallchasingService'
-import {HelpCommandService, IHelpCommandService} from './HelpCommand/HelpCommandService';
-import {BrandingService, IBrandingService} from './Branding/BrandingService';
+import {IReplayFileService, ReplayFileService} from "./ReplayFile/ReplayFileService";
+import {IStreamService, StreamService} from "./Stream/StreamService";
+import {BallchasingService, IBallchasingService} from "./Ballchasing/BallchasingService";
+import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
+import {BrandingService, IBrandingService} from "./Branding/BrandingService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -28,25 +27,8 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../factories/IORedisFactory";
-import {ITeamToCaptainService, TeamToCaptainService} from './TeamToCaptain/TeamToCaptainService';
-import {ITeamManagementService, TeamManagementService} from './Team/TeamManagementService';
-import {ChannelMapService, IChannelMapService} from './ChannelMap/ChannelMapService';
-import {FileStorageService, IFileStorageService} from './FileStorage/FileStorageService';
-import {ITransactionService, TransactionService} from './Team/TransactionService';
-import {ISalaryCapService, SalaryCapService} from './SalaryCap/SalaryCapService';
-import {AuthenticationService, IAuthenticationService} from './Authentication/AuthenticationService';
-import {ISeriesReplayService, SeriesReplayService} from './SeriesReplay/SeriesReplayService';
-import {ITeamCoreStatsService, TeamCoreStatsService} from './TeamCoreStats/TeamCoreStatsService';
-import {IStreamEventService, StreamEventService} from './StreamEvent/StreamEventService';
-import {ISeriesService, SeriesService} from './Series/SeriesService';
-import {ISeasonService, SeasonService} from './Season/SeasonService';
-import {IPlayerStatsCoreService, PlayerStatsCoreService} from './PlayerStats/PlayerStatsCoreService';
-import {IPlayerStatsService, PlayerStatsService} from './PlayerStats/PlayerStatsService';
-import {IPlayerHistoryService, PlayerHistoryService} from './PlayerHistory/PlayerHistoryService';
-import {IMatchService, MatchService} from './Match/MatchService';
-import {FixtureService, IFixtureService} from './Fixture/FixtureService';
-import {DivisionService, IDivisionService} from './Division/DivisionService';
-import {IPsyonixService, PsyonixService} from './Psyonix/PsyonixService';
+import {ITeamManagementService, TeamManagementService} from "./Team/TeamManagementService";
+import {IPsyonixService, PsyonixService} from "./Psyonix/PsyonixService";
 import {Client} from "@typeit/discord";
 import {getDiscordClient} from "../factories/DiscordClientFactory";
 import {IPlayerService, PlayerService} from "./Player/PlayerService";
