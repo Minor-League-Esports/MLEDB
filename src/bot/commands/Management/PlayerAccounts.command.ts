@@ -18,6 +18,7 @@ import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount
 import {Platform} from "../../../models/db/Enums/Platform";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
@@ -30,7 +31,10 @@ export abstract class PlayerAccountsCommand {
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get all linked tracker accounts for a player",
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage) {
         if (!command.args["mleid"]) {
@@ -65,7 +69,10 @@ export abstract class PlayerAccountsCommand {
         authTier:AuthenticationTier.PLAYER,
         description:"Get all linked tracker accounts for a player",
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage) {
         await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);

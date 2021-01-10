@@ -7,12 +7,14 @@ import {lazyInject} from "../../../services/inversify.config";
 import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService";
 import {TYPES} from "../../../services/types";
 import {Channel, DMChannel, TextChannel} from "discord.js";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class ChannelAssignmentCommands {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     @Command("assignChannel :channelMention :channelType")
     @Guard(
+        RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
@@ -44,6 +46,7 @@ export abstract class ChannelAssignmentCommands {
 
     @Command("getChannelType :channelMention")
     @Guard(
+        RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
@@ -83,6 +86,7 @@ export abstract class ChannelAssignmentCommands {
 
     @Command("clearChannelType :channelType")
     @Guard(
+        RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({

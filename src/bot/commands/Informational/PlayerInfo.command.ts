@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Infos} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {Player} from "../../../models/db/Player/Player.type";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
@@ -9,6 +9,7 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {MessageEmbed} from "discord.js";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -17,6 +18,9 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
 
     @Command("salary :identification")
+    @Guard(
+        RequestContextGuard
+    )
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER, //assign an authentication tier for command
         description:"Returns Player Salary Card and Information. Identification can be an @ or an MLE ID", //a short description of the command
