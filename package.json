@@ -62,7 +62,7 @@
   },
   "husky": {
     "hooks": {
-      "pre-commit": "eslint --config ./.eslintrc.js ./src/**/*.ts"
+      "pre-commit": "eslint --config ./.eslintrc.js ./src --ext .ts"
     }
   }
 }
