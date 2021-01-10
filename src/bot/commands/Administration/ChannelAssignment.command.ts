@@ -23,12 +23,12 @@ export abstract class ChannelAssignmentCommands {
 
     })
     @MLECommand()
-    async assignChannel(message: CommandMessage) {
+    async assignChannel(message: CommandMessage): Promise<void> {
         // Do some fucky null-coalesence stuff to treat missing and misformatted answer the same
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
         if (!(mentionMatch && mentionMatch.length)) {
             await message.reply("Please mention the channel you want to use!");
-            console.log(message.args["channelMention"])
+            console.log(message.args["channelMention"]);
             return;
         }
         const channelId = mentionMatch[1];
@@ -41,7 +41,7 @@ export abstract class ChannelAssignmentCommands {
 
         await this.channelMapService.createChannelMap(channelId, channelType);
 
-        message.reply(`OK, ${message.args["channelMention"]} is now designated as a ${channelType.toString()}`)
+        await message.reply(`OK, ${message.args["channelMention"]} is now designated as a ${channelType.toString()}`);
     }
 
     @Command("getChannelType :channelMention")
@@ -55,26 +55,26 @@ export abstract class ChannelAssignmentCommands {
 
     })
     @MLECommand()
-    async getChannelType(message: CommandMessage) {
+    async getChannelType(message: CommandMessage): Promise<void> {
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
         let channelId = message.channel.id;
-        let channelName: string = "";
+        let channelName = "";
         let channel: Channel;
         if(mentionMatch && mentionMatch[1]) {
             channelId = mentionMatch[1];
             // Nullcheck first
-            let _channel = message.client.channels.resolve(channelId)
-            if(_channel === null) throw new Error("Channel not found!")
+            const _channel = message.client.channels.resolve(channelId);
+            if(_channel === null) throw new Error("Channel not found!");
             else channel = _channel;
         } else {
             channel = message.channel;
         }
         let types: ChannelType[] = await this.channelMapService.getChannelTypesById(channelId);
         if(message.channel instanceof TextChannel) {
-            channelName = `**#${(channel as TextChannel).name}**`
+            channelName = `**#${(channel as TextChannel).name}**`;
         } else if (channel instanceof DMChannel) {
             channelName = "**Our DM Channel**";
-            types = [ChannelType.DIRECT_MESSAGE]
+            types = [ChannelType.DIRECT_MESSAGE];
         }
 
         // Type conversion is safe because we check instanceof
@@ -95,7 +95,7 @@ export abstract class ChannelAssignmentCommands {
 
     })
     @MLECommand()
-    async unassignChannel(message: CommandMessage) {
+    async unassignChannel(message: CommandMessage): Promise<void> {
         const channelType: ChannelType = parseInt(message.args["channelType"] || "0");
         if (channelType < 2) {
             // Ping soviet and make fun of the developer because Soviet decided that magic numbers are fine

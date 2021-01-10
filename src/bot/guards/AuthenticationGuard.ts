@@ -18,13 +18,13 @@ class AuthGuard {
                 if (authorAuthTier <= minTier) {
                     await next();
                 } else {
-                    await message.reply("Sorry, you aren't allowed to do that")
+                    await message.reply("Sorry, you aren't allowed to do that");
                 }
             } catch (e) {
                 console.log(e);
-                await message.reply("An error has occurred.")
+                await message.reply("An error has occurred.");
             }
-        }
+        };
     }
 }
 

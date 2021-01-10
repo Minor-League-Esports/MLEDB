@@ -17,7 +17,7 @@ export abstract class CollectorHelperCommand {
         description: "Test command for the collector helper",
     })
     @MLECommand()
-    async test(command: CommandMessage) {
+    async test(command: CommandMessage): Promise<void> {
         const collector = new MultiMessageCollectorHelper(command);
         const func = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             if(message.content === "continue"){
@@ -26,16 +26,16 @@ export abstract class CollectorHelperCommand {
                 collector.add(func);
             }
             return [CollectorHelperExitStatus.WAIT];
-        }
+        };
         collector.add(
             func
-        )
+        );
         collector.finally(
             async (messages: Map<string, Message>) => {
-                await Promise.all(Array.from(messages.entries()).map(async m => command.reply(m)))
+                await Promise.all(Array.from(messages.entries()).map(async m => command.reply(m)));
                 await command.reply("This is the following message!");
             }
-        )
+        );
         await command.reply("Please say some stuff.\n```continue: proceed to next\nadd: add another copy of the collector function```");
         collector.start();
 

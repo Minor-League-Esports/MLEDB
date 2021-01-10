@@ -9,11 +9,11 @@ export enum Platform {
 }
 
 @InputType()
-class PlatformInput {
-    @Field(type => Platform)
+export class PlatformInput {
+    @Field(() => Platform)
     platform: Platform;
 }
 
 registerEnumType(Platform, {
     name: "Platform"
-})
+});

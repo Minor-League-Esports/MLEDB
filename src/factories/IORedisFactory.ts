@@ -8,6 +8,6 @@ export function getRedis(): Redis {
         port: 6379,
         host: process.env["NODE_ENV"] === "production" ? "srv-captain--redis" : "redis",
         password: process.env["REDIS_PASSWORD"] ?? ""
-    })
+    });
     return redis;
 }

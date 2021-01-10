@@ -18,7 +18,10 @@ module.exports = {
     "rules": {
         "indent": [
             "error",
-            4
+            4,
+            {
+                "SwitchCase": 1
+            }
         ],
         "linebreak-style": [
             "error",
@@ -31,6 +34,11 @@ module.exports = {
         "semi": [
             "error",
             "always"
-        ]
+        ],
+        "@typescript-eslint/no-empty-function": ["error", {"allow": ["arrowFunctions"]}],
+        "no-prototype-builtins": "off",
+        "@typescript-eslint/no-explicit-any":"off",
+        "@typescript-eslint/no-unused-vars": "error",
+        "@typescript-eslint/explicit-module-boundary-types": "error"
     }
 };

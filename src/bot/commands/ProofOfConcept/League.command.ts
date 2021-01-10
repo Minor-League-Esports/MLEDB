@@ -21,7 +21,7 @@ export abstract class LeagueCommand {
         description:"No one really knows. Don't worry about it.",
     })
     @MLECommand()
-    async resolveLeague(command: CommandMessage) {
+    async resolveLeague(command: CommandMessage): Promise<void> {
         if (!command.args["league"]) {
             await command.reply("Missing the league dumbass");
             return;

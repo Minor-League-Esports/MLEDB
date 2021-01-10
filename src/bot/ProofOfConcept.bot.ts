@@ -22,15 +22,15 @@ export abstract class ProofOfConceptBot {
     @lazyInject(TYPES.PlayerService) playerService:IPlayerService;
 
     @On("guildMemberRemove")
-    async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">) {
+    async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">): Promise<void> {
         console.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
-        const player = await this.playerService.getPlayerByDiscordId(member.id)
-        console.log(`Their previous team was: ${player.team.name}`)
+        const player = await this.playerService.getPlayerByDiscordId(member.id);
+        console.log(`Their previous team was: ${player.team.name}`);
         const playerInput = new PlayerInput();
-        playerInput.team = "FA" //TODO: needs to not be FA in prod.
+        playerInput.team = "FA"; //TODO: needs to not be FA in prod.
         await this.playerService.updatePlayer(playerInput,player.id);
-        const player2 = await this.playerService.getPlayerByDiscordId(member.id)
-        console.log(`Their new team is: ${player2.team.name}`)
+        const player2 = await this.playerService.getPlayerByDiscordId(member.id);
+        console.log(`Their new team is: ${player2.team.name}`);
     }
 
     protected constructor() {

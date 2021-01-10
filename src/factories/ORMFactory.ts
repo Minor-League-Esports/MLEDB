@@ -1,6 +1,5 @@
 import {MikroORM} from "@mikro-orm/core";
 import {Subscribers} from "../models/db/EventSubscribers";
-import {RedisCacheAdapter} from "../models/internal/RedisCacheAdapter";
 
 let orm: MikroORM;
 

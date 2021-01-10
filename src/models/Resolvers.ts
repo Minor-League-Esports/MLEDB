@@ -16,7 +16,7 @@ import {DivisionResolver} from "./db/Division/Division.resolver";
 import {PlayerResolver} from "./db/Player/Player.resolver";
 import {TeamResolver} from "./db/Team/Team.resolver";
 
-export const Resolvers: [unknown, ...unknown[]] = [
+export const Resolvers: [any, ...any[]] = [
     TeamToCaptainResolver,
     PlayerToOrgResolver,
     PlayerStatsResolver,
