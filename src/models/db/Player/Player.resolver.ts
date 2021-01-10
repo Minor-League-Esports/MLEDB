@@ -8,15 +8,14 @@ import {lazyInject} from "../../../services/inversify.config";
 import {OrgTeam} from "../Enums/OrgTeam";
 import {AuthenticationTier} from "../Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
-import {Team} from "../Team/Team.type";
-import {League} from "../Enums/League";
+import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 
-@Resolver(of => PlayerCore)
+@Resolver(() => PlayerCore)
 export class PlayerCoreResolver {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @FieldResolver()
-    elo() {
+    elo(): number {
         return Math.random() * 100;
     }
 
@@ -28,12 +27,12 @@ export class PlayerCoreResolver {
 
 }
 
-@Resolver(of => Player)
+@Resolver(() => Player)
 export class PlayerResolver extends PlayerCoreResolver {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
 
     @FieldResolver()
-    async accounts(@Root() player: Player, @Arg("platform", {nullable: true}) platform: Platform) {
+    async accounts(@Root() player: Player, @Arg("platform", {nullable: true}) platform: Platform): Promise<Array<PlayerAccount>> {
         return this.playerService.getPlayerAccountsByPlatform(player,platform);
     }
 
@@ -44,32 +43,32 @@ export class PlayerResolver extends PlayerCoreResolver {
 
     // Return all instances of Player
     @Query(() => [Player])
-    async allPlayers() {
+    async allPlayers(): Promise<Array<Player>> {
         return this.playerService.getAllPlayers();
     }
 
     @Query(() => Player)
-    async player(@Arg("id") id: number) {
+    async player(@Arg("id") id: number): Promise<Player> {
         return this.playerService.getPlayerById(id, true);
     }
 
     @Query(() => [Player])
-    async players(@Arg("q") q: PlayerQuery) {
+    async players(@Arg("q") q: PlayerQuery): Promise<Array<Player>> {
         return this.playerService.getPlayers(q, true);
     }
 
     @Query(() => AuthenticationTier)
-    async authTier(@Arg("discordId") did: string) {
+    async authTier(@Arg("discordId") did: string): Promise<AuthenticationTier> {
         return this.authService.getPermissionLevelByDiscordId(did);
     }
 
     @Mutation(() => Player)
-    async createPlayer(@Arg("data") data: PlayerInput) {
+    async createPlayer(@Arg("data") data: PlayerInput): Promise<Player> {
         return this.playerService.createPlayer(data);
     }
 
     @Mutation(() => Player)
-    async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine) {
+    async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine): Promise<Player> {
         const player = await this.playerService.updatePlayer(data, id, pubSub);
         if (data.salary && player.salary !== data.salary && pubSub) {
             await pubSub.publish("SALARY", player);
@@ -79,7 +78,7 @@ export class PlayerResolver extends PlayerCoreResolver {
     }
 
     @Subscription(() => Player, {topics: "SALARY"})
-    salaryChanges(@Root() player: Player, @Arg("id") id: number) {
+    salaryChanges(@Root() player: Player, @Arg("id") id: number): Promise<Player> {
         return this.playerService.getPlayerById(id);
     }
 }

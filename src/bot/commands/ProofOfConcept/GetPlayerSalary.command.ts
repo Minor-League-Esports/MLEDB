@@ -7,6 +7,7 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 
 export class GetPlayerSalary {
@@ -14,7 +15,10 @@ export class GetPlayerSalary {
     orm: MikroORM;
 
     @Command("test")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier:AuthenticationTier.ADMIN,
         description:"Test if the bot is online",
@@ -26,7 +30,10 @@ export class GetPlayerSalary {
     // TODO: At some point, write a notnull argument guard
 
     @Command("PlayerSalary :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get Salary for a given MLEID",

@@ -8,6 +8,7 @@ export enum Timezone {
     US_CENTRAL = "US_CENTRAL",
     US_EAST = "US_EAST",
     US_ATLANTIC = "US_ATLANTIC",
+    US_MOUNTAIN = "US_MOUNTAIN",
     // EU
     EU_WEST = "EU_WEST",
     EU_CENTRAL = "EU_CENTRAL",
@@ -17,11 +18,11 @@ export enum Timezone {
 }
 
 @InputType()
-class TimezoneInput {
-    @Field(type => Timezone)
+export class TimezoneInput {
+    @Field(() => Timezone)
     timezone: Timezone;
 }
 
 registerEnumType(Timezone, {
     name: "Timezone"
-})
+});

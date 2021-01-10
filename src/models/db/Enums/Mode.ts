@@ -6,11 +6,11 @@ export enum Mode{
 }
 
 @InputType()
-class ModeInput {
-    @Field(type => Mode)
+export class ModeInput {
+    @Field(() => Mode)
     mode: Mode;
 }
 
 registerEnumType(Mode, {
     name: "Mode"
-})
+});

@@ -28,12 +28,12 @@ export class TransactionService implements ITransactionService {
             "Waivers"
         ];
         if (special_teams.includes(player.team.name)) {
-            throw new Error("Player must not be FA, RFA, or on Waivers.")
+            throw new Error("Player must not be FA, RFA, or on Waivers.");
         }
         const playerInput = new PlayerInput();
         const team = player.team;
 
-        playerInput.team = "Waivers"
+        playerInput.team = "Waivers";
         playerInput.role = Role.NONE;
 
         await this.playerService.updatePlayer(playerInput,player.id);
@@ -45,12 +45,12 @@ export class TransactionService implements ITransactionService {
 
     async signPlayerToTeam(player: Player, team: Team, role: Role): Promise<Team> {
         if (player.team.name !== "FA") {
-            throw new Error("Player must be a free agent in order to be signed.")
+            throw new Error("Player must be a free agent in order to be signed.");
         }
         const extraSalary =  await this.teamService.getExtraSalaryCap(team, player.league);
 
         if (extraSalary < player.salary){
-            throw new Error("Team lacks salary space to sign player.")
+            throw new Error("Team lacks salary space to sign player.");
         }
 
         const playerInput = new PlayerInput();

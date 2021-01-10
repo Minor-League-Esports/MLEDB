@@ -31,7 +31,7 @@ export class Match {
     @Field(() => Date)
     to: Date;
 
-    @Property({columnType: "bit"})
+    @Property({columnType: "boolean"})
     @Field(() => Boolean)
     isDoubleHeader: boolean;
 

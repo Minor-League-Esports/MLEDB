@@ -18,6 +18,7 @@ import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount
 import {Platform} from "../../../models/db/Enums/Platform";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
@@ -30,9 +31,12 @@ export abstract class PlayerAccountsCommand {
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get all linked tracker accounts for a player",
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @MLECommand()
-    async getPlayerAccountHistory(command: CommandMessage) {
+    async getPlayerAccountHistory(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {
             await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
             return;
@@ -65,13 +69,16 @@ export abstract class PlayerAccountsCommand {
         authTier:AuthenticationTier.PLAYER,
         description:"Get all linked tracker accounts for a player",
     })
-    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
     @MLECommand()
-    async addPlayerAccount(command: CommandMessage) {
-        await command.reply(`Please reply with the tracker url for your new account. (Times out in 10 seconds)`);
+    async addPlayerAccount(command: CommandMessage): Promise<void> {
+        await command.reply("Please reply with the tracker url for your new account. (Times out in 10 seconds)");
         const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
 
-        collector.on('collect', SingleMessageCollectorHelper({
+        collector.on("collect", SingleMessageCollectorHelper({
             collector,
             initiator: command
         }, undefined, async (message: Message): Promise<CollectorHelperFunctionOutput> => {
@@ -84,8 +91,8 @@ export abstract class PlayerAccountsCommand {
                     return INVALID_LINK_TUPLE;
                 }
                 const pathContent = urlContent.pathname.split("/");
-                if(pathContent[0] !== "" || pathContent[1] !== 'rocket-league' || pathContent[2] !== "profile"
-                    || (pathContent.length === 6 && pathContent[5] !== 'overview')
+                if(pathContent[0] !== "" || pathContent[1] !== "rocket-league" || pathContent[2] !== "profile"
+                    || (pathContent.length === 6 && pathContent[5] !== "overview")
                     || pathContent.length > 6
                 ) {
                     return INVALID_LINK_TUPLE;
@@ -95,40 +102,40 @@ export abstract class PlayerAccountsCommand {
 
             } catch (e) {
                 await command.reply("");
-                return INVALID_LINK_TUPLE
+                return INVALID_LINK_TUPLE;
             }
 
             // Validate Link Uniqueness
             const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
             if (trackerExists) {
-                return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"]
+                return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"];
             }
 
             // Validate Link Validity
             // This is probably bad
-            const response = await superagent.get(content).catch(e => {
-                return {notFound: true}
+            const response = await superagent.get(content).catch(() => {
+                return {notFound: true};
             });
             if (response.notFound) {
-                return [CollectorHelperExitStatus.FAIL, "That tracker link appears to be invalid!"]
+                return [CollectorHelperExitStatus.FAIL, "That tracker link appears to be invalid!"];
             }
 
             // At this point, we have a valid url, that is not taken already, so we can need to get confirmation from the player that they know it cannot be removed.
             const confirmationMessage = await message.reply("Adding a new account is permanent, and it cannot be removed. \nPlease be sure you are the sole owner of this account before adding it. If you are sure, react with ✅, if you want to cancel, react with ❌");
             await confirmationMessage.react("✅");
             await confirmationMessage.react("❌");
-            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === '✅' || '❌') && user.id === command.author.id, {
+            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === "✅" || "❌") && user.id === command.author.id, {
                 max: 1,
                 time: 60000,
-                errors: ['time']
-            })).first()
+                errors: ["time"]
+            })).first();
             if (confirmation) {
                 if (confirmation.emoji.name === "✅") {
                     const account = new PlayerAccountInput();
                     const player = await this.playerService.getPlayerByDiscordId(command.author.id);
                     switch (content.split("/")[5]) {
                         case "steam":
-                            account.platform = Platform.STEAM
+                            account.platform = Platform.STEAM;
                             break;
                         case "xbl":
                             account.platform = Platform.XBOX;
@@ -148,7 +155,7 @@ export abstract class PlayerAccountsCommand {
                 return [CollectorHelperExitStatus.FAIL, "Canceled."];
             }
             return [CollectorHelperExitStatus.FAIL, "Timed out."];
-        }))
+        }));
 
 
     }

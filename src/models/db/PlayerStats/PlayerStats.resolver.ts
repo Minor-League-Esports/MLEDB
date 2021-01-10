@@ -6,33 +6,33 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 
 
-@Resolver(of => PlayerStats)
+@Resolver(() => PlayerStats)
 export class PlayerStatsResolver {
     @lazyInject(TYPES.PlayerStatsService) playerStatsService: IPlayerStatsService;
 
     // Return all instances of PlayerStats
     @Query(() => [PlayerStats])
-    async allPlayerStats() {
+    async allPlayerStats(): Promise<Array<PlayerStats>> {
         return this.playerStatsService.getAllPlayerStats(true);
     }
 
     @Query(() => PlayerStats)
-    async onePlayerStat(@Arg("id") id: number) {
+    async onePlayerStat(@Arg("id") id: number): Promise<PlayerStats> {
         return this.playerStatsService.getPlayerStatsById(id, true);
     }
 
     @Query(() => [PlayerStats])
-    async playerStats(@Arg("q") q: PlayerStatsQuery) {
+    async playerStats(@Arg("q") q: PlayerStatsQuery): Promise<Array<PlayerStats>> {
         return this.playerStatsService.getPlayerStats(q, true);
     }
 
     @Mutation(() => PlayerStats)
-    async createPlayerStats(@Arg("data") data: PlayerStatsInput) {
+    async createPlayerStats(@Arg("data") data: PlayerStatsInput): Promise<PlayerStats> {
         return this.playerStatsService.createPlayerStats(data);
     }
 
     @Mutation(() => PlayerStats)
-    async updatePlayerStats(@Arg("data") data: PlayerStatsInput, @Arg("id") id: number) {
+    async updatePlayerStats(@Arg("data") data: PlayerStatsInput, @Arg("id") id: number): Promise<PlayerStats> {
         return this.playerStatsService.updatePlayerStats(data, id);
     }
 }
