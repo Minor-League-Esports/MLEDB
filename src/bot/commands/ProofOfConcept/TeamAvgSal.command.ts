@@ -1,15 +1,26 @@
 import {NotFoundError} from "@mikro-orm/core";
-import {Command, CommandMessage} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {Team} from "../../../models/db/Team/Team.type";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class TeamAvgSalCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
 
     @Command("TeamAvgSalary :team :league") // TeamAvgSalary is what will be called in discord, team is just a descriptor of a parameter
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
+        description:"Get Average Salary for a specific team, league optional",
+    })
     @MLECommand()
     async TeamAvgSalary(command: CommandMessage): Promise<void> {
         if (!command.args["team"]) {

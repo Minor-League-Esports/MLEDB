@@ -11,17 +11,12 @@ export async function getORM(): Promise<MikroORM> {
         entities: process.env.NODE_ENV === "development"
             ? ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"]
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
-        type: "sqlite",
-        dbName: "./volumes/db/db.sqlite",
+        type: "postgresql",
+        clientUrl: process.env["connstring"],
         subscribers: Subscribers,
-        pool: {
-            max: 2,
-            maxWaitingClients: 4
-        },
-        debug: false, // Boolean(process.env.NODE_ENV === "development")
+        debug: true, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {
-            adapter: RedisCacheAdapter,
-            expiration: 500,
+            expiration: 100,
             options: {}
         }
     });

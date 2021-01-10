@@ -1,10 +1,13 @@
 import {MikroORM, NotFoundError} from "@mikro-orm/core";
-import {Command, CommandMessage} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 
 export class GetPlayerSalary {
@@ -12,17 +15,29 @@ export class GetPlayerSalary {
     orm: MikroORM;
 
     @Command("test")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier:AuthenticationTier.ADMIN,
+        description:"Test if the bot is online",
+    })
     async TestCommand(command: CommandMessage): Promise<void> {
         await command.react("👍");
     }
 
-    // protected constructor() {
-    //     this.init();
-    //     console.log("Doing a thing!")
-    // }
-
     // TODO: At some point, write a notnull argument guard
-    @Command("salary :mleid")
+
+    @Command("PlayerSalary :mleid")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
+        description:"Get Salary for a given MLEID",
+    })
     @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {

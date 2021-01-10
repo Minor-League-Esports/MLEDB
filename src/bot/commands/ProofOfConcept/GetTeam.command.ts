@@ -1,15 +1,26 @@
 import {NotFoundError} from "@mikro-orm/core";
-import {Command, CommandMessage} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {Team} from "../../../models/db/Team/Team.type";
 import {TeamService} from "../../../services/Team/TeamService";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class GetTeam {
     @lazyInject(TYPES.TeamService) teamService: TeamService;
 
     @Command("team :mleid")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER,
+        description:"Get the team for a specific player",
+    })
     @MLECommand()
     async getTeam(command: CommandMessage): Promise<void> {
         if (!command.args["mleid"]) {

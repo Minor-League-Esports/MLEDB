@@ -1,9 +1,10 @@
 import {CommandMessage, CommandNotFound, Discord} from "@typeit/discord";
 import Path from "path";
 import {MLECommand} from "./helpers/MLECommand";
+import {fileExtension} from "../constants";
 
 @Discord("|", {
-    import: Path.join(__dirname, "commands", "ForRealsies", "*.command.ts")
+    import: Path.join(__dirname, "commands", "ForRealsies", `*.command${fileExtension}`)
 })
 export abstract class Bot {
     protected constructor() {

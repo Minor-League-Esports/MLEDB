@@ -8,6 +8,7 @@ export enum Timezone {
     US_CENTRAL = "US_CENTRAL",
     US_EAST = "US_EAST",
     US_ATLANTIC = "US_ATLANTIC",
+    US_MOUNTAIN = "US_MOUNTAIN",
     // EU
     EU_WEST = "EU_WEST",
     EU_CENTRAL = "EU_CENTRAL",

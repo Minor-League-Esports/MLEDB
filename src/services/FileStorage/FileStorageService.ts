@@ -3,13 +3,13 @@ import {ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3} from "@aws
 import fetch, {Response} from "node-fetch";
 
 export interface IFileStorageService {
-    uploadFile(input: ReadableStream, filename: string, size: number): Promise<boolean>;
+    uploadFile(input: Buffer, filename: string, size: number): Promise<boolean>;
 
     listAllFiles(): Promise<string>;
 
     listAllBuckets(): Promise<string>;
 
-    downloadFile(url: string): Promise<ReadableStream>;
+    downloadFile(url: string): Promise<NodeJS.ReadableStream>;
 }
 
 @injectable()
@@ -33,7 +33,7 @@ export class FileStorageService implements IFileStorageService {
     }
 
 
-    async uploadFile(input: ReadableStream, filename: string, size: number): Promise<boolean> {
+    async uploadFile(input: Buffer, filename: string, size: number): Promise<boolean> {
         try {
             const test = await this.s3.send(new PutObjectCommand({
                 Body: input, Bucket: process.env.file_bucket, Key: filename, ContentLength: size
@@ -55,13 +55,13 @@ export class FileStorageService implements IFileStorageService {
         return buckets.Buckets?.map(b => b.Name).join("\n") ?? "";
     }
 
-    async downloadFile(url: string): Promise<ReadableStream> {
+    async downloadFile(url: string): Promise<NodeJS.ReadableStream> {
         const response: Response = await fetch(url);
         if (response.ok) {
             if (response.body === null) {
                 throw new Error(`No attachment found on url: ${url}`)
             }
-            return <ReadableStream><unknown>response.body;
+            return response.body;
         } else {
             throw new Error(`Unexpected response ${response.statusText}`)
         }
