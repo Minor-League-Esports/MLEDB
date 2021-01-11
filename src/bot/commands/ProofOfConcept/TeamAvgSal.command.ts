@@ -7,12 +7,16 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class TeamAvgSalCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
 
     @Command("TeamAvgSalary :team :league") // TeamAvgSalary is what will be called in discord, team is just a descriptor of a parameter
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get Average Salary for a specific team, league optional",
@@ -29,7 +33,7 @@ export abstract class TeamAvgSalCommand {
             const team: Team = await this.teamService.getTeamByName(teamName);
             const salary = await this.teamService.getAverageSalaryForTeam(team);
 
-            await command.reply(`The ${team.name} have an average salary of ${salary}`)
+            await command.reply(`The ${team.name} have an average salary of ${salary}`);
         } catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {

@@ -7,12 +7,16 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class GetTeam {
     @lazyInject(TYPES.TeamService) teamService: TeamService;
 
     @Command("team :mleid")
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"Get the team for a specific player",

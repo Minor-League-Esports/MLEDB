@@ -5,19 +5,23 @@ import {ILeagueService} from "../../../services/League/LeagueService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 
 export abstract class LeagueCommand {
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
 
     @Command("league :league")
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+    )
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
         description:"No one really knows. Don't worry about it.",
     })
     @MLECommand()
-    async resolveLeague(command: CommandMessage) {
+    async resolveLeague(command: CommandMessage): Promise<void> {
         if (!command.args["league"]) {
             await command.reply("Missing the league dumbass");
             return;

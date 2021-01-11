@@ -8,22 +8,22 @@ import {ITeamService} from "../../../services/Team/TeamService";
 import {Player} from "../Player/Player.type";
 
 
-@Resolver(of => Team)
+@Resolver(() => Team)
 export class TeamResolver {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
 
     @FieldResolver(() => Number)
-    async averageSalary(@Root() team: Team, @Arg("league", {nullable: true}) league?: League) {
+    async averageSalary(@Root() team: Team, @Arg("league", {nullable: true}) league?: League): Promise<number> {
         return this.teamService.getAverageSalaryForTeam(team, league);
     }
 
     @FieldResolver()
-    async totalSalary(@Root() team: Team, @Arg("league", {nullable: true}) league: League) {
+    async totalSalary(@Root() team: Team, @Arg("league", {nullable: true}) league: League): Promise<number> {
         return this.teamService.getTotalSalaryForTeam(team, league);
     }
 
     @FieldResolver()
-    async players(@Root() team: Team, @Arg("league", {nullable: true}) league: League) {
+    async players(@Root() team: Team, @Arg("league", {nullable: true}) league: League): Promise<Array<Player>> {
         return this.teamService.getPlayers(team, league, false);
     }
 
@@ -34,28 +34,28 @@ export class TeamResolver {
 
     // Return all instances of Team
     @Query(() => [Team])
-    async allTeams() {
+    async allTeams(): Promise<Array<Team>> {
         return this.teamService.getAllTeams(true);
     }
 
     @Query(() => Team)
-    async team(@Arg("name") name: string) {
+    async team(@Arg("name") name: string): Promise<Team> {
         return this.teamService.getTeamByName(name, true);
     }
 
     @Query(() => [Team])
-    async teams(@Arg("q") q: TeamQuery) {
+    async teams(@Arg("q") q: TeamQuery): Promise<Array<Team>> {
         return this.teamService.getTeams(q, true);
     }
 
 
     @Mutation(() => Team)
-    async createTeam(@Arg("data") data: TeamInput) {
+    async createTeam(@Arg("data") data: TeamInput): Promise<Team> {
         return this.teamService.createTeam(data);
     }
 
     @Mutation(() => Team)
-    async updateTeam(@Arg("data") data: TeamInput, @Arg("name") name: string) {
+    async updateTeam(@Arg("data") data: TeamInput, @Arg("name") name: string): Promise<Team> {
         return this.teamService.updateTeam(data, name);
     }
 }

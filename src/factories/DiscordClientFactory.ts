@@ -1,5 +1,5 @@
 import {Client} from "@typeit/discord";
-import {TextChannel} from "discord.js";
+import {fileExtension} from "../constants";
 
 export async function getDiscordClient(): Promise<Client> {
     const botName = process.env["bot"];
@@ -8,7 +8,7 @@ export async function getDiscordClient(): Promise<Client> {
         if (botName) {
             client = new Client({
                 classes: [
-                    `${__dirname}/../bot/${botName}.bot.ts`
+                    `${__dirname}/../bot/${botName}.bot${fileExtension}`
                 ],
                 silent: false,
                 variablesChar: ":"
@@ -22,9 +22,9 @@ export async function getDiscordClient(): Promise<Client> {
             client.user?.setActivity( {
                 name: "Pocket League",
                 type: "PLAYING"
-            })
+            });
 
-            console.log("Status set.")
+            console.log("Status set.");
 
             const clearStatus = async () => {
                 console.log("Removing presence");

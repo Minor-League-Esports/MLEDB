@@ -33,11 +33,11 @@ export enum Map {
 }
 
 @InputType()
-class MapInput {
-    @Field(type => Map)
+export class MapInput {
+    @Field(() => Map)
     map: Map;
 }
 
 registerEnumType(Map, {
     name: "Map"
-})
+});

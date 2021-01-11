@@ -16,11 +16,11 @@ export enum Role {
 }
 
 @InputType()
-class RoleInput {
-    @Field(type => Role)
+export class RoleInput {
+    @Field(() => Role)
     role: Role;
 }
 
 registerEnumType(Role, {
     name: "Role"
-})
+});

@@ -10,11 +10,11 @@ export enum League {
 }
 
 @InputType()
-class LeagueInput {
-    @Field(type => League)
+export class LeagueInput {
+    @Field(() => League)
     league: League;
 }
 
 registerEnumType(League, {
     name: "League"
-})
+});
