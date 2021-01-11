@@ -1,9 +1,12 @@
-import { inject, injectable } from "inversify";
-import { Platform } from "../../models/db/Enums/Platform";
-import { IPlayerService } from "../Player/PlayerService"
-import { TYPES } from "../types";
-import { PsyonixApiResponse, PsyonixApiResponseFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
-import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
+import {inject, injectable} from "inversify";
+import {Platform} from "../../models/db/Enums/Platform";
+import {IPlayerService} from "../Player/PlayerService";
+import {TYPES} from "../types";
+import {
+    PsyonixApiResponse,
+    PsyonixApiResponseFactory
+} from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
 
 export interface IPsyonixService {
@@ -44,12 +47,11 @@ export class PsyonixService implements IPsyonixService {
      * Get an array of trackerIds formatted for Psyonix, from PlayerAccounts.
      * @param accounts 
      */
-    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>) {
-        const trackerIdArrs = accounts.map((e) => {
+    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<string[]> {
+        return accounts.map((e) => {
             const platformID = e.platformID
             return platformID;
         });
-        return trackerIdArrs;
     }
 
     /**
@@ -83,7 +85,7 @@ export class PsyonixService implements IPsyonixService {
         const xboxAccounts = [];
         const epicAccounts = [];
         const ps4Accounts = [];
-        for (let account of player.accounts) {
+        for (const account of player.accounts) {
             switch (account.platform) {
                 case Platform.STEAM:
                     steamAccounts.push(account);
@@ -106,7 +108,7 @@ export class PsyonixService implements IPsyonixService {
             }
         }
 
-        let promises = [];
+        const promises = [];
         if (steamAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts)); }
         if (xboxAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts)); }
         if (epicAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.EPIC, epicAccounts)); }

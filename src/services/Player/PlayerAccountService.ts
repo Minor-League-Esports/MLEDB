@@ -40,26 +40,26 @@ export class PlayerAccountService implements IPlayerAccountService {
     }
 
     async getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount> {
-        return this.orm.em.findOneOrFail(PlayerAccount, { id }, { populate: true });
+        return this.orm.em.findOneOrFail(PlayerAccount, { id }, { populate });
     }
 
     async getPlayerAccountsByMLEID(mleid: number): Promise<PlayerAccount[]> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
-        const accounts = await player.accounts.init()
+        const accounts = await player.accounts.init();
         return accounts.getItems();
     }
 
     async getPlayerAccountsByDiscordId(discordId: string): Promise<PlayerAccount[]> {
         const player = await this.playerService.getPlayerByDiscordId(discordId);
-        const accounts = await player.accounts.init()
+        const accounts = await player.accounts.init();
         return accounts.getItems();
     }
 
-    async getPlayerAccountsByPlatform(platform: Platform, populate: boolean = false): Promise<Array<PlayerAccount>> {
+    async getPlayerAccountsByPlatform(platform: Platform, populate = false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, { platform: platform } as any, { populate });
     }
 
-    async getPlayerAccountByTrackerLink(trackerLink: string, populate: boolean = false): Promise<PlayerAccount> {
+    async getPlayerAccountByTrackerLink(trackerLink: string, populate = false): Promise<PlayerAccount> {
         return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink }, { populate });
     }
 

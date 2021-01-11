@@ -35,9 +35,9 @@ export class FileStorageService implements IFileStorageService {
 
     async uploadFile(input: Buffer, filename: string, size: number): Promise<boolean> {
         try {
-            const test = await this.s3.send(new PutObjectCommand({
+            await this.s3.send(new PutObjectCommand({
                 Body: input, Bucket: process.env.file_bucket, Key: filename, ContentLength: size
-            }))
+            }));
             return true;
         } catch (e) {
             console.error(e);
@@ -46,7 +46,7 @@ export class FileStorageService implements IFileStorageService {
     }
 
     async listAllFiles(): Promise<string> {
-        const files = await this.s3.send(new ListObjectsCommand({Bucket: process.env.file_bucket}))
+        const files = await this.s3.send(new ListObjectsCommand({Bucket: process.env.file_bucket}));
         return files.Contents?.map(f => f.Key).join("\n") ?? "";
     }
 
@@ -59,11 +59,11 @@ export class FileStorageService implements IFileStorageService {
         const response: Response = await fetch(url);
         if (response.ok) {
             if (response.body === null) {
-                throw new Error(`No attachment found on url: ${url}`)
+                throw new Error(`No attachment found on url: ${url}`);
             }
             return response.body;
         } else {
-            throw new Error(`Unexpected response ${response.statusText}`)
+            throw new Error(`Unexpected response ${response.statusText}`);
         }
     }
 

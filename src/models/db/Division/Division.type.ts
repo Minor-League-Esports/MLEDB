@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, Enum, OneToMany, PrimaryKey} from "@mikro-orm/core";
 import {DivisionInput} from "./Division.inputs";
 import {Conference} from "../Enums/Conference";
 import {Team} from "../Team/Team.type";
@@ -21,7 +21,7 @@ export class Division {
     @Field(() => String)
     name: string;
 
-    @Property()
+    @Enum(()=>Conference)
     @Field(() => Conference)
     conference: Conference;
 

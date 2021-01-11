@@ -6,11 +6,11 @@ export enum Color {
 }
 
 @InputType()
-class ColorInput {
-    @Field(type => Color)
+export class ColorInput {
+    @Field(() => Color)
     color: Color;
 }
 
 registerEnumType(Color, {
     name: "Color"
-})
+});
