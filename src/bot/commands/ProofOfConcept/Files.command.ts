@@ -5,8 +5,7 @@ import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {TYPES} from "../../../services/types";
 import {
     CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    MultiMessageCollectorHelper
+    CollectorHelperFunctionOutput
 } from "../../helpers/CollectorHelpers";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
@@ -15,6 +14,7 @@ import {IStreamService} from "../../../services/Stream/StreamService";
 import {lazyInject} from "../../../services/inversify.config";
 import {Message} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 
 
 export abstract class FilesCommand {

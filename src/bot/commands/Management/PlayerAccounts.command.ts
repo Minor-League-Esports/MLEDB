@@ -11,8 +11,7 @@ import {Message} from "discord.js";
 import * as superagent from "superagent";
 import {
     CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    SingleMessageCollectorHelper
+    CollectorHelperFunctionOutput, SingleMessageCollectorHelper,
 } from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/db/Enums/Platform";
