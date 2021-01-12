@@ -36,6 +36,7 @@ import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
+import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
 
 
 let initialized = false;
