@@ -20,6 +20,7 @@ import {IStreamService, StreamService} from "./Stream/StreamService";
 import {BallchasingService, IBallchasingService} from "./Ballchasing/BallchasingService";
 import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
 import {BrandingService, IBrandingService} from "./Branding/BrandingService";
+import {ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -35,6 +36,7 @@ import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
+import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
 
 
 let initialized = false;
@@ -78,6 +80,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISeasonService>(TYPES.SeasonService).to(SeasonService);
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
+    myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
+    myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
 
 
     // Singleton bindings
