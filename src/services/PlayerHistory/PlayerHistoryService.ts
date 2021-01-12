@@ -14,7 +14,7 @@ export class PlayerHistoryService implements IPlayerHistoryService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getPlayerHistories(q: PlayerHistoryQuery, populate?: boolean): Promise<Array<PlayerHistory>> {
-        return this.orm.em.find(PlayerHistory, <any>q, {populate})
+        return this.orm.em.find(PlayerHistory, <any>q, {populate});
     }
 
 }

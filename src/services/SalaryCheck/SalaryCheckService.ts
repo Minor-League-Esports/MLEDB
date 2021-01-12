@@ -31,7 +31,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
-    async getValidPlatforms() {
+    async getValidPlatforms(): Promise<Array<Platform>> {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
     }
 
@@ -39,7 +39,7 @@ export class SalaryCheckService implements ISalaryCheckService {
      * Get all PlayerAccounts for a platform, and split it into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
-    async getPlatformAccounts(platform: Platform, num: number = 100) {
+    async getPlatformAccounts(platform: Platform, num = 100): Promise<Array<Array<PlayerAccount>>> {
         const accounts: Array<PlayerAccount> = await this.playerAccountService.getPlayerAccountsByPlatform(platform);
         const accountsArrays: Array<Array<PlayerAccount>> = await this.arrayHelperService.splitArrayUpTo(accounts, num);
         return accountsArrays;
@@ -49,12 +49,12 @@ export class SalaryCheckService implements ISalaryCheckService {
      * Get all PlayerAccounts for a platform associated with the provided MLEID, and split them into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
-    async getPlatformAccountsByMleid(platform: Platform, mleid: number, num: number = 100) {
+    async getPlatformAccountsByMleid(platform: Platform, mleid: number, num = 100): Promise<Array<Array<PlayerAccount>>> {
         const player = await this.playerService.getPlayerByMLEID(mleid);
         await player.accounts.loadItems();
 
         const accounts = [];
-        for (let account of player.accounts) {
+        for (const account of player.accounts) {
             if (account.platform === platform) { accounts.push(account); }
         }
 
@@ -66,7 +66,7 @@ export class SalaryCheckService implements ISalaryCheckService {
      * The array needs to be 100 or fewer in length.
      * This function is recursive if the provided array has a broken tracker in it.
      */
-    async pingWithSplitOnFail(platform: Platform, accounts: Array<PlayerAccount>) {
+    async pingWithSplitOnFail(platform: Platform, accounts: Array<PlayerAccount>): Promise<void> {
         const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, accounts);
 
         switch (psyonixApiResponse.status) {
@@ -88,29 +88,28 @@ export class SalaryCheckService implements ISalaryCheckService {
                     this.pingWithSplitOnFail(platform, arr2);
                     return;
                 }
-
-            default:
-                this.log(psyonixApiResponse, accounts);
-                return;
+                break;
         }
+
+        this.log(psyonixApiResponse, accounts);
     }
 
     /**
      * Check all accounts on all valid platforms a.k.a. "run salaries".
      * If MLEID is provided, only check that MLEID.
      */
-    async pingAllValidPlatforms(mleid?: number) {
-        for (let platform of await this.getValidPlatforms()) {
+    async pingAllValidPlatforms(mleid?: number): Promise<void> {
+        for (const platform of await this.getValidPlatforms()) {
             const accountsArrays = mleid
                 ? await this.getPlatformAccountsByMleid(platform, mleid)
                 : await this.getPlatformAccounts(platform);
-            for (let array of accountsArrays) {
+            for (const array of accountsArrays) {
                 this.pingWithSplitOnFail(platform, array);
             }
         }
     }
 
-    async save(response: PsyonixApiResponse) {
+    async save(response: PsyonixApiResponse): Promise<void> {
 
         // TODO: save the responses somewhere
 
@@ -126,7 +125,7 @@ export class SalaryCheckService implements ISalaryCheckService {
         console.log(JSON.stringify(response, null, 2));
     }
 
-    async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>) {
+    async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
 
         // TODO: log any response that isn't saved
         // likely depends on the discord logging framework

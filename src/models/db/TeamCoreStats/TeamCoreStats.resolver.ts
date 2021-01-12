@@ -6,28 +6,28 @@ import {ITeamCoreStatsService} from "../../../services/TeamCoreStats/TeamCoreSta
 import {TYPES} from "../../../services/types";
 
 
-@Resolver(of => TeamCoreStats)
+@Resolver(() => TeamCoreStats)
 export class TeamCoreStatsResolver {
     @lazyInject(TYPES.TeamCoreStatsService) teamCoreStatsService: ITeamCoreStatsService;
 
     // Return all instances of TeamCoreStats
     @Query(() => [TeamCoreStats])
-    async allTeamCoreStats() {
+    async allTeamCoreStats(): Promise<Array<TeamCoreStats>> {
         return this.teamCoreStatsService.getAllTeamCoreStats(true);
     }
 
     @Query(() => TeamCoreStats)
-    async oneTeamCoreStats(@Arg("id") id: number) {
+    async oneTeamCoreStats(@Arg("id") id: number): Promise<TeamCoreStats> {
         return this.teamCoreStatsService.getTeamCoreStatsByNumber(id, true);
     }
 
     @Query(() => [TeamCoreStats])
-    async teamCoreStats(@Arg("q") q: TeamCoreStatsQuery) {
+    async teamCoreStats(@Arg("q") q: TeamCoreStatsQuery): Promise<Array<TeamCoreStats>> {
         return this.teamCoreStatsService.getTeamCoreStats(q, true);
     }
 
     @Mutation(() => TeamCoreStats)
-    async createTeamCoreStats(@Arg("data") data: TeamCoreStatsInput) {
+    async createTeamCoreStats(@Arg("data") data: TeamCoreStatsInput): Promise<TeamCoreStats> {
         return this.teamCoreStatsService.createTeamCoreStats(data);
     }
 }

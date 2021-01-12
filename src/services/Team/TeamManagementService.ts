@@ -8,7 +8,6 @@ import { TYPES } from "../types";
 import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
 import { TeamToCaptain } from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 import { TeamToCaptainInput } from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
-import { UserInputError } from "apollo-server";
 
 
 export interface ITeamManagementService {
@@ -104,7 +103,7 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(!captain){
-            throw new UserInputError(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
+            throw new Error(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
         } else {
             await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
         }

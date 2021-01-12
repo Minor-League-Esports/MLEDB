@@ -1,11 +1,11 @@
 import { Queue, QueueScheduler } from "bullmq";
 import { getRedis } from "../../factories/IORedisFactory";
 
-const SalaryCheckQueueScheduler = new QueueScheduler("salarycheck", { connection: getRedis() });
+new QueueScheduler("salarycheck", { connection: getRedis() });
 export const SalaryCheckQueue = new Queue("salarycheck", { connection: getRedis() });
 
 SalaryCheckQueue.on("waiting", (job) => {
-    console.log("| " + Object.keys(job))
+    console.log("| " + Object.keys(job));
     console.log(`A job with ID ${job.id} is waiting`);
 });
 

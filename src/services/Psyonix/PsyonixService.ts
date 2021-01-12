@@ -1,6 +1,6 @@
 import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
-import { IPlayerService } from "../Player/PlayerService"
+import { IPlayerService } from "../Player/PlayerService";
 import { TYPES } from "../types";
 import { PsyonixApiResponse, PsyonixApiResponseFactory, PsyonixApiUserFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
@@ -42,12 +42,11 @@ export class PsyonixService implements IPsyonixService {
      * Get an array of trackerIds formatted for Psyonix, from PlayerAccounts.
      * @param accounts 
      */
-    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>) {
-        const trackerIdArrs = accounts.map((e) => {
+    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<string[]> {
+        return accounts.map((e) => {
             const parsedUrl = new URL(e.tracker);
             return parsedUrl.pathname.split("/")[4];
         });
-        return trackerIdArrs;
     }
 
     /**

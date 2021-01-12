@@ -36,7 +36,7 @@ export class Series {
     @Field(() => Date, {nullable: true})
     scheduled_time: Date;
 
-    @Property({default: false, columnType: "bit"})
+    @Property({default: false, columnType: "boolean"})
     @Field(() => Boolean)
     fullNcp: boolean;
 

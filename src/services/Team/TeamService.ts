@@ -51,16 +51,16 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByName(teamName: string, populate: boolean = false): Promise<Team> {
+    async getTeamByName(teamName: string, populate = false): Promise<Team> {
         teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
         return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
     }
 
     async getAverageSalaryForTeam(team: Team, league?: League): Promise<number> {
         await team.players.init();
-        let output = 0;
+        let output: number;
         if (league) {
-            let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
+            const leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
             if (leaguePlayers.length === 0) output = 0;
             else output = leaguePlayers.reduce((v, p) => v + p.salary, 0) / leaguePlayers.length;
         } else {
@@ -71,7 +71,7 @@ export class TeamService implements ITeamService {
 
     async getTotalSalaryForTeam(team: Team, league?: League): Promise<number> {
         if (league) {
-            let leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase())
+            const leaguePlayers = team.players.getItems().filter(p => p.league.toLowerCase() === league.toLowerCase());
             if (leaguePlayers.length === 0) return 0;
             return leaguePlayers.reduce((v, p) => v + p.salary, 0);
         } else {
@@ -79,7 +79,7 @@ export class TeamService implements ITeamService {
         }
     }
 
-    async getPlayers(team: Team, league?: League, includeNonPlaying: boolean = false): Promise<Array<Player>> {
+    async getPlayers(team: Team, league?: League, includeNonPlaying = false): Promise<Array<Player>> {
         const players = team.players.getItems().filter(p => p.role !== Role.NONE || includeNonPlaying);
         if (league) {
             return players.filter(p => p.league.toLowerCase() === league.toLowerCase());

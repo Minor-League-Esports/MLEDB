@@ -12,11 +12,16 @@ export abstract class SalaryCheckCommand {
     async salarycheck(command: CommandMessage): Promise<void> {
         const mleid = command.args["mleid"];
         if (!mleid) {
-            await command.reply("You must provide an MLEID.")
+            await command.reply("You must provide an MLEID.");
             return;
         }
-
-        this.salaryCheckService.pingAllValidPlatforms(mleid);
-        await command.reply(`All accounts related to ${mleid} have been checked and saved.`);
+        const mleIDRegex = mleid?.toString().match(/^([\d]+)$/);
+        if (mleIDRegex) {
+            this.salaryCheckService.pingAllValidPlatforms(mleid);
+            await command.reply(`All accounts related to ${mleid} have been checked and saved.`);
+        }
+        else {
+            await command.reply("You must provide a valid MLEID.");
+        }
     }
 }
