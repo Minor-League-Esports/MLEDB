@@ -57,9 +57,9 @@ export class TeamManagementService implements ITeamManagementService {
     }
 
     async assignAssistantGeneralManager(team: Team, mode: Mode, player?: Player): Promise<Team> {
-        if(mode == Mode.DOUBLES){
+        if (mode == Mode.DOUBLES) {
             team.doublesAssistantGeneralManager = player;
-        } else if(mode == Mode.STANDARD){
+        } else if (mode == Mode.STANDARD) {
             team.standardAssistantGeneralManager = player;
         } else {
             throw new Error("Mode is invalid, must be doubles or standard.");
@@ -86,8 +86,8 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.league = league;
         teamToCaptainInput.player = player.id;
         teamToCaptainInput.team = team.name;
-        const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        if(!captain){
+        const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        if (!captain) {
             await this.teamToCaptainService.createTeamToCaptain(teamToCaptainInput);
         } else {
             await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
