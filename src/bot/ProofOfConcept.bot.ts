@@ -14,6 +14,7 @@ import {fileExtension} from "../constants";
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`),
     ]
 })
 

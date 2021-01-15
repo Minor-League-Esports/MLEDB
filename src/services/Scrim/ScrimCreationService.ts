@@ -1,14 +1,12 @@
 import { Message, MessageEmbed } from "discord.js";
-import { injectable } from "inversify";
+import { inject, injectable } from "inversify";
 import { modeToString } from "../../models/db/Enums/Mode";
 import { Scrim } from "../../models/internal/Scrim/Scrim";
+import { BrandingService } from "../Branding/BrandingService";
+import { TYPES } from "../types";
 
 export interface IScrimCreationService {
     reactions(): Promise<Array<string>>;
-
-    defaultColor(): Promise<string>;
-
-    logoUrl(): Promise<string>;
 
     initTitle(): Promise<string>;
 
@@ -29,16 +27,10 @@ export interface IScrimCreationService {
 
 @injectable()
 export class ScrimCreationService implements IScrimCreationService {
+    @inject(TYPES.BrandingService) brandingService: BrandingService;
+        
     async reactions(): Promise<Array<string>> {
         return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
-    }
-
-    async defaultColor(): Promise<string> {
-        return "#2A4B82";
-    }
-
-    async logoUrl(): Promise<string> {
-        return "https://i.imgur.com/6anH1sI.png";
     }
 
     async initTitle(): Promise<string> {
@@ -85,8 +77,8 @@ Press 🚫 at any time to cancel.`;
 
     async getInitEmbed(): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.defaultColor())
-            .setThumbnail(await this.logoUrl())
+            .setColor(await this.brandingService.getMLEColors())
+            .setThumbnail(await this.brandingService.getMLELogoLink())
             .setTitle(await this.initTitle())
             .setDescription("Initializing, please wait...");
         return embed;
@@ -101,8 +93,8 @@ Press 🚫 at any time to cancel.`;
 
     async getQueueEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.defaultColor())
-            .setThumbnail(await this.logoUrl())
+            .setColor(await this.brandingService.getMLEColors())
+            .setThumbnail(await this.brandingService.getMLELogoLink())
             .setTitle(await this.initTitle())
             .setDescription(await this.queueDescription())
             .addField(...(await this.queueOptionDoubles()))

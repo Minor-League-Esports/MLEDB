@@ -38,6 +38,7 @@ import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
 import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheckService";
 import {IScrimCreationService, ScrimCreationService} from "./Scrim/ScrimCreationService";
+import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
 
 
 let initialized = false;
@@ -82,7 +83,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
     myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
-    myContainer.bind<IScrimCreationService>(TYPES.SalaryCheckService).to(ScrimCreationService);
+    myContainer.bind<IScrimCreationService>(TYPES.ScrimCreationService).to(ScrimCreationService);
+    myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
 
 

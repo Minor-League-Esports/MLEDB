@@ -1,11 +1,12 @@
 import { Command, CommandMessage } from "@typeit/discord";
-import { MessageReaction, User } from "discord.js";
+import { Message, MessageReaction, User } from "discord.js";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { Scrim } from "../../../models/internal/Scrim/Scrim";
 import { ScrimStatus } from "../../../models/internal/Scrim/ScrimStatus";
 import { ScrimType } from "../../../models/internal/Scrim/ScrimType";
 import { lazyInject } from "../../../services/inversify.config";
 import { IPlayerService } from "../../../services/Player/PlayerService";
+import { IScrimChannelService } from "../../../services/Scrim/ScrimChannelService";
 import { IScrimCreationService } from "../../../services/Scrim/ScrimCreationService";
 import { TYPES } from "../../../services/types";
 import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType } from "../../helpers/CollectorHelpers";
@@ -13,7 +14,8 @@ import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers/Mult
 import { MLECommand } from "../../helpers/MLECommand";
 
 export abstract class StartScrimCommand {
-    @lazyInject(TYPES.ScrimService) scrimService: IScrimCreationService;
+    @lazyInject(TYPES.ScrimCreationService) scrimCreationService: IScrimCreationService;
+    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("startScrim")
@@ -25,11 +27,14 @@ export abstract class StartScrimCommand {
         scrim.mode = Mode.DOUBLES;
         scrim.numGames = 5;
 
-        const response = await command.reply(await this.scrimService.getInitEmbed());
-        await this.scrimService.setupInitEmbed(response);
-        response.edit(await this.scrimService.getQueueEmbed(scrim));
+        const setupMessage = await command.reply(await this.scrimCreationService.getInitEmbed());
+        await this.scrimCreationService.setupInitEmbed(setupMessage);
+        setupMessage.edit(await this.scrimCreationService.getQueueEmbed(scrim));
+
+        let publicMessage;
 
         const collector = new MultiMessageCollectorHelper(command);
+
         collector.add(async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
             await reaction.users.remove(user.id);
 
@@ -39,6 +44,8 @@ export abstract class StartScrimCommand {
                     // TODO: Scrim authors may not be players, must support Community Members as well
                     scrim.author = await this.playerService.getPlayerByDiscordId(command.author.id);
                     scrim.createdTime = new Date();
+                    publicMessage = await this.scrimChannelService.post(scrim) as Message;
+                    await this.scrimChannelService.setupPost(publicMessage);
                     return [CollectorHelperExitStatus.SUCCESS, "Setup complete."];
 
                 case "🚫":
@@ -76,11 +83,27 @@ export abstract class StartScrimCommand {
                     return [CollectorHelperExitStatus.FAIL, "Reaction not supported, setup cancelled."];
             }
 
-            await response.edit(await this.scrimService.getQueueEmbed(scrim));
+            await setupMessage.edit(await this.scrimCreationService.getQueueEmbed(scrim));
             return [CollectorHelperExitStatus.WAIT];
         }, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: response,
+            collectorTarget: setupMessage,
+            timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
+        });
+
+        collector.add(async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+            await reaction.users.remove(user.id);
+
+            switch (reaction.emoji.name) {
+                case "✅":
+                    return [CollectorHelperExitStatus.WAIT, "You signed up!"];
+
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        }, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: publicMessage,
             timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
         });
 

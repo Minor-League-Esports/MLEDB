@@ -31,7 +31,8 @@ export const TYPES = {
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
-    ScrimService: Symbol.for("ScrimService"),
+    ScrimCreationService: Symbol.for("ScrimCreationService"),
+    ScrimChannelService: Symbol.for("ScrimChannelService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
