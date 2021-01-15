@@ -21,7 +21,6 @@ import {BallchasingService, IBallchasingService} from "./Ballchasing/Ballchasing
 import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
 import {BrandingService, IBrandingService} from "./Branding/BrandingService";
 import {ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
-import {GuidService, IGuidService} from "./Guid/GuidService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -62,7 +61,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
     myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
-    myContainer.bind<IGuidService>(TYPES.GuidService).to(GuidService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
