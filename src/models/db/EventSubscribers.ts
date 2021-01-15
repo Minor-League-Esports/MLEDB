@@ -4,4 +4,4 @@ import {Player} from "./Player/Player.type";
 
 export const Subscribers: [EventSubscriber] = [
     PlayerSubscriber as EventSubscriber<Player>
-]
+];

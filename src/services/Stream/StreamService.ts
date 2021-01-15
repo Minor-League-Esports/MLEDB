@@ -9,14 +9,14 @@ export interface IStreamService {
 export class StreamService implements IStreamService {
     readableStreamToBuffer(input: NodeJS.ReadableStream): Promise<Buffer> {
         // if(!(input instanceof ReadableStream)) throw new Error("Input is wrong!")
-        return new Promise(async resolve => {
+        return new Promise(resolve => {
             const output: any[] = [];
-            input.on('data', (d) => {
+            input.on("data", (d) => {
                 output.push(d);
             });
-            input.on('end', () => {
-                resolve(Buffer.concat(output))
-            })
-        })
+            input.on("end", () => {
+                resolve(Buffer.concat(output));
+            });
+        });
     }
 }

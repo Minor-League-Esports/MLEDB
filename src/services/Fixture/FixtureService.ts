@@ -31,7 +31,7 @@ export class FixtureService implements IFixtureService {
     }
 
     async getFixtures(query: FixtureQuery, populate?: boolean): Promise<Array<Fixture>> {
-        return this.orm.em.find(Fixture, <any>query, {populate})
+        return this.orm.em.find(Fixture, <any>query, {populate});
     }
 
     async createFixture(data: FixtureInput): Promise<Fixture> {

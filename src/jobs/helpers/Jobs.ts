@@ -1,4 +1,4 @@
 export enum Jobs {
-    WAIVERS = 'waivers',
-    RFA = 'rfa',
+    WAIVERS = "waivers",
+    RFA = "rfa",
 }

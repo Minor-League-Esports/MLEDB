@@ -6,5 +6,5 @@ initInversify(true).then(async () => {
     console.log("~Listening for jobs~");
     setInterval(() => {
     }, 1 << 30);
-})
+});
 

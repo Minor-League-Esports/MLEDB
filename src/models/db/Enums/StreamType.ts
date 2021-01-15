@@ -7,11 +7,11 @@ export enum StreamType {
 }
 
 @InputType()
-class StreamTypeInput {
-    @Field(type => StreamType)
+export class StreamTypeInput {
+    @Field(() => StreamType)
     streamtype: StreamType;
 }
 
 registerEnumType(StreamType, {
     name: "StreamType"
-})
+});

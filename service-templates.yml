@@ -7,7 +7,6 @@ services:
     environment:
       - NODE_ENV
     volumes:
-      - "./volumes/db:/app/volumes/db"
       - "./src:/app/src"
   bot_template:
     build:
@@ -18,5 +17,4 @@ services:
       - NODE_ENV
       - bot_template
     volumes:
-      - "./volumes/db:/app/volumes/db"
       - "./src:/app/src"

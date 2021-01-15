@@ -19,17 +19,17 @@ export interface IDivisionService {
 
 @injectable()
 export class DivisionService implements IDivisionService {
-    @inject(TYPES.ORM) orm: MikroORM
+    @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllDivisions(populate?: boolean): Promise<Array<Division>> {
         return this.orm.em.find(Division, {}, {populate});
     }
 
-    async getDivisionByName(divisionName: string, populate: boolean = false): Promise<Division> {
+    async getDivisionByName(divisionName: string, populate = false): Promise<Division> {
         return this.orm.em.findOneOrFail(Division, {name: divisionName}, {populate});
     }
 
-    async getDivisions(query: DivisionQuery, populate: boolean = false): Promise<Array<Division>> {
+    async getDivisions(query: DivisionQuery, populate = false): Promise<Array<Division>> {
         return this.orm.em.find(Division, <any>query, {populate});
     }
 

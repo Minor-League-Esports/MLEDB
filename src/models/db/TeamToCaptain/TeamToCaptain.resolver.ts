@@ -6,34 +6,34 @@ import {lazyInject} from "../../../services/inversify.config";
 import {ITeamToCaptainService} from "../../../services/TeamToCaptain/TeamToCaptainService";
 
 
-@Resolver(of => TeamToCaptain)
+@Resolver(() => TeamToCaptain)
 export class TeamToCaptainResolver {
     @lazyInject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService ;
 
     // Return all instances of TeamToCaptain
     @Query(() => [TeamToCaptain])
-    async allTeamToCaptains() {
+    async allTeamToCaptains(): Promise<Array<TeamToCaptain>> {
         return this.teamToCaptainService.getAllTeamToCaptains(true);
     }
     // Find a single TeamToCaptain
     @Query(() => TeamToCaptain)
-    async teamToCaptain(@Arg("id") id: number) {
+    async teamToCaptain(@Arg("id") id: number): Promise<TeamToCaptain> {
         return this.teamToCaptainService.getTeamToCaptainById(id,true);
     }
 
     @Query(() => [TeamToCaptain])
-    async teamToCaptains(@Arg("q") q: TeamToCaptainQuery) {
-        return this.teamToCaptainService.getTeamToCaptains(q, true)
+    async teamToCaptains(@Arg("q") q: TeamToCaptainQuery): Promise<Array<TeamToCaptain>> {
+        return this.teamToCaptainService.getTeamToCaptains(q, true);
 
     }
 
     @Mutation(() => TeamToCaptain)
-    async createTeamToCaptain(@Arg("data") data: TeamToCaptainInput) {
+    async createTeamToCaptain(@Arg("data") data: TeamToCaptainInput): Promise<TeamToCaptain> {
         return this.teamToCaptainService.createTeamToCaptain(data);
     }
 
     @Mutation(() => TeamToCaptain)
-    async updateTeamToCaptain(@Arg("data") data: TeamToCaptainInput, @Arg("id") id: number) {
+    async updateTeamToCaptain(@Arg("data") data: TeamToCaptainInput, @Arg("id") id: number): Promise<TeamToCaptain> {
         return this.teamToCaptainService.updateTeamToCaptain(data, id);
     }
 }

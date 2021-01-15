@@ -5,8 +5,7 @@ import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {TYPES} from "../../../services/types";
 import {
     CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    MultiMessageCollectorHelper
+    CollectorHelperFunctionOutput
 } from "../../helpers/CollectorHelpers";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
@@ -14,6 +13,8 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {IStreamService} from "../../../services/Stream/StreamService";
 import {lazyInject} from "../../../services/inversify.config";
 import {Message} from "discord.js";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 
 
 export abstract class FilesCommand {
@@ -23,16 +24,18 @@ export abstract class FilesCommand {
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("bucketDebug")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Lists all files in bucket",
     })
     @MLECommand()
-    async bucketDebug(command: CommandMessage) {
-        let reply: string;
-        reply = await this.fileStorageService.listAllFiles();
-        await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``)
+    async bucketDebug(command: CommandMessage): Promise<void> {
+        const reply: string = await this.fileStorageService.listAllFiles();
+        await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``);
     }
 
     @Command("replays")
@@ -42,7 +45,7 @@ export abstract class FilesCommand {
         description: "Uploads a replay file, does not save it in the database"
     })
     @MLECommand()
-    async uploadReplay(command: CommandMessage) {
+    async uploadReplay(command: CommandMessage): Promise<void> {
         await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
 
         const collector = new MultiMessageCollectorHelper(command);
@@ -55,7 +58,7 @@ export abstract class FilesCommand {
                 const uploadDatas = await Promise.all(uploadDataPromises);
                 for (const m of uploadDatas) {
                     await message.reply(`Replay URL: ${m.ballchasing.location}`);
-                    await this.ballchasingService.getReplayStats(m.ballchasing.id)
+                    await this.ballchasingService.getReplayStats(m.ballchasing.id);
                 }
 
                 return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
@@ -63,10 +66,10 @@ export abstract class FilesCommand {
 
             if (message.attachments.size) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
-                for (const [key, attachment] of message.attachments) {
-                    const isReplay = attachment.name?.endsWith(".replay")
+                for (const attachment of message.attachments.values()) {
+                    const isReplay = attachment.name?.endsWith(".replay");
                     if (!isReplay) {
-                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."]
+                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
                     if (attachment && attachment.name) {
                         uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
@@ -76,9 +79,9 @@ export abstract class FilesCommand {
                 }
                 return [CollectorHelperExitStatus.WAIT];
             } else {
-                return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"]
+                return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
             }
-        })
+        });
 
         collector.start();
     }

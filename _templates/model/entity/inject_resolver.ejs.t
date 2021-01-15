@@ -1,6 +1,6 @@
 ---
 inject: true
-to: src/models/db/Resolvers.ts
+to: src/models/Resolvers.ts
 after: \[Function, ...Function\[\]\] = \[
 skip_if: <%= Name %>Resolver,
 ---

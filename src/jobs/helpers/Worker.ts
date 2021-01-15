@@ -15,7 +15,7 @@ export class Worker {
         this.worker.on("waiting", (job: Job) => {
             console.log("| " + Object.keys(job));
             console.log(`A job with ID ${job.id} is waiting in the ${this.jobType} queue`);
-        })
+        });
     }
     jobType: Jobs;
     worker: BullWorker;

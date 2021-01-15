@@ -1,6 +1,5 @@
-import {inject, injectable} from "inversify";
+import {injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
-import {Role} from "../../models/db/Enums/Role";
 
 export interface LeagueMetaInfo {
     color:string;
@@ -25,14 +24,14 @@ export interface IBrandingService {
 @injectable()
 export class BrandingService implements IBrandingService {
     leagueMeta: LeagueMetaInfos;
-    footer = [`JUSTIIIN. JUUUSTIIIIIIN.`,
-        `THIS IS ROCKET LEAGUE.`,
-        `They stay alive! We go to game five.`,
-        `Remkoe the first one there... A great goal by Remkoe!`,
-        `Deevoooo!`,
-        `Squishy to the ceiling — he puts it through!`,
-        `The Kuxir pinch, the man is a legend!`,
-        `Fairy Peak! He's carrying it, the goal line, he scored it!`,
+    footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
+        "THIS IS ROCKET LEAGUE.",
+        "They stay alive! We go to game five.",
+        "Remkoe the first one there... A great goal by Remkoe!",
+        "Deevoooo!",
+        "Squishy to the ceiling — he puts it through!",
+        "The Kuxir pinch, the man is a legend!",
+        "Fairy Peak! He's carrying it, the goal line, he scored it!",
         "All yours.",
         "Calculated.",
         "Centering.",
@@ -87,7 +86,7 @@ export class BrandingService implements IBrandingService {
             [League.CHAMPION]:{color: "#7E55CE", badge:"https://i.imgur.com/fstWYDV.png"},
             [League.MASTER]:{color: "#d10056", badge:"https://i.imgur.com/P09DO4i.png"},
             [League.PREMIER]:{color: "#E2B22D", badge:"https://i.imgur.com/mtiIj3f.png"}
-        }
+        };
 
     }
     async getColorByLeague(leagueName: League): Promise<string> {
@@ -103,7 +102,7 @@ export class BrandingService implements IBrandingService {
     }
 
     async getMLEColors(): Promise<string> {
-        return (this.leagueMeta)[League.UNKNOWN].color
+        return (this.leagueMeta)[League.UNKNOWN].color;
     }
 
     async getRandomFooter(): Promise<string> {
@@ -112,13 +111,13 @@ export class BrandingService implements IBrandingService {
 
     async roleSyntax(input: string): Promise<string> {
         if(input === "FA"){
-            return "Free Agent"
+            return "Free Agent";
         }
         else if(input === "WW"){
-            return "Waiver Wire"
+            return "Waiver Wire";
         }
         else {
-            const role = await this.toProperCase(input.slice(0,input.length-1))
+            const role = await this.toProperCase(input.slice(0,input.length-1));
             const letter = input.slice(input.length-1);
             return `${role} ${letter}`;
         }
