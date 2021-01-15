@@ -1,4 +1,4 @@
-import { Message, MessageEmbed } from "discord.js"
+import { Message, MessageEmbed } from "discord.js";
 import { injectable } from "inversify";
 import { modeToString } from "../../models/db/Enums/Mode";
 import { Scrim } from "../../models/internal/Scrim/Scrim";
@@ -29,19 +29,19 @@ export interface IScrimCreationService {
 
 @injectable()
 export class ScrimCreationService implements IScrimCreationService {
-    async reactions() {
+    async reactions(): Promise<Array<string>> {
         return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
     }
 
-    async defaultColor() {
+    async defaultColor(): Promise<string> {
         return "#2A4B82";
     }
 
-    async logoUrl() {
+    async logoUrl(): Promise<string> {
         return "https://i.imgur.com/6anH1sI.png";
     }
 
-    async initTitle() {
+    async initTitle(): Promise<string> {
         return "MLE Scrim Queue";
     }
 
@@ -83,7 +83,7 @@ Press 🚫 at any time to cancel.`;
         return ["Current Settings", `Format: ${scrim.scrimType}\nGames: ${scrim.numGames}\nMode: ${modeToString(scrim.mode)}`];
     }
 
-    async getInitEmbed() {
+    async getInitEmbed(): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.defaultColor())
             .setThumbnail(await this.logoUrl())
@@ -92,14 +92,14 @@ Press 🚫 at any time to cancel.`;
         return embed;
     }
 
-    async setupInitEmbed(message: Message) {
-        for (let reaction of await this.reactions()) {
+    async setupInitEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.reactions()) {
             await message.react(reaction);
         }
         return;
     }
 
-    async getQueueEmbed(scrim: Scrim) {
+    async getQueueEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.defaultColor())
             .setThumbnail(await this.logoUrl())

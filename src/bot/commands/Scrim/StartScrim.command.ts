@@ -18,7 +18,7 @@ export abstract class StartScrimCommand {
 
     @Command("startScrim")
     @MLECommand()
-    async startScrim(command: CommandMessage) {
+    async startScrim(command: CommandMessage): Promise<void> {
 
         const scrim = new Scrim();
         scrim.scrimType = ScrimType.CASUAL;

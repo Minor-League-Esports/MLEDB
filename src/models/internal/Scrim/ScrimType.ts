@@ -3,4 +3,4 @@ export enum ScrimType {
     SLIGHT_COMPETITIVE = "SLIGHT_COMPETITIVE",
     CASUAL = "CASUAL",
     FOURMANS = "FOURMANS"
-};
+}

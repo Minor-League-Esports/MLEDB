@@ -7,10 +7,10 @@ export enum Mode {
 export function modeToString(mode: Mode): string {
     switch (mode) {
         case Mode.DOUBLES:
-            return "doubles"
+            return "doubles";
 
         case Mode.STANDARD:
-            return "standard"
+            return "standard";
 
         default:
             return "n/a";
