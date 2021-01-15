@@ -5,8 +5,8 @@ to: src/models/db/<%= Name %>/<%= Name %>.resolver.ts
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {<%= Name %>} from "./<%= Name %>.type";
 import {<%= Name %>Input, <%= Name %>Query} from "./<%= Name %>.inputs";
-import {TYPES} from "../../services/types";
-import {lazyInject} from "../../services/inversify.config";
+import {TYPES} from "../../../services/types";
+import {lazyInject} from "../../../services/inversify.config";
 
 <%
     if(locals.keyType){

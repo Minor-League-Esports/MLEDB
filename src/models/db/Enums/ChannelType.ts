@@ -16,11 +16,11 @@ export enum ChannelType{
 }
 
 @InputType()
-class ChannelTypeInput {
-    @Field(type => ChannelType)
+export class ChannelTypeInput {
+    @Field(() => ChannelType)
     channeltype: ChannelType;
 }
 
 registerEnumType(ChannelType, {
     name: "ChannelType"
-})
+});

@@ -7,7 +7,7 @@ import {Role} from "../Enums/Role";
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
     getSubscribedEntities(): EntityName<Player>[] {
-        return [Player]
+        return [Player];
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
@@ -21,7 +21,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         }
         const deprecated_roles = [Role.ReserveA,Role.ReserveB,Role.ReserveC];
         if(deprecated_roles.includes(args.entity.role)){
-            throw new Error("Reserve Roles have been deprecated and new reserves may not be signed.")
+            throw new Error("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
     }
 

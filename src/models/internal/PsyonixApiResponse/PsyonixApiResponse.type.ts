@@ -33,6 +33,25 @@ export class PsyonixApiPlayerSkills {
     mu: number;
 }
 
+export function PsyonixApiPlayerSkillsFactory(data: Record<string, unknown>): PsyonixApiPlayerSkills {
+    if (!data.hasOwnProperty("playlist") ||
+        !data.hasOwnProperty("tier") ||
+        !data.hasOwnProperty("division") ||
+        !data.hasOwnProperty("skill") ||
+        !data.hasOwnProperty("matches_played") ||
+        !data.hasOwnProperty("win_streak") ||
+        !data.hasOwnProperty("sigma") ||
+        !data.hasOwnProperty("mu")
+    ) {
+        throw new Error("Found malformed player_skill.");
+    }
+    else {
+        // PlayerSkill Interface contract is now enforcable. 
+        return new PsyonixApiPlayerSkills(data as unknown as PlayerSkill);
+    }
+}
+
+
 export class PsyonixApiUser {
     constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
         this.userName = userName;
@@ -45,48 +64,31 @@ export class PsyonixApiUser {
     playlists: Array<PsyonixApiPlayerSkills>;
 }
 
-export class PsyonixApiResponse {
-    constructor(platform: Platform, users: Array<PsyonixApiUser>) {
-        this.platform = platform;
-        this.users = users;
-    }
-
-    platform: Platform;
-    users: Array<PsyonixApiUser>;
-}
-
-function PsyonixApiPlayerSkillsFactory(data: any): PsyonixApiPlayerSkills {
-    if (!data.hasOwnProperty("playlist") ||
-        !data.hasOwnProperty("tier") ||
-        !data.hasOwnProperty("division") ||
-        !data.hasOwnProperty("skill") ||
-        !data.hasOwnProperty("matches_played") ||
-        !data.hasOwnProperty("win_streak") ||
-        !data.hasOwnProperty("sigma") ||
-        !data.hasOwnProperty("mu")
-    ) {
-        throw new Error("Found malformed player_skill.");
-    }
-
-    // PlayerSkill Interface contract is now enforcable. 
-    return new PsyonixApiPlayerSkills(data as PlayerSkill);
-}
-
-function PsyonixApiUserFactory(data: any): PsyonixApiUser {
+export function PsyonixApiUserFactory(data: Record<string, unknown>): PsyonixApiUser {
     if (!data.hasOwnProperty("user_name") ||
         !data.hasOwnProperty("player_skills") ||
         !Array.isArray(data.player_skills)) {
         throw new Error("Found malformed user.");
     }
 
-    let userId: string, userName: string, playlists: Array<PsyonixApiPlayerSkills>;
-    userName = data.user_name;
-    playlists = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
-    userId = data.user_id;
-
+    const userName: string = (data.user_name as any).toString();
+    const playlists: Array<PsyonixApiPlayerSkills> = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
+    const userId: string = (data.user_id as any).toString();
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, data: any): PsyonixApiResponse {
-    return new PsyonixApiResponse(platform, data.map(PsyonixApiUserFactory));
+export class PsyonixApiResponse {
+    constructor(platform: Platform, status: number, users: Array<PsyonixApiUser>) {
+        this.platform = platform;
+        this.status = status;
+        this.users = users;
+    }
+
+    platform: Platform;
+    status: number;
+    users: Array<PsyonixApiUser>;
+}
+
+export function PsyonixApiResponseFactory(platform: Platform, status: number, users: Array<PsyonixApiUser>): PsyonixApiResponse {
+    return new PsyonixApiResponse(platform, status, users);
 }

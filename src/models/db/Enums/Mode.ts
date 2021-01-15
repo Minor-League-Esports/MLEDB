@@ -19,11 +19,11 @@ export function modeToString(mode: Mode): string {
 }
 
 @InputType()
-class ModeInput {
-    @Field(type => Mode)
+export class ModeInput {
+    @Field(() => Mode)
     mode: Mode;
 }
 
 registerEnumType(Mode, {
     name: "Mode"
-})
+});

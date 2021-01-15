@@ -26,11 +26,11 @@ export class MatchService implements IMatchService {
     }
 
     async getMatchById(id: number, populate?: boolean): Promise<Match> {
-        return this.orm.em.findOneOrFail(Match, {id}, {populate: true});
+        return this.orm.em.findOneOrFail(Match, {id}, {populate});
     }
 
     async getMatches(query: MatchQuery, populate?: boolean): Promise<Array<Match>> {
-        return this.orm.em.find(Match, <any>query, {populate})
+        return this.orm.em.find(Match, <any>query, {populate});
     }
 
     async createMatch(data: MatchInput): Promise<Match> {

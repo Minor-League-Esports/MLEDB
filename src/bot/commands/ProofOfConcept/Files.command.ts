@@ -1,63 +1,89 @@
-import {Command, CommandMessage, Guard} from "@typeit/discord";
-import {MLECommand} from "../../helpers/MLECommand";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
+import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {TYPES} from "../../../services/types";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput
 } from "../../helpers/CollectorHelpers";
-import { Message } from "discord.js";
-import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
+import {MLECommand} from "../../helpers/MLECommand";
+import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {IStreamService} from "../../../services/Stream/StreamService";
+import {lazyInject} from "../../../services/inversify.config";
+import {Message} from "discord.js";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 
 
 export abstract class FilesCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
+    @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
+    @lazyInject(TYPES.StreamService) streamService: IStreamService;
+    @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
-    @Command("upload")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_LEADERSHIP))
+    @Command("bucketDebug")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Lists all files in bucket",
+    })
     @MLECommand()
-    async uploadFile(command: CommandMessage) {
-        await command.reply("Please upload your files now... you have 5 minutes")
+    async bucketDebug(command: CommandMessage): Promise<void> {
+        const reply: string = await this.fileStorageService.listAllFiles();
+        await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``);
+    }
+
+    @Command("replays")
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Uploads a replay file, does not save it in the database"
+    })
+    @MLECommand()
+    async uploadReplay(command: CommandMessage): Promise<void> {
+        await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
 
         const collector = new MultiMessageCollectorHelper(command);
 
         const messages: Message[] = [];
+        const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             if (message.content === "continue") {
                 messages.forEach(m => m.delete());
-                return [CollectorHelperExitStatus.SUCCESS, "Processing Files, please be patient"];
+                await message.reply("Please wait for uploads to finalize");
+                const uploadDatas = await Promise.all(uploadDataPromises);
+                for (const m of uploadDatas) {
+                    await message.reply(`Replay URL: ${m.ballchasing.location}`);
+                    await this.ballchasingService.getReplayStats(m.ballchasing.id);
+                }
+
+                return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
             }
 
             if (message.attachments.size) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
-                for (const [key, attachment] of message.attachments) {
+                for (const attachment of message.attachments.values()) {
+                    const isReplay = attachment.name?.endsWith(".replay");
+                    if (!isReplay) {
+                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
+                    }
                     if (attachment && attachment.name) {
-                        const fileStream = await this.fileStorageService.downloadFile(attachment.url);
-                        await this.fileStorageService.uploadFile(fileStream, `${directory}/${attachment.name}`, attachment.size);
+                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
                         await message.react("✅");
                         messages.push(message);
                     }
                 }
                 return [CollectorHelperExitStatus.WAIT];
             } else {
-                return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"]
+                return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
             }
-        })
+        });
 
         collector.start();
-
-    }
-
-    @Command("bucketDebug")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
-    @MLECommand()
-    async bucketDebug(command: CommandMessage) {
-        let reply: string;
-        reply = await this.fileStorageService.listAllFiles();
-        await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``)
-
     }
 }

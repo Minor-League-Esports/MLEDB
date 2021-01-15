@@ -16,7 +16,7 @@ export class SeriesInput {
     scheduled_time: Date;
 
     @Field(() => Number, {nullable: true})
-    fixture: Number;
+    fixture: number;
 }
 
 

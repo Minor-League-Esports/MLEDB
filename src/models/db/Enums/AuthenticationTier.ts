@@ -14,9 +14,13 @@ export enum AuthenticationTier {
      */
     LO,
     /**
-     * Franchise Manager, General Managers, Assistant General Managers
+     * Franchise Manager
      */
-    FRANCHISE_LEADERSHIP,
+    FRANCHISE_MANAGER,
+    /**
+     * General Managers, Assistant General Managers
+     */
+    FRANCHISE_STAFF,
     /**
      * Team Captains
      */
@@ -32,11 +36,11 @@ export enum AuthenticationTier {
 }
 
 @InputType()
-class AuthenticationTierInput {
-    @Field(type => AuthenticationTier)
+export class AuthenticationTierInput {
+    @Field(() => AuthenticationTier)
     authenticationTier: AuthenticationTier;
 }
 
 registerEnumType(AuthenticationTier, {
     name: "AuthenticationTier"
-})
+});

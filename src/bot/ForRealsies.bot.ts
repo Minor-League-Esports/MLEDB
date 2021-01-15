@@ -1,9 +1,10 @@
 import {CommandMessage, CommandNotFound, Discord} from "@typeit/discord";
 import Path from "path";
 import {MLECommand} from "./helpers/MLECommand";
+import {fileExtension} from "../constants";
 
 @Discord("|", {
-    import: Path.join(__dirname, "commands", "ForRealsies", "*.command.ts")
+    import: Path.join(__dirname, "commands", "ForRealsies", `*.command${fileExtension}`)
 })
 export abstract class Bot {
     protected constructor() {
@@ -12,7 +13,7 @@ export abstract class Bot {
 
     @CommandNotFound()
     @MLECommand()
-    async notFoundA(command: CommandMessage) {
+    async notFoundA(command: CommandMessage): Promise<void> {
         await command.reply("Eat my bootie");
     }
 }

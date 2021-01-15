@@ -1,6 +1,5 @@
 import { TextChannel, Message } from "discord.js";
-import { defaultOptions } from ".";
-import { CollectorHelperArgs, CollectorHelperOptions, CollectorHelperFunction, CollectorHelperFunctionOutput, CollectorHelperExitStatus } from ".";
+import { CollectorHelperArgs, CollectorHelperOptions, CollectorHelperFunction, CollectorHelperFunctionOutput, CollectorHelperExitStatus, defaultOptions } from "./index";
 
 export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
     return async (...iArgs) => {
@@ -20,7 +19,7 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
 
         const result: CollectorHelperFunctionOutput = await func(...iArgs);
         // Map booleans to enums so we can use them moving forward
-        if (typeof result[0] === 'boolean') {
+        if (typeof result[0] === "boolean") {
             if (result[0]) result[0] = CollectorHelperExitStatus.SUCCESS;
             else result[0] = CollectorHelperExitStatus.FAIL;
         }
@@ -40,5 +39,5 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
                 args.collector.stop();
                 break;
         }
-    }
-}
+    };
+};

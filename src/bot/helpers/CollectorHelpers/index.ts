@@ -1,5 +1,8 @@
-import { CommandMessage } from "@typeit/discord";
 import { Collector, Message, MessageReaction, User } from "discord.js";
+
+export * from "./MultiMessageCollectorHelper";
+export * from "./ReactionCollectorHelpers";
+export * from "./SingleMessageCollectorHelper";
 
 export enum CollectorType {
     MESSAGE,
@@ -17,7 +20,7 @@ export interface CollectorHelperOptions {
 
 export const defaultOptions: CollectorHelperOptions = {
     resetTimerOnFail: true
-}
+};
 
 export type CollectorHelperFunctionOutput =
     [boolean, string?]
@@ -46,3 +49,5 @@ export interface CollectorFunctionInputArgs {
     collectorType?: CollectorType;
     collectorTarget?: Message;
 }
+
+export type CollectorFinalFunction = (messages: Map<string, Message>) => any;

@@ -1,5 +1,5 @@
 import {Client} from "@typeit/discord";
-import {TextChannel} from "discord.js";
+import {fileExtension} from "../constants";
 
 export async function getDiscordClient(): Promise<Client> {
     const botName = process.env["bot"];
@@ -8,7 +8,7 @@ export async function getDiscordClient(): Promise<Client> {
         if (botName) {
             client = new Client({
                 classes: [
-                    `${__dirname}/../bot/${botName}.bot.ts`
+                    `${__dirname}/../bot/${botName}.bot${fileExtension}`
                 ],
                 silent: false,
                 variablesChar: ":"
@@ -17,20 +17,27 @@ export async function getDiscordClient(): Promise<Client> {
 
 
             console.log(`${botName} Bot is ready!`);
-            const onlineChannel = <TextChannel>await client.channels.fetch("776250968165318736");
-            const onlineMessage = await onlineChannel.messages.fetch("776250990135214100");
-            const reaction = await onlineMessage.react("✅");
 
-            const removeReaction = async () => {
-                console.log("Removing online reaction");
-                await reaction.remove();
+
+            client.user?.setActivity( {
+                name: "Pocket League",
+                type: "PLAYING"
+            });
+
+            console.log("Status set.");
+
+            const clearStatus = async () => {
+                console.log("Removing presence");
+                await client?.user?.setPresence({status: "invisible"});
+
                 process.kill(process.pid, "SIGUSR2");
             };
-            process.once("beforeExit", removeReaction);
-            process.once("disconnect", removeReaction);
-            process.once("SIGUSR2", removeReaction);
-            process.once("SIGHUP", removeReaction);
-            process.once("SIGINT", removeReaction);
+            process.once("beforeExit", clearStatus);
+            process.once("disconnect", clearStatus);
+            process.once("SIGUSR2", clearStatus);
+            process.once("SIGHUP", clearStatus);
+            process.once("SIGINT", clearStatus);
+            process.once("SIGTERM", clearStatus);
         } else {
             client = new Client({
                 classes: [],

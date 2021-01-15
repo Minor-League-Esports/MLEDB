@@ -1,16 +1,14 @@
-import { Message, TextChannel } from "discord.js";
-import { CollectorHelperArgs, CollectorHelperExitStatus, CollectorHelperFunction, CollectorHelperOptions, defaultOptions } from ".";
+import { TextChannel } from "discord.js";
+import { CollectorHelperArgs, CollectorHelperExitStatus, CollectorHelperFunction, CollectorHelperOptions, defaultOptions } from "./index";
 
 // TODO: Make this take in a message for context that is not the initiator
 export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction, callback: (...args: any[]) => any): (...args: any[]) => void => {
-    console.log("ALPHA")
     return async (...iArgs) => {
-        console.log("OMEGA")
         const context: TextChannel = <TextChannel>args.initiator.channel;
 
         const result = await func(...iArgs);
 
-        if (typeof result[0] === 'boolean') {
+        if (typeof result[0] === "boolean") {
             if (result[0]) result[0] = CollectorHelperExitStatus.SUCCESS;
             else result[0] = CollectorHelperExitStatus.FAIL;
         }
@@ -32,6 +30,6 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
                 callback();
                 break;
         }
-    }
+    };
 
-}
+};

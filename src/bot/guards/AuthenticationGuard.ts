@@ -13,13 +13,18 @@ class AuthGuard {
             client,
             next
         ) => {
-            const authorAuthTier = await this.authService.getPermissionLevelByDiscordId(message.author.id);
-            if (authorAuthTier <= minTier) {
-                await next();
-            } else {
-                await message.reply("Sorry, you aren't allowed to do that")
+            try {
+                const authorAuthTier = await this.authService.getPermissionLevelByDiscordId(message.author.id);
+                if (authorAuthTier <= minTier) {
+                    await next();
+                } else {
+                    await message.reply("Sorry, you aren't allowed to do that");
+                }
+            } catch (e) {
+                console.log(e);
+                await message.reply("An error has occurred.");
             }
-        }
+        };
     }
 }
 

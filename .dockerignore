@@ -4,3 +4,4 @@ node_modules
 _templates
 types
 volumes
+.sqlite
