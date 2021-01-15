@@ -50,7 +50,7 @@ export abstract class PlayerAccountsCommand {
                 player = await this.playerService.getPlayerByDiscordId(command.author.id);
             } else {
                 accounts = await this.playerAccountService.getPlayerAccountsByMLEID(mleid);
-                player = await this.playerService.getPlayerByMLEID(mleid);
+                player = await this.playerService.getPlayerByMLEID(mleid, true);
             }
             await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker}`).join("\n")}`);
         } catch (_e) {

@@ -1,14 +1,14 @@
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 import {Redis} from "ioredis";
-import {QueueScheduler, Queue as BullQueue, Job} from "bullmq";
+import {QueueScheduler, Queue as BullQueue, Job, JobsOptions} from "bullmq";
 import {Jobs} from "./Jobs";
 
 export class Queue {
     @lazyInject(TYPES.Redis) redis: Redis;
 
-    constructor (job: Jobs) {
-        this.queue = new BullQueue(job, {connection: this.redis});
+    constructor (job: Jobs, defaultJobOptions: JobsOptions = {removeOnComplete: true}) {
+        this.queue = new BullQueue(job, {connection: this.redis, defaultJobOptions: defaultJobOptions});
         this.jobType = job;
         this.queue.on("waiting", (job: Job) => {
             console.log("| " + Object.keys(job));

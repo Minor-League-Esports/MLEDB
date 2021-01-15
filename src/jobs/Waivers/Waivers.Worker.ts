@@ -1,17 +1,26 @@
 import {Player} from "../../models/db/Player/Player.type";
-import {getORM} from "../../factories/ORMFactory";
-import {Jobs} from "../helpers/Jobs";
-import {Worker} from "../helpers/Worker";
+import {Jobs, Worker} from "../helpers";
 
-async function handleWaiver() {
-    console.log("Evaluating waivers...");
-    const orm = await getORM();
-    const players = await orm.em.find(Player, {team: "Waivers"} as any);
-    for (let player of players) {
-        player = Object.assign(player, {team: "FA"});
-        console.log(`${player.name} is now a FA!`);
+
+class WaiversWorker extends Worker {
+    constructor() {
+        super();
     }
-    await orm.em.persistAndFlush(players);
+
+    readonly handler = async (): Promise<void> => {
+        console.log("Evaluating waivers...");
+        const players = await this.orm.em.find(Player, {team: "Waivers"} as any);
+        for (let player of players) {
+            player = Object.assign(player, {team: "FA"});
+            console.log(`${player.name} is now a FA!`);
+        }
+        await this.orm.em.persistAndFlush(players);
+    }
+
+    jobType() {
+        return Jobs.WAIVERS;
+    }
 }
 
-export const WaiverWorker = new Worker(Jobs.WAIVERS, handleWaiver);
+
+export const WaiverWorker = new WaiversWorker();
