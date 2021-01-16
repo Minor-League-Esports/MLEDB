@@ -18,6 +18,8 @@ export interface IScrimCreationService {
 
     queueOption4mans(): Promise<Array<string>>;
 
+    queueOptionCurrent(scrim: Scrim): Promise<[string, string]>;
+
     getInitEmbed(): Promise<MessageEmbed>;
 
     setupInitEmbed(message: Message): Promise<void>;

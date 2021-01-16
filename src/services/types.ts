@@ -33,6 +33,8 @@ export const TYPES = {
     ArrayHelperService: Symbol.for("ArrayHelperService"),
     ScrimCreationService: Symbol.for("ScrimCreationService"),
     ScrimChannelService: Symbol.for("ScrimChannelService"),
+    ScrimQueueService: Symbol.for("ScrimQueueService"),
+    ScrimManagerService: Symbol.for("ScrimManagerService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

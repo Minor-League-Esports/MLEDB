@@ -5,15 +5,22 @@ import { ChannelType } from "../../models/db/Enums/ChannelType";
 import { TYPES } from "../types";
 import { Client, Message, MessageEmbed, TextChannel } from "discord.js";
 import { IBrandingService } from "../Branding/BrandingService";
+import { modeToString } from "../../models/db/Enums/Mode";
 
 export interface IScrimChannelService { 
+    getScrimChannel(): Promise<TextChannel>;
+
     reactions(): Promise<Array<string>>;
 
+    queueDescription(): Promise<string>;
+
+    queueOptionCurrent(scrim: Scrim): Promise<[string, string]>;
+
+    getInitEmbed(): Promise<MessageEmbed>;
+
+    setupInitEmbed(message: Message): Promise<void>;
+
     getScrimEmbed(scrim: Scrim): Promise<MessageEmbed>;
-
-    post(scrim: Scrim): Promise<Message | undefined>;
-
-    setupPost(message: Message): Promise<void>;
 }
 
 @injectable()
@@ -22,31 +29,49 @@ export class ScrimChannelService implements IScrimChannelService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
+    async getScrimChannel(): Promise<TextChannel> { 
+        const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_UPDATES);
+        const channel = this.discordClient.channels.cache.get(channelID) as TextChannel | undefined;
+        if (!channel) { throw new Error("Scrim channel not found."); }
+        if (channel.type !== "text") {throw new Error("Scrim channel is not of type TEXT.");}
+        return channel;
+    }
+
     async reactions(): Promise<Array<string>> { 
-        return ["✅"];
+        return ["✅", "🚫"];
+    }
+
+    async queueDescription(): Promise<string> {
+        return `To join this scrim, press ✅.
+To leave this scrim, press 🚫.`;
+    }
+
+    async queueOptionCurrent(scrim: Scrim): Promise<[string, string]> {
+        return ["Current Settings", `Format: ${scrim.scrimType}\nGames: ${scrim.numGames}\nMode: ${modeToString(scrim.mode)}\nPlayers: ${scrim.players.length}`];
+    }
+
+    async getInitEmbed(): Promise<MessageEmbed> {
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getMLEColors())
+            .setThumbnail(await this.brandingService.getMLELogoLink())
+            .setDescription("Initializing, please wait...");
+        return embed;
+    }
+
+    async setupInitEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.reactions()) {
+            await message.react(reaction);
+        }
+        return;
     }
 
     async getScrimEmbed(scrim: Scrim): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getMLEColors())
             .setThumbnail(await this.brandingService.getMLELogoLink())
-            .setTitle(`Scrim by ${scrim.author.name}`)
+            .setDescription(await this.queueDescription())
+            .addField(...(await this.queueOptionCurrent(scrim)))
             .setFooter(await this.brandingService.getRandomFooter());
         return embed;
-    }
-
-    async post(scrim: Scrim): Promise<Message | undefined> {
-        const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_UPDATES);
-        const channel = this.discordClient.channels.cache.get(channelID) as TextChannel | undefined;
-        if (!channel) { return; }
-        if (channel.type !== "text") { return; }
-
-        const message = await channel.send(await this.getScrimEmbed(scrim));
-        return message;
-    }
-
-    async setupPost(message: Message): Promise<void> { 
-        for (const reaction of await this.reactions()) { await message.react(reaction); }
-        return;
     }
 }
