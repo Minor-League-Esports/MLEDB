@@ -1,4 +1,4 @@
-import { Collector, Message, MessageReaction, User } from "discord.js";
+import {Collector, Message, MessageReaction, User} from "discord.js";
 
 export * from "./MultiMessageCollectorHelper";
 export * from "./ReactionCollectorHelpers";
@@ -29,9 +29,10 @@ export type CollectorHelperFunction = (...args: any[]) => Promise<CollectorHelpe
 export type CollectorFilterFunction = (((message: Message) => boolean) | ((reaction: MessageReaction, user: User) => boolean));
 
 export enum CollectorHelperExitStatus {
-    SUCCESS,
-    WAIT,
-    FAIL,
+    SUCCESS = "SUCCESS",
+    WAIT = "WAIT",
+    FAIL = "FAIL",
+    DIE = "DIE"
 }
 
 
