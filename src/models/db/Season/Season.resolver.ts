@@ -4,11 +4,13 @@ import {SeasonInput, SeasonQuery} from "./Season.inputs";
 import {lazyInject} from "../../../services/inversify.config";
 import {ISeasonService} from "../../../services/Season/SeasonService";
 import {TYPES} from "../../../services/types";
+import {IRosterLockService, RosterLockService} from "../../../services/RosterLock/RosterLockService";
 
 
 @Resolver(() => Season)
 export class SeasonResolver {
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
+    @lazyInject(TYPES.RosterLockService) rosterLockService: IRosterLockService;
 
     // Return all instances of Season
     @Query(() => [Season])
@@ -24,6 +26,16 @@ export class SeasonResolver {
     @Query(() => [Season])
     async seasons(@Arg("q") q: SeasonQuery): Promise<Array<Season>> {
         return this.seasonService.getSeasons(q, true);
+    }
+
+    @Query(() => Season, {nullable:true})
+    async getCurrentSeason() {
+        return this.seasonService.getCurrentSeason();
+    }
+
+    @Query(() => Boolean)
+    async isCurrentSeasonRosterLocked(){
+        return this.rosterLockService.isRosterLocked();
     }
 
     @Mutation(() => Season)
