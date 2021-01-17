@@ -3,7 +3,6 @@ import {Subscribers} from "../models/db/EventSubscribers";
 
 let orm: MikroORM;
 
-
 export async function getORM(): Promise<MikroORM> {
     if (orm) return orm;
     orm = await MikroORM.init({
@@ -22,5 +21,10 @@ export async function getORM(): Promise<MikroORM> {
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
         return `${name} | ${meta.tableName}`;
     }).join("\n\t"));
+    // Try to connect to the database once every minute
+    // This should prevent cold start errors
+    setInterval(async () => {
+        await orm.connect();
+    }, 60000);
     return orm;
 }
