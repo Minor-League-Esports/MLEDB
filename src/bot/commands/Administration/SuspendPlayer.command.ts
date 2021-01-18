@@ -16,6 +16,7 @@ import {Player} from "../../../models/db/Player/Player.type";
 import * as chrono from "chrono-node";
 import {Role} from "../../../models/db/Enums/Role";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {Jobs} from "../../../jobs/helpers";
 
 export abstract class SuspendPlayerCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
@@ -87,7 +88,7 @@ export abstract class SuspendPlayerCommand {
             .finally(async () => {
                 const msDiff = suspensionEndTime.getTime() - new Date().getTime();
                 await this.playerService.updatePlayer({team: "RFA", role: Role.NONE}, player.id);
-                await RFAQueue.queue.add("rfa", {mleid: player.mleid}, {delay: msDiff});
+                await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
                 await command.reply("Suspension applied...");
             });
 
