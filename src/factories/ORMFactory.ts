@@ -24,7 +24,9 @@ export async function getORM(): Promise<MikroORM> {
     // Try to connect to the database once every minute
     // This should prevent cold start errors
     setInterval(async () => {
-        await orm.connect();
+        if (!await orm.isConnected()){
+            await orm.connect();
+        }
     }, 60000);
     return orm;
 }
