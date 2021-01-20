@@ -1,19 +1,19 @@
-import { Command, CommandMessage } from "@typeit/discord";
-import { MessageReaction, User } from "discord.js";
-import { Mode } from "../../../models/db/Enums/Mode";
-import { Scrim } from "../../../models/internal/Scrim/Scrim";
-import { ScrimStatus } from "../../../models/internal/Scrim/ScrimStatus";
-import { ScrimType } from "../../../models/internal/Scrim/ScrimType";
-import { lazyInject } from "../../../services/inversify.config";
-import { IPlayerService } from "../../../services/Player/PlayerService";
-import { IScrimChannelService } from "../../../services/Scrim/ScrimChannelService";
-import { IScrimCreationService } from "../../../services/Scrim/ScrimCreationService";
-import { IScrimManagerService } from "../../../services/Scrim/ScrimManagerService";
-import { IScrimQueueService } from "../../../services/Scrim/ScrimQueueService";
-import { TYPES } from "../../../services/types";
-import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType } from "../../helpers/CollectorHelpers";
-import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
-import { MLECommand } from "../../helpers/MLECommand";
+import {Command, CommandMessage} from "@typeit/discord";
+import {MessageReaction, User} from "discord.js";
+import {Mode} from "../../../models/db/Enums/Mode";
+import {Scrim} from "../../../models/internal/Scrim/Scrim";
+import {ScrimStatus} from "../../../models/internal/Scrim/ScrimStatus";
+import {ScrimType} from "../../../models/internal/Scrim/ScrimType";
+import {lazyInject} from "../../../services/inversify.config";
+import {IPlayerService} from "../../../services/Player/PlayerService";
+import {IScrimChannelService} from "../../../services/Scrim/ScrimChannelService";
+import {IScrimCreationService} from "../../../services/Scrim/ScrimCreationService";
+import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
+import {IScrimQueueService} from "../../../services/Scrim/ScrimQueueService";
+import {TYPES} from "../../../services/types";
+import {CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType} from "../../helpers/CollectorHelpers";
+import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
+import {MLECommand} from "../../helpers/MLECommand";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimCreationService) scrimCreationService: IScrimCreationService;
@@ -82,6 +82,10 @@ export abstract class StartScrimCommand {
                                 if (await this.scrimQueueService.addPlayer(scrim, scrimReactor)) { 
                                     await pendingMessage.edit(await this.scrimChannelService.getScrimEmbed(scrim));
                                 }
+
+                                if (await this.scrimQueueService.isFull(scrim)) { 
+                                    return [CollectorHelperExitStatus.SUCCESS];
+                                }
                                 break;
                             
                             case "🚫":
@@ -138,6 +142,10 @@ export abstract class StartScrimCommand {
 
                 case "🔠":
                     scrim.scrimType = ScrimType.FOURMANS;
+                    break;
+                
+                case "1️⃣":
+                    scrim.mode = Mode.SOLO;
                     break;
             }
 

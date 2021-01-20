@@ -1,11 +1,14 @@
-import { injectable } from "inversify";
-import { Player } from "../../models/db/Player/Player.type";
-import { Scrim } from "../../models/internal/Scrim/Scrim";
+import {injectable} from "inversify";
+import {modeToInt} from "../../models/db/Enums/Mode";
+import {Player} from "../../models/db/Player/Player.type";
+import {Scrim} from "../../models/internal/Scrim/Scrim";
 
 export interface IScrimQueueService { 
     isPlayerQueued(scrim: Scrim, player: Player): Promise<boolean>;
 
-    isEmpty(scrim: Scrim): Promise<boolean>
+    isEmpty(scrim: Scrim): Promise<boolean>;
+
+    isFull(scrim: Scrim): Promise<boolean>;
 
     addPlayer(scrim: Scrim, player: Player): Promise<boolean>;
 
@@ -22,13 +25,18 @@ export class ScrimQueueService implements IScrimQueueService {
         return !scrim.players.length;
     }
 
+    async isFull(scrim: Scrim): Promise<boolean> {
+        return !(scrim.players.length < (modeToInt(scrim.mode) * 2));
+    }
+
     /**
      * Returns true if the player is added to the queue, and false otherwise.
      * @param scrim 
      * @param player 
      */
     async addPlayer(scrim: Scrim, player: Player): Promise<boolean> {
-        if (!(await this.isPlayerQueued(scrim, player))) {
+        if (!(await this.isPlayerQueued(scrim, player)) &&
+            !(await this.isFull(scrim))) {
             scrim.players.push(player);
             return true;
         }

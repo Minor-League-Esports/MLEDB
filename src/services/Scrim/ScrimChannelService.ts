@@ -1,11 +1,12 @@
-import { inject, injectable } from "inversify";
-import { Scrim } from "../../models/internal/Scrim/Scrim";
-import { IChannelMapService } from "../ChannelMap/ChannelMapService";
-import { ChannelType } from "../../models/db/Enums/ChannelType";
-import { TYPES } from "../types";
-import { Client, Message, MessageEmbed, TextChannel } from "discord.js";
-import { IBrandingService } from "../Branding/BrandingService";
-import { modeToString } from "../../models/db/Enums/Mode";
+import {inject, injectable} from "inversify";
+import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {IChannelMapService} from "../ChannelMap/ChannelMapService";
+import {ChannelType} from "../../models/db/Enums/ChannelType";
+import {TYPES} from "../types";
+import {Client, Message, MessageEmbed, TextChannel} from "discord.js";
+import {IBrandingService} from "../Branding/BrandingService";
+import {modeToString} from "../../models/db/Enums/Mode";
+import {IScrimQueueService} from "./ScrimQueueService";
 
 export interface IScrimChannelService { 
     getScrimChannel(): Promise<TextChannel>;
@@ -15,6 +16,8 @@ export interface IScrimChannelService {
     queueDescription(): Promise<string>;
 
     queueOptionCurrent(scrim: Scrim): Promise<[string, string]>;
+
+    queueIsFull(): Promise<[string, string]>;
 
     getInitEmbed(): Promise<MessageEmbed>;
 
@@ -28,6 +31,7 @@ export class ScrimChannelService implements IScrimChannelService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @inject(TYPES.ScrimQueueService) scrimQueueService: IScrimQueueService;
 
     async getScrimChannel(): Promise<TextChannel> { 
         const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_UPDATES);
@@ -48,6 +52,10 @@ To leave this scrim, press 🚫.`;
 
     async queueOptionCurrent(scrim: Scrim): Promise<[string, string]> {
         return ["Current Settings", `Format: ${scrim.scrimType}\nGames: ${scrim.numGames}\nMode: ${modeToString(scrim.mode)}\nPlayers: ${scrim.players.length}`];
+    } 
+
+    async queueIsFull(): Promise<[string, string]> { 
+        return ["Scrim is full!", "This will disappear when the scrim is reported."];
     }
 
     async getInitEmbed(): Promise<MessageEmbed> {
@@ -72,6 +80,11 @@ To leave this scrim, press 🚫.`;
             .setDescription(await this.queueDescription())
             .addField(...(await this.queueOptionCurrent(scrim)))
             .setFooter(await this.brandingService.getRandomFooter());
+        
+        if (await this.scrimQueueService.isFull(scrim)) { 
+            embed.addField(...(await this.queueIsFull()));
+        }
+        
         return embed;
     }
 }

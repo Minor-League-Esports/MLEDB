@@ -1,9 +1,9 @@
-import { Message, MessageEmbed } from "discord.js";
-import { inject, injectable } from "inversify";
-import { modeToString } from "../../models/db/Enums/Mode";
-import { Scrim } from "../../models/internal/Scrim/Scrim";
-import { BrandingService } from "../Branding/BrandingService";
-import { TYPES } from "../types";
+import {Message, MessageEmbed} from "discord.js";
+import {inject, injectable} from "inversify";
+import {modeToString} from "../../models/db/Enums/Mode";
+import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {BrandingService} from "../Branding/BrandingService";
+import {TYPES} from "../types";
 
 export interface IScrimCreationService {
     reactions(): Promise<Array<string>>;
@@ -32,7 +32,8 @@ export class ScrimCreationService implements IScrimCreationService {
     @inject(TYPES.BrandingService) brandingService: BrandingService;
         
     async reactions(): Promise<Array<string>> {
-        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
+        // TODO: Remove the SOLOS option once testing is complete
+        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠", "1️⃣"];
     }
 
     async initTitle(): Promise<string> {
