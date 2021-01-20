@@ -6,11 +6,11 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
     return async (...iArgs) => {
         const context: TextChannel = <TextChannel>args.initiator.channel;
 
-        const result = await func(...iArgs);
+        let result = await func(...iArgs);
 
         if (typeof result[0] === "boolean") {
-            if (result[0]) result[0] = CollectorHelperExitStatus.SUCCESS;
-            else result[0] = CollectorHelperExitStatus.FAIL;
+            if (result[0]) result = [CollectorHelperExitStatus.SUCCESS, result[1]];
+            else result = [CollectorHelperExitStatus.FAIL, result[1]];
         }
 
 
