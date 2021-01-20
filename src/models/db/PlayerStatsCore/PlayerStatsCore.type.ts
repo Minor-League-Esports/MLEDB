@@ -1,8 +1,9 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, Enum, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {PlayerStatsCoreInput} from "./PlayerStatsCore.inputs";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Player} from "../Player/Player.type";
+import {Color} from "../Enums/Color";
 
 @Entity()
 @ObjectType()
@@ -24,6 +25,10 @@ export class PlayerStatsCore {
     @ManyToOne(() => SeriesReplay)
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
+
+    @Enum()
+    @Field(() => Color)
+    color: Color;
 
     // Sadly must be nullable because the player may not be in the directory as of creation
     @ManyToOne(() => Player, {nullable: true})
@@ -54,6 +59,7 @@ export class PlayerStatsCore {
     @Field(() => Boolean)
     mvp: boolean;
 
+    @Property()
     @Field(() => Number)
     mvpr: number;
 
