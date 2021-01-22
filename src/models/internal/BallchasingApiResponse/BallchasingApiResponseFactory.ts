@@ -21,7 +21,7 @@ import {
 } from "./BallchasingApiResponse";
 
 // TODO: make error messages suck less in this file
-// TODO: add overtime_seconds next to overtime bool
+// TODO: add overtime_seconds next to overtime bool is not present unless overtime bool === true
 
 /*
  * Player Stats
@@ -66,7 +66,69 @@ function BallchasingApiPlayerStatsBoostFactory(input: unknown): BallchasingApiPl
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = data;
-    return output as BallchasingApiPlayerStatsBoost;
+    if (data.hasOwnProperty("bpm")
+        && data.hasOwnProperty("bcpm")
+        && data.hasOwnProperty("avg_amount")
+        && data.hasOwnProperty("amount_collected")
+        && data.hasOwnProperty("amount_stolen")
+        && data.hasOwnProperty("amount_collected_big")
+        && data.hasOwnProperty("amount_stolen_big")
+        && data.hasOwnProperty("amount_collected_small")
+        && data.hasOwnProperty("amount_stolen_small")
+        && data.hasOwnProperty("count_collected_big")
+        && data.hasOwnProperty("count_stolen_big")
+        && data.hasOwnProperty("count_collected_small")
+        && data.hasOwnProperty("count_stolen_small")
+        && data.hasOwnProperty("amount_overfill")
+        && data.hasOwnProperty("amount_overfill_stolen")
+        && data.hasOwnProperty("amount_used_while_supersonic")
+        && data.hasOwnProperty("time_zero_boost")
+        && data.hasOwnProperty("percent_zero_boost")
+        && data.hasOwnProperty("time_full_boost")
+        && data.hasOwnProperty("percent_full_boost")
+        && data.hasOwnProperty("time_boost_0_25")
+        && data.hasOwnProperty("time_boost_25_50")
+        && data.hasOwnProperty("time_boost_50_75")
+        && data.hasOwnProperty("time_boost_75_100")
+        && data.hasOwnProperty("percent_boost_0_25")
+        && data.hasOwnProperty("percent_boost_25_50")
+        && data.hasOwnProperty("percent_boost_50_75")
+        && data.hasOwnProperty("percent_boost_75_100")
+    ) {
+        output.bpm = Number.parseInt(data.bpm.toString());
+        output.bcpm = Number.parseFloat(data.bcpm.toString());
+        output.avg_amount = Number.parseFloat(data.avg_amount.toString());
+        output.amount_collected = Number.parseInt(data.amount_collected.toString());
+        output.amount_stolen = Number.parseInt(data.amount_stolen.toString());
+        output.amount_collected_big = Number.parseInt(data.amount_collected_big.toString());
+        output.amount_stolen_big = Number.parseInt(data.amount_stolen_big.toString());
+        output.amount_collected_small = Number.parseInt(data.amount_collected_small.toString());
+        output.amount_stolen_small = Number.parseInt(data.amount_stolen_small.toString());
+        output.count_collected_big = Number.parseInt(data.count_collected_big.toString());
+        output.count_stolen_big = Number.parseInt(data.count_stolen_big.toString());
+        output.count_collected_small = Number.parseInt(data.count_collected_small.toString());
+        output.count_stolen_small = Number.parseInt(data.count_stolen_small.toString());
+        output.amount_overfill = Number.parseInt(data.amount_overfill.toString());
+        output.amount_overfill_stolen = Number.parseInt(data.amount_overfill_stolen.toString());
+        output.amount_used_while_supersonic = Number.parseInt(data.amount_used_while_supersonic.toString());
+        output.time_zero_boost = Number.parseFloat(data.time_zero_boost.toString());
+        output.percent_zero_boost = Number.parseFloat(data.percent_zero_boost.toString());
+        output.time_full_boost = Number.parseFloat(data.time_full_boost.toString());
+        output.percent_full_boost = Number.parseFloat(data.percent_full_boost.toString());
+        output.time_boost_0_25 = Number.parseFloat(data.time_boost_0_25.toString());
+        output.time_boost_25_50 = Number.parseFloat(data.time_boost_25_50.toString());
+        output.time_boost_50_75 = Number.parseFloat(data.time_boost_50_75.toString());
+        output.time_boost_75_100 = Number.parseFloat(data.time_boost_75_100.toString());
+        output.percent_boost_0_25 = Number.parseFloat(data.percent_boost_0_25.toString());
+        output.percent_boost_25_50 = Number.parseFloat(data.percent_boost_25_50.toString());
+        output.percent_boost_50_75 = Number.parseFloat(data.percent_boost_50_75.toString());
+        output.percent_boost_75_100 = Number.parseFloat(data.percent_boost_75_100.toString());
+
+        return output as BallchasingApiPlayerStatsBoost;
+
+    } else {
+        throw new Error("Invalid input!");
+    }
 }
 
 function BallchasingApiPlayerStatsMovementFactory(input: unknown): BallchasingApiPlayerStatsMovement {
