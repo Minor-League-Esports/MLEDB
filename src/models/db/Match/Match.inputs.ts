@@ -19,7 +19,7 @@ export class MatchInput {
     season: number;
 
     @Field(() => Number, {nullable: true})
-    match_number: number;
+    matchNumber: number;
 }
 
 
