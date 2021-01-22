@@ -1,3 +1,4 @@
+import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
@@ -20,6 +21,7 @@ import {IStreamService, StreamService} from "./Stream/StreamService";
 import {BallchasingService, IBallchasingService} from "./Ballchasing/BallchasingService";
 import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
 import {BrandingService, IBrandingService} from "./Branding/BrandingService";
+import {ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -35,6 +37,7 @@ import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
+import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
 
 
 let initialized = false;
@@ -49,6 +52,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
     myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
     myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);
@@ -78,6 +82,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISeasonService>(TYPES.SeasonService).to(SeasonService);
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
+    myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
+    myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
 
 
     // Singleton bindings

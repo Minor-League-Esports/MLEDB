@@ -1,12 +1,9 @@
-import {inject, injectable} from "inversify";
-import {Platform} from "../../models/db/Enums/Platform";
-import {IPlayerService} from "../Player/PlayerService";
-import {TYPES} from "../types";
-import {
-    PsyonixApiResponse,
-    PsyonixApiResponseFactory
-} from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
-import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
+import { inject, injectable } from "inversify";
+import { Platform } from "../../models/db/Enums/Platform";
+import { IPlayerService } from "../Player/PlayerService";
+import { TYPES } from "../types";
+import { PsyonixApiResponse, PsyonixApiResponseFactory, PsyonixApiUserFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
 
 export interface IPsyonixService {
@@ -15,8 +12,6 @@ export interface IPsyonixService {
     getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<Array<string>>;
 
     getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse>;
-
-    getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>>;
 }
 
 @injectable()
@@ -63,57 +58,24 @@ export class PsyonixService implements IPsyonixService {
         const platformCode = await this.getPlatformCode(platform);
         const trackerIds = await this.getTrackerIdsFromPlayerAccounts(accounts);
         const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
+            // by default, superagent throws an error on any failed request
+            // superagent also treats all 4xx and 5xx codes as failures
+            // we want to handle 400 codes ourself, 
+            // so with ok(), we are specifying exactly which codes are "successes" for us
+            // if the status is not ok, then this function is never exited because
+            // superagent threw an error
+            .ok(res => res.status === 200 || res.status === 400)
             .set("content-type", "application/json")
             .set("Authorization", process.env["psyonix_token"] ?? "")
             .send({ player_ids: trackerIds });
 
-        if (response.statusType === 2) {
-            return PsyonixApiResponseFactory(platform, response.body);
-        }
-
-        throw new Error(`Unexpected status ${response.status} from Psyonix API.`);
-    }
-
-    /**
-     * Creates an array with one PsyonixApiResponse per platform on which an MLEID has an account.
-     */
-    async getResponseByMleid(mleid: number): Promise<Array<PsyonixApiResponse>> {
-        const player = await this.playerService.getPlayerByMLEID(mleid);
-        await player.accounts.loadItems();
-
-        const steamAccounts = [];
-        const xboxAccounts = [];
-        const epicAccounts = [];
-        const ps4Accounts = [];
-        for (const account of player.accounts) {
-            switch (account.platform) {
-                case Platform.STEAM:
-                    steamAccounts.push(account);
-                    break;
-
-                case Platform.XBOX:
-                    xboxAccounts.push(account);
-                    break;
-
-                case Platform.PS4:
-                    ps4Accounts.push(account);
-                    break;
-
-                case Platform.EPIC:
-                    epicAccounts.push(account);
-                    break;
-
-                default:
-                    break;
-            }
-        }
-
-        const promises = [];
-        if (steamAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.STEAM, steamAccounts)); }
-        if (xboxAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.XBOX, xboxAccounts)); }
-        if (epicAccounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.EPIC, epicAccounts)); }
-        if (ps4Accounts.length) { promises.push(this.getResponseByPlayerAccounts(Platform.PS4, ps4Accounts)); }
-
-        return await Promise.all(promises);
+        // PsyonixApiResponseFactory expects an array for the body, 
+        // but the PsyApi returns an object on 400 codes
+        // So we're checking to ensure it's a 200 before sending it, 
+        // and sending an empty array otherwise.
+        const users = response.status === 200
+            ? response.body.map(PsyonixApiUserFactory)
+            : [];
+        return PsyonixApiResponseFactory(platform, response.status, users);
     }
 }

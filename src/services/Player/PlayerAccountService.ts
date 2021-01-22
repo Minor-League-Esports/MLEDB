@@ -44,7 +44,7 @@ export class PlayerAccountService implements IPlayerAccountService {
     }
 
     async getPlayerAccountsByMLEID(mleid: number): Promise<PlayerAccount[]> {
-        const player = await this.playerService.getPlayerByMLEID(mleid);
+        const player = await this.playerService.getPlayerByMLEID(mleid, true);
         const accounts = await player.accounts.init();
         return accounts.getItems();
     }

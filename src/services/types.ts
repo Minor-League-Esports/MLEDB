@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    ScrimService: Symbol.for("ScrimService"),
     ReplayFileService: Symbol.for("ReplayFileService"),
     StreamService: Symbol.for("StreamService"),
     BallchasingService: Symbol.for("BallchasingService"),
@@ -28,6 +29,8 @@ export const TYPES = {
     PlayerAccountService: Symbol.for("PlayerAccountService"),
     TeamService: Symbol.for("TeamService"),
     PsyonixService: Symbol.for("PsyonixService"),
+    SalaryCheckService: Symbol.for("SalaryCheckService"),
+    ArrayHelperService: Symbol.for("ArrayHelperService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
