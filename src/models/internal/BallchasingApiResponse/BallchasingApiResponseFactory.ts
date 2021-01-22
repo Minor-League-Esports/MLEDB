@@ -196,7 +196,6 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
         && data.hasOwnProperty("time_infront_ball")
         && data.hasOwnProperty("time_most_back")
         && data.hasOwnProperty("time_most_forward")
-        && data.hasOwnProperty("goals_against_while_last_defender")
         && data.hasOwnProperty("time_closest_to_ball")
         && data.hasOwnProperty("time_farthest_from_ball")
         && data.hasOwnProperty("percent_defensive_third")
@@ -224,7 +223,7 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
         output.time_infront_ball = Number.parseFloat(data.time_infront_ball.toString());
         output.time_most_back = Number.parseFloat(data.time_most_back.toString());
         output.time_most_forward = Number.parseFloat(data.time_most_forward.toString());
-        output.goals_against_while_last_defender = Number.parseInt(data.goals_against_while_last_defender.toString());
+        output.goals_against_while_last_defender = data.hasOwnProperty("goals_against_while_last_defender") ? Number.parseInt(data.goals_against_while_last_defender.toString()) : 0;
         output.time_closest_to_ball = Number.parseFloat(data.time_closest_to_ball.toString());
         output.time_farthest_from_ball = Number.parseFloat(data.time_farthest_from_ball.toString());
         output.percent_defensive_third = Number.parseFloat(data.percent_defensive_third.toString());
@@ -277,7 +276,6 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         && data.hasOwnProperty("end_time")
         && data.hasOwnProperty("name")
         && data.hasOwnProperty("id")
-        && data.hasOwnProperty("mvp")
         && data.hasOwnProperty("car_id")
         && data.hasOwnProperty("car_name")
         && data.hasOwnProperty("camera")
@@ -288,7 +286,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         output.end_time = Number.parseFloat(data.end_time.toString());
         output.name = data.name.toString();
         output.id = BallchasingApiPlayerIdFactory(data.id);
-        output.mvp = data.mvp.toString().toLowerCase() === "true";
+        output.mvp = data.hasOwnProperty("mvp");
         output.car_id = Number.parseInt(data.car_id.toString());
         output.car_name = data.car_name.toString();
         output.camera = BallchasingApiPlayerCameraFactory(data.camera);
@@ -551,7 +549,7 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
     if (data.hasOwnProperty("color")
         && data.hasOwnProperty("name")
         && data.hasOwnProperty("players")
-        && Array.isArray("players")
+        && Array.isArray(data.players)
         && data.hasOwnProperty("stats")) {
         output.color = data.color.toString();
         output.name = data.color.toString();
