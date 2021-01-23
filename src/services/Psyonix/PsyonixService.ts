@@ -49,7 +49,7 @@ export class PsyonixService implements IPsyonixService {
      */
     async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<string[]> {
         return accounts.map((e) => {
-            const platformID = e.platformID
+            const platformID = e.platformID;
             return platformID;
         });
     }
