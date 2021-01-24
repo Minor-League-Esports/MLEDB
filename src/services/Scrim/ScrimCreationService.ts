@@ -25,6 +25,8 @@ export interface IScrimCreationService {
     setupInitEmbed(message: Message): Promise<void>;
 
     getQueueEmbed(scrim: Scrim): Promise<MessageEmbed>;
+
+    getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -78,6 +80,10 @@ Press 🚫 at any time to cancel.`;
         return ["Current Settings", `Format: ${scrim.scrimType}\nGames: ${scrim.numGames}\nMode: ${modeToString(scrim.mode)}`];
     }
 
+    async queueOptionConfrim(): Promise<[string, string]> { 
+        return ["Are you sure?", "Please review your settings and check ✅ to confirm, or 🚫 to cancel."];
+    }
+
     async getInitEmbed(): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getMLEColors())
@@ -110,6 +116,12 @@ Press 🚫 at any time to cancel.`;
             .addField(...(await this.queueOptionCompetitive()))
             .addField(...(await this.queueOption4mans()))
             .addField(...(await this.queueOptionCurrent(scrim)));
+        return embed;
+    }
+
+    async getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed> { 
+        const embed = await this.getQueueEmbed(scrim);
+        embed.addField(...(await this.queueOptionConfrim()));
         return embed;
     }
 }
