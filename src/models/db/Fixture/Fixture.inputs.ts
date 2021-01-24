@@ -1,4 +1,5 @@
 import {Field, InputType} from "type-graphql";
+import {Mode} from "../Enums/Mode";
 
 @InputType()
 export class FixtureInput {
@@ -13,6 +14,9 @@ export class FixtureInput {
 
     @Field(() => Number, {nullable: true})
     match: number;
+
+    @Field(() => Mode, {nullable: true})
+    mode: Mode;
 }
 
 

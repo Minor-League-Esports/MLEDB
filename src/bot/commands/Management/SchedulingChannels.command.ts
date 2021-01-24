@@ -1,6 +1,7 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {modeToInt} from "../../../models/db/Enums/Mode";
 import {Team} from "../../../models/db/Team/Team.type";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
@@ -79,16 +80,20 @@ export abstract class SchedulingCommand {
             });
 
             for (const fixture of match.fixtures) { 
-                const channelName = `${fixture.home.name}-${fixture.away.name}`;
-                await command.guild?.channels.create(channelName, {
-                    type: "text",
-                    parent: category,
-                    permissionOverwrites: [
-                        ...this.overwritesBot(command),
-                        ...this.overwritesTeam(command, fixture.home),
-                        ...this.overwritesTeam(command, fixture.away)
-                    ]
-                });
+                // TODO: Once the database is actually real with proper data, 
+                // this IF should be unnecessary
+                if (fixture.mode) {
+                    const channelName = `${modeToInt(fixture.mode).toString()}s-${fixture.home.name}-${fixture.away.name}`;
+                    await command.guild?.channels.create(channelName, {
+                        type: "text",
+                        parent: category,
+                        permissionOverwrites: [
+                            ...this.overwritesBot(command),
+                            ...this.overwritesTeam(command, fixture.home),
+                            ...this.overwritesTeam(command, fixture.away)
+                        ]
+                    });
+                }
             }
         }
 
@@ -179,39 +184,47 @@ export abstract class SchedulingCommand {
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("pandas")).name,
-        //     away: (await this.teamService.getTeamByName("sharks")).name,
-        //     match: 7
+        //     home: (await this.teamService.getTeamByName("bulls")).name,
+        //     away: (await this.teamService.getTeamByName("elite")).name,
+        //     match: 7,
+        //     mode: Mode.DOUBLES
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("shadow")).name,
-        //     away: (await this.teamService.getTeamByName("flames")).name,
-        //     match: 7
+        //     home: (await this.teamService.getTeamByName("dodgers")).name,
+        //     away: (await this.teamService.getTeamByName("tyrants")).name,
+        //     match: 7,
+        //     mode: Mode.DOUBLES
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("pandas")).name,
-        //     away: (await this.teamService.getTeamByName("flames")).name,
-        //     match: 8
+        //     home: (await this.teamService.getTeamByName("bulls")).name,
+        //     away: (await this.teamService.getTeamByName("dodgers")).name,
+        //     match: 8,
+        //     mode: Mode.DOUBLES
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("shadow")).name,
-        //     away: (await this.teamService.getTeamByName("sharks")).name,
-        //     match: 8
+        //     home: (await this.teamService.getTeamByName("elite")).name,
+        //     away: (await this.teamService.getTeamByName("tyrants")).name,
+        //     match: 8,
+        //     mode: Mode.DOUBLES
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("pandas")).name,
-        //     away: (await this.teamService.getTeamByName("shadow")).name,
-        //     match: 9
+        //     home: (await this.teamService.getTeamByName("bulls")).name,
+        //     away: (await this.teamService.getTeamByName("tyrants")).name,
+        //     match: 9,
+        //     mode: Mode.DOUBLES
         // });
 
         // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("flames")).name,
-        //     away: (await this.teamService.getTeamByName("sharks")).name,
-        //     match: 9
+        //     home: (await this.teamService.getTeamByName("elite")).name,
+        //     away: (await this.teamService.getTeamByName("dodgers")).name,
+        //     match: 9,
+        //     mode: Mode.DOUBLES
         // });
+
+        console.log(await this.fixtureService.getAllFixtures(true));
     }
 }
