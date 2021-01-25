@@ -27,6 +27,8 @@ export interface IScrimCreationService {
     getQueueEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
     getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
+
+    getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -122,6 +124,15 @@ Press 🚫 at any time to cancel.`;
     async getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed> { 
         const embed = await this.getQueueEmbed(scrim);
         embed.addField(...(await this.queueOptionConfrim()));
+        return embed;
+    }
+
+    async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getMLEColors())
+            .setThumbnail(await this.brandingService.getMLELogoLink())
+            .setTitle("Setup complete.")
+            .addField(...(await this.queueOptionCurrent(scrim)));
         return embed;
     }
 }

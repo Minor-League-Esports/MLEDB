@@ -22,42 +22,47 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
+    _scrim: Scrim;
     get scrim(): Scrim { 
-        return this.scrim;
+        return this._scrim;
     }
     set scrim(scrim: Scrim) { 
-        this.scrim = scrim;
+        this._scrim = scrim;
     }
 
+    _collector: MultiMessageCollectorHelper;
     get collector(): MultiMessageCollectorHelper { 
-        return this.collector;
+        return this._collector;
     }
     set collector(collector: MultiMessageCollectorHelper) { 
-        this.collector = collector;
+        this._collector = collector;
     }
 
-    get creationMessage(): Message { 
-        return this.creationMessage;
+    _setupMessage: Message;
+    get setupMessage(): Message { 
+        return this._setupMessage;
     }
-    set creationMessage(creationMessage: Message) {
-        this.creationMessage = creationMessage;
+    set setupMessage(creationMessage: Message) {
+        this._setupMessage = creationMessage;
     }
 
+    _queueMessage: Message;
     get queueMessage(): Message {
-        return this.queueMessage;
+        return this._queueMessage;
     }
     set queueMessage(queueMessage: Message) {
-        this.queueMessage = queueMessage;
+        this._queueMessage = queueMessage;
     }
 
+    _pendingMessage: Message;
     get pendingMessage(): Message {
-        return this.pendingMessage;
+        return this._pendingMessage;
     }
     set pendingMessage(pendingMessage: Message) {
-        this.pendingMessage = pendingMessage;
+        this._pendingMessage = pendingMessage;
     }
 
-    async pending(message: Message): Promise<CollectorHelperFunctionOutput> {
+    pending = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         if (!(this.scrim.players.map(p => p.discordId)).includes(message.author.id)) {
             return [CollectorHelperExitStatus.WAIT];
         }
@@ -65,14 +70,15 @@ export abstract class StartScrimCommand {
         // TODO: here is where logic for collecting enough replays goes
         // Would return success once enough replays are uploaded,
         // and waits otherwise
-        return [CollectorHelperExitStatus.SUCCESS];
+        return [CollectorHelperExitStatus.SUCCESS, "I'm pretty sure you just uploaded replays, thanks."];
     }
 
-    async queuing(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> { 
+    queuing = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
         await reaction.users.remove(user.id);
 
-        const scrimJoiner = await this.playerService.getPlayerByDiscordId(user.id);
-        if (await this.scrimManagerService.isPlayerQueued(scrimJoiner)) {
+        // TODO: Also need to verify that the league is acceptable
+        const player = await this.playerService.getPlayerByDiscordId(user.id);
+        if (await this.scrimManagerService.isPlayerQueued(player)) {
             await user.send("You may only join one scrim at a time.");
             return [CollectorHelperExitStatus.WAIT];
         }
@@ -82,7 +88,7 @@ export abstract class StartScrimCommand {
                 // the if prevents unnecessary edits of the post
                 // by ensuring the queue has actually changed before doing anything
                 // TODO: this check will be made obsolete once ScrimManagerService is implemented
-                if (await this.scrimQueueService.addPlayer(this.scrim, scrimJoiner)) {
+                if (await this.scrimQueueService.addPlayer(this.scrim, player)) {
                     await this.queueMessage.edit(await this.scrimChannelService.getScrimEmbed(this.scrim));
                 }
 
@@ -98,7 +104,7 @@ export abstract class StartScrimCommand {
                     
                     this.collector.add(this.pending, {
                         collectorType: CollectorType.MESSAGE,
-                        collectorTarget: this.pendingMessage,
+                        collectorTarget: this.queueMessage,
                         timeout: 7200000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
                     });
                     return [CollectorHelperExitStatus.SUCCESS];
@@ -110,7 +116,7 @@ export abstract class StartScrimCommand {
                 // the if prevents unnecessary edits of the post
                 // by ensuring the queue has actually changed before doing anything
                 // TODO: this check will be made obsolete once ScrimManagerService is implemented
-                if (await this.scrimQueueService.removePlayer(this.scrim, scrimJoiner)) {
+                if (await this.scrimQueueService.removePlayer(this.scrim, player)) {
                     if (await this.scrimQueueService.isEmpty(this.scrim)) {
                         if (this.queueMessage.deletable) {this.queueMessage.delete();}
                         await this.scrimManagerService.purgeScrim(this.scrim);
@@ -124,11 +130,13 @@ export abstract class StartScrimCommand {
         return [CollectorHelperExitStatus.WAIT];
     }
 
-    async confirming(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> {
+    confirming = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         await reaction.users.remove(user.id);
-
+        
         switch (reaction.emoji.name) {
             case "✅": {
+                await this.setupMessage.reactions.removeAll();
+                await this.setupMessage.edit(await this.scrimCreationService.getCompleteEmbed(this.scrim));
                 this.queueMessage = await (await this.scrimChannelService.getScrimChannel())
                     .send(await this.scrimChannelService.getInitEmbed());
                 await this.scrimChannelService.setupInitEmbed(this.queueMessage);
@@ -139,7 +147,7 @@ export abstract class StartScrimCommand {
                     collectorTarget: this.queueMessage,
                     timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
                 });
-                return [CollectorHelperExitStatus.SUCCESS, "Setup complete."];
+                return [CollectorHelperExitStatus.SUCCESS];
 
             }
 
@@ -149,6 +157,66 @@ export abstract class StartScrimCommand {
             default:
                 return [CollectorHelperExitStatus.WAIT];
         }
+    }
+
+    setup = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
+        await reaction.users.remove(user.id);
+
+        switch (reaction.emoji.name) {
+            case "✅": {
+                this.scrim.status = ScrimStatus.CREATED;
+                this.scrim.createdTime = new Date();
+                if (!(await this.scrimManagerService.saveScrim(this.scrim))) {
+                    return [CollectorHelperExitStatus.FAIL, "There was an error generating this scrim."];
+                }
+
+                await this.setupMessage.edit(await this.scrimCreationService.getConfirmationEmbed(this.scrim));
+                this.collector.add(this.confirming, {
+                    collectorType: CollectorType.REACTION,
+                    collectorTarget: this.setupMessage,
+                    timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
+                });
+                return [CollectorHelperExitStatus.SUCCESS];
+            }
+
+            case "🚫":
+                return [CollectorHelperExitStatus.FAIL, "Setup cancelled."];
+
+            case "2️⃣":
+                this.scrim.mode = Mode.DOUBLES;
+                break;
+
+            case "3️⃣":
+                this.scrim.mode = Mode.STANDARD;
+                break;
+
+            case "5️⃣":
+                this.scrim.numGames = 5;
+                break;
+
+            case "7️⃣":
+                this.scrim.numGames = 7;
+                break;
+
+            case "🤝":
+                this.scrim.scrimType = ScrimType.CASUAL;
+                break;
+
+            case "💪":
+                this.scrim.scrimType = ScrimType.COMPETITIVE;
+                break;
+
+            case "🔠":
+                this.scrim.scrimType = ScrimType.FOURMANS;
+                break;
+
+            case "1️⃣":
+                this.scrim.mode = Mode.SOLO;
+                break;
+        }
+
+        await this.setupMessage.edit(await this.scrimCreationService.getQueueEmbed(this.scrim));
+        return [CollectorHelperExitStatus.WAIT];
     }
 
     @Command("queue")
@@ -173,71 +241,14 @@ export abstract class StartScrimCommand {
         this.scrim.mode = Mode.DOUBLES;
         this.scrim.numGames = 5;
 
-        this.creationMessage = await command.reply(await this.scrimCreationService.getInitEmbed());
-        await this.scrimCreationService.setupInitEmbed(this.creationMessage);
-        await this.creationMessage.edit(await this.scrimCreationService.getQueueEmbed(this.scrim));
+        this.setupMessage = await command.reply(await this.scrimCreationService.getInitEmbed());
+        await this.scrimCreationService.setupInitEmbed(this.setupMessage);
+        await this.setupMessage.edit(await this.scrimCreationService.getQueueEmbed(this.scrim));
 
         this.collector = new MultiMessageCollectorHelper(command);
-        this.collector.add(async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-            await reaction.users.remove(user.id);
-
-            switch (reaction.emoji.name) {
-                case "✅": {
-                    this.scrim.status = ScrimStatus.CREATED;
-                    this.scrim.createdTime = new Date();
-                    if (!(await this.scrimManagerService.saveScrim(this.scrim))) {
-                        return [CollectorHelperExitStatus.FAIL, "There was an error generating this scrim."];
-                    }
-                    await this.creationMessage.edit(await this.scrimCreationService.getConfirmationEmbed(this.scrim));
-                    this.collector.add(this.confirming, {
-                        collectorType: CollectorType.REACTION,
-                        collectorTarget: this.creationMessage,
-                        timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
-                    });
-                    return [CollectorHelperExitStatus.SUCCESS];
-                }
-
-                case "🚫":
-                    return [CollectorHelperExitStatus.FAIL, "Setup cancelled."];
-
-                case "2️⃣":
-                    this.scrim.mode = Mode.DOUBLES;
-                    break;
-
-                case "3️⃣":
-                    this.scrim.mode = Mode.STANDARD;
-                    break;
-
-                case "5️⃣":
-                    this.scrim.numGames = 5;
-                    break;
-
-                case "7️⃣":
-                    this.scrim.numGames = 7;
-                    break;
-
-                case "🤝":
-                    this.scrim.scrimType = ScrimType.CASUAL;
-                    break;
-
-                case "💪":
-                    this.scrim.scrimType = ScrimType.COMPETITIVE;
-                    break;
-
-                case "🔠":
-                    this.scrim.scrimType = ScrimType.FOURMANS;
-                    break;
-                
-                case "1️⃣":
-                    this.scrim.mode = Mode.SOLO;
-                    break;
-            }
-
-            await this.creationMessage.edit(await this.scrimCreationService.getQueueEmbed(this.scrim));
-            return [CollectorHelperExitStatus.WAIT];
-        }, {
+        this.collector.add(this.setup, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: this.creationMessage,
+            collectorTarget: this.setupMessage,
             timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
         });
 
