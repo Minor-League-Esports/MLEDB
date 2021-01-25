@@ -29,6 +29,11 @@ export class Season {
     @Field(() => Date)
     endDate: Date;
 
+    @Property({default: false})
+    @Field(() => Boolean)
+    rosterLocked: boolean;
+
+
     @OneToMany(() => Match, m => m.season)
     @Field(() => [Match])
     matches = new Collection<Match>(this);

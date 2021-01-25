@@ -1,7 +1,6 @@
 import "reflect-metadata";
 import {ApolloServer} from "apollo-server";
 import {buildSchema, MiddlewareFn} from "type-graphql";
-import {Resolvers} from "./models/Resolvers";
 import {getORM} from "./factories/ORMFactory";
 import {initInversify} from "./services/inversify.config";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
@@ -31,7 +30,7 @@ async function main() {
 
     const schema = await buildSchema(
         {
-            resolvers: Resolvers,
+            resolvers: (await import("./models/Resolvers")).Resolvers,
             dateScalarMode: "isoDate",
             validate: false,
             globalMiddlewares: [
