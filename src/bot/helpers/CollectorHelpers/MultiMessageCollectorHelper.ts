@@ -57,7 +57,7 @@ export class MultiMessageCollectorHelper {
                 switch (funcPair.collectorType) {
                     case CollectorType.MESSAGE:
                     default:
-                        this.collector = this.channel.createMessageCollector(funcPair.filter, { time: funcPair.timeout });
+                        this.collector = target.channel.createMessageCollector(funcPair.filter, { time: funcPair.timeout });
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
