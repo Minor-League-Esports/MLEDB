@@ -55,7 +55,7 @@ export abstract class FranchiseCommand {
         }
         let player: Player;
         try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"]);
+            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         } catch (_e){
             const e: Error = _e;
             if (e instanceof NotFoundError) {
@@ -129,7 +129,7 @@ export abstract class FranchiseCommand {
         }
         let player: Player;
         try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"]);
+            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         } catch (_e){
             const e: Error = _e;
             if (e instanceof NotFoundError) {
@@ -219,7 +219,7 @@ export abstract class FranchiseCommand {
         }
         let player: Player;
         try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"]);
+            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         } catch (_e){
             const e: Error = _e;
             if (e instanceof NotFoundError) {
@@ -324,7 +324,7 @@ export abstract class FranchiseCommand {
         }
         let player: Player;
         try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"]);
+            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         } catch (_e){
             const e: Error = _e;
             if (e instanceof NotFoundError) {
