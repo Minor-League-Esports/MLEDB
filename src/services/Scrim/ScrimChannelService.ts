@@ -11,6 +11,8 @@ import {IScrimQueueService} from "./ScrimQueueService";
 export interface IScrimChannelService { 
     getScrimChannel(): Promise<TextChannel>;
 
+    getReportChannel(): Promise<TextChannel>;
+
     reactions(): Promise<Array<string>>;
 
     queueDescription(): Promise<string>;
@@ -41,6 +43,14 @@ export class ScrimChannelService implements IScrimChannelService {
         return channel;
     }
 
+    async getReportChannel(): Promise<TextChannel> {
+        const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_REPORTS);
+        const channel = this.discordClient.channels.cache.get(channelID) as TextChannel | undefined;
+        if (!channel) {throw new Error("Report channel not found.");}
+        if (channel.type !== "text") {throw new Error("Report channel is not of type TEXT.");}
+        return channel;
+    }
+
     async reactions(): Promise<Array<string>> { 
         return ["✅", "🚫"];
     }
@@ -55,7 +65,7 @@ To leave this scrim, press 🚫.`;
     } 
 
     async queueIsFull(): Promise<[string, string]> { 
-        return ["Scrim is full!", "This will disappear when the scrim is reported."];
+        return ["Scrim is full!", "This will disappear when the scrim is underway."];
     }
 
     async getInitEmbed(): Promise<MessageEmbed> {
@@ -75,8 +85,8 @@ To leave this scrim, press 🚫.`;
 
     async getScrimEmbed(scrim: Scrim): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getMLEColors())
-            .setThumbnail(await this.brandingService.getMLELogoLink())
+            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
             .setDescription(await this.queueDescription())
             .addField(...(await this.queueOptionCurrent(scrim)))
             .setFooter(await this.brandingService.getRandomFooter());

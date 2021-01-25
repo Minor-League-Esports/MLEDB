@@ -35,6 +35,7 @@ export const TYPES = {
     ScrimChannelService: Symbol.for("ScrimChannelService"),
     ScrimQueueService: Symbol.for("ScrimQueueService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
+    ScrimPendingService: Symbol.for("ScrimPendingService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

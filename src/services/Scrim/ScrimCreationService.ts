@@ -24,7 +24,7 @@ export interface IScrimCreationService {
 
     setupInitEmbed(message: Message): Promise<void>;
 
-    getQueueEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getSetupEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
     getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
@@ -102,10 +102,10 @@ Press 🚫 at any time to cancel.`;
         return;
     }
 
-    async getQueueEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getSetupEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getMLEColors())
-            .setThumbnail(await this.brandingService.getMLELogoLink())
+            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
             .setTitle(await this.initTitle())
             .setDescription(await this.queueDescription())
             .addField(...(await this.queueOptionDoubles()))
@@ -122,15 +122,15 @@ Press 🚫 at any time to cancel.`;
     }
 
     async getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed> { 
-        const embed = await this.getQueueEmbed(scrim);
+        const embed = await this.getSetupEmbed(scrim);
         embed.addField(...(await this.queueOptionConfrim()));
         return embed;
     }
 
     async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getMLEColors())
-            .setThumbnail(await this.brandingService.getMLELogoLink())
+            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
             .setTitle("Setup complete.")
             .addField(...(await this.queueOptionCurrent(scrim)));
         return embed;
