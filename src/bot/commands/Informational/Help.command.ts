@@ -1,6 +1,6 @@
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
@@ -23,7 +23,7 @@ export abstract class HelpCommand {
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @MLECommand()
-    async help(command: CommandMessage) {
+    async help(command: CommandMessage): Promise<void> {
         const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
         const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
 
@@ -37,7 +37,7 @@ export abstract class HelpCommand {
             helpEmbed.addField(
                 `${o.prefix}${o.command} ${o.arguments.map(a => `[${a}]`).join(" ")}`,
                 o.description
-            ))
+            ));
 
         await command.reply(helpEmbed);
     }

@@ -12,9 +12,9 @@ class RequestContextGuardWrapper {
             const wrappedFunction = async () => {
                 const _output = await next();
                 resolve(_output);
-            }
+            };
             RequestContext.create(this.orm.em, wrappedFunction);
-        })
+        });
 
     }
 }

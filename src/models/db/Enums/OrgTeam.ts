@@ -15,11 +15,11 @@ export enum OrgTeam {
 }
 
 @InputType()
-class OrgTeamInput {
-    @Field(type => OrgTeam)
+export class OrgTeamInput {
+    @Field(() => OrgTeam)
     orgteam: OrgTeam;
 }
 
 registerEnumType(OrgTeam, {
     name: "OrgTeam"
-})
+});

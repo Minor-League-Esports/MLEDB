@@ -10,7 +10,7 @@ import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 
 
 export interface IPlayerService {
-    getPlayerByMLEID(mleid: number): Promise<Player>;
+    getPlayerByMLEID(mleid: number, populate?: boolean): Promise<Player>;
 
     getPlayerByDiscordId(discordId: string, populate?: boolean): Promise<Player>;
 
@@ -43,7 +43,7 @@ export class PlayerService implements IPlayerService {
     }
 
     async getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>> {
-        return this.orm.em.find(Player, Object.assign(q), {populate})
+        return this.orm.em.find(Player, Object.assign(q), {populate});
     }
 
     async createPlayer(data: PlayerInput): Promise<Player> {
@@ -59,11 +59,11 @@ export class PlayerService implements IPlayerService {
         return player;
     }
 
-    async getPlayerByMLEID(mleid: number): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {mleid});
+    async getPlayerByMLEID(mleid: number, populate = false): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {mleid}, {populate});
     }
 
-    async getPlayerByDiscordId(discordId: string, populate: boolean = false): Promise<Player> {
+    async getPlayerByDiscordId(discordId: string, populate = false): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 
@@ -95,9 +95,9 @@ export class PlayerService implements IPlayerService {
 
     async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{
         if(platform){
-            return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase())
+            return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase());
         } else{
-            return player.accounts.getItems()
+            return player.accounts.getItems();
         }
     }
 

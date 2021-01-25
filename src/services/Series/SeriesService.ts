@@ -16,7 +16,7 @@ export interface ISeriesService {
 
     updateSeries(data: SeriesInput, id: number): Promise<Series>;
 
-    getScheduledTime(data: Series): Date
+    getScheduledTime(data: Series): Date | undefined
 }
 
 @injectable()
@@ -32,7 +32,7 @@ export class SeriesService implements ISeriesService {
     }
 
     async getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>> {
-        return this.orm.em.find(Series, <any>query, {populate})
+        return this.orm.em.find(Series, <any>query, {populate});
     }
 
     async createSeries(data: SeriesInput): Promise<Series> {
@@ -48,7 +48,7 @@ export class SeriesService implements ISeriesService {
         return playerStats;
     }
 
-    getScheduledTime(series: Series): Date {
+    getScheduledTime(series: Series): Date | undefined {
         if (series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
         return series.scheduled_time;
     }

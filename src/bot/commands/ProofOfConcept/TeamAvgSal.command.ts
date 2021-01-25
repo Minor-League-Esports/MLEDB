@@ -33,7 +33,7 @@ export abstract class TeamAvgSalCommand {
             const team: Team = await this.teamService.getTeamByName(teamName);
             const salary = await this.teamService.getAverageSalaryForTeam(team);
 
-            await command.reply(`The ${team.name} have an average salary of ${salary}`)
+            await command.reply(`The ${team.name} have an average salary of ${salary}`);
         } catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {

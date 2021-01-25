@@ -13,7 +13,7 @@ export class SeasonInput {
     endDate: Date;
 
     @Field(()=> Boolean, {nullable:true})
-    rosterLocked: Boolean;
+    rosterLocked: boolean;
 }
 
 

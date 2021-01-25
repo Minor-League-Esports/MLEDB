@@ -10,11 +10,11 @@ export enum Conference {
 }
 
 @InputType()
-class ConferenceInput {
-    @Field(type => Conference)
+export class ConferenceInput {
+    @Field(() => Conference)
     conference: Conference;
 }
 
 registerEnumType(Conference, {
     name: "Conference"
-})
+});

@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY . ./
 
-RUN npm ci
+RUN npm i --only=production
 RUN npm run build
 
 # From ../service-templates.yml

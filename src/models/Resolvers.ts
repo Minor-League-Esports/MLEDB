@@ -1,3 +1,4 @@
+import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
 import {SalaryCapResolver} from "./db/SalaryCap/SalaryCap.resolver";
 import {TeamToCaptainResolver} from "./db/TeamToCaptain/TeamToCaptain.resolver";
 import {PlayerToOrgResolver} from "./db/PlayerToOrg/PlayerToOrg.resolver";
@@ -16,7 +17,8 @@ import {DivisionResolver} from "./db/Division/Division.resolver";
 import {PlayerResolver} from "./db/Player/Player.resolver";
 import {TeamResolver} from "./db/Team/Team.resolver";
 
-export const Resolvers: [Function, ...Function[]] = [
+export const Resolvers: [any, ...any[]] = [
+    ScrimResolver,
     TeamToCaptainResolver,
     PlayerToOrgResolver,
     PlayerStatsResolver,
@@ -34,6 +36,6 @@ export const Resolvers: [Function, ...Function[]] = [
     DivisionResolver,
     PlayerResolver,
     SalaryCapResolver,
-]
+];
 
 

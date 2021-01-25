@@ -1,12 +1,11 @@
-import {Queue, QueueScheduler} from "bullmq";
-import {getRedis} from "../../factories/IORedisFactory";
+import {ScheduledQueue} from "../helpers/Queue";
+import {Jobs} from "../helpers/Jobs";
 
-const WaiverQueueScheduler = new QueueScheduler("waiver", {connection: getRedis()});
-export const WaiverQueue = new Queue("waiver", {connection: getRedis()});
+export const WaiverQueue = new ScheduledQueue(Jobs.WAIVERS);
 
-WaiverQueue.on("waiting", (job) => {
-    console.log("| " + Object.keys(job))
+WaiverQueue.queue.on("waiting", (job) => {
+    console.log("| " + Object.keys(job));
     console.log(`A job with ID ${job.id} is waiting`);
-})
-// TODO: Change this to some weekly time
-// WaiverQueue.add("waiver", {}, {repeat: {cron: "* * * * *"}})
+});
+
+// WaiverQueue.queue.add("waiver", {}, {repeat: {cron: "* * * * *"}})

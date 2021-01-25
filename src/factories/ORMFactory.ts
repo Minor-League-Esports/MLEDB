@@ -1,8 +1,6 @@
 import {MikroORM} from "@mikro-orm/core";
-import {RedisCacheAdapter} from "../models/internal/RedisCacheAdapter";
 
 let orm: MikroORM;
-
 
 export async function getORM(): Promise<MikroORM> {
     if (orm) return orm;
@@ -20,7 +18,14 @@ export async function getORM(): Promise<MikroORM> {
         }
     });
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
-        return `${name} | ${meta.tableName}`
+        return `${name} | ${meta.tableName}`;
     }).join("\n\t"));
+    // Try to connect to the database once every minute
+    // This should prevent cold start errors
+    setInterval(async () => {
+        if (!await orm.isConnected()){
+            await orm.connect();
+        }
+    }, 60000);
     return orm;
 }

@@ -37,7 +37,7 @@ export class PlayerStatsCoreService implements IPlayerStatsCoreService {
     }
 
     async getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: boolean): Promise<Array<PlayerStatsCore>> {
-        return this.orm.em.find(PlayerStatsCore, <any>query, {populate})
+        return this.orm.em.find(PlayerStatsCore, <any>query, {populate});
     }
 
     async createPlayerStatsCore(data: PlayerStatsCoreInput): Promise<PlayerStatsCore> {

@@ -27,10 +27,10 @@ export class ReplayFileService implements IReplayFileService {
         const datas = await Promise.all([
             this.fileStorageService.uploadFile(buffer, `${directory}/${filename}`, filesize),
             this.ballchasingService.uploadReplay(buffer)
-        ])
+        ]);
         return {
             ballchasing: datas[1],
             cdn: datas[0]
-        }
+        };
     }
 }

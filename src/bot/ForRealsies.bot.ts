@@ -13,7 +13,7 @@ export abstract class Bot {
 
     @CommandNotFound()
     @MLECommand()
-    async notFoundA(command: CommandMessage) {
+    async notFoundA(command: CommandMessage): Promise<void> {
         await command.reply("Eat my bootie");
     }
 }

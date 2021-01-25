@@ -1,7 +1,13 @@
 import {PlayerSubscriber} from "./Player/Player.eventSubscriber";
 import {EventSubscriber} from "@mikro-orm/core";
 import {Player} from "./Player/Player.type";
+import {PlayerStatsCoreEventSubscriber} from "./PlayerStatsCore/PlayerStatsCore.eventSubscriber";
+import {PlayerStatsCore} from "./PlayerStatsCore/PlayerStatsCore.type";
+import {SeriesEventSubscriber} from "./Series/Series.eventSubscriber";
+import {Series} from "./Series/Series.type";
 
-export const Subscribers: [EventSubscriber] = [
-    PlayerSubscriber as EventSubscriber<Player>
-]
+export const Subscribers: EventSubscriber[] = [
+    PlayerSubscriber as EventSubscriber<Player>,
+    PlayerStatsCoreEventSubscriber as EventSubscriber<PlayerStatsCore>,
+    SeriesEventSubscriber as EventSubscriber<Series>
+];

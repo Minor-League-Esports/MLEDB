@@ -34,7 +34,7 @@ export class SalaryCapService implements ISalaryCapService {
     }
 
     async getSalaryCaps(query: SalaryCapQuery, populate?: boolean): Promise<Array<SalaryCap>> {
-        return this.orm.em.find(SalaryCap, <any>query, {populate})
+        return this.orm.em.find(SalaryCap, <any>query, {populate});
     }
 
     async createSalaryCap(data: SalaryCapInput): Promise<SalaryCap> {

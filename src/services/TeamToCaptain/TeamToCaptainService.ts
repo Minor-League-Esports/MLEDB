@@ -25,19 +25,19 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllTeamToCaptains(populate?: boolean): Promise<Array<TeamToCaptain>> {
-        return this.orm.em.find(TeamToCaptain, {}, {populate});
+        return this.orm.em.find(TeamToCaptain, {}, { populate });
     }
 
     async getTeamToCaptainById(id: number, populate?: boolean): Promise<TeamToCaptain> {
-        return this.orm.em.findOneOrFail(TeamToCaptain, {id}, {populate});
+        return this.orm.em.findOneOrFail(TeamToCaptain, { id }, { populate });
     }
 
-    async getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: boolean): Promise<TeamToCaptain>{
-        return this.orm.em.findOne(TeamToCaptain, <any>{team: teamName, league}, {populate});
+    async getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: boolean): Promise<TeamToCaptain> {
+        return this.orm.em.findOne(TeamToCaptain, <any>{ team: teamName, league }, { populate });
     }
 
     async getTeamToCaptains(query: TeamToCaptainQuery, populate?: boolean): Promise<Array<TeamToCaptain>> {
-        return this.orm.em.find(TeamToCaptain, <any>query, {populate})
+        return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 
     async createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain> {
@@ -47,7 +47,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     }
 
     async updateTeamToCaptain(data: TeamToCaptainInput, id: number): Promise<TeamToCaptain> {
-        let teamToCaptain = await this.orm.em.findOneOrFail(TeamToCaptain, {id});
+        let teamToCaptain = await this.orm.em.findOneOrFail(TeamToCaptain, { id });
         teamToCaptain = Object.assign(teamToCaptain, data);
         await this.orm.em.persistAndFlush([teamToCaptain]);
         return teamToCaptain;

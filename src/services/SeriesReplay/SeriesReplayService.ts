@@ -28,7 +28,7 @@ export class SeriesReplayService implements ISeriesReplayService {
     }
 
     async getSeriesReplays(query: SeriesReplayQuery, populate?: boolean): Promise<Array<SeriesReplay>> {
-        return this.orm.em.find(SeriesReplay, <any>query, {populate})
+        return this.orm.em.find(SeriesReplay, <any>query, {populate});
     }
 
     async createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay> {

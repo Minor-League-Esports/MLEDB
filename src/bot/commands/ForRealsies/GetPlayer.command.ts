@@ -17,9 +17,9 @@ export abstract class GetPlayerCommands {
         RequestContextGuard
     )
     @MLECommand()
-    async hello(command: CommandMessage) {
+    async hello(command: CommandMessage): Promise<void> {
 
-        const player = await this.orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
+        const player = await this.orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]});
         await command.reply(`${player.mleid} | ${player.name} | ${player.salary} | ${player.team.name}`);
     }
 
@@ -28,12 +28,12 @@ export abstract class GetPlayerCommands {
         RequestContextGuard
     )
     @MLECommand()
-    async history(command: CommandMessage) {
-        const player = await this.orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]})
+    async history(command: CommandMessage): Promise<void> {
+        const player = await this.orm.em.findOneOrFail(Player, {mleid: command.args["mleid"]});
         const playerHistory = await this.orm.em.find(PlayerHistory, {mleid: command.args["mleid"]});
         let output = `${player.name}, currently of the ${player.team.name}\n`;
         playerHistory.forEach((ph: PlayerHistory) => {
-            output += `${ph.timestamp} | ${ph.role} of ${ph.team.name} | ${ph.salary}\n`
+            output += `${ph.timestamp} | ${ph.role} of ${ph.team.name} | ${ph.salary}\n`;
         });
         await command.reply(output);
     }

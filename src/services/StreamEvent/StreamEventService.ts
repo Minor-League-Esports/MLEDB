@@ -30,7 +30,7 @@ export class StreamEventService implements IStreamEventService {
     }
 
     async getStreamEvent(query: StreamEventQuery, populate?: boolean): Promise<Array<StreamEvent>> {
-        return this.orm.em.find(StreamEvent, <any>query, {populate})
+        return this.orm.em.find(StreamEvent, <any>query, {populate});
     }
 
     async createStreamEvent(data: StreamEventInput): Promise<StreamEvent> {

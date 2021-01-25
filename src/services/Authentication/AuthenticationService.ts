@@ -61,7 +61,7 @@ export class AuthenticationService implements IAuthenticationService {
         return AuthenticationTier.COMMUNITY_MEMBER;
     }
     async getPermissionLevelByMLEID(mleid: number): Promise<AuthenticationTier> {
-        const player: Player = await this.playerService.getPlayerByMLEID(mleid);
+        const player: Player = await this.playerService.getPlayerByMLEID(mleid, true);
         return this.getPermissionLevelByPlayer(player);
     }
 
