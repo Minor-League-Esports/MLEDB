@@ -18,7 +18,7 @@ export class RosterLockService implements IRosterLockService {
         */
 
         //Query Builder
-        return true;
+        return false;
     }
 
 }
