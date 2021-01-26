@@ -1,9 +1,19 @@
 import { ScrimType } from "./ScrimType";
 import { ScrimStatus } from "./ScrimStatus";
 import { Player } from "../../db/Player/Player.type";
-import { Mode } from "../../db/Enums/Mode";
+import { Mode, modeToInt } from "../../db/Enums/Mode";
 
 export class Scrim {
+    constructor(player: Player) {
+        // TODO: Would be neat if each player could pick their own personal default settings
+        this.author = player;
+        this.players = [player];
+        this.scrimType = ScrimType.CASUAL;
+        this.mode = Mode.DOUBLES;
+        this.numGames = 5;
+        this.lobbyInfo = {user: undefined, pass: undefined};
+    }
+
     scrimType: ScrimType;
     status: ScrimStatus;
     author: Player;
@@ -11,4 +21,71 @@ export class Scrim {
     players: Array<Player>;
     createdTime: Date;
     numGames: number;
+    lobbyInfo: {user?: string, pass?: string};
+
+    isPlayerQueued = (player: Player): boolean => {
+        console.log(`You checked to see if ${player.name} is already queued.`);
+        return !!this.players.find(e => e.mleid === player.mleid);
+    }
+
+    addPlayer = (player: Player): boolean => {
+        if (!(this.isPlayerQueued(player)) &&
+            !(this.isFull())) {
+            this.players.push(player);
+            return true;
+        }
+        return false;
+    }
+
+    removePlayer = (player: Player): boolean => {
+        if (this.isPlayerQueued(player)) {
+            this.players.splice(this.players.indexOf(player), 1);
+            return true;
+        }
+        return false;
+    }
+
+    getNumGames = (): number => {
+        switch (this.scrimType) {
+            case ScrimType.FOURMANS:
+                switch (this.mode) {
+                    case Mode.STANDARD:
+                        return 4;
+
+                    case Mode.SOLO:
+                    case Mode.DOUBLES:
+                    default:
+                        return 3;
+                }
+
+            case ScrimType.CASUAL:
+            case ScrimType.COMPETITIVE:
+            default:
+                return this.numGames;
+        }
+    }
+
+    getNumSpots = (): number => {
+        return modeToInt(this.mode) * 2;
+    }
+
+    spotsRemaining = (): number => {
+        return this.getNumSpots() - this.players.length;
+    }
+
+    isFull = (): boolean => {
+        return this.spotsRemaining() <= 0;
+    }
+
+    isEmpty = (): boolean => {
+        return this.getNumSpots() === this.spotsRemaining();
+    }
+
+    setLobbyName = (name: string): void => {
+        this.lobbyInfo.user = name;
+    }
+
+    setLobbyPass = (pass: string): void => {
+        this.lobbyInfo.pass = pass;
+    }
 }

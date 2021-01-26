@@ -31,9 +31,9 @@ export const TYPES = {
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
-    ScrimCreationService: Symbol.for("ScrimCreationService"),
+    ScrimSetupService: Symbol.for("ScrimSetupService"),
     ScrimChannelService: Symbol.for("ScrimChannelService"),
-    ScrimQueueService: Symbol.for("ScrimQueueService"),
+    ScrimQueuingService: Symbol.for("ScrimQueuingService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
     ScrimPendingService: Symbol.for("ScrimPendingService"),
 

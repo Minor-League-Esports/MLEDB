@@ -7,7 +7,7 @@ export interface IScrimManagerService {
 
     purgeScrim(scrim: Scrim): Promise<boolean>;
 
-    isPlayerQueued(player: Player): Promise<boolean>;
+    isPlayerQueued(player: Player, scrim?: Scrim): Promise<boolean>;
 }
 
 @injectable()
@@ -30,9 +30,9 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     /**
-     * Returns true if the player is already queued in any scrim.
+     * Returns true if the player is in any scrim.
      */
-    async isPlayerQueued(player: Player): Promise<boolean> { 
+    async isPlayerQueued(player: Player): Promise<boolean> {
         console.log(`You checked to see if ${player.name} is already queued.`);
         return false;
     }
