@@ -1,10 +1,23 @@
 import {injectable} from "inversify";
 import superagent, {Response} from "superagent";
+import {BallchasingApiResponseFactory} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponseFactory";
+import {
+    BallchasingApiPlayer,
+    BallchasingApiResponse,
+    BallchasingApiTeam
+} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
+import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
+import {Map as _Map} from "../../models/db/enums/Map";
+import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
+import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
+import {Color} from "../../models/db/Enums/Color";
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
     uploadReplay(file: Buffer, filename?: string): Promise<BallchasingUploadResponse>;
-    getReplayStats(replayId: string): Promise<Response>;
+    getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
+    mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay>;
 }
 
 export interface BallchasingUploadResponse {
@@ -16,6 +29,17 @@ export interface BallchasingUploadResponse {
 @injectable()
 export class BallchasingService implements IBallchasingService {
     apiKey: string;
+
+    private ballchasingMapLookup: Map<string, _Map> = new Map(
+        [
+            ["ballchasing_map_code", _Map.AQUADOME],
+            ["ballchasing_map_code", _Map.BECKWITH_PARK],
+            ["ballchasing_map_code", _Map.BECKWITH_PARK_MIDNIGHT],
+            ["ballchasing_map_code", _Map.BECKWITH_PARK_STORMY], //TODO: This shit. They're Map Codes.
+
+        ]);
+
+
 
     constructor() {
         const key = process.env["ballchasingApiKey"];
@@ -46,7 +70,7 @@ export class BallchasingService implements IBallchasingService {
             throw new Error("Malformed response from ballchasing API service");
     }
 
-    async getReplayStats(replayId: string, depth = 0): Promise<Response> {
+    async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
         if(depth > 3) {
             throw new Error("Replay took too long to process");
         }
@@ -61,8 +85,56 @@ export class BallchasingService implements IBallchasingService {
             console.log("Retrying...");
             return this.getReplayStats(replayId, depth + 1);
         } else {
-            return response.body;
+            return BallchasingApiResponseFactory(response.body);
         }
+    }
 
+
+
+
+    mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
+        const seriesReplay = new SeriesReplay();
+        seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code)?? _Map.UNKNOWN;
+        seriesReplay.matchGuid = rawStats.rocket_league_id;
+        seriesReplay.ballchasingId = rawStats.id;
+        seriesReplay.duration = rawStats.duration;
+        seriesReplay.overtime = rawStats.overtime;
+        seriesReplay.overtimeSeconds = rawStats.overtime_seconds?? 0;
+        //TODO: Winning Team
+        //TODO: Winning Color
+        seriesReplay.played = rawStats.date;
+
+        function ParseTeam(rawData:BallchasingApiTeam, color: Color): void{
+            const aTeamCoreStats = new TeamCoreStats(); //TODO: Same thing as we did to Series Replay
+            aTeamCoreStats.color = color;
+            aTeamCoreStats.goals = rawData.stats.core.goals;
+            //need to go a level deeper to get to some of the core stats, figure it out dumbass.
+
+
+            seriesReplay.teamStats.add(aTeamCoreStats);
+        }
+        ParseTeam(rawStats.blue,Color.BLUE);
+        ParseTeam(rawStats.orange,Color.ORANGE);
+
+
+        function ParsePlayer(rawData : BallchasingApiPlayer, color : Color): void {
+            const playerCoreStats = new PlayerStatsCore();//TODO: Same thing as we did to Series Replay
+            const playerStatistics = new PlayerStats();//TODO: Same thing as we did to Series Replay
+            //Rawdata.stats.whatever to get to player core stats.
+            //rawdata.stats.whatever to get to playerextrastats
+            playerCoreStats.color = color;
+
+
+            seriesReplay.playerCoreStats.add(playerCoreStats);
+            seriesReplay.playerExtraStats.add(playerStatistics);
+
+        }
+        rawStats.blue.players.forEach( p => ParsePlayer(p,Color.BLUE));
+        rawStats.orange.players.forEach(p => ParsePlayer(p,Color.ORANGE));
+
+
+
+
+        return Promise.resolve(seriesReplay);
     }
 }

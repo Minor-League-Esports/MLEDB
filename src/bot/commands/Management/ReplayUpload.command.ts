@@ -39,10 +39,11 @@ export abstract class ReplayUploadCommand{
                 messages.forEach(m => m.delete());
                 await message.reply("Please wait for uploads to finalize");
                 const uploadDatas = await Promise.all(uploadDataPromises);
-                for (const m of uploadDatas) {
+
+                await Promise.all(uploadDatas.map(async m=> {
                     await message.reply(`Replay URL: ${m.ballchasing.location}`);
-                    await this.ballchasingService.getReplayStats(m.ballchasing.id);
-                }
+                    //const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
+                }));
 
                 return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
             }
@@ -54,7 +55,7 @@ export abstract class ReplayUploadCommand{
                     if (!isReplay) {
                         return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
-                    if (attachment && attachment.name) {
+                    if (attachment && attachment.name) { //uploading here.
                         uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
                         await message.react("✅");
                         messages.push(message);

@@ -258,6 +258,7 @@ export interface BallchasingApiResponse {
 
     duration: number;
     overtime: boolean;
+    overtime_seconds? : number;
 
     season: number;
     date: Date;

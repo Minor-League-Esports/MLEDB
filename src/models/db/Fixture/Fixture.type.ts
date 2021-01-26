@@ -38,4 +38,9 @@ export class Fixture {
     @OneToMany(() => Series, s => s.fixture)
     @Field(() => [Series])
     series = new Collection<Series>(this);
+
+    // //whatever the shit this is
+    // @OneToOne(() => ChannelId)
+    // @Field(()=> ChannelId)
+    // channelId = channelId;
 }

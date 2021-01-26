@@ -21,7 +21,6 @@ import {
 } from "./BallchasingApiResponse";
 
 // TODO: make error messages suck less in this file
-// TODO: add overtime_seconds next to overtime bool is not present unless overtime bool === true
 
 /*
  * Player Stats
@@ -648,6 +647,9 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.playlist_name = data.playlist_name.toString();
         output.duration = Number.parseInt(data.duration.toString());
         output.overtime = data.overtime.toString().toLowerCase() === "true";
+        if (output.overtime){
+            output.overtime_seconds = Number.parseInt(data.overtime_seconds);
+        }
         output.season = Number.parseInt(data.season.toString());
         output.date = new Date(data.date.toString());
         output.visibility = data.visibility.toString();

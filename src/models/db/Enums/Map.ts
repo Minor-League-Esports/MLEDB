@@ -30,6 +30,7 @@ export enum Map {
     WASTELAND = "WASTELAND",
     WASTELAND_NIGHT = "WASTELAND_NIGHT",
     RIVALS_ARENA = "RIVALS_ARENA",
+    UNKNOWN = "UNKNOWN"
 }
 
 @InputType()

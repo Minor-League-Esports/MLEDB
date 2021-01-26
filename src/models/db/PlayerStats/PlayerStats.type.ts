@@ -9,11 +9,13 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 @Entity()
 @ObjectType()
 export class PlayerStats {
-    constructor(input: PlayerStatsInput) {
+    constructor(input?: PlayerStatsInput) {
         /*
             Assign all values from your CreatePlayerStatsInput here
         */
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*

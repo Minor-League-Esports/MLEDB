@@ -12,11 +12,13 @@ import {Color} from "../Enums/Color";
 @Entity()
 @ObjectType()
 export class SeriesReplay {
-    constructor(input: SeriesReplayInput) {
+    constructor(input?: SeriesReplayInput) {
         /*
             Assign all values from your CreateSeriesReplayInput here
         */
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*
