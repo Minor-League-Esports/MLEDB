@@ -1,4 +1,4 @@
-import {AuthenticationError, ExpressContext} from "apollo-server-express";
+import {ExpressContext} from "apollo-server-express";
 import superagent from "superagent";
 import {Arg, Authorized, Ctx, Mutation, Query, Resolver} from "type-graphql";
 import {sign} from "jsonwebtoken";
@@ -7,6 +7,7 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {AuthStatus} from "../../Enums/db/AuthStatus";
 import { IPlayerService } from "../../../services/Player/PlayerService";
+import {GraphQLError} from "graphql";
 
 @Resolver()
 export class AuthenticationResolver {
@@ -44,7 +45,7 @@ export class AuthenticationResolver {
                 "scope": "identify"
             });
         if (!tokenResponse.body?.access_token) {
-            throw new AuthenticationError("Authentication Error!");
+            throw new GraphQLError("Authentication Error!");
         }
 
         const token = tokenResponse.body.access_token;
