@@ -69,7 +69,8 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", ReactionCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator,
-                        }, undefined, funcPair.func, next));
+                        }, undefined, funcPair.func));
+                        this.collector.on("end", next);
                         break;
                 }
             }
