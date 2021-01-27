@@ -6,12 +6,13 @@ import { Mode, modeToInt } from "../../db/Enums/Mode";
 export class Scrim {
     constructor(player: Player) {
         // TODO: Would be neat if each player could pick their own personal default settings
-        this.author = player;
-        this.players = [player];
         this.scrimType = ScrimType.CASUAL;
+        this.author = player;
         this.mode = Mode.DOUBLES;
+        this.players = [player];
         this.numGames = 5;
         this.lobbyInfo = {user: undefined, pass: undefined};
+        this.teams = {blue: undefined, orange: undefined};
     }
 
     scrimType: ScrimType;
@@ -22,6 +23,7 @@ export class Scrim {
     createdTime: Date;
     numGames: number;
     lobbyInfo: {user?: string, pass?: string};
+    teams: {blue?: Array<Player>, orange?: Array<Player>};
 
     isPlayerQueued = (player: Player): boolean => {
         console.log(`You checked to see if ${player.name} is already queued.`);
@@ -87,5 +89,24 @@ export class Scrim {
 
     setLobbyPass = (pass: string): void => {
         this.lobbyInfo.pass = pass;
+    }
+
+    getTeamBlue = (): Array<Player> | undefined => {return this.teams.blue;}
+    setTeamBlue = (array: Array<Player>): void => {
+        this.teams.blue = array;
+    }
+
+    getTeamOrange = (): Array<Player> | undefined => {return this.teams.orange;}
+    setTeamOrange = (array: Array<Player>): void => {
+        this.teams.orange = array;
+    }
+
+    shufflePlayers = async (): Promise<void> => {
+        const arr = this.players.splice(0);
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        this.players = arr;
     }
 }

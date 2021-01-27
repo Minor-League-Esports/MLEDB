@@ -61,7 +61,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamBlue(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
-            scrim.players.map(p => p.name).sort().join("\n"),
+            scrim.getTeamBlue()?.map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -69,7 +69,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamOrange(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
-            scrim.players.map(p => p.name).sort().join("\n"),
+            scrim.getTeamOrange()?.map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -162,6 +162,7 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getPendingEmbed(scrim: Scrim): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
+            .setTitle("Awaiting results...")
             .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
             .setFooter(await this.brandingService.getRandomFooter())
