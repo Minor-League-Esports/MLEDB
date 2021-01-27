@@ -4,7 +4,6 @@ import {MikroORM} from "@mikro-orm/core";
 import {ISeasonService} from "../Season/SeasonService";
 
 
-
 export interface IRosterLockService {
     isRosterLocked(): Promise<boolean>;
     //toggleRosterLock(seasonNumber: Number): Promise<boolean>;
@@ -16,7 +15,9 @@ export class RosterLockService implements IRosterLockService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
-
+/**Stores season or null returned from getCurrentSeason
+    if const is a season and the season's rosterLocked property is true, return true.
+ */
     async isRosterLocked(): Promise<boolean> {
         const seasonOrNull = await this.seasonService.getCurrentSeason();
         if (seasonOrNull && seasonOrNull.rosterLocked) {
