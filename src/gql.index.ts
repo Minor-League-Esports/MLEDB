@@ -8,6 +8,7 @@ import express from "express";
 import cors from "cors";
 import jwt from "express-jwt";
 import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
+import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -41,11 +42,12 @@ ${await schemaGenerator.getUpdateSchemaSQL(false, true)}
 ============================================================================
             `);
         }
+        const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(
             {
                 authChecker: CustomAuthChecker,
                 authMode: "null",
-                resolvers: (await import("./models/Resolvers")).Resolvers,
+                resolvers,
                 dateScalarMode: "isoDate",
                 validate: false,
                 globalMiddlewares: [
