@@ -4,7 +4,8 @@ import {
     CollectorFunctionArgs,
     CollectorType,
     CollectorFunctionInputArgs,
-    CollectorFinalFunction
+    CollectorFinalFunction,
+    CollectorHelperOptions
 } from "./index";
 import { ReactionCollectorHelper } from "./ReactionCollectorHelpers";
 import { SingleMessageCollectorHelper } from "./SingleMessageCollectorHelper";
@@ -33,13 +34,14 @@ export class MultiMessageCollectorHelper {
     }
 
 
-    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs): MultiMessageCollectorHelper {
+    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs, opts?: CollectorHelperOptions): MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
             func,
             filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE]
         }, args);
+        Object.assign(funcPair, opts);
         this.functions = [funcPair, ...this.functions];
         return this;
     }
@@ -61,7 +63,10 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
-                        }, undefined, funcPair.func));
+                        }, {
+                            resetTimerOnFail: funcPair.resetTimerOnFail,
+                            resetTimerOnWait: funcPair.resetTimerOnWait
+                        }, funcPair.func));
                         this.collector.on("end", next);
                         break;
                     case CollectorType.REACTION:
@@ -69,7 +74,10 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", ReactionCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator,
-                        }, undefined, funcPair.func));
+                        }, {
+                            resetTimerOnFail: funcPair.resetTimerOnFail,
+                            resetTimerOnWait: funcPair.resetTimerOnWait
+                        }, funcPair.func));
                         this.collector.on("end", next);
                         break;
                 }
