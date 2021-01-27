@@ -16,7 +16,7 @@ export class RosterLockService implements IRosterLockService {
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
 /**Stores season or null returned from getCurrentSeason
-    if const is a season and the season's rosterLocked property is true, return true.
+    if const seasonOrNull is a season object and the season's rosterLocked property is true, return true.
  */
     async isRosterLocked(): Promise<boolean> {
         const seasonOrNull = await this.seasonService.getCurrentSeason();
