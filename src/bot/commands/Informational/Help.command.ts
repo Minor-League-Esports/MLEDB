@@ -6,14 +6,15 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
-// import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
-import {Message, MessageReaction} from "discord.js";
+import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
+import {MessageReaction} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
+import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 
-// const PAGE_SIZE = 10;
+const PAGE_SIZE = 10;
 const LEFT_ARROW_EMOJI = "⬅️";
 const RIGHT_ARROW_EMOJI = "➡️";
+const TIMEOUT_SECONDS = 30;
 
 export abstract class HelpCommand {
 
@@ -32,34 +33,14 @@ export abstract class HelpCommand {
     )
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {
-        // const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
-        // const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
+        const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
+        const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
 
-        const helpEmbed = await command.reply("Help");
-        await helpEmbed.react(LEFT_ARROW_EMOJI);
-        await helpEmbed.react(RIGHT_ARROW_EMOJI);
-
-        // Set up reaction collector
-        const collector = new MultiMessageCollectorHelper(command);
-        const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            console.log(`You reacted with: ${reaction.emoji}`);
-            await command.reply(`You reacted with: ${reaction.emoji}`);
-            return [CollectorHelperExitStatus.WAIT];
-        };
-        collector.add(paginateFunc, {collectorType: CollectorType.REACTION, collectorTarget: helpEmbed, timeout: 5000}, {resetTimerOnWait: true});
-        collector.finally(async (messages: Map<string, Message>) => {
-            console.log(messages);
-            command.reply("Help command timed out");
-        });
-        collector.start();
-        
-
-
-        // // Split help commands into groups of PAGE_SIZE
-        // const paginated = [];
-        // for (let i = 0; i < output.length; i += PAGE_SIZE) {
-        //     paginated.push(output.slice(i, i+PAGE_SIZE));
-        // }
+        // Split help commands into groups of PAGE_SIZE
+        const paginated = [];
+        for (let i = 0; i < output.length; i += PAGE_SIZE) {
+            paginated.push(output.slice(i, i+PAGE_SIZE));
+        }
 
         // paginated.forEach(async page => {
         //     const helpEmbed = new MessageEmbed()
@@ -76,5 +57,46 @@ export abstract class HelpCommand {
 
         //     await command.reply(helpEmbed);
         // });
+
+        const helpEmbed = await command.reply("Help");
+        await helpEmbed.react(LEFT_ARROW_EMOJI);
+        await helpEmbed.react(RIGHT_ARROW_EMOJI);
+
+        let currentPage = 0;
+        
+        // Set up reaction collector
+        const collector = new MultiMessageCollectorHelper(command);
+        const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case LEFT_ARROW_EMOJI: {
+                    if (currentPage > 0) currentPage -= 1;
+                    break;
+                }
+                case RIGHT_ARROW_EMOJI: {
+                    if (currentPage < paginated.length) currentPage += 1;
+                    break;
+                }
+            }
+            
+            helpEmbed.edit(`Help ${currentPage}`);
+            reaction.users.remove(command.author.id);
+            return [CollectorHelperExitStatus.WAIT];
+        };
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        collector.add(paginateFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: helpEmbed,
+            filter: filterFunc,
+            timeout: TIMEOUT_SECONDS * 1000
+        }, {
+            resetTimerOnWait: true
+        });
+
+        collector.finally(async () => {
+            helpEmbed.reactions.removeAll();
+            command.reply("Help command timed out");
+        });
+        collector.start();
     }
 }
