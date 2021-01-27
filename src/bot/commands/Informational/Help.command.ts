@@ -16,20 +16,18 @@ const LEFT_ARROW_EMOJI = "⬅️";
 const RIGHT_ARROW_EMOJI = "➡️";
 const TIMEOUT_SECONDS = 30;
 
-// TODO if only one page, don't show buttons or use collector or anything
-// TODO show current page number in footer
-// TODO don't send message when timeout, just remove page reactions
+// TODO pull branding info in embed from branding service
+// TODO clean up and refactor code
 
 export abstract class HelpCommand {
-
-    _page = 0;
 
     createHelpEmbed = (user: User, paginatedCommands: HelpCommandInfo[][], page: number): MessageEmbed => {
         const helpEmbed = new MessageEmbed()
             .setColor("#2A4B82")
             .setThumbnail("https://i.imgur.com/6anH1sI.png")
             .setTitle("Command List")
-            .setDescription(`All available commands for <@${user.id}>`);
+            .setDescription(`All available commands for <@${user.id}>`)
+            .setFooter(`Page ${page + 1}/${paginatedCommands.length}`);
 
         paginatedCommands[page].forEach(o =>
             helpEmbed.addField(
@@ -69,42 +67,50 @@ export abstract class HelpCommand {
             await helpMessage.react(LEFT_ARROW_EMOJI);
             await helpMessage.react(RIGHT_ARROW_EMOJI);   
         
-            // Set up reaction collector
-            const collector = new MultiMessageCollectorHelper(command);
-            const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                switch (reaction.emoji.name) {
-                    case LEFT_ARROW_EMOJI: {
-                        if (currentPage > 0) currentPage -= 1;
-                        break;
+            if (paginated.length > 1) {
+                // Set up reaction collector
+                const collector = new MultiMessageCollectorHelper(command);
+                const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                    let showNewPage = true;
+                    switch (reaction.emoji.name) {
+                        case LEFT_ARROW_EMOJI: {
+                            if (currentPage > 0) currentPage -= 1;
+                            else showNewPage = false;
+                            break;
+                        }
+                        case RIGHT_ARROW_EMOJI: {
+                            if (currentPage < paginated.length - 1) currentPage += 1;
+                            else showNewPage = false;
+                            break;
+                        }
+                        default:
+                            return [CollectorHelperExitStatus.WAIT];
                     }
-                    case RIGHT_ARROW_EMOJI: {
-                        if (currentPage < paginated.length - 1) currentPage += 1;
-                        break;
+
+                    if (showNewPage) {
+                        const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
+                        helpMessage.edit(helpEmbed);    
                     }
-                }
-                
-                const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
-                helpMessage.edit(helpEmbed);
-                
-                reaction.users.remove(command.author.id);
-                return [CollectorHelperExitStatus.WAIT];
-            };
-            const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
-    
-            collector.add(paginateFunc, {
-                collectorType: CollectorType.REACTION,
-                collectorTarget: helpMessage,
-                filter: filterFunc,
-                timeout: TIMEOUT_SECONDS * 1000
-            }, {
-                resetTimerOnWait: true
-            });
-    
-            collector.finally(async () => {
-                helpMessage.reactions.removeAll();
-                command.reply("Help command timed out");
-            });
-            collector.start();
+                    
+                    reaction.users.remove(command.author.id);
+                    return [CollectorHelperExitStatus.WAIT];
+                };
+                const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+        
+                collector.add(paginateFunc, {
+                    collectorType: CollectorType.REACTION,
+                    collectorTarget: helpMessage,
+                    filter: filterFunc,
+                    timeout: TIMEOUT_SECONDS * 1000
+                }, {
+                    resetTimerOnWait: true
+                });
+        
+                collector.finally(async () => {
+                    helpMessage.reactions.removeAll();
+                });
+                collector.start();
+            }
         });
     }
 }
