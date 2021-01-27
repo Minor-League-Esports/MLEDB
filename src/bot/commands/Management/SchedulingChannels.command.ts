@@ -1,7 +1,6 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {modeToInt} from "../../../models/db/Enums/Mode";
 import {Team} from "../../../models/db/Team/Team.type";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
@@ -79,21 +78,17 @@ export abstract class SchedulingCommand {
                 ]
             });
 
-            for (const fixture of match.fixtures) { 
-                // TODO: Once the database is actually real with proper data, 
-                // this IF should be unnecessary
-                if (fixture.mode) {
-                    const channelName = `${modeToInt(fixture.mode).toString()}s-${fixture.home.name}-${fixture.away.name}`;
-                    await command.guild?.channels.create(channelName, {
-                        type: "text",
-                        parent: category,
-                        permissionOverwrites: [
-                            ...this.overwritesBot(command),
-                            ...this.overwritesTeam(command, fixture.home),
-                            ...this.overwritesTeam(command, fixture.away)
-                        ]
-                    });
-                }
+            for (const fixture of match.fixtures) {
+                const channelName = `${fixture.home.name}-${fixture.away.name}`;
+                await command.guild?.channels.create(channelName, {
+                    type: "text",
+                    parent: category,
+                    permissionOverwrites: [
+                        ...this.overwritesBot(command),
+                        ...this.overwritesTeam(command, fixture.home),
+                        ...this.overwritesTeam(command, fixture.away)
+                    ]
+                });
             }
         }
 
