@@ -34,7 +34,7 @@ export class PlayerAccount {
     @Field(() => Player)
     player: Player
 
-    @Property()
+    @Property({nullable: true})
     @Field(() => String)
     @Unique()
     platformID: string;
