@@ -60,13 +60,13 @@ export abstract class HelpCommand {
             paginated.push(output.slice(i, i+PAGE_SIZE));
         }
 
+        // Show first page of commands
         let currentPage = 0;
         const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
 
         await command.reply(helpEmbed).then(async helpMessage => {
-            await helpMessage.react(LEFT_ARROW_EMOJI);
-            await helpMessage.react(RIGHT_ARROW_EMOJI);   
-        
+
+            // If less than one page, don't show reactions or create collector
             if (paginated.length > 1) {
                 // Set up reaction collector
                 const collector = new MultiMessageCollectorHelper(command);
@@ -87,6 +87,7 @@ export abstract class HelpCommand {
                             return [CollectorHelperExitStatus.WAIT];
                     }
 
+                    // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
                     if (showNewPage) {
                         const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
                         helpMessage.edit(helpEmbed);    
@@ -97,6 +98,7 @@ export abstract class HelpCommand {
                 };
                 const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
         
+                // Add collector to helpMessage
                 collector.add(paginateFunc, {
                     collectorType: CollectorType.REACTION,
                     collectorTarget: helpMessage,
@@ -106,9 +108,15 @@ export abstract class HelpCommand {
                     resetTimerOnWait: true
                 });
         
+                // When collector times out, remove all reactions
                 collector.finally(async () => {
                     helpMessage.reactions.removeAll();
                 });
+
+                // Add Left/Right reactions
+                await helpMessage.react(LEFT_ARROW_EMOJI);
+                await helpMessage.react(RIGHT_ARROW_EMOJI);       
+
                 collector.start();
             }
         });
