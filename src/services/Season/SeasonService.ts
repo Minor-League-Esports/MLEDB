@@ -53,17 +53,17 @@ export class SeasonService implements ISeasonService {
     async getCurrentSeason(): Promise<Season | undefined> {
         const now = new Date();
         const qb = await this.orm.em.findOne(Season, {$or: [
-                {"end_date >": now},
-                {"end_date": null}
-                ]});
+            {"end_date >": now},
+            {"end_date": null}
+        ]});
         if (qb) {
             if (await qb.startDate < now)
             {
                 return qb;
             }
-            } else {
-                return undefined;
-            }
+        } else {
+            return undefined;
         }
-        ;
     }
+        
+}
