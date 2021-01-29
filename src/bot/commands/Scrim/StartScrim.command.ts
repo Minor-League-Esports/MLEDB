@@ -86,7 +86,7 @@ export abstract class StartScrimCommand {
             // TODO: these types should all have their own generation methods
             case ScrimType.CASUAL:
             case ScrimType.COMPETITIVE:
-            case ScrimType.FOURMANS: {
+            case ScrimType.ROUND_ROBIN: {
                 this.scrim.shufflePlayers();
                 this.scrim.setTeamBlue(this.scrim.players.slice(0, modeToInt(this.scrim.mode)));
                 this.scrim.setTeamOrange(this.scrim.players.slice(modeToInt(this.scrim.mode)));
@@ -180,6 +180,8 @@ export abstract class StartScrimCommand {
             return [CollectorHelperExitStatus.WAIT];
         }
 
+        console.log(JSON.stringify(this.scrim, null, 2));
+
         // TODO: here is where logic for collecting enough replays goes
         // Would return success once enough replays are uploaded,
         // and waits otherwise
@@ -250,8 +252,8 @@ export abstract class StartScrimCommand {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPlayers = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
-        await reaction.users.remove(user.id);
+    collectPlayers = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         // TODO: Delete this after testing is done.
         // Manual override for Riz to add something via ping
@@ -301,11 +303,16 @@ export abstract class StartScrimCommand {
     }
 
     collectScrimConfirm = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-        await reaction.users.remove(user.id);
+        if (reaction.message.channel.type !== "dm") { await reaction.users.remove(user.id);}
         
         switch (reaction.emoji.name) {
             case "✅": {
-                await this.setupMessage.reactions.removeAll();
+                try {
+                    await this.setupMessage.reactions.removeAll();
+                } catch {
+                    console.log("Cannot remove DM reactions.");
+                }
+
                 await this.setupMessage.edit(await this.scrimSetupService.getCompleteEmbed(this.scrim));
                 
                 this.queueMessage = await (await this.scrimChannelService.getScrimChannel())
@@ -325,8 +332,8 @@ export abstract class StartScrimCommand {
         return [CollectorHelperExitStatus.WAIT];
     }
 
-    collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
-        await reaction.users.remove(user.id);
+    collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         switch (reaction.emoji.name) {
             case "✅": {
@@ -373,7 +380,7 @@ export abstract class StartScrimCommand {
                 break;
 
             case "🔠":
-                this.scrim.scrimType = ScrimType.FOURMANS;
+                this.scrim.scrimType = ScrimType.ROUND_ROBIN;
                 break;
 
             case "1️⃣":
@@ -388,6 +395,9 @@ export abstract class StartScrimCommand {
     @Command("queue")
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
+        // this is a DM only command
+        if (command.channel.type !== "dm") { return; }
+
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
         if (await this.scrimManagerService.isPlayerQueued(player)) {
             command.reply("You are already queued in another scrim.");

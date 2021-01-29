@@ -57,8 +57,10 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedDescription(): Promise<string> {
         return `Set your queue preferences.
-When you are finished, press ✅ to enter the queue.
-Press 🚫 at any time to cancel.`;
+Press ✅ to complete. You will be asked for confirmation.
+Press 🚫 to cancel.
+
+**Please Note:** Bots cannot remove DM reactions, so you have to un-react before reacting again to use a button.`;
     }
 
     async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
@@ -125,7 +127,7 @@ Press 🚫 at any time to cancel.`;
     async getEmbedFieldConfirmation(): Promise<[string, string]> { 
         return [
             "Are you sure?",
-            "Please review your settings and check ✅ to confirm, or 🚫 to cancel."
+            "Press ✅ to complete.\nPress 🚫 to cancel."
         ];
     }
 

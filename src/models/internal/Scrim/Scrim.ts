@@ -49,7 +49,7 @@ export class Scrim {
 
     getNumGames = (): number => {
         switch (this.scrimType) {
-            case ScrimType.FOURMANS:
+            case ScrimType.ROUND_ROBIN:
                 switch (this.mode) {
                     case Mode.STANDARD:
                         return 4;
