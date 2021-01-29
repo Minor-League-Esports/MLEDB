@@ -10,19 +10,19 @@ import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpComm
 import {MessageEmbed, MessageReaction, User} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
+import { IBrandingService } from "../../../services/Branding/BrandingService";
+import { League } from "../../../models/db/Enums/League";
 
 const PAGE_SIZE = 10;
 const LEFT_ARROW_EMOJI = "⬅️";
 const RIGHT_ARROW_EMOJI = "➡️";
 const TIMEOUT_SECONDS = 30;
 
-// TODO pull branding info in embed from branding service
-// TODO clean up and refactor code
-
 export abstract class HelpCommand {
-
+    @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
+
     @Command("help")
     @Infos({
         authTier:AuthenticationTier.COMMUNITY_MEMBER,
@@ -45,7 +45,7 @@ export abstract class HelpCommand {
 
         // Show first page of commands
         let currentPage = 0;
-        const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
+        const helpEmbed = await this.createHelpEmbed(command.author, paginated, currentPage);
         const helpMessage = await command.reply(helpEmbed);
 
         // If less than one page, don't show reactions or create collector
@@ -71,7 +71,7 @@ export abstract class HelpCommand {
 
                 // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
                 if (showNewPage) {
-                    const helpEmbed = this.createHelpEmbed(command.author, paginated, currentPage);
+                    const helpEmbed = await this.createHelpEmbed(command.author, paginated, currentPage);
                     helpMessage.edit(helpEmbed);    
                 }
                 
@@ -103,13 +103,23 @@ export abstract class HelpCommand {
         }
     }
 
-    createHelpEmbed = (user: User, paginatedCommands: HelpCommandInfo[][], page: number): MessageEmbed => {
+    /**
+     * Creates an embed containing one page of commands
+     * @param user The user who initiated the help command
+     * @param paginatedCommands A 2D array of HelpCommandInfo, where each top level array is a page of commands
+     * @param page The current page of commands to show in the embed
+     * @returns A help embed.
+     */
+    createHelpEmbed = async (user: User, paginatedCommands: HelpCommandInfo[][], page: number): Promise<MessageEmbed> => {
+        const d = new Date();
         const helpEmbed = new MessageEmbed()
-            .setColor("#2A4B82")
-            .setThumbnail("https://i.imgur.com/6anH1sI.png")
+            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
+            .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
             .setTitle("Command List")
             .setDescription(`All available commands for <@${user.id}>`)
-            .setFooter(`Page ${page + 1}/${paginatedCommands.length}`);
+            .setFooter(
+                `Page ${page + 1}/${paginatedCommands.length}\n${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`
+            );
 
         paginatedCommands[page].forEach(c =>
             helpEmbed.addField(
