@@ -50,7 +50,7 @@ export class GetPlayerSalary {
             if (mleid === "me") {
                 player = await this.playerService.getPlayerByDiscordId(command.author.id);
             } else {
-                player = await this.playerService.getPlayerByMLEID(mleid);
+                player = await this.playerService.getPlayerByMLEID(mleid, true);
             }
             await command.reply(`The player ${player.name} has a current salary is ${player.salary}!`);
         } catch (_e) {

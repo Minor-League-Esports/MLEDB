@@ -1,3 +1,4 @@
+import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
@@ -21,6 +22,7 @@ import {BallchasingService, IBallchasingService} from "./Ballchasing/Ballchasing
 import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
 import {BrandingService, IBrandingService} from "./Branding/BrandingService";
 import {ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
+import {RosterLockService, IRosterLockService} from "./RosterLock/RosterLockService";
 import {Container} from "inversify";
 import {TYPES} from "./types";
 import getDecorators from "inversify-inject-decorators";
@@ -51,6 +53,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
+    myContainer.bind<IRosterLockService>(TYPES.RosterLockService).to(RosterLockService);
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
     myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
     myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);

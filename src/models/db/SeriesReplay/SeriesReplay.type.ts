@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, Enum, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
 import {SeriesReplayInput} from "./SeriesReplay.inputs";
 import {Map} from "../Enums/Map";
 import {Series} from "../Series/Series.type";
@@ -7,6 +7,7 @@ import {Team} from "../Team/Team.type";
 import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStats} from "../PlayerStats/PlayerStats.type";
+import {Color} from "../Enums/Color";
 
 @Entity()
 @ObjectType()
@@ -57,9 +58,13 @@ export class SeriesReplay {
     @Field(() => Series)
     series: Series;
 
-    @ManyToOne(() => Team)
-    @Field(() => Team)
-    winner: Team;
+    @ManyToOne(() => Team, {nullable: true})
+    @Field(() => Team, {nullable: true})
+    winningTeam: Team;
+
+    @Enum()
+    @Field(() => Color)
+    winningColor: Color;
 
     @Property({nullable: true})
     @Field(() => Date)

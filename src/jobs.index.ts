@@ -1,7 +1,10 @@
 import "reflect-metadata";
-import * as workers from "./jobs/Workers";
+import {initInversify} from "./services/inversify.config";
 
-console.log(workers);
-console.log("~Listening for jobs~");
-setInterval(() => {
-}, 1 << 30);
+initInversify(true).then(async () => {
+    console.log(await import("./jobs/Workers"));
+    console.log("~Listening for jobs~");
+    setInterval(() => {
+    }, 1 << 30);
+});
+

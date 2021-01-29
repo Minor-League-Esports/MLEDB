@@ -26,9 +26,9 @@ export class TeamCoreStats {
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @ManyToOne(() => Team)
-    @Field(() => Team)
-    team: Team;
+    @ManyToOne(() => Team, {nullable: true})
+    @Field(() => Team, {nullable: true})
+    team?: Team;
 
     @Property({nullable: true})
     @Field(() => Color, {nullable: true})

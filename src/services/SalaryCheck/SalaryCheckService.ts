@@ -50,7 +50,7 @@ export class SalaryCheckService implements ISalaryCheckService {
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
     async getPlatformAccountsByMleid(platform: Platform, mleid: number, num = 100): Promise<Array<Array<PlayerAccount>>> {
-        const player = await this.playerService.getPlayerByMLEID(mleid);
+        const player = await this.playerService.getPlayerByMLEID(mleid, true);
         await player.accounts.loadItems();
 
         const accounts = [];

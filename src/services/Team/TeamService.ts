@@ -42,7 +42,7 @@ export class TeamService implements ITeamService {
     @inject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
 
     async getTeamByMLEID(mleid: number): Promise<Team> {
-        const player = await this.playerService.getPlayerByMLEID(mleid);
+        const player = await this.playerService.getPlayerByMLEID(mleid, true);
         return player.team;
     }
 
