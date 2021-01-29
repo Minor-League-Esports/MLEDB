@@ -121,6 +121,15 @@ export class SalaryCheckService implements ISalaryCheckService {
          * then save the PsyonixApiPlayerSkills to the PlayerAccount with a timestamp 
          */
 
+        const users = response.users;
+        users.forEach(() => {
+            /**
+             * Save info
+             * Account (userId if steam, userName is Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
+             * Account  Timestamp   playlist    tier    division    skill   matchesPlayed   winStreak   sigma   mu 
+             */
+        });
+
         console.log("You saved a salary check!");
         console.log(JSON.stringify(response, null, 2));
     }
