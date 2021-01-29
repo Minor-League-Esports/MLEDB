@@ -2,6 +2,7 @@ import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
@@ -51,10 +52,10 @@ export class ScrimQueuingService implements IScrimQueuingService {
     async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
         return [
             "Current Settings",
-            `Format: ${scrim.scrimType}
-            Games: ${scrim.getNumGames()}
-            Mode: ${modeToString(scrim.mode)}
-            Players: ${scrim.players.length} / ${scrim.getNumSpots()}`
+            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
+            \`Mode    :\` **${modeToString(scrim.mode)}**
+            \`Games   :\` **${scrim.getNumGames()}**
+            \`Players :\` **${scrim.players.length} / ${scrim.getNumSpots()}**`
         ];
     }
 

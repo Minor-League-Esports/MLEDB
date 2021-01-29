@@ -2,9 +2,10 @@ import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
-import {ScrimType} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
+import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimSetupService {
@@ -30,6 +31,8 @@ export interface IScrimSetupService {
 
     getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]>;
 
+    getEmbedFieldPleaseNote(): Promise<[string, string]>;
+
     getInitEmbed(): Promise<MessageEmbed>;
 
     setupInitEmbed(message: Message): Promise<void>;
@@ -44,6 +47,7 @@ export interface IScrimSetupService {
 @injectable()
 export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
     async getEmbedReactions(): Promise<Array<string>> {
@@ -58,9 +62,7 @@ export class ScrimSetupService implements IScrimSetupService {
     async getEmbedDescription(): Promise<string> {
         return `Set your queue preferences.
 Press ✅ to complete. You will be asked for confirmation.
-Press 🚫 to cancel.
-
-**Please Note:** Bots cannot remove DM reactions, so you have to un-react before reacting again to use a button.`;
+Press 🚫 to cancel.`;
     }
 
     async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
@@ -118,9 +120,16 @@ Press 🚫 to cancel.
     async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
         return [
             "Current Settings",
-            `Format: ${scrim.scrimType}
-            Games: ${scrim.getNumGames()}
-            Mode: ${modeToString(scrim.mode)}`
+            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
+            \`Mode    :\` **${modeToString(scrim.mode)}**
+            \`Games   :\` **${scrim.getNumGames()}**`
+        ];
+    }
+
+    async getEmbedFieldPleaseNote(): Promise<[string, string]> { 
+        return [
+            "Please Note",
+            "Bots cannot remove DM reactions, so you have to un-react before reacting again to use a button."
         ];
     }
 
@@ -171,7 +180,8 @@ Press 🚫 to cancel.
         
         embed
             .addField("\u200b", "\u200b")
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
+            .addField(...(await this.getEmbedFieldPleaseNote()));
         return embed;
     }
 
@@ -188,6 +198,7 @@ Press 🚫 to cancel.
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle("Setup complete.")
+            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel()}.`)
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
         return embed;
     }

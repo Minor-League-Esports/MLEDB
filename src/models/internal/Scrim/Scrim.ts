@@ -11,19 +11,56 @@ export class Scrim {
         this.mode = Mode.DOUBLES;
         this.players = [player];
         this.numGames = 5;
-        this.lobbyInfo = {user: undefined, pass: undefined};
-        this.teams = {blue: undefined, orange: undefined};
     }
 
     scrimType: ScrimType;
-    status: ScrimStatus;
     author: Player;
     mode: Mode;
     players: Array<Player>;
     createdTime: Date;
     numGames: number;
-    lobbyInfo: {user?: string, pass?: string};
-    teams: {blue?: Array<Player>, orange?: Array<Player>};
+    teamBlue: Array<Player>;
+    teamOrange: Array<Player>;
+
+    _status: ScrimStatus;
+    get status(): ScrimStatus { 
+        return this._status;
+    }
+    set status(status: ScrimStatus) {
+        this._status = status;
+
+        switch (status) { 
+            case ScrimStatus.CREATED:
+                this.createdTime = new Date();
+                break;
+            
+            case ScrimStatus.FULL:
+                this.setTeams();
+                break;
+            
+            case ScrimStatus.IN_PROGRESS:
+                break;
+            
+            case ScrimStatus.DONE:
+                break;
+        }
+    }
+
+    _lobbyName: string;
+    get lobbyName(): string {
+        return this._lobbyName;
+    }
+    set lobbyName(name: string) {
+        this._lobbyName = name;
+    }
+
+    _lobbyPass: string;
+    get lobbyPass(): string {
+        return this._lobbyPass;
+    }
+    set lobbyPass(pass: string) {
+        this._lobbyPass = pass;
+    }
 
     isPlayerQueued = (player: Player): boolean => {
         console.log(`You checked to see if ${player.name} is already queued.`);
@@ -83,30 +120,27 @@ export class Scrim {
         return this.getNumSpots() === this.spotsRemaining();
     }
 
-    setLobbyName = (name: string): void => {
-        this.lobbyInfo.user = name;
-    }
-
-    setLobbyPass = (pass: string): void => {
-        this.lobbyInfo.pass = pass;
-    }
-
-    getTeamBlue = (): Array<Player> | undefined => {return this.teams.blue;}
-    setTeamBlue = (array: Array<Player>): void => {
-        this.teams.blue = array;
-    }
-
-    getTeamOrange = (): Array<Player> | undefined => {return this.teams.orange;}
-    setTeamOrange = (array: Array<Player>): void => {
-        this.teams.orange = array;
-    }
-
-    shufflePlayers = async (): Promise<void> => {
+    shufflePlayers = (): void => {
         const arr = this.players.splice(0);
         for (let i = arr.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
         this.players = arr;
+    }
+
+    setTeams = (): void => {
+        switch (this.scrimType) {
+            // TODO: these types should all have their own generation methods
+            case ScrimType.CASUAL:
+            case ScrimType.COMPETITIVE:
+            case ScrimType.ROUND_ROBIN: {
+                this.shufflePlayers();
+                this.teamBlue = this.players.slice(0, modeToInt(this.mode));
+                this.teamOrange = this.players.slice(modeToInt(this.mode));
+                break;
+            }
+        }
+        return;
     }
 }

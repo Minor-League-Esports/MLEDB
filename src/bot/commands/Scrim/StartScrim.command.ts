@@ -1,6 +1,6 @@
 import {Command, CommandMessage} from "@typeit/discord";
 import {Client, Message, MessageReaction, User} from "discord.js";
-import {Mode, modeToInt} from "../../../models/db/Enums/Mode";
+import {Mode} from "../../../models/db/Enums/Mode";
 import {Scrim} from "../../../models/internal/Scrim/Scrim";
 import {ScrimStatus} from "../../../models/internal/Scrim/ScrimStatus";
 import {ScrimType} from "../../../models/internal/Scrim/ScrimType";
@@ -81,22 +81,9 @@ export abstract class StartScrimCommand {
         this._pendingMessage = pendingMessage;
     }
 
-    generateTeams = async (): Promise<void> => {
-        switch (this.scrim.scrimType) { 
-            // TODO: these types should all have their own generation methods
-            case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE:
-            case ScrimType.ROUND_ROBIN: {
-                this.scrim.shufflePlayers();
-                this.scrim.setTeamBlue(this.scrim.players.slice(0, modeToInt(this.scrim.mode)));
-                this.scrim.setTeamOrange(this.scrim.players.slice(modeToInt(this.scrim.mode)));
-                break;
-            }
-        }
-        return;
-    }
+    scrimOnLobbyInfo = async (): Promise<void> => {
+        this.scrim.status = ScrimStatus.IN_PROGRESS;
 
-    scrimOnLobbyInfo = async (): Promise<void> => { 
         // send every player the lobby info DM
         for (const player of this.scrim.players) {
             // TODO: uncomment this so that the scrim author doesn't receive this DM
@@ -108,7 +95,6 @@ export abstract class StartScrimCommand {
         this.pendingMessage = await (await this.scrimChannelService.getReportChannel())
             .send(await this.scrimPendingService.getPendingEmbed(this.scrim));
 
-        this.scrim.status = ScrimStatus.IN_PROGRESS;
         this.collector.add(this.collectReplays, {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: this.pendingMessage,
@@ -118,7 +104,6 @@ export abstract class StartScrimCommand {
 
     scrimOnFull = async (): Promise<void> => {
         this.scrim.status = ScrimStatus.FULL;
-        this.generateTeams();
 
         for (const player of this.scrim.players) {
             // TODO: uncomment this so that the scrim author doesn't receive this DM
@@ -193,14 +178,14 @@ export abstract class StartScrimCommand {
     }
 
     collectLobbyInfo = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
-        if (!this.scrim.lobbyInfo.user) { 
-            this.scrim.setLobbyName(message.content);
+        if (!this.scrim.lobbyName) { 
+            this.scrim.lobbyName = message.content;
             await this.lobbyMessage.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
 
-        if (!this.scrim.lobbyInfo.pass) {
-            this.scrim.setLobbyPass(message.content);
+        if (!this.scrim.lobbyPass) {
+            this.scrim.lobbyPass = message.content;
             await this.lobbyMessage.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
@@ -338,7 +323,6 @@ export abstract class StartScrimCommand {
         switch (reaction.emoji.name) {
             case "✅": {
                 this.scrim.status = ScrimStatus.CREATED;
-                this.scrim.createdTime = new Date();
                 if (!(await this.scrimManagerService.saveScrim(this.scrim))) {
                     return [CollectorHelperExitStatus.FAIL, "There was an error generating this scrim."];
                 }
@@ -418,5 +402,18 @@ export abstract class StartScrimCommand {
         });
 
         this.collector.start();
+    }
+
+    @Command("killqueue")
+    @MLECommand()
+    async leave(command: CommandMessage): Promise<void> { 
+        const mleid = (await this.playerService.getPlayerByDiscordId(command.author.id)).mleid;
+        const scrim = await this.scrimManagerService.getScrim(mleid.toString());
+        if (scrim) {
+            for (const player of scrim.players) {
+                const innerScrim = await this.scrimManagerService.getScrim(player.mleid.toString());
+                if (innerScrim) {await this.scrimManagerService.purgeScrim(innerScrim);}
+            }
+        }
     }
 }

@@ -1,10 +1,12 @@
-import { inject, injectable } from "inversify";
-import { Player } from "../../models/db/Player/Player.type";
-import { Scrim } from "../../models/internal/Scrim/Scrim";
-import { TYPES } from "../types";
-import { Redis } from "ioredis";
+import {inject, injectable} from "inversify";
+import {Player} from "../../models/db/Player/Player.type";
+import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {TYPES} from "../types";
+import {Redis} from "ioredis";
 
 export interface IScrimManagerService { 
+    getScrim(mleid: string): Promise<Scrim | undefined>;
+
     saveScrim(scrim: Scrim): Promise<boolean>;
 
     purgeScrim(scrim: Scrim): Promise<boolean>;
@@ -15,6 +17,11 @@ export interface IScrimManagerService {
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.Redis) redis: Redis;
+
+    getScrim = async (mleid: string): Promise<Scrim | undefined> => { 
+        const serializedScrim = await this.redis.get(mleid);
+        return serializedScrim ? JSON.parse(serializedScrim) : undefined;
+    }
 
     /**
      * Returns true if the scrim was successfully saved.

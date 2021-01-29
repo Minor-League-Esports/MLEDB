@@ -2,6 +2,7 @@ import {MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
@@ -44,9 +45,9 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
         return [
             "Current Settings",
-            `Format: ${scrim.scrimType}
-            Games: ${scrim.getNumGames()}
-            Mode: ${modeToString(scrim.mode)}`
+            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
+            \`Mode    :\` **${modeToString(scrim.mode)}**
+            \`Games   :\` **${scrim.getNumGames()}**`
         ];
     }
 
@@ -61,7 +62,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamBlue(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
-            scrim.getTeamBlue()?.map(p => p.name).sort().join("\n") as string,
+            scrim.teamBlue?.map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -69,7 +70,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamOrange(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
-            scrim.getTeamOrange()?.map(p => p.name).sort().join("\n") as string,
+            scrim.teamOrange?.map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -77,8 +78,8 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldLobbyInfo(scrim: Scrim): Promise<[string, string]> {
         return [
             "Lobby Information",
-            `**Name:** ${scrim.lobbyInfo.user ? `\`${scrim.lobbyInfo.user}\`` : ""}
-            **Pass:** ${scrim.lobbyInfo.pass ? `\`${scrim.lobbyInfo.pass}\`` : ""}`
+            `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**
+            \`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`
         ];
     }
 
@@ -131,12 +132,12 @@ export class ScrimPendingService implements IScrimPendingService {
             .addField(...(await this.getEmbedFieldLobbyInstructions()))
             .addField("\u200b", "\u200b");
         
-        if (!scrim.lobbyInfo.user) { 
+        if (!scrim.lobbyName) { 
             embed.addField(...(await this.getEmbedFieldRequestName()));
             return embed;
         }
 
-        if (!scrim.lobbyInfo.pass) {
+        if (!scrim.lobbyPass) {
             embed.addField(...(await this.getEmbedFieldRequestPass()));
             return embed;
         }
@@ -147,7 +148,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getLobbyInfoEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setTitle("Please join the lobby now.")
-            .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${(await this.scrimChannelService.getReportChannel())}.`)
+            .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`)
             .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
             .setFooter(await this.brandingService.getRandomFooter())
