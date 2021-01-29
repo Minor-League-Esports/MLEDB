@@ -19,9 +19,9 @@ export abstract class SchedulingCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
 
-    overwritesBot(command: CommandMessage): Array<OverwriteResolvable> { 
+    overwritesBot(): Array<OverwriteResolvable> { 
         return [{
-            id: command.guild?.roles.cache.find(r => r.name === "Riz's Bot") as Role,
+            id: this.discordClient.user?.id as Snowflake,
             allow: ["MANAGE_CHANNELS", "VIEW_CHANNEL", "SEND_MESSAGES"]
         }];
     }
@@ -40,13 +40,12 @@ export abstract class SchedulingCommand {
         }];
     }
 
-    // TODO: Still need to map the IDs to their respective types
-    // Match -> Category
-    // Fixture -> Channel
-    // Team -> Role
+    getCategoryName(matchNum: number): string { 
+        return `Match ${matchNum}`;
+    }
 
     // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-    @Command("generate :season")
+    @Command("generateschedulingchannels :season")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -69,26 +68,28 @@ export abstract class SchedulingCommand {
         seasonMatches.sort((a, b) => {return a.matchNumber - b.matchNumber;});
 
         for (const match of seasonMatches) {
-            const categoryName = `Match ${match.matchNumber}`;
+            const categoryName = this.getCategoryName(match.matchNumber);
             const category = await command.guild?.channels.create(categoryName, {
                 type: "category",
                 permissionOverwrites: [
-                    ...this.overwritesBot(command),
+                    ...this.overwritesBot(),
                     ...this.overwritesEveryone(command)
                 ]
             });
 
             for (const fixture of match.fixtures) {
-                const channelName = `${fixture.home.name}-${fixture.away.name}`;
-                await command.guild?.channels.create(channelName, {
+                const channelName = `${fixture.home.callsign}-${fixture.away.callsign}`;
+                const channel = await command.guild?.channels.create(channelName, {
                     type: "text",
                     parent: category,
                     permissionOverwrites: [
-                        ...this.overwritesBot(command),
+                        ...this.overwritesBot(),
                         ...this.overwritesTeam(command, fixture.home),
                         ...this.overwritesTeam(command, fixture.away)
                     ]
                 });
+
+                await this.fixtureService.updateFixture({channelId: channel?.id}, fixture.id);
             }
         }
 
@@ -96,14 +97,14 @@ export abstract class SchedulingCommand {
     }
 
     // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-    @Command("deletechannels :season")
+    @Command("deleteschedulingchannels :season")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Make fixtures happen."
+        description: "Delete scheduling channels."
     })
     @MLECommand()
     async deleteChannels(command: CommandMessage): Promise<void> { 
@@ -116,10 +117,9 @@ export abstract class SchedulingCommand {
         const seasonNumber = Number(command.args["season"]);
         const seasonMatches = (await this.matchService.getAllMatches(true))
             .filter(match => match.season.seasonNumber === seasonNumber);
-        seasonMatches.sort((a, b) => {return a.matchNumber - b.matchNumber;});
 
         for (const match of seasonMatches) {
-            const categoryName = `Match ${match.matchNumber}`;
+            const categoryName = this.getCategoryName(match.matchNumber);
             const category = command.guild?.channels.cache.find(channel =>
                 channel.type === "category" && channel.name === categoryName
             ) as CategoryChannel;
@@ -131,95 +131,5 @@ export abstract class SchedulingCommand {
         }
 
         await command.reply("Done!");
-    }    
-
-    // TODO: Delete this command, it's for testing. 
-    // It's still here so I have a reference of how bad I fucked up adding this info to the database.
-
-    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-    @Command("gtf")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
-    @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Make fixtures happen."
-    })
-    @MLECommand()
-    async generateTestFixtures(): Promise<void> { 
-        // const date1 = new Date(+new Date() - 86400000);
-        // const date2 = new Date();
-
-        // console.log(await this.seasonService.createSeason({
-        //     startDate: date1,
-        //     endDate: date2
-        // }));
-
-        // await this.matchService.createMatch({
-        //     from: date1,
-        //     to: date2,
-        //     isDoubleHeader: false,
-        //     season: 4,
-        //     matchNumber: 1
-        // });
-        // await this.matchService.createMatch({
-        //     from: date1,
-        //     to: date2,
-        //     isDoubleHeader: false,
-        //     season: 4,
-        //     matchNumber: 2
-        // });
-        // await this.matchService.createMatch({
-        //     from: date1,
-        //     to: date2,
-        //     isDoubleHeader: false,
-        //     season: 4,
-        //     matchNumber: 3
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("bulls")).name,
-        //     away: (await this.teamService.getTeamByName("elite")).name,
-        //     match: 7,
-        //     mode: Mode.DOUBLES
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("dodgers")).name,
-        //     away: (await this.teamService.getTeamByName("tyrants")).name,
-        //     match: 7,
-        //     mode: Mode.DOUBLES
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("bulls")).name,
-        //     away: (await this.teamService.getTeamByName("dodgers")).name,
-        //     match: 8,
-        //     mode: Mode.DOUBLES
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("elite")).name,
-        //     away: (await this.teamService.getTeamByName("tyrants")).name,
-        //     match: 8,
-        //     mode: Mode.DOUBLES
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("bulls")).name,
-        //     away: (await this.teamService.getTeamByName("tyrants")).name,
-        //     match: 9,
-        //     mode: Mode.DOUBLES
-        // });
-
-        // await this.fixtureService.createFixture({
-        //     home: (await this.teamService.getTeamByName("elite")).name,
-        //     away: (await this.teamService.getTeamByName("dodgers")).name,
-        //     match: 9,
-        //     mode: Mode.DOUBLES
-        // });
-
-        console.log(await this.fixtureService.getAllFixtures(true));
     }
 }
