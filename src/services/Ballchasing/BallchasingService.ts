@@ -15,6 +15,7 @@ import {Color} from "../../models/db/Enums/Color";
 import {lazyInject} from "../inversify.config";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
+import {Platform} from "../../models/db/Enums/Platform";
 
 
 export interface IBallchasingService {
@@ -46,6 +47,14 @@ export class BallchasingService implements IBallchasingService {
             ["ballchasing_map_code", _Map.BECKWITH_PARK_STORMY], //TODO: This shit. They're Map Codes.
 
         ]);
+    private platformLookup: Map<string, Platform> = new Map(
+        [
+            ["XBox",Platform.XBOX],
+            ["PS4",Platform.PS4],
+            ["steam",Platform.STEAM],
+            ["epic", Platform.EPIC]
+        ]
+    )
 
 
     constructor() {
@@ -126,7 +135,7 @@ export class BallchasingService implements IBallchasingService {
         const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
             const playerCoreStats = new PlayerStatsCore();
             const playerStatistics = new PlayerStats();//TODO: Same thing as we did to Series Replay
-            //Rawdata.stats.whatever to get to player core stats.
+            //player core stats.
             playerCoreStats.color = color;
             const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
                 rawData.id.id
@@ -143,14 +152,14 @@ export class BallchasingService implements IBallchasingService {
                 + (playerCoreStats.saves*0.60)
                 + (playerCoreStats.shots/3);
 
-            //rawdata.stats.whatever to get to playerextrastats
+            //playerextrastats
             playerStatistics.startTime = rawData.start_time;
             playerStatistics.endTime = rawData.end_time;
             playerStatistics.player = playerAccount.player;
             playerStatistics.carName = rawData.car_name;
             playerStatistics.carId = rawData.car_id;
             playerStatistics.steeringSensitivity = rawData.steering_sensitivity;
-            //playerStatistics.playerPlatform = rawData.id.platform;
+            playerStatistics.playerPlatform = this.platformLookup.get(rawData.id.platform)?? Platform.UNKNOWN;
             playerStatistics.cameraFov = rawData.camera.fov;
             playerStatistics.cameraHeight = rawData.camera.height;
             playerStatistics.cameraPitch = rawData.camera.pitch;
@@ -159,7 +168,7 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.cameraSwivelSpeed = rawData.camera.swivel_speed;
             playerStatistics.cameraTransitionSpeed = rawData.camera.transition_speed;
             playerStatistics.coreStats = playerCoreStats;
-            //boost stats ffs done
+            //boost stats
             playerStatistics.boostPerMinute = rawData.stats.boost.bpm;
             playerStatistics.boostCollectedPerMinute = rawData.stats.boost.bcpm;
             playerStatistics.boostAverage = rawData.stats.boost.avg_amount;
@@ -219,9 +228,25 @@ export class BallchasingService implements IBallchasingService {
             //demo stats
             playerStatistics.demosInflicted =rawData.stats.demo.inflicted;
             playerStatistics.demosTaken =rawData.stats.demo.taken;
-
-
-
+            //movement stats
+            playerStatistics.avg_speed = rawData.stats.movement.avg_speed;
+            playerStatistics.total_distance = rawData.stats.movement.total_distance;
+            playerStatistics.time_supersonic_speed = rawData.stats.movement.time_supersonic_speed;
+            playerStatistics.time_boost_speed = rawData.stats.movement.time_boost_speed;
+            playerStatistics.time_slow_speed = rawData.stats.movement.time_slow_speed;
+            playerStatistics.time_ground = rawData.stats.movement.time_ground;
+            playerStatistics.time_low_air = rawData.stats.movement.time_low_air;
+            playerStatistics.time_high_air = rawData.stats.movement.time_high_air;
+            playerStatistics.time_powerslide = rawData.stats.movement.time_powerslide;
+            playerStatistics.count_powerslide = rawData.stats.movement.count_powerslide;
+            playerStatistics.avg_powerslide_duration = rawData.stats.movement.avg_powerslide_duration;
+            playerStatistics.avg_speed_percentage = rawData.stats.movement.avg_speed_percentage;
+            playerStatistics.percent_slow_speed = rawData.stats.movement.percent_slow_speed;
+            playerStatistics.percent_boost_speed = rawData.stats.movement.percent_boost_speed;
+            playerStatistics.percent_supersonic_speed = rawData.stats.movement.percent_supersonic_speed;
+            playerStatistics.percent_ground = rawData.stats.movement.percent_ground;
+            playerStatistics.percent_low_air = rawData.stats.movement.percent_low_air;
+            playerStatistics.percent_high_air = rawData.stats.movement.percent_high_air;
 
             seriesReplay.playerCoreStats.add(playerCoreStats);
             seriesReplay.playerExtraStats.add(playerStatistics);

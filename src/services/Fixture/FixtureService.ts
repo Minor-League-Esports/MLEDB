@@ -50,8 +50,8 @@ export class FixtureService implements IFixtureService {
         return fixture;
     }
 
-    // getFixtureByChannelID(id: number): Promise<Fixture> {
+    // getFixtureByChannelID(channelId: number): Promise<Fixture> {
     //     //need to figure out wtf this is doing.
-    //     return this.orm.em.findOne(Fixture, {channelID});
+    //     return this.orm.em.findOne(Fixture, {channelId});
     // }
 }
