@@ -1,10 +1,9 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {FixtureInput} from "./Fixture.inputs";
 import {Team} from "../Team/Team.type";
 import {Match} from "../Match/Match.type";
 import {Series} from "../Series/Series.type";
-import {Mode} from "../Enums/Mode";
 
 @Entity()
 @ObjectType()
@@ -36,10 +35,8 @@ export class Fixture {
     @Field(() => Match)
     match: Match;
 
-    // TODO: this line is errored and I don't know how to fix it   -Riz
-    // @ManyToOne(() => Mode)
-    @Field(() => Mode)
-    mode: Mode;
+    @Property({default: ""})
+    channelId: string;
 
     @OneToMany(() => Series, s => s.fixture)
     @Field(() => [Series])
