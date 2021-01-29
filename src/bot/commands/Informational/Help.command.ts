@@ -39,63 +39,73 @@ export abstract class HelpCommand {
             paginated.push(output.slice(i, i+PAGE_SIZE));
         }
 
+        // If in a DM, using pagination emojis won't work. So we just send all pages, each in a different embed.
+        if (command.channel.type === "dm") {
+            paginated.forEach(async (commands, page) => {
+                command.reply(await this.createHelpEmbed(command.author, paginated, page));
+            });
+            return;
+        }
+
         // Show first page of commands
         let currentPage = 0;
         const helpEmbed = await this.createHelpEmbed(command.author, paginated, currentPage);
         const helpMessage = await command.reply(helpEmbed);
 
         // If less than one page, don't show reactions or create collector
-        if (paginated.length > 1) {
-            // Set up reaction collector
-            const collector = new MultiMessageCollectorHelper(command);
-            const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                let showNewPage = true;
-                switch (reaction.emoji.name) {
-                    case "⬅️": {
-                        if (currentPage > 0) currentPage -= 1;
-                        else showNewPage = false;
-                        break;
-                    }
-                    case "➡️": {
-                        if (currentPage < paginated.length - 1) currentPage += 1;
-                        else showNewPage = false;
-                        break;
-                    }
-                    default:
-                        return [CollectorHelperExitStatus.WAIT];
-                }
-
-                // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
-                if (showNewPage) {
-                    helpMessage.edit(await this.createHelpEmbed(command.author, paginated, currentPage));    
-                }
-                
-                reaction.users.remove(command.author.id);
-                return [CollectorHelperExitStatus.WAIT];
-            };
-            const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
-    
-            // Add collector to helpMessage
-            collector.add(paginateFunc, {
-                collectorType: CollectorType.REACTION,
-                collectorTarget: helpMessage,
-                filter: filterFunc,
-                timeout: 30 * 1000 // 30 seconds
-            }, {
-                resetTimerOnWait: true
-            });
-    
-            // When collector times out, remove all reactions
-            collector.finally(async () => {
-                helpMessage.reactions.removeAll();
-            });
-
-            // Add Left/Right reactions
-            await helpMessage.react("⬅️");
-            await helpMessage.react("➡️");       
-
-            collector.start();
+        if (paginated.length === 1) {
+            return;
         }
+
+        // Set up reaction collector
+        const collector = new MultiMessageCollectorHelper(command);
+        const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            let showNewPage = true;
+            switch (reaction.emoji.name) {
+                case "⬅️": {
+                    if (currentPage > 0) currentPage -= 1;
+                    else showNewPage = false;
+                    break;
+                }
+                case "➡️": {
+                    if (currentPage < paginated.length - 1) currentPage += 1;
+                    else showNewPage = false;
+                    break;
+                }
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+
+            // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
+            if (showNewPage) {
+                helpMessage.edit(await this.createHelpEmbed(command.author, paginated, currentPage));    
+            }
+            
+            reaction.users.remove(command.author.id);
+            return [CollectorHelperExitStatus.WAIT];
+        };
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        // Add collector to helpMessage
+        collector.add(paginateFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: helpMessage,
+            filter: filterFunc,
+            timeout: 30 * 1000 // 30 seconds
+        }, {
+            resetTimerOnWait: true
+        });
+
+        // When collector times out, remove all reactions
+        collector.finally(async () => {
+            helpMessage.reactions.removeAll();
+        });
+
+        // Add Left/Right reactions
+        await helpMessage.react("⬅️");
+        await helpMessage.react("➡️");       
+
+        collector.start();
     }
 
     /**
