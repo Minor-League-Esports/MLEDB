@@ -2,7 +2,7 @@ import { TextChannel } from "discord.js";
 import { CollectorHelperArgs, CollectorHelperExitStatus, CollectorHelperFunction, CollectorHelperOptions, defaultOptions } from "./index";
 
 // TODO: Make this take in a message for context that is not the initiator
-export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction, callback: (...args: any[]) => any): (...args: any[]) => void => {
+export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
     return async (...iArgs) => {
         const context: TextChannel = <TextChannel>args.initiator.channel;
 
@@ -13,7 +13,6 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
             else result = [CollectorHelperExitStatus.FAIL, result[1]];
         }
 
-
         switch (result[0]) {
             case CollectorHelperExitStatus.FAIL:
                 await context.send(`${result[1] ?? ""} Please try again, or enter \`cancel\`.`);
@@ -23,11 +22,13 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
                 break;
             case CollectorHelperExitStatus.WAIT:
                 if (result[1]) await context.send(`${result[1]}`);
+                if (opts.resetTimerOnWait) {
+                    args.collector.resetTimer();
+                }
                 break;
             case CollectorHelperExitStatus.SUCCESS:
                 if (result[1]) await context.send(`${result[1]}`);
                 args.collector.stop();
-                callback();
                 break;
         }
     };

@@ -3,6 +3,8 @@ import {
     CollectorFinalFunction,
     CollectorFunctionArgs,
     CollectorFunctionInputArgs,
+    CollectorFinalFunction,
+    CollectorHelperOptions
     CollectorHelperExitStatus,
     CollectorHelperFunction,
     CollectorType
@@ -35,12 +37,13 @@ export class MultiMessageCollectorHelper {
     }
 
 
-    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs): MultiMessageCollectorHelper {
+    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs, opts?: CollectorHelperOptions): MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
             func,
-            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE]
+            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE],
+            opts
         }, args);
         this.functions = [funcPair, ...this.functions];
         return this;
@@ -63,7 +66,7 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
-                        }, undefined, funcPair.func));
+                        }, funcPair.opts, funcPair.func));
                         this.collector.on("end", next);
                         break;
                     case CollectorType.REACTION:
@@ -71,7 +74,8 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", ReactionCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator,
-                        }, undefined, funcPair.func, next));
+                        }, funcPair.opts, funcPair.func));
+                        this.collector.on("end", next);
                         break;
                 }
             }
