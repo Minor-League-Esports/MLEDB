@@ -133,7 +133,7 @@ export abstract class StartScrimCommand {
         this.collector.add(this.collectLobbyInfo, {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: this.lobbyMessage,
-            timeout: 300000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
+            timeout: 300000 // 5 minutes
         });
     }
 
@@ -147,7 +147,7 @@ export abstract class StartScrimCommand {
         this.collector.add(this.collectPingsAsPlayers, {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: this.teammatesMessage,
-            timeout: 300000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
+            timeout: 30000 // 30 seconds
         });
     }
 
@@ -171,7 +171,7 @@ export abstract class StartScrimCommand {
         this.collector.add(this.collectPlayers, {
             collectorType: CollectorType.REACTION,
             collectorTarget: this.queueMessage,
-            timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
+            timeout: 3600000 // 1 hour
         });
     }
 
@@ -340,7 +340,7 @@ export abstract class StartScrimCommand {
                 this.collector.add(this.collectScrimConfirm, {
                     collectorType: CollectorType.REACTION,
                     collectorTarget: this.setupMessage,
-                    timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
+                    timeout: 300000 // 5 minutes
                 });
                 return [CollectorHelperExitStatus.SUCCESS];
             }
@@ -404,7 +404,7 @@ export abstract class StartScrimCommand {
         this.collector.add(this.collectScrimSettings, {
             collectorType: CollectorType.REACTION,
             collectorTarget: this.setupMessage,
-            timeout: 300000 // TODO: Do not ever do this because it will leak memory, instead use a large number like 1000000
+            timeout: 900000 // 15 minutes
         });
 
         this.collector.start();
