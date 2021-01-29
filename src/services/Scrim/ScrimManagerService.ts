@@ -1,6 +1,8 @@
-import { injectable } from "inversify";
+import { inject, injectable } from "inversify";
 import { Player } from "../../models/db/Player/Player.type";
 import { Scrim } from "../../models/internal/Scrim/Scrim";
+import { TYPES } from "../types";
+import { Redis } from "ioredis";
 
 export interface IScrimManagerService { 
     saveScrim(scrim: Scrim): Promise<boolean>;
@@ -12,19 +14,30 @@ export interface IScrimManagerService {
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
+    @inject(TYPES.Redis) redis: Redis;
+
     /**
      * Returns true if the scrim was successfully saved.
      * @param scrim 
      */
-    async saveScrim(scrim: Scrim): Promise<boolean> {
+    saveScrim = async (scrim: Scrim): Promise<boolean> => {
+        const anyPlayersQueued = await Promise.all(scrim.players.map(this.isPlayerQueued));
+        if (anyPlayersQueued.some(p => p)) { return false;}
+
+        const serializedScrim = JSON.stringify(scrim);
+        await Promise.all(scrim.players.map(async p => this.redis.set(p.mleid.toString(), serializedScrim)));
+
         console.log(`This scrim has been saved:\n${JSON.stringify(scrim)}`);
         return true;
     } 
+
     /**
      * Returns true if the scrim was successfully purged.
      * @param scrim 
      */
-    async purgeScrim(scrim: Scrim): Promise<boolean> { 
+    purgeScrim = async (scrim: Scrim): Promise<boolean> => {
+        await Promise.all(scrim.players.map(async p => this.redis.del(p.mleid.toString())));
+
         console.log(`This scrim has been purged:\n${JSON.stringify(scrim)}`);
         return true;
     }
@@ -32,8 +45,7 @@ export class ScrimManagerService implements IScrimManagerService {
     /**
      * Returns true if the player is in any scrim.
      */
-    async isPlayerQueued(player: Player): Promise<boolean> {
-        console.log(`You checked to see if ${player.name} is already queued.`);
-        return false;
+    isPlayerQueued = async (player: Player): Promise<boolean> => {
+        return Boolean(await this.redis.exists(player.mleid.toString()));
     }
 }
