@@ -33,4 +33,10 @@ export class PlayerAccount {
     @ManyToOne(() => Player, {default: -1})
     @Field(() => Player)
     player: Player
+
+    @Property({default: "", nullable: true})
+    @Field(() => String, {defaultValue: "", nullable: true})
+    @Unique()
+    platformId: string;
+
 }

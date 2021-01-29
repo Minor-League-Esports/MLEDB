@@ -24,6 +24,8 @@ export interface IPlayerAccountService {
     updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>;
 
     getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>>;
+
+    getPlayerAccountByPlatformId(platformId: string, populate?: boolean): Promise<PlayerAccount>;
 }
 
 @injectable()
@@ -74,5 +76,9 @@ export class PlayerAccountService implements IPlayerAccountService {
         playerAccount = Object.assign(playerAccount, input);
         await this.orm.em.persistAndFlush([playerAccount]);
         return playerAccount;
+    }
+
+    async getPlayerAccountByPlatformId(platformId: string, populate?: boolean): Promise<PlayerAccount> {
+        return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
     }
 }

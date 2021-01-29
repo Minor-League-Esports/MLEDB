@@ -12,11 +12,18 @@ import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 import {Color} from "../../models/db/Enums/Color";
+import {lazyInject} from "../inversify.config";
+import {TYPES} from "../types";
+import {IPlayerAccountService} from "../Player/PlayerAccountService";
+
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
+
     uploadReplay(file: Buffer, filename?: string): Promise<BallchasingUploadResponse>;
+
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
+
     mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay>;
 }
 
@@ -28,6 +35,7 @@ export interface BallchasingUploadResponse {
 
 @injectable()
 export class BallchasingService implements IBallchasingService {
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     apiKey: string;
 
     private ballchasingMapLookup: Map<string, _Map> = new Map(
@@ -40,10 +48,9 @@ export class BallchasingService implements IBallchasingService {
         ]);
 
 
-
     constructor() {
         const key = process.env["ballchasingApiKey"];
-        if(!key) {
+        if (!key) {
             throw new Error("Could not initialize Ballchasing Service: Missing API Key!");
         }
         this.apiKey = key;
@@ -59,28 +66,28 @@ export class BallchasingService implements IBallchasingService {
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
         const response = await superagent
             .post("https://ballchasing.com/api/v2/upload")
-            .attach("file", file, {contentType:"binary/octet-stream", filename})
+            .attach("file", file, {contentType: "binary/octet-stream", filename})
             .type("multipart/form-data")
             .set("Authorization", this.apiKey)
             .ok(res => res.status === 409 || res.status === 201);
 
-        if(response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
+        if (response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
             return response.body as BallchasingUploadResponse;
         else
             throw new Error("Malformed response from ballchasing API service");
     }
 
     async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
-        if(depth > 3) {
+        if (depth > 3) {
             throw new Error("Replay took too long to process");
         }
         console.log(replayId);
         const response = await superagent
             .get(`https://ballchasing.com/api/replays/${replayId}`)
             .set("Authorization", this.apiKey);
-        if(response.body.hasOwnProperty("status") && response.body.status === "pending") {
+        if (response.body.hasOwnProperty("status") && response.body.status === "pending") {
             // Retry in 10 seconds
-            const sleep = (ms:number) => new Promise(r => setTimeout(r, ms));
+            const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
             console.log("Retrying...");
             return this.getReplayStats(replayId, depth + 1);
@@ -90,49 +97,138 @@ export class BallchasingService implements IBallchasingService {
     }
 
 
-
-
     mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
         const seriesReplay = new SeriesReplay();
-        seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code)?? _Map.UNKNOWN;
+        seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN; //TODO: MAP CODES BAYBEE
         seriesReplay.matchGuid = rawStats.rocket_league_id;
         seriesReplay.ballchasingId = rawStats.id;
         seriesReplay.duration = rawStats.duration;
         seriesReplay.overtime = rawStats.overtime;
-        seriesReplay.overtimeSeconds = rawStats.overtime_seconds?? 0;
+        seriesReplay.overtimeSeconds = rawStats.overtime_seconds ?? 0;
         //TODO: Winning Team
         //TODO: Winning Color
         seriesReplay.played = rawStats.date;
 
-        function ParseTeam(rawData:BallchasingApiTeam, color: Color): void{
-            const aTeamCoreStats = new TeamCoreStats(); //TODO: Same thing as we did to Series Replay
+        const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
+            const aTeamCoreStats = new TeamCoreStats();
             aTeamCoreStats.color = color;
             aTeamCoreStats.goals = rawData.stats.core.goals;
-            //need to go a level deeper to get to some of the core stats, figure it out dumbass.
-
+            aTeamCoreStats.goals_against = rawData.stats.core.goals_against;
+            aTeamCoreStats.possession_time = rawData.stats.ball.possession_time;
+            aTeamCoreStats.time_in_side = rawData.stats.ball.time_in_side;
 
             seriesReplay.teamStats.add(aTeamCoreStats);
-        }
-        ParseTeam(rawStats.blue,Color.BLUE);
-        ParseTeam(rawStats.orange,Color.ORANGE);
+        };
+        ParseTeam(rawStats.blue, Color.BLUE);
+        ParseTeam(rawStats.orange, Color.ORANGE);
 
 
-        function ParsePlayer(rawData : BallchasingApiPlayer, color : Color): void {
-            const playerCoreStats = new PlayerStatsCore();//TODO: Same thing as we did to Series Replay
+        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
+            const playerCoreStats = new PlayerStatsCore();
             const playerStatistics = new PlayerStats();//TODO: Same thing as we did to Series Replay
             //Rawdata.stats.whatever to get to player core stats.
-            //rawdata.stats.whatever to get to playerextrastats
             playerCoreStats.color = color;
+            const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
+                rawData.id.id
+            );
+            playerCoreStats.player = playerAccount.player;
+            playerCoreStats.score = rawData.stats.core.score;
+            playerCoreStats.shots = rawData.stats.core.shots;
+            playerCoreStats.goals = rawData.stats.core.goals;
+            playerCoreStats.saves = rawData.stats.core.saves;
+            playerCoreStats.assists = rawData.stats.core.assists;
+            playerCoreStats.mvp = rawData.stats.core.mvp ?? false;
+            playerCoreStats.mvpr = playerCoreStats.goals
+                + (playerCoreStats.assists*0.75)
+                + (playerCoreStats.saves*0.60)
+                + (playerCoreStats.shots/3);
+
+            //rawdata.stats.whatever to get to playerextrastats
+            playerStatistics.startTime = rawData.start_time;
+            playerStatistics.endTime = rawData.end_time;
+            playerStatistics.player = playerAccount.player;
+            playerStatistics.carName = rawData.car_name;
+            playerStatistics.carId = rawData.car_id;
+            playerStatistics.steeringSensitivity = rawData.steering_sensitivity;
+            //playerStatistics.playerPlatform = rawData.id.platform;
+            playerStatistics.cameraFov = rawData.camera.fov;
+            playerStatistics.cameraHeight = rawData.camera.height;
+            playerStatistics.cameraPitch = rawData.camera.pitch;
+            playerStatistics.cameraDistance = rawData.camera.distance;
+            playerStatistics.cameraStiffness = rawData.camera.stiffness;
+            playerStatistics.cameraSwivelSpeed = rawData.camera.swivel_speed;
+            playerStatistics.cameraTransitionSpeed = rawData.camera.transition_speed;
+            playerStatistics.coreStats = playerCoreStats;
+            //boost stats ffs done
+            playerStatistics.boostPerMinute = rawData.stats.boost.bpm;
+            playerStatistics.boostCollectedPerMinute = rawData.stats.boost.bcpm;
+            playerStatistics.boostAverage = rawData.stats.boost.avg_amount;
+            playerStatistics.boostCollected = rawData.stats.boost.amount_collected;
+            playerStatistics.boostStolen = rawData.stats.boost.amount_stolen;
+            playerStatistics.boostCollectedBig = rawData.stats.boost.amount_collected_big;
+            playerStatistics.boostStolenBig = rawData.stats.boost.amount_stolen_big;
+            playerStatistics.boostCollectedSmall = rawData.stats.boost.amount_collected_small;
+            playerStatistics.boostStolenSmall = rawData.stats.boost.amount_stolen_small;
+            playerStatistics.boostCountCollectedBig = rawData.stats.boost.count_collected_big;
+            playerStatistics.boostCountStolenBig = rawData.stats.boost.count_stolen_big;
+            playerStatistics.boostCountCollectedSmall = rawData.stats.boost.count_collected_small;
+            playerStatistics.boostCountStolenSmall = rawData.stats.boost.count_stolen_small;
+            playerStatistics.boostOverfill = rawData.stats.boost.amount_overfill;
+            playerStatistics.boostOverfillStolen = rawData.stats.boost.amount_overfill_stolen;
+            playerStatistics.boostWasted = rawData.stats.boost.amount_used_while_supersonic;
+            playerStatistics.boostTimeEmpty = rawData.stats.boost.time_zero_boost;
+            playerStatistics.boostPercentEmpty = rawData.stats.boost.percent_zero_boost;
+            playerStatistics.boostTimeFull = rawData.stats.boost.time_full_boost;
+            playerStatistics.boostPercentFull = rawData.stats.boost.percent_full_boost;
+            playerStatistics.boostTime0To25 = rawData.stats.boost.time_boost_0_25;
+            playerStatistics.boostTime25To50 = rawData.stats.boost.time_boost_25_50;
+            playerStatistics.boostTime50To75 = rawData.stats.boost.time_boost_50_75;
+            playerStatistics.boostTime75To100 = rawData.stats.boost.time_boost_75_100;
+            playerStatistics.boostPercent0To25 = rawData.stats.boost.percent_boost_0_25;
+            playerStatistics.boostPercent25To50 = rawData.stats.boost.percent_boost_25_50;
+            playerStatistics.boostPercent50To75 = rawData.stats.boost.percent_boost_50_75;
+            playerStatistics.boostPercent75To100 = rawData.stats.boost.percent_boost_75_100;
+            //positioning stats
+            playerStatistics.avgDistanceToBall = rawData.stats.positioning.avg_distance_to_ball;
+            playerStatistics.avgDistanceToBallPossession = rawData.stats.positioning.avg_distance_to_ball_possession;
+            playerStatistics.avgDistanceToBallNoPossession = rawData.stats.positioning.avg_distance_to_ball_no_possession;
+            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates;
+            playerStatistics.timeDefensiveThird = rawData.stats.positioning.time_defensive_third;
+            playerStatistics.timeNeutralThird = rawData.stats.positioning.time_neutral_third;
+            playerStatistics.timeOffensiveThird = rawData.stats.positioning.time_offensive_third;
+            playerStatistics.timeDefensiveHalf = rawData.stats.positioning.time_defensive_half;
+            playerStatistics.timeOffensiveHalf = rawData.stats.positioning.time_offensive_half;
+            playerStatistics.timeBehindBall = rawData.stats.positioning.time_behind_ball;
+            playerStatistics.timeInfrontBall = rawData.stats.positioning.time_infront_ball;
+            playerStatistics.timeMostBack = rawData.stats.positioning.time_most_back;
+            playerStatistics.timeMostForward = rawData.stats.positioning.time_most_forward;
+            playerStatistics.goalsAgainstWhileLastDefender = rawData.stats.positioning.goals_against_while_last_defender ?? 0;
+            playerStatistics.timeClosestToBall = rawData.stats.positioning.time_closest_to_ball;
+            playerStatistics.timeFarthestFromBall = rawData.stats.positioning.time_farthest_from_ball;
+            playerStatistics.percentDefensiveThird = rawData.stats.positioning.percent_defensive_third;
+            playerStatistics.percentOffensiveThird = rawData.stats.positioning.percent_offensive_third;
+            playerStatistics.percentNeutralThird = rawData.stats.positioning.percent_neutral_third;
+            playerStatistics.percentDefensiveHalf = rawData.stats.positioning.percent_defensive_half;
+            playerStatistics.percentOffensiveHalf = rawData.stats.positioning.percent_offensive_half;
+            playerStatistics.percentBehindBall = rawData.stats.positioning.percent_behind_ball;
+            playerStatistics.percentInfrontBall = rawData.stats.positioning.percent_infront_ball;
+            playerStatistics.percentMostBack = rawData.stats.positioning.percent_most_back;
+            playerStatistics.percentMostForward = rawData.stats.positioning.percent_most_forward;
+            playerStatistics.percentClosestToBall = rawData.stats.positioning.percent_closest_to_ball;
+            playerStatistics.percentFarthestFromBall = rawData.stats.positioning.percent_farthest_from_ball;
+            //demo stats
+            playerStatistics.demosInflicted =rawData.stats.demo.inflicted;
+            playerStatistics.demosTaken =rawData.stats.demo.taken;
+
+
 
 
             seriesReplay.playerCoreStats.add(playerCoreStats);
             seriesReplay.playerExtraStats.add(playerStatistics);
 
-        }
-        rawStats.blue.players.forEach( p => ParsePlayer(p,Color.BLUE));
-        rawStats.orange.players.forEach(p => ParsePlayer(p,Color.ORANGE));
-
-
+        };
+        rawStats.blue.players.forEach(p => ParsePlayer(p, Color.BLUE));
+        rawStats.orange.players.forEach(p => ParsePlayer(p, Color.ORANGE));
 
 
         return Promise.resolve(seriesReplay);
