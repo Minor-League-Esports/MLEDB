@@ -43,8 +43,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
-    resetTimerOnFail?: boolean;
-    resetTimerOnWait?: boolean;
+    opts?: CollectorHelperOptions;
 }
 
 export interface CollectorFunctionInputArgs {

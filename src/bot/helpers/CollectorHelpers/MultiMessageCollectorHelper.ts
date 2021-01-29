@@ -39,9 +39,9 @@ export class MultiMessageCollectorHelper {
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
             func,
-            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE]
+            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE],
+            opts
         }, args);
-        Object.assign(funcPair, opts);
         this.functions = [funcPair, ...this.functions];
         return this;
     }
@@ -63,10 +63,7 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
-                        }, {
-                            resetTimerOnFail: funcPair.resetTimerOnFail,
-                            resetTimerOnWait: funcPair.resetTimerOnWait
-                        }, funcPair.func));
+                        }, funcPair.opts, funcPair.func));
                         this.collector.on("end", next);
                         break;
                     case CollectorType.REACTION:
@@ -74,10 +71,7 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", ReactionCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator,
-                        }, {
-                            resetTimerOnFail: funcPair.resetTimerOnFail,
-                            resetTimerOnWait: funcPair.resetTimerOnWait
-                        }, funcPair.func));
+                        }, funcPair.opts, funcPair.func));
                         this.collector.on("end", next);
                         break;
                 }

@@ -13,11 +13,6 @@ import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunc
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { League } from "../../../models/db/Enums/League";
 
-const PAGE_SIZE = 10;
-const LEFT_ARROW_EMOJI = "⬅️";
-const RIGHT_ARROW_EMOJI = "➡️";
-const TIMEOUT_SECONDS = 30;
-
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
@@ -38,6 +33,7 @@ export abstract class HelpCommand {
         const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
 
         // Split help commands into groups of PAGE_SIZE
+        const PAGE_SIZE = 10;
         const paginated: HelpCommandInfo[][] = [];
         for (let i = 0; i < output.length; i += PAGE_SIZE) {
             paginated.push(output.slice(i, i+PAGE_SIZE));
@@ -55,12 +51,12 @@ export abstract class HelpCommand {
             const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
                 let showNewPage = true;
                 switch (reaction.emoji.name) {
-                    case LEFT_ARROW_EMOJI: {
+                    case "⬅️": {
                         if (currentPage > 0) currentPage -= 1;
                         else showNewPage = false;
                         break;
                     }
-                    case RIGHT_ARROW_EMOJI: {
+                    case "➡️": {
                         if (currentPage < paginated.length - 1) currentPage += 1;
                         else showNewPage = false;
                         break;
@@ -71,8 +67,7 @@ export abstract class HelpCommand {
 
                 // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
                 if (showNewPage) {
-                    const helpEmbed = await this.createHelpEmbed(command.author, paginated, currentPage);
-                    helpMessage.edit(helpEmbed);    
+                    helpMessage.edit(await this.createHelpEmbed(command.author, paginated, currentPage));    
                 }
                 
                 reaction.users.remove(command.author.id);
@@ -85,7 +80,7 @@ export abstract class HelpCommand {
                 collectorType: CollectorType.REACTION,
                 collectorTarget: helpMessage,
                 filter: filterFunc,
-                timeout: TIMEOUT_SECONDS * 1000
+                timeout: 30 * 1000 // 30 seconds
             }, {
                 resetTimerOnWait: true
             });
@@ -96,8 +91,8 @@ export abstract class HelpCommand {
             });
 
             // Add Left/Right reactions
-            await helpMessage.react(LEFT_ARROW_EMOJI);
-            await helpMessage.react(RIGHT_ARROW_EMOJI);       
+            await helpMessage.react("⬅️");
+            await helpMessage.react("➡️");       
 
             collector.start();
         }
