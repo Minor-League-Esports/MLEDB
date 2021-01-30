@@ -5,10 +5,12 @@ import {League} from "../Enums/League";
 import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
+import {Scrim} from "../Scrim/Scrim.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["league", "fixture"]})
+// TODO: Ensure that either a fixture or scrim ID exists ?
 export class Series {
     constructor(input: SeriesInput) {
         /*
@@ -30,23 +32,30 @@ export class Series {
 
     @Property({nullable: true})
     @Field(() => Date, {nullable: true})
-    submission_timestamp: Date;
+    submission_timestamp?: Date;
 
     @Property({nullable: true})
     @Field(() => Date, {nullable: true})
-    scheduled_time: Date;
+    scheduled_time?: Date;
 
     @Property({default: false, columnType: "boolean"})
     @Field(() => Boolean)
     fullNcp: boolean;
 
-    @ManyToOne(() => Fixture)
-    @Field(() => Fixture)
-    fixture: Fixture;
+    /**
+     * A null value for a fixture indicates a scrim
+     */
+    @ManyToOne(() => Fixture, {nullable: true})
+    @Field(() => Fixture, {nullable: true})
+    fixture?: Fixture;
+
+    @OneToOne({type: Scrim, nullable: true, owner: true})
+    @Field(()=>Scrim, {nullable: true})
+    scrim?: Scrim;
 
     @OneToOne({nullable: true, entity: () => StreamEvent, mappedBy: se => se.series})
     @Field(() => StreamEvent, {nullable: true})
-    stream_event: StreamEvent;
+    stream_event?: StreamEvent;
 
     @OneToMany(() => SeriesReplay, sr => sr.series)
     @Field(() => [SeriesReplay])

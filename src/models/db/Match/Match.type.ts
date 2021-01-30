@@ -43,7 +43,7 @@ export class Match {
     @Field(() => Number)
     matchNumber: number;
 
-    @Property()
+    @Property({default: Map.CHAMPIONS_FIELD})
     @Field(() => Map)
     map: Map;
 

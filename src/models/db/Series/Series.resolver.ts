@@ -11,7 +11,7 @@ export class SeriesResolver {
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
 
     @FieldResolver()
-    scheduled_time(@Root() series: Series): Date {
+    scheduled_time(@Root() series: Series): Date | undefined {
         return this.seriesService.getScheduledTime(series);
     }
 

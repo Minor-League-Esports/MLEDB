@@ -1,4 +1,4 @@
-import { Collector, Message, MessageReaction, User } from "discord.js";
+import {Collector, Message, MessageReaction, User} from "discord.js";
 
 export * from "./MultiMessageCollectorHelper";
 export * from "./ReactionCollectorHelpers";
@@ -15,11 +15,13 @@ export interface CollectorHelperArgs {
 }
 
 export interface CollectorHelperOptions {
-    resetTimerOnFail: boolean
+    resetTimerOnFail?: boolean
+    resetTimerOnWait?: boolean
 }
 
 export const defaultOptions: CollectorHelperOptions = {
-    resetTimerOnFail: true
+    resetTimerOnFail: true,
+    resetTimerOnWait: false
 };
 
 export type CollectorHelperFunctionOutput =
@@ -29,9 +31,10 @@ export type CollectorHelperFunction = (...args: any[]) => Promise<CollectorHelpe
 export type CollectorFilterFunction = (((message: Message) => boolean) | ((reaction: MessageReaction, user: User) => boolean));
 
 export enum CollectorHelperExitStatus {
-    SUCCESS,
-    WAIT,
-    FAIL,
+    SUCCESS = "SUCCESS",
+    WAIT = "WAIT",
+    FAIL = "FAIL",
+    DIE = "DIE"
 }
 
 
@@ -41,6 +44,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    opts?: CollectorHelperOptions;
 }
 
 export interface CollectorFunctionInputArgs {

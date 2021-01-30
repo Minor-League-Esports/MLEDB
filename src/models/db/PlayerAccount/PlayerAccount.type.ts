@@ -35,6 +35,11 @@ export class PlayerAccount {
     @Field(() => Player)
     player: Player
 
+    @Property({nullable: true})
+    @Field(() => String)
+    @Unique()
+    platformID: string;
+
     @OneToMany(() => PsyonixApiResult, psyonixApiResult => psyonixApiResult.playerAccount)
     @Field(() => [PsyonixApiResult])
     psyonixApiResults: PsyonixApiResult[]
