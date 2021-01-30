@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey} from "@mikro-orm/core";
+import {Entity, PrimaryKey, Property} from "@mikro-orm/core";
 import {PsyonixApiResultInput} from "./PsyonixApiResult.inputs";
 
 @Entity()
@@ -16,6 +16,46 @@ export class PsyonixApiResult {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
+
+    @Property()
+    @Field(() => String)
+    account: string;
+
+    @Property()
+    @Field(() => Date)
+    timestamp: Date;
+
+    // PsyonixApiPlayerSkills fields
+    @Property()
+    @Field(() => Number)
+    playlist: number;
+
+    @Field(() => Number)
+    tier: number;
+    
+    @Property()
+    @Field(() => Number)
+    division: number;
+    
+    @Property()
+    @Field(() => Number)
+    skill: number;
+
+    @Property()
+    @Field(() => Number)
+    matchesPlayed: number;
+
+    @Property()
+    @Field(() => Number)
+    winStreak: number;
+
+    @Property()
+    @Field(() => Number)
+    sigma: number;
+
+    @Property()
+    @Field(() => Number)
+    mu: number;
 }

@@ -19,7 +19,7 @@ export class PsyonixApiResultResolver {
 
     @Query(() => PsyonixApiResult)
     async psyonixApiResult(@Arg("id") id: number): Promise<any> {
-        return await this.orm.em.findOneOrFail(PsyonixApiResult, {id}, {populate:true});
+        return await this.orm.em.findOneOrFail(PsyonixApiResult, {id}, {populate: true});
     }
 
     @Query(()=> [PsyonixApiResult])

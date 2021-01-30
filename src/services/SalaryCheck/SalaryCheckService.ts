@@ -125,7 +125,7 @@ export class SalaryCheckService implements ISalaryCheckService {
         users.forEach(() => {
             /**
              * Save info
-             * Account (userId if steam, userName is Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
+             * Account (userId if steam, userName if Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
              * Account  Timestamp   playlist    tier    division    skill   matchesPlayed   winStreak   sigma   mu 
              */
         });
