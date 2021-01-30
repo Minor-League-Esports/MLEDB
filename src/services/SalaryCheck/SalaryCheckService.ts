@@ -115,8 +115,6 @@ export class SalaryCheckService implements ISalaryCheckService {
 
     async save(response: PsyonixApiResponse): Promise<void> {
 
-        // TODO: save the responses somewhere
-
         /**
          * If I had to guess, saving a check probably looks like this:
          * 
@@ -125,36 +123,28 @@ export class SalaryCheckService implements ISalaryCheckService {
          * then save the PsyonixApiPlayerSkills to the PlayerAccount with a timestamp 
          */
 
-        /**
-         * Save info
-         * Account (userId if steam, userName if Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
-         * Account  Timestamp   playlist    tier    division    skill   matchesPlayed   winStreak   sigma   mu 
-        */
+        // TODO update PeakMMR field on player
 
         const {platform, users} = response;
-        users.forEach(user => {
+        const apiResults = users.map(user => {
             const {userId, userName, playlists} = user;
-            playlists.forEach(async playlist => {
+            return playlists.map(playlist => {
                 const input = new PsyonixApiResultInput();
+                Object.assign(input, playlist);
                 input.account = platform === Platform.STEAM ? userId : userName;
-                input.timestamp = new Date();
-                input.playlist = playlist.playlist;
-                input.tier = playlist.tier;
-                input.division = playlist.division;
-                input.skill = playlist.skill;
-                input.matchesPlayed = playlist.matchesPlayed;
-                input.winStreak = playlist.winStreak;
-                input.sigma = playlist.sigma;
-                input.mu = playlist.mu;
 
-                const psyonixApiResult = new PsyonixApiResult(input);
-                console.log(psyonixApiResult);
-                await this.orm.em.persistAndFlush([psyonixApiResult]);
+                input.timestamp = new Date();
+
+                return new PsyonixApiResult(input);
             });
         });
 
-        // console.log("You saved a salary check!");
-        // console.log(JSON.stringify(response, null, 2));
+        // Flatten array
+        const data = apiResults.reduce((a,b) => [...a,...b], []);
+        console.log(data);
+        await this.orm.em.persistAndFlush(data);
+
+        console.log("You saved a salary check!");
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
