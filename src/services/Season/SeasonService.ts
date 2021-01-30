@@ -52,14 +52,14 @@ export class SeasonService implements ISeasonService {
      * Also used in RosterLockService */
     async getCurrentSeason(): Promise<Season | undefined> {
         const now = new Date();
-        const qb = await this.orm.em.findOne(Season, {$or: [
+        const queryBuilder = await this.orm.em.findOne(Season, {$or: [
             {"end_date >": now},
             {"end_date": null}
         ]});
-        if (qb) {
-            if (await qb.startDate < now)
+        if (queryBuilder) {
+            if (await queryBuilder.startDate < now)
             {
-                return qb;
+                return queryBuilder;
             }
         } else {
             return undefined;
