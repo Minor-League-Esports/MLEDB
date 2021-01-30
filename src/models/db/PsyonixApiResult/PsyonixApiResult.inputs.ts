@@ -3,7 +3,7 @@ import {Field, InputType} from "type-graphql";
 @InputType()
 export class PsyonixApiResultInput {
     @Field(() => String)
-    account: string;
+    account?: string;
 
     @Field(() => Date)
     timestamp: Date;

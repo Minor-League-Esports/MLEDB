@@ -1,6 +1,9 @@
+import { MikroORM } from "@mikro-orm/core";
 import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
+import { PsyonixApiResultInput } from "../../models/db/PsyonixApiResult/PsyonixApiResult.inputs";
+import { PsyonixApiResult } from "../../models/db/PsyonixApiResult/PsyonixApiResult.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
@@ -30,6 +33,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
+    @inject(TYPES.ORM) orm: MikroORM;
 
     async getValidPlatforms(): Promise<Array<Platform>> {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
@@ -121,17 +125,36 @@ export class SalaryCheckService implements ISalaryCheckService {
          * then save the PsyonixApiPlayerSkills to the PlayerAccount with a timestamp 
          */
 
-        const users = response.users;
-        users.forEach(() => {
-            /**
-             * Save info
-             * Account (userId if steam, userName if Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
-             * Account  Timestamp   playlist    tier    division    skill   matchesPlayed   winStreak   sigma   mu 
-             */
+        /**
+         * Save info
+         * Account (userId if steam, userName if Xbox/PS)  Timestamp   ...PsyonixApiPlayerSkills   
+         * Account  Timestamp   playlist    tier    division    skill   matchesPlayed   winStreak   sigma   mu 
+        */
+
+        const {platform, users} = response;
+        users.forEach(user => {
+            const {userId, userName, playlists} = user;
+            playlists.forEach(async playlist => {
+                const input = new PsyonixApiResultInput();
+                input.account = platform === Platform.STEAM ? userId : userName;
+                input.timestamp = new Date();
+                input.playlist = playlist.playlist;
+                input.tier = playlist.tier;
+                input.division = playlist.division;
+                input.skill = playlist.skill;
+                input.matchesPlayed = playlist.matchesPlayed;
+                input.winStreak = playlist.winStreak;
+                input.sigma = playlist.sigma;
+                input.mu = playlist.mu;
+
+                const psyonixApiResult = new PsyonixApiResult(input);
+                console.log(psyonixApiResult);
+                await this.orm.em.persistAndFlush([psyonixApiResult]);
+            });
         });
 
-        console.log("You saved a salary check!");
-        console.log(JSON.stringify(response, null, 2));
+        // console.log("You saved a salary check!");
+        // console.log(JSON.stringify(response, null, 2));
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
