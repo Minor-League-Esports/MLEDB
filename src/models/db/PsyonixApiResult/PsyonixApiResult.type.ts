@@ -1,6 +1,7 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {PsyonixApiResultInput} from "./PsyonixApiResult.inputs";
+import { PlayerAccount } from "../PlayerAccount/PlayerAccount.type";
 
 @Entity()
 @ObjectType()
@@ -19,9 +20,12 @@ export class PsyonixApiResult {
     @Field(() => Number)
     id: number;
 
-    @Property()
-    @Field(() => String)
-    account: string;
+    // @Property()
+    // @Field(() => String)
+    // account: string;
+    @ManyToOne(() => PlayerAccount)
+    @Field(() => PlayerAccount)
+    playerAccount: PlayerAccount;
 
     @Property()
     @Field(() => Date)
@@ -32,6 +36,7 @@ export class PsyonixApiResult {
     @Field(() => Number)
     playlist: number;
 
+    @Property()
     @Field(() => Number)
     tier: number;
     
