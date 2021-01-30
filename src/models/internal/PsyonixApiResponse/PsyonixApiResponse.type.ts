@@ -71,9 +71,11 @@ export function PsyonixApiUserFactory(data: Record<string, unknown>): PsyonixApi
         throw new Error("Found malformed user.");
     }
 
+    console.log(data);
+
     const userName: string = (data.user_name as any).toString();
     const playlists: Array<PsyonixApiPlayerSkills> = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
-    const userId: string = (data.user_id as any).toString();
+    const userId: string = (data.user_id as any)?.toString();
     return new PsyonixApiUser(userName, playlists, userId);
 }
 
