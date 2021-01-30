@@ -15,8 +15,10 @@ import {TYPES} from "../../../services/types";
 import {CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType} from "../../helpers/CollectorHelpers";
 import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
 import {MLECommand} from "../../helpers/MLECommand";
+import {IScrimService} from "../../../services/Scrim/ScrimService";
 
 export abstract class StartScrimCommand {
+    @lazyInject(TYPES.ScrimService) scrimService: IScrimService;
     @lazyInject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
@@ -41,127 +43,104 @@ export abstract class StartScrimCommand {
         this._collector = collector;
     }
 
-    _setupMessage: Message;
-    get setupMessage(): Message { 
-        return this._setupMessage;
-    }
-    set setupMessage(setupMessage: Message) {
-        this._setupMessage = setupMessage;
-    }
-
-    _queueMessage: Message;
-    get queueMessage(): Message {
-        return this._queueMessage;
-    }
-    set queueMessage(queueMessage: Message) {
-        this._queueMessage = queueMessage;
-    }
-
-    _teammatesMessage: Message;
-    get teammatesMessage(): Message { 
-        return this._teammatesMessage;
-    }
-    set teammatesMessage(message: Message) { 
-        this._teammatesMessage = message;
-    }
-
-    _lobbyMessage: Message;
-    get lobbyMessage(): Message {
-        return this._lobbyMessage;
-    }
-    set lobbyMessage(lobbyMessage: Message) {
-        this._lobbyMessage = lobbyMessage;
-    }
-
-    _pendingMessage: Message;
-    get pendingMessage(): Message {
-        return this._pendingMessage;
-    }
-    set pendingMessage(pendingMessage: Message) {
-        this._pendingMessage = pendingMessage;
-    }
-
     scrimOnLobbyInfo = async (): Promise<void> => {
-        this.scrim.status = ScrimStatus.IN_PROGRESS;
+        await this.scrimService.setStatus(this.scrim, ScrimStatus.IN_PROGRESS);
 
         // send every player the lobby info DM
-        for (const player of this.scrim.players) {
+        for (const playerDiscordId of this.scrim.playerDiscordIds) {
             // TODO: uncomment this so that the scrim author doesn't receive this DM
             // if (player.discordId === this.scrim.author.discordId) {continue;}
-            await this.discordClient.users.cache.get(player.discordId)
+            await this.discordClient.users.cache.get(playerDiscordId)
                 ?.send(await this.scrimPendingService.getLobbyInfoEmbed(this.scrim));
         }
 
-        this.pendingMessage = await (await this.scrimChannelService.getReportChannel())
+        const pendingMessage = await (await this.scrimChannelService.getReportChannel())
             .send(await this.scrimPendingService.getPendingEmbed(this.scrim));
+        await this.scrimService.setPendingMessage(this.scrim, pendingMessage);
 
         this.collector.add(this.collectReplays, {
             collectorType: CollectorType.MESSAGE,
-            collectorTarget: this.pendingMessage,
+            collectorTarget: pendingMessage,
             timeout: 7200000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
         });
     }
 
     scrimOnFull = async (): Promise<void> => {
-        this.scrim.status = ScrimStatus.FULL;
+        await this.scrimService.setStatus(this.scrim, ScrimStatus.FULL);
 
-        for (const player of this.scrim.players) {
+        for (const playerDiscordId of this.scrim.playerDiscordIds) {
             // TODO: uncomment this so that the scrim author doesn't receive this DM
             // if (player.discordId === this.scrim.author.discordId) {continue;}
-            this.discordClient.users.cache.get(player.discordId)
+            this.discordClient.users.cache.get(playerDiscordId)
                 ?.send(await this.scrimPendingService.getLobbyPendingEmbed(this.scrim));
         }
 
-        this.lobbyMessage = await this.discordClient.users.cache.get(this.scrim.author.discordId)
+        const lobbyMessage = await this.discordClient.users.cache.get(this.scrim.authorDiscordId)
             ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim)) as Message;
+        await this.scrimService.setLobbyMessage(this.scrim, lobbyMessage);
 
         this.collector.add(this.collectLobbyInfo, {
             collectorType: CollectorType.MESSAGE,
-            collectorTarget: this.lobbyMessage,
+            collectorTarget: lobbyMessage,
             timeout: 300000 // 5 minutes
         });
     }
 
-    scrimOnEmpty = async (): Promise<void> => { 
-        if (this.queueMessage.deletable) {this.queueMessage.delete();}
+    scrimOnEmpty = async (): Promise<void> => {
+        const queueMessage = await this.scrimService.getTeammatesMessage(this.scrim);
+        if (queueMessage) {
+            if (queueMessage?.deletable) {
+                await queueMessage.delete();
+            }
+        }
         await this.scrimManagerService.purgeScrim(this.scrim);
     }
 
     goToCollectTeammates = async (user: User): Promise<void> => {
-        this.teammatesMessage = await this.queueMessage.channel.send(`${user}, if you are queuing with a team, please ping your teammates now. Otherwise, ping yourself.`);
+        const queueMessage = await this.scrimService.getQueueMessage(this.scrim);
+        if (!queueMessage) {return;}
+        const teammatesMessage = await queueMessage.channel
+            .send(`${user}, if you are queuing with a team, please ping your teammates now. Otherwise, ping yourself.`);
+
+        await this.scrimService.setTeammatesMessage(this.scrim, teammatesMessage);
         this.collector.add(this.collectPingsAsPlayers, {
             collectorType: CollectorType.MESSAGE,
-            collectorTarget: this.teammatesMessage,
+            collectorTarget: teammatesMessage,
             timeout: 30000 // 30 seconds
         });
     }
 
-    goToCollectPlayersOrOnFull = async (reason?: string): Promise<void> => { 
-        if (reason) {
-            const reply = await this.teammatesMessage.channel
-                .send(`${this.teammatesMessage.mentions.members?.first()} ${reason}`);
-            reply.delete({timeout: 5000});
+    goToCollectPlayersOrOnFull = async (reason?: string): Promise<void> => {
+        const teammatesMessage = await this.scrimService.getTeammatesMessage(this.scrim);
+        if (teammatesMessage) { 
+            if (reason) {
+                const reply = await teammatesMessage.channel
+                    .send(`${teammatesMessage.mentions.members?.first()} ${reason}`);
+                reply.delete({timeout: 5000});
+            }
+            if (teammatesMessage?.deletable) {
+                await teammatesMessage.delete();
+            }
         }
-        if (this.teammatesMessage?.deletable) {await this.teammatesMessage.delete();}
-
-        if (this.scrim.isFull()) {
+        
+        if (await this.scrimService.isFull(this.scrim)) {
             await this.scrimOnFull();
             return;
         }
-        if (this.scrim.isEmpty()) { 
+        if (await this.scrimService.isEmpty(this.scrim)) { 
             await this.scrimOnEmpty();
             return;
         }
 
         this.collector.add(this.collectPlayers, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: this.queueMessage,
+            collectorTarget: await this.scrimService.getQueueMessage(this.scrim),
             timeout: 3600000 // 1 hour
         });
     }
 
     collectReplays = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        if (!(this.scrim.players.map(p => p.discordId)).includes(message.author.id)) {
+        if (!(this.scrim.playerDiscordIds.includes(message.author.id))) {
             return [CollectorHelperExitStatus.WAIT];
         }
 
@@ -171,26 +150,32 @@ export abstract class StartScrimCommand {
         // Would return success once enough replays are uploaded,
         // and waits otherwise
         await message.delete();
-        if (this.pendingMessage.deletable) {await this.pendingMessage.delete();}
-        if (this.queueMessage.deletable) {await this.queueMessage.delete();}
-        if (this.setupMessage.deletable) {await this.setupMessage.delete();}
+        const pendingMessage = await this.scrimService.getPendingMessage(this.scrim);
+        if (pendingMessage?.deletable) {pendingMessage.delete();}
+        const queueMessage = await this.scrimService.getQueueMessage(this.scrim);
+        if (queueMessage?.deletable) {queueMessage.delete();}
+        const setupMessage = await this.scrimService.getSetupMessage(this.scrim);
+        if (setupMessage?.deletable) {setupMessage.delete();}
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
     collectLobbyInfo = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
         if (!this.scrim.lobbyName) { 
             this.scrim.lobbyName = message.content;
-            await this.lobbyMessage.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
+            await (await this.scrimService.getLobbyMessage(this.scrim))
+                ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
 
         if (!this.scrim.lobbyPass) {
             this.scrim.lobbyPass = message.content;
-            await this.lobbyMessage.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
+            await (await this.scrimService.getLobbyMessage(this.scrim))
+                ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
 
-        await this.lobbyMessage.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
+        await (await this.scrimService.getLobbyMessage(this.scrim))
+            ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(this.scrim));
         if (["yes", "ye", "y"].includes(message.content)) {
             await this.scrimOnLobbyInfo();
             return [CollectorHelperExitStatus.SUCCESS];
@@ -199,7 +184,8 @@ export abstract class StartScrimCommand {
     }
 
     collectPingsAsPlayers = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        if (message.author.id !== this.teammatesMessage.mentions.members?.first()?.id) {
+        if (message.author.id !==
+            (await this.scrimService.getTeammatesMessage(this.scrim))?.mentions.members?.first()?.id) {
             return [CollectorHelperExitStatus.WAIT];
         }
         if (message.deletable) {await message.delete();}
@@ -223,15 +209,16 @@ export abstract class StartScrimCommand {
             return [CollectorHelperExitStatus.SUCCESS];
         }
         
-        if (players.length > this.scrim.spotsRemaining()) {
+        if (players.length > await this.scrimService.getSpotsRemaining(this.scrim)) {
             await this.goToCollectPlayersOrOnFull("You pinged too many or too few players.");
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
         for (const player of players) {
-            this.scrim.addPlayer(player);
+            await this.scrimService.addPlayer(this.scrim, player);
         }
-        await this.queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
+        await (await this.scrimService.getQueueMessage(this.scrim))
+            ?.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
 
         await this.goToCollectPlayersOrOnFull();
         return [CollectorHelperExitStatus.SUCCESS];
@@ -251,11 +238,11 @@ export abstract class StartScrimCommand {
         const player = await this.playerService.getPlayerByDiscordId(user.id);
         switch (reaction.emoji.name) {
             case "✅": {
-                if (player.league !== this.scrim.author.league) {
+                if (player.league !== (await this.scrimService.getAuthor(this.scrim)).league) {
                     await user.send("You may only join scrims of your own league.");
                     return [CollectorHelperExitStatus.WAIT];
                 }
-                if (this.scrim.isPlayerQueued(player)) {
+                if (this.scrimManagerService.isQueued(player.discordId)) {
                     await user.send("You may only join one scrim at a time.");
                     return [CollectorHelperExitStatus.WAIT];
                 }
@@ -265,9 +252,10 @@ export abstract class StartScrimCommand {
                     case ScrimType.CASUAL:
                     case ScrimType.COMPETITIVE:       
                     default: {
-                        if (this.scrim.addPlayer(player)) {
+                        if (await this.scrimService.addPlayer(this.scrim, player)) {
                             await user.send("You have joined a scrim.");
-                            await this.queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
+                            await (await this.scrimService.getQueueMessage(this.scrim))
+                                ?.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
                         }
                     }
                 }
@@ -275,9 +263,10 @@ export abstract class StartScrimCommand {
             }
 
             case "🚫": {
-                if (this.scrim.removePlayer(player)) {
+                if (await this.scrimService.removePlayer(this.scrim, player)) {
                     await user.send("You have left a scrim.");
-                    await this.queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
+                    await (await this.scrimService.getQueueMessage(this.scrim))
+                        ?.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
                 }
                 break;
             }
@@ -293,17 +282,19 @@ export abstract class StartScrimCommand {
         switch (reaction.emoji.name) {
             case "✅": {
                 try {
-                    await this.setupMessage.reactions.removeAll();
+                    (await this.scrimService.getSetupMessage(this.scrim))?.reactions.removeAll();
                 } catch {
                     console.log("Cannot remove DM reactions.");
                 }
 
-                await this.setupMessage.edit(await this.scrimSetupService.getCompleteEmbed(this.scrim));
+                (await this.scrimService.getSetupMessage(this.scrim))
+                    ?.edit(await this.scrimSetupService.getCompleteEmbed(this.scrim));
                 
-                this.queueMessage = await (await this.scrimChannelService.getScrimChannel())
+                const queueMessage = await (await this.scrimChannelService.getScrimChannel())
                     .send(await this.scrimQueuingService.getInitEmbed());
-                await this.scrimQueuingService.setupInitEmbed(this.queueMessage);
-                await this.queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
+                await this.scrimService.setQueueMessage(this.scrim, queueMessage);
+                await this.scrimQueuingService.setupInitEmbed(queueMessage);
+                await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(this.scrim));
 
                 await this.goToCollectPlayersOrOnFull();
                 return [CollectorHelperExitStatus.SUCCESS];
@@ -322,15 +313,16 @@ export abstract class StartScrimCommand {
 
         switch (reaction.emoji.name) {
             case "✅": {
-                this.scrim.status = ScrimStatus.CREATED;
+                await this.scrimService.setStatus(this.scrim, ScrimStatus.CREATED);
                 if (!(await this.scrimManagerService.saveScrim(this.scrim))) {
                     return [CollectorHelperExitStatus.FAIL, "There was an error generating this scrim."];
                 }
 
-                await this.setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(this.scrim));
+                (await this.scrimService.getSetupMessage(this.scrim))
+                    ?.edit(await this.scrimSetupService.getConfirmationEmbed(this.scrim));
                 this.collector.add(this.collectScrimConfirm, {
                     collectorType: CollectorType.REACTION,
-                    collectorTarget: this.setupMessage,
+                    collectorTarget: await this.scrimService.getSetupMessage(this.scrim),
                     timeout: 300000 // 5 minutes
                 });
                 return [CollectorHelperExitStatus.SUCCESS];
@@ -372,7 +364,8 @@ export abstract class StartScrimCommand {
                 break;
         }
 
-        await this.setupMessage.edit(await this.scrimSetupService.getSetupEmbed(this.scrim));
+        (await this.scrimService.getSetupMessage(this.scrim))
+            ?.edit(await this.scrimSetupService.getSetupEmbed(this.scrim));
         return [CollectorHelperExitStatus.WAIT];
     }
 
@@ -383,21 +376,22 @@ export abstract class StartScrimCommand {
         if (command.channel.type !== "dm") { return; }
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-        if (await this.scrimManagerService.isPlayerQueued(player)) {
+        if (await this.scrimManagerService.isQueued(player.discordId)) {
             command.reply("You are already queued in another scrim.");
             return;
         }
 
         this.scrim = new Scrim(player);
 
-        this.setupMessage = await command.channel.send(await this.scrimSetupService.getInitEmbed());
-        await this.scrimSetupService.setupInitEmbed(this.setupMessage);
-        await this.setupMessage.edit(await this.scrimSetupService.getSetupEmbed(this.scrim));
+        const setupMessage = await command.channel.send(await this.scrimSetupService.getInitEmbed());
+        await this.scrimService.setSetupMessage(this.scrim, setupMessage);
+        await this.scrimSetupService.setupInitEmbed(setupMessage);
+        setupMessage.edit(await this.scrimSetupService.getSetupEmbed(this.scrim));
 
         this.collector = new MultiMessageCollectorHelper(command);
         this.collector.add(this.collectScrimSettings, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: this.setupMessage,
+            collectorTarget: setupMessage,
             timeout: 900000 // 15 minutes
         });
 
@@ -406,12 +400,11 @@ export abstract class StartScrimCommand {
 
     @Command("killqueue")
     @MLECommand()
-    async leave(command: CommandMessage): Promise<void> { 
-        const mleid = (await this.playerService.getPlayerByDiscordId(command.author.id)).mleid;
-        const scrim = await this.scrimManagerService.getScrim(mleid.toString());
+    async killQueue(command: CommandMessage): Promise<void> { 
+        const scrim = await this.scrimManagerService.getScrim(command.author.id);
         if (scrim) {
-            for (const player of scrim.players) {
-                const innerScrim = await this.scrimManagerService.getScrim(player.mleid.toString());
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                const innerScrim = await this.scrimManagerService.getScrim(playerDiscordId);
                 if (innerScrim) {await this.scrimManagerService.purgeScrim(innerScrim);}
             }
         }

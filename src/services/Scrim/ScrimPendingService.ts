@@ -6,6 +6,7 @@ import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
+import {IScrimService} from "./ScrimService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimPendingService {
@@ -39,6 +40,7 @@ export interface IScrimPendingService {
 @injectable()
 export class ScrimPendingService implements IScrimPendingService { 
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 
@@ -47,14 +49,14 @@ export class ScrimPendingService implements IScrimPendingService {
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${scrim.getNumGames()}**`
+            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
         ];
     }
 
     async getEmbedFieldPlayers(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Players",
-            scrim.players.map(p => p.name).sort().join("\n"),
+            (await this.scrimService.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
             true
         ];
     }
@@ -62,7 +64,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamBlue(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
-            scrim.teamBlue?.map(p => p.name).sort().join("\n") as string,
+            (await this.scrimService.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -70,7 +72,7 @@ export class ScrimPendingService implements IScrimPendingService {
     async getEmbedFieldTeamOrange(scrim: Scrim): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
-            scrim.teamOrange?.map(p => p.name).sort().join("\n") as string,
+            (await this.scrimService.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -115,8 +117,8 @@ export class ScrimPendingService implements IScrimPendingService {
         const embed = new MessageEmbed()
             .setTitle("Waiting for lobby info...")
             .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.")
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp();
         return embed;
@@ -124,8 +126,8 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getLobbyCollectionEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldLobbyInfo(scrim)))
@@ -149,8 +151,8 @@ export class ScrimPendingService implements IScrimPendingService {
         const embed = new MessageEmbed()
             .setTitle("Please join the lobby now.")
             .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`)
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
@@ -164,8 +166,8 @@ export class ScrimPendingService implements IScrimPendingService {
     async getPendingEmbed(scrim: Scrim): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
             .setTitle("Awaiting results...")
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))

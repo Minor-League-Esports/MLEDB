@@ -1,26 +1,28 @@
 import {inject, injectable} from "inversify";
-import {Player} from "../../models/db/Player/Player.type";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
 import {TYPES} from "../types";
 import {Redis} from "ioredis";
+import {Snowflake} from "discord.js";
 
 export interface IScrimManagerService { 
-    getScrim(mleid: string): Promise<Scrim | undefined>;
+    getScrim(playerDiscordId: string): Promise<Scrim>;
 
     saveScrim(scrim: Scrim): Promise<boolean>;
 
     purgeScrim(scrim: Scrim): Promise<boolean>;
 
-    isPlayerQueued(player: Player, scrim?: Scrim): Promise<boolean>;
+    isQueued(playerDiscordId: Snowflake): Promise<boolean>;
 }
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.Redis) redis: Redis;
 
-    getScrim = async (mleid: string): Promise<Scrim | undefined> => { 
-        const serializedScrim = await this.redis.get(mleid);
-        return serializedScrim ? JSON.parse(serializedScrim) : undefined;
+    getScrim = async (playerDiscordId: string): Promise<Scrim> => { 
+        const serializedScrim = await this.redis.get(playerDiscordId);
+        if (!serializedScrim) {throw new Error(`${playerDiscordId} scrim not found, verify that an MLEID is queued before getting its scrim.`);}
+        const scrim = Object.assign(Scrim, JSON.parse(serializedScrim));
+        return scrim;
     }
 
     /**
@@ -28,11 +30,11 @@ export class ScrimManagerService implements IScrimManagerService {
      * @param scrim 
      */
     saveScrim = async (scrim: Scrim): Promise<boolean> => {
-        const anyPlayersQueued = await Promise.all(scrim.players.map(this.isPlayerQueued));
+        const anyPlayersQueued = await Promise.all(scrim.playerDiscordIds.map(this.isQueued));
         if (anyPlayersQueued.some(p => p)) { return false;}
 
         const serializedScrim = JSON.stringify(scrim);
-        await Promise.all(scrim.players.map(async p => this.redis.set(p.mleid.toString(), serializedScrim)));
+        await Promise.all(scrim.playerDiscordIds.map(async e => this.redis.set(e, serializedScrim)));
 
         console.log(`This scrim has been saved:\n${JSON.stringify(scrim)}`);
         return true;
@@ -43,7 +45,7 @@ export class ScrimManagerService implements IScrimManagerService {
      * @param scrim 
      */
     purgeScrim = async (scrim: Scrim): Promise<boolean> => {
-        await Promise.all(scrim.players.map(async p => this.redis.del(p.mleid.toString())));
+        await Promise.all(scrim.playerDiscordIds.map(async e => this.redis.del(e)));
 
         console.log(`This scrim has been purged:\n${JSON.stringify(scrim)}`);
         return true;
@@ -52,7 +54,7 @@ export class ScrimManagerService implements IScrimManagerService {
     /**
      * Returns true if the player is in any scrim.
      */
-    isPlayerQueued = async (player: Player): Promise<boolean> => {
-        return Boolean(await this.redis.exists(player.mleid.toString()));
+    isQueued = async (playerDiscordId: Snowflake): Promise<boolean> => {
+        return Boolean(await this.redis.exists(playerDiscordId));
     }
 }

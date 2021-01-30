@@ -42,6 +42,7 @@ import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelSer
 import {IScrimQueuingService, ScrimQueuingService} from "./Scrim/ScrimQueuingService";
 import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
 import {IScrimPendingService, ScrimPendingService} from "./Scrim/ScrimPendingService";
+import {IScrimService, ScrimService} from "./Scrim/ScrimService";
 
 
 let initialized = false;
@@ -59,7 +60,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
     myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
     myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);
-
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
@@ -86,13 +86,13 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
     myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
+    myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
     myContainer.bind<IScrimSetupService>(TYPES.ScrimSetupService).to(ScrimSetupService);
     myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
     myContainer.bind<IScrimQueuingService>(TYPES.ScrimQueuingService).to(ScrimQueuingService);
     myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
     myContainer.bind<IScrimPendingService>(TYPES.ScrimPendingService).to(ScrimPendingService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
-
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());

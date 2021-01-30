@@ -7,6 +7,7 @@ import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IScrimService} from "./ScrimService";
 
 export interface IScrimSetupService {
     getEmbedReactions(): Promise<Array<string>>;
@@ -47,6 +48,7 @@ export interface IScrimSetupService {
 @injectable()
 export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
@@ -122,7 +124,7 @@ Press 🚫 to cancel.`;
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${scrim.getNumGames()}**`
+            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
         ];
     }
 
@@ -157,8 +159,8 @@ Press 🚫 to cancel.`;
 
     async getSetupEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle(await this.getEmbedTitle())
@@ -193,8 +195,8 @@ Press 🚫 to cancel.`;
 
     async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle("Setup complete.")

@@ -3,8 +3,6 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TYPES} from "../types";
 import {Client, TextChannel} from "discord.js";
-import {IBrandingService} from "../Branding/BrandingService";
-import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimChannelService { 
     getScrimChannel(): Promise<TextChannel>;
@@ -15,9 +13,7 @@ export interface IScrimChannelService {
 @injectable()
 export class ScrimChannelService implements IScrimChannelService {
     @inject(TYPES.DiscordClient) discordClient: Client;
-    @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
-    @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
     async getScrimChannel(): Promise<TextChannel> { 
         const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_UPDATES);

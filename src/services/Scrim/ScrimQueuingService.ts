@@ -6,6 +6,7 @@ import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IScrimService} from "./ScrimService";
 
 export interface IScrimQueuingService {
     getEmbedReactions(): Promise<Array<string>>;
@@ -30,6 +31,7 @@ export interface IScrimQueuingService {
 @injectable()
 export class ScrimQueuingService implements IScrimQueuingService { 
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
     async getEmbedReactions(): Promise<Array<string>> {
@@ -54,8 +56,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${scrim.getNumGames()}**
-            \`Players :\` **${scrim.players.length} / ${scrim.getNumSpots()}**`
+            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
+            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimService.getNumSpots(scrim)}**`
         ];
     }
 
@@ -76,14 +78,14 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setDescription(await this.getEmbedDescription())
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
 
-        if (scrim.isFull()) {
+        if (await this.scrimService.isFull(scrim)) {
             embed.addField(...(await this.getEmbedFieldIsFull()));
         }
 
@@ -92,8 +94,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.author.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.author.league))
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setTitle("Setup complete.")
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
         return embed;
