@@ -16,6 +16,7 @@ import {PlayerAccountResolver} from "./db/PlayerAccount/PlayerAccount.resolver";
 import {DivisionResolver} from "./db/Division/Division.resolver";
 import {PlayerResolver} from "./db/Player/Player.resolver";
 import {TeamResolver} from "./db/Team/Team.resolver";
+import {AuthenticationResolver} from "./db/Authentication/Authentication.resolver";
 
 export const Resolvers: [any, ...any[]] = [
     ScrimResolver,
@@ -36,6 +37,7 @@ export const Resolvers: [any, ...any[]] = [
     DivisionResolver,
     PlayerResolver,
     SalaryCapResolver,
+    AuthenticationResolver
 ];
 
 
