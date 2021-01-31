@@ -42,6 +42,10 @@ export class Match {
     @Field(() => Number)
     matchNumber: number;
 
+    @Property({default: Map.CHAMPIONS_FIELD})
+    @Field(() => Map)
+    map: Map;
+
     @OneToMany(() => Fixture, f => f.match)
     @Field(() => [Fixture])
     fixtures = new Collection<Fixture>(this);

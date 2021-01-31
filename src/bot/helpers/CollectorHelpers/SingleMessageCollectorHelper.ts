@@ -40,6 +40,9 @@ export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: Co
                 break;
             case CollectorHelperExitStatus.WAIT:
                 if (result[1]) await context.send(`${result[1]}`);
+                if (opts.resetTimerOnWait) {
+                    args.collector.resetTimer();
+                }
                 break;
             case CollectorHelperExitStatus.SUCCESS:
                 if (result[1]) await context.send(`${result[1]}`);
