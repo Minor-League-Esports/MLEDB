@@ -39,7 +39,7 @@ import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccoun
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
 import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
-
+import * as chrono from "chrono-node";
 
 let initialized = false;
 
@@ -95,6 +95,19 @@ export const initInversify = async (withBot = false): Promise<Container> => {
         console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
+
+    // Customize Chrono to assume Eastern Time
+    const chronoEastern = chrono.casual.clone();
+    chronoEastern.refiners.push({
+        refine: (context, results) => {
+            results.forEach(r => {
+                r.start.imply("timezoneOffset", -300);
+                r.end && r.end.imply("timezoneOffset", -300);
+            });
+            return results;
+        }
+    });
+    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(chronoEastern);
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
