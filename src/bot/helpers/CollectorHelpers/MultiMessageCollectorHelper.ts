@@ -1,10 +1,9 @@
 import {DMChannel, Message, MessageCollector, NewsChannel, ReactionCollector, TextChannel} from "discord.js";
 import {
-    CollectorFinalFunction,
     CollectorFunctionArgs,
     CollectorFunctionInputArgs,
     CollectorFinalFunction,
-    CollectorHelperOptions
+    CollectorHelperOptions,
     CollectorHelperExitStatus,
     CollectorHelperFunction,
     CollectorType
