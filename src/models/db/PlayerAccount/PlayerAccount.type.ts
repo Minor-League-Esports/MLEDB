@@ -35,8 +35,7 @@ export class PlayerAccount {
     @Field(() => Player)
     player: Player
 
-    @Property({nullable: true})
-    @Field(() => String)
+    @Property({default: "", nullable: true})
+    @Field(() => String, {defaultValue: "", nullable: true})
     platformId: string;
-
 }
