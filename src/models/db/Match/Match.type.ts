@@ -3,6 +3,7 @@ import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} 
 import {MatchInput} from "./Match.inputs";
 import {Fixture} from "../Fixture/Fixture.type";
 import {Season} from "../Season/Season.type";
+import {Map} from "../Enums/Map";
 
 @Entity()
 @ObjectType()
