@@ -35,7 +35,6 @@ export class AuthenticationResolver {
     @Mutation(() => String)
     async login(@Arg("discordCode") discordCode: string): Promise<string | Error> {
         try {
-
             const tokenResponse = await superagent.post("https://discord.com/api/v6/oauth2/token")
                 .type("form")
                 .send({
