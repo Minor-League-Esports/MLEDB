@@ -25,6 +25,8 @@ export class DiscordLogService implements IDiscordLogService {
             .setTitle("WARNING")
             .setDescription(msg)
             .setFooter(`${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        await fallbackChannel.send(embed);
+        await fallbackChannel.send('<@&774811862607986698> fix this ^^');
     }
     async log(msg: String): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
@@ -34,6 +36,7 @@ export class DiscordLogService implements IDiscordLogService {
             .setColor("GREY")
             .setDescription(msg)
             .setFooter(`${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        await fallbackChannel.send(embed);
     }
     async error(msg: String): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
@@ -44,5 +47,6 @@ export class DiscordLogService implements IDiscordLogService {
             .setTitle("ERROR")
             .setDescription(msg)
             .setFooter(`${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        await fallbackChannel.send(embed);
     }
 }
