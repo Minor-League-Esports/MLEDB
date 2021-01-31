@@ -28,6 +28,8 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
         const e: Error = _e;
         if(e instanceof GraphQLError) {
             return e;
+        } else {
+            return new Error("Internal Server Error.");
         }
     }
 };
