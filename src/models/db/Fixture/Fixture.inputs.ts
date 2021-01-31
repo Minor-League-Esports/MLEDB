@@ -6,18 +6,20 @@ export class FixtureInput {
         Put your inputs here
     */
     @Field(() => String, {nullable: true})
-    home: string;
+    home?: string;
 
     @Field(() => String, {nullable: true})
-    away: string;
+    away?: string;
 
     @Field(() => Number, {nullable: true})
-    match: number;
+    match?: number;
+
+    channelId?: string;
 }
 
 
 @InputType()
 export class FixtureQuery extends FixtureInput {
     @Field(() => Number, {nullable: true})
-    id: number
+    id?: number
 }

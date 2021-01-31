@@ -1,0 +1,135 @@
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {Team} from "../../../models/db/Team/Team.type";
+import {IFixtureService} from "../../../services/Fixture/FixtureService";
+import {lazyInject} from "../../../services/inversify.config";
+import {IMatchService} from "../../../services/Match/MatchService";
+import {ISeasonService} from "../../../services/Season/SeasonService";
+import {ITeamService} from "../../../services/Team/TeamService";
+import {TYPES} from "../../../services/types";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {MLECommand} from "../../helpers/MLECommand";
+
+export abstract class SchedulingCommand { 
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
+    @lazyInject(TYPES.MatchService) matchService: IMatchService;
+    @lazyInject(TYPES.TeamService) teamService: ITeamService;
+    @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
+
+    overwritesBot(): Array<OverwriteResolvable> { 
+        return [{
+            id: this.discordClient.user?.id as Snowflake,
+            allow: ["MANAGE_CHANNELS", "VIEW_CHANNEL", "SEND_MESSAGES"]
+        }];
+    }
+
+    overwritesEveryone(command: CommandMessage): Array<OverwriteResolvable> { 
+        return [{
+            id: command.guild?.id as Snowflake,
+            deny: ["VIEW_CHANNEL"]
+        }];
+    }
+
+    overwritesTeam(command: CommandMessage, team: Team): Array<OverwriteResolvable> {
+        return [{
+            id: command.guild?.roles.cache.find(r => r.name === team.name) as Role,
+            allow: ["SEND_MESSAGES", "VIEW_CHANNEL"]
+        }];
+    }
+
+    getCategoryName(matchNum: number): string { 
+        return `Match ${matchNum}`;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+    @Command("generateschedulingchannels :season")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Generate scheduling channels for the LO server."
+    })
+    @MLECommand()
+    async generate(command: CommandMessage) { 
+        if (!command.args["season"] ||
+            isNaN(Number(command.args["season"]))) { 
+            await command.reply("You must provide a season number.");
+            return;
+        }
+
+        const seasonNumber = Number(command.args["season"]);
+        const seasonMatches = (await this.matchService.getAllMatches(true))
+            .filter(match => match.season.seasonNumber === seasonNumber);
+        seasonMatches.sort((a, b) => {return a.matchNumber - b.matchNumber;});
+
+        for (const match of seasonMatches) {
+            const categoryName = this.getCategoryName(match.matchNumber);
+            const category = await command.guild?.channels.create(categoryName, {
+                type: "category",
+                permissionOverwrites: [
+                    ...this.overwritesBot(),
+                    ...this.overwritesEveryone(command)
+                ]
+            });
+
+            for (const fixture of match.fixtures) {
+                const channelName = `${fixture.home.callsign}-${fixture.away.callsign}`;
+                const channel = await command.guild?.channels.create(channelName, {
+                    type: "text",
+                    parent: category,
+                    permissionOverwrites: [
+                        ...this.overwritesBot(),
+                        ...this.overwritesTeam(command, fixture.home),
+                        ...this.overwritesTeam(command, fixture.away)
+                    ]
+                });
+
+                await this.fixtureService.updateFixture({channelId: channel?.id}, fixture.id);
+            }
+        }
+
+        await command.reply("Done!");
+    }
+
+    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+    @Command("deleteschedulingchannels :season")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Delete scheduling channels."
+    })
+    @MLECommand()
+    async deleteChannels(command: CommandMessage): Promise<void> { 
+        if (!command.args["season"] ||
+            isNaN(Number(command.args["season"]))) {
+            await command.reply("You must provide a season number.");
+            return;
+        }
+
+        const seasonNumber = Number(command.args["season"]);
+        const seasonMatches = (await this.matchService.getAllMatches(true))
+            .filter(match => match.season.seasonNumber === seasonNumber);
+
+        for (const match of seasonMatches) {
+            const categoryName = this.getCategoryName(match.matchNumber);
+            const category = command.guild?.channels.cache.find(channel =>
+                channel.type === "category" && channel.name === categoryName
+            ) as CategoryChannel;
+            if (!category) {continue;}
+            for (const child of category.children) { 
+                if (child[1].deletable) {await child[1].delete();}
+            }
+            if (category.deletable) {await category.delete();}
+        }
+
+        await command.reply("Done!");
+    }
+}

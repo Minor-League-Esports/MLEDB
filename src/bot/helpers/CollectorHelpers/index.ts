@@ -15,11 +15,13 @@ export interface CollectorHelperArgs {
 }
 
 export interface CollectorHelperOptions {
-    resetTimerOnFail: boolean
+    resetTimerOnFail?: boolean
+    resetTimerOnWait?: boolean
 }
 
 export const defaultOptions: CollectorHelperOptions = {
-    resetTimerOnFail: true
+    resetTimerOnFail: true,
+    resetTimerOnWait: false
 };
 
 export type CollectorHelperFunctionOutput =
@@ -42,6 +44,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    opts?: CollectorHelperOptions;
 }
 
 export interface CollectorFunctionInputArgs {

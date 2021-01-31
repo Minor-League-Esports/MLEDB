@@ -2,8 +2,8 @@ import {Field, ObjectType} from "type-graphql";
 import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {MatchInput} from "./Match.inputs";
 import {Fixture} from "../Fixture/Fixture.type";
-import {Map} from "../Enums/Map";
 import {Season} from "../Season/Season.type";
+import {Map} from "../Enums/Map";
 
 @Entity()
 @ObjectType()
@@ -43,7 +43,7 @@ export class Match {
     @Field(() => Number)
     matchNumber: number;
 
-    @Property()
+    @Property({default: Map.CHAMPIONS_FIELD})
     @Field(() => Map)
     map: Map;
 
