@@ -25,7 +25,7 @@ export abstract class PlayerCore {
     name: string;
 
     @Field(() => Number)
-    @Property({default: "-1", defaultRaw: "-1"})
+    @Property({default: "-1", defaultRaw: "-1", columnType: "real"})
     salary: number;
 
     @Field(() => Team)
