@@ -9,18 +9,18 @@ import {Client} from "@typeit/discord";
 import {TextChannel} from "discord.js";
 import {IPlayerService} from "../../services/Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
+import { IDiscordLogService } from "../../services/DiscordLog/DiscordLogService";
 
 class RFAWorker extends Worker {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.DiscordLogService) discordLogService: IDiscordLogService;
 
     readonly handler = async (job: Job): Promise<void> => {
-        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
-        const fallbackChannel: TextChannel = await this.discordClient.channels.fetch(fallbackChannelId) as TextChannel;
         const player = await this.playerService.getPlayerByMLEID(job.data.mleid);
         await this.playerService.updatePlayer({team: "FA", role: Role.NONE}, player.id);
-        await fallbackChannel.send(`<@${player.discordId}> (${player.name}) is no longer an RFA!`);
+        await this.discordLogService.log(`<@${player.discordId}> (${player.name}) is no longer an RFA!`);
     }
 
     jobType() {

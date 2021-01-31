@@ -26,11 +26,12 @@ export class DiscordLogService implements IDiscordLogService {
             .setDescription(msg)
             .setFooter(`${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await fallbackChannel.send(embed);
-        await fallbackChannel.send('<@&774811862607986698> fix this ^^');
+        
     }
     async log(msg: String): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+        console.log(fallbackChannel);
         const d = new Date();
         let embed = new MessageEmbed()
             .setColor("GREY")
@@ -48,5 +49,6 @@ export class DiscordLogService implements IDiscordLogService {
             .setDescription(msg)
             .setFooter(`${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await fallbackChannel.send(embed);
+        await fallbackChannel.send('<@&774811862607986698> fix this ^^');
     }
 }
