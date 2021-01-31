@@ -32,7 +32,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const newName = args.changeSet?.entity?.team?.name;
         
         if(oldName !== newName && await this.rosterLockService.isRosterLocked()){
-            throw new Error("You done messed up A A Ron");
+            throw new Error("Roster is currently locked so this operation cannot be performed");
         }
 
     }
