@@ -9,6 +9,7 @@ import cors from "cors";
 import jwt from "express-jwt";
 import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
 import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
+import {GraphQLError} from "graphql";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -18,6 +19,17 @@ const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM)
         };
         RequestContext.create(x.em, wrappedFunction);
     });
+};
+
+const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
+    try {
+        await next();
+    } catch (_e) {
+        const e: Error = _e;
+        if(e instanceof GraphQLError) {
+            return e;
+        }
+    }
 };
 
 class MLEGQLServer {
@@ -51,7 +63,8 @@ ${await schemaGenerator.getUpdateSchemaSQL(false, true)}
                 dateScalarMode: "isoDate",
                 validate: false,
                 globalMiddlewares: [
-                    RequestContextGQLMiddleware(this.orm)
+                    RequestContextGQLMiddleware(this.orm),
+                    GraphQLExceptionMiddleware
                 ]
             }
         );
