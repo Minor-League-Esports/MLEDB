@@ -72,7 +72,7 @@ export abstract class ScheduleMatchCommand {
             return;
         }
         else if (datetime > fixture.match.to) {
-            await command.reply(`Scheduled date/time cannot occur before the Match start period (${toEasternTime(fixture.match.from)})`);
+            await command.reply(`Scheduled date/time cannot occur after the Match end period (${toEasternTime(fixture.match.to)})`);
             return;
         }
 
