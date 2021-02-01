@@ -12,6 +12,7 @@ import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
 import { MessageEmbed } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
+import { IModeService } from "../../../services/Mode/ModeService";
 
 const toEasternTimeString = (datetime: Date): string => {
     return datetime.toLocaleString("en-US", {timeZone: "America/New_York"}) + " ET";
@@ -22,9 +23,10 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.BrandingService) BrandingService: IBrandingService;
     @lazyInject(TYPES.FixtureService) FixtureService: IFixtureService;
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
+    @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
 
-    @Command("schedule :league :datetime")
+    @Command("schedule :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
         description:"Schedule a Match",
@@ -43,27 +45,41 @@ export abstract class ScheduleMatchCommand {
         }
         const fixture = fixtures[0];
 
-        // Parse args manually because DiscordTS doesn't support spaces in arguments (datetime)
-        const tokens = command.commandContent.split(" ");
-        if (tokens.length === 1) {
-            await command.reply("League and date/time are missing, please use format `!schedule [league] [date/time]`");
-            return;
-        }
-        const leagueString = tokens[1];
-        if (tokens.length === 2) {
-            await command.reply("Date/time is missing, please use format `!schedule [league] [date/time]`");
-            return;
-        }
-        const datetimeString = tokens.slice(2, tokens.length).join(" ");
+        const {league, mode} = command.args;
 
-        const league = this.LeagueService.resolveLeague(leagueString);
-        if (league === League.UNKNOWN) {
-            await command.reply(`Unknown league ${leagueString}. Please specify a valid league.`);
+        if (!league) {
+            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
             return;
         }
+        if (!mode) {
+            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
+            return;
+        }
+
+        // Parse league
+        const leagueEnum = this.LeagueService.resolveLeague(league);
+        if (leagueEnum === League.UNKNOWN) {
+            await command.reply(`Unknown league \`${league}\``);
+            return;
+        }
+
+        // Parse mode
+        let modeEnum;
+        try {
+            modeEnum = this.ModeService.resolveMode(mode);
+        } catch (error) {
+            console.log(error);
+            await command.reply(`Unknown mode \`${mode}\``);
+            return;
+        }        
+
+        // Parse datetime manually because DiscordTS doesn't support spaces in arguments
+        const tokens = command.commandContent.split(" ");
+        const datetimeString = tokens.slice(3, tokens.length).join(" ");
 
         const datetime = this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true});
 
+        // Check if submitted time is within match time bounds
         if (datetime < fixture.match.from) {
             await command.reply(`Input date/time (${toEasternTimeString(datetime)}) cannot occur before the match period starts (${toEasternTimeString(fixture.match.from)})`);
             return;
@@ -76,14 +92,15 @@ export abstract class ScheduleMatchCommand {
         const homeRole = command.guild?.roles.cache.find(role => role.name === fixture.home.name);
         const awayRole = command.guild?.roles.cache.find(role => role.name === fixture.away.name);
 
-        const leagueName = league[0] + league.slice(1).toLowerCase() + " League";
+        const leagueName = leagueEnum[0] + leagueEnum.slice(1).toLowerCase() + " League";
+        const modeName = modeEnum[0] + modeEnum.slice(1).toLowerCase();
         const confirmationEmbed = new MessageEmbed()
-            .setColor(await this.BrandingService.getColorByLeague(league))
-            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+            .setColor(await this.BrandingService.getColorByLeague(leagueEnum))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(leagueEnum))
             .setTitle(`${leagueName} Match`)
             .addField("Home", homeRole)
             .addField("Away", awayRole)
-            .addField("Gamemode", "2s") // TODO take as command argument
+            .addField("Gamemode", modeName)
             .addField("Match Time", toEasternTimeString(datetime))
             .setDescription("React with ✅ to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
