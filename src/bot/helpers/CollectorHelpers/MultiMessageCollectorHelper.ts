@@ -8,7 +8,6 @@ import {
 } from "./index";
 import { ReactionCollectorHelper } from "./ReactionCollectorHelpers";
 import { SingleMessageCollectorHelper } from "./SingleMessageCollectorHelper";
-import {CommandMessage} from "@typeit/discord";
 
 
 export class MultiMessageCollectorHelper {
@@ -17,7 +16,7 @@ export class MultiMessageCollectorHelper {
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
     private collector: MessageCollector | ReactionCollector;
     private finalFunction: CollectorFinalFunction;
-    private readonly initiator: CommandMessage;
+    private readonly initiator: Message;
 
 
     defaultFilterFunctions = {
@@ -25,7 +24,7 @@ export class MultiMessageCollectorHelper {
         [CollectorType.REACTION]: (): boolean => { return true; }
     }
 
-    constructor(initiator: CommandMessage) {
+    constructor(initiator: Message) {
         this.channel = initiator.channel;
         this.authorId = initiator.author.id;
         this.initiator = initiator;

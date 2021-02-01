@@ -10,7 +10,9 @@ import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimService { 
-    setStatus(scrim: Scrim, status: ScrimStatus): Promise<void>;
+    setStatus(scrim: Scrim, status: ScrimStatus): Promise<boolean>;
+
+    setCreatedTime(scrim: Scrim): Promise<boolean>;
 
     getAuthor(scrim: Scrim): Promise<Player>;
 
@@ -18,17 +20,25 @@ export interface IScrimService {
 
     addPlayer(scrim: Scrim, player: Player): Promise<boolean>;
 
+    addPlayers(scrim: Scrim, players: Array<Player>): Promise<boolean>;
+
     removePlayer(scrim: Scrim, player: Player): Promise<boolean>;
 
     shufflePlayers(scrim: Scrim): Promise<void>;
 
-    setTeams(scrim: Scrim): Promise<void>;
+    setTeams(scrim: Scrim): Promise<boolean>;
 
     getTeamBlue(scrim: Scrim): Promise<Array<Player>>;
 
     getTeamOrange(scrim: Scrim): Promise<Array<Player>>;
 
     getNumGames(scrim: Scrim): Promise<number>;
+
+    setNumGames(scrim: Scrim, number: number): Promise<boolean>;
+
+    setType(scrim: Scrim, scrimType: ScrimType): Promise<boolean>;
+
+    setMode(scrim: Scrim, mode: Mode): Promise<boolean>;
 
     getNumSpots(scrim: Scrim): Promise<number>;
 
@@ -38,50 +48,49 @@ export interface IScrimService {
 
     isEmpty(scrim: Scrim): Promise<boolean>;
 
-    setSetupMessage(scrim: Scrim, message: Message): Promise<void>;
+    getPicksTeammates(scrim: Scrim): Promise<Player | undefined>;
+
+    setPicksTeammates(scrim: Scrim, player: Player): Promise<boolean>;
+
+    clearPicksTeammates(scrim: Scrim): Promise<boolean>;
+
+    setSetupMessage(scrim: Scrim, message: Message): Promise<boolean>;
 
     getSetupMessage(scrim: Scrim): Promise<Message | undefined>;
 
-    setQueueMessage(scrim: Scrim, message: Message): Promise<void>;
+    setQueueMessage(scrim: Scrim, message: Message): Promise<boolean>;
 
     getQueueMessage(scrim: Scrim): Promise<Message | undefined>;
 
-    setTeammatesMessage(scrim: Scrim, message: Message): Promise<void>;
+    setTeammatesMessage(scrim: Scrim, message: Message): Promise<boolean>;
 
     getTeammatesMessage(scrim: Scrim): Promise<Message | undefined>;
 
-    setLobbyMessage(scrim: Scrim, message: Message): Promise<void>;
+    clearTeammatesMessage(scrim: Scrim): Promise<boolean>;
+
+    setLobbyMessage(scrim: Scrim, message: Message): Promise<boolean>;
 
     getLobbyMessage(scrim: Scrim): Promise<Message | undefined>;
 
-    setPendingMessage(scrim: Scrim, message: Message): Promise<void>;
+    setPendingMessage(scrim: Scrim, message: Message): Promise<boolean>;
 
     getPendingMessage(scrim: Scrim): Promise<Message | undefined>;
 }
 
 @injectable()
 export class ScrimService implements IScrimService {
-    @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    setStatus = async (scrim: Scrim, status: ScrimStatus): Promise<void> => { 
+    setStatus = async (scrim: Scrim, status: ScrimStatus): Promise<boolean> => { 
         scrim.status = status;
-        switch (status) {
-            case ScrimStatus.CREATED:
-                scrim.createdTime = new Date();
-                break;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
 
-            case ScrimStatus.FULL:
-                await this.setTeams(scrim);
-                break;
-
-            case ScrimStatus.IN_PROGRESS:
-                break;
-
-            case ScrimStatus.DONE:
-                break;
-        }
+    setCreatedTime = async (scrim: Scrim): Promise<boolean> => { 
+        scrim.createdTime = new Date();
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     getAuthor = async (scrim: Scrim): Promise<Player> => { 
@@ -95,20 +104,24 @@ export class ScrimService implements IScrimService {
     }
 
     addPlayer = async (scrim: Scrim, player: Player): Promise<boolean> => {
-        if (!(await this.scrimManagerService.isQueued(player.discordId)) &&
-            !(await this.isFull(scrim))) {
-            scrim.playerDiscordIds.push(player.discordId);
-            return true;
-        }
-        return false;
+        const added = scrim.playerDiscordIds.length === scrim.playerDiscordIds.push(player.discordId);
+        return added
+            ? await this.scrimManagerService.saveScrim(scrim)
+            : false;
+    }
+
+    addPlayers = async (scrim: Scrim, players: Array<Player>): Promise<boolean> => {
+        const added = scrim.playerDiscordIds.length === scrim.playerDiscordIds.push(...(players.map(p => p.discordId)));
+        return added
+            ? await this.scrimManagerService.saveScrim(scrim)
+            : false;
     }
 
     removePlayer = async (scrim: Scrim, player: Player): Promise<boolean> => {
-        if (await this.scrimManagerService.isQueued(player.discordId)) {
-            scrim.playerDiscordIds.splice(scrim.playerDiscordIds.indexOf(player.discordId), 1);
-            return true;
-        }
-        return false;
+        const removed = scrim.playerDiscordIds.splice(scrim.playerDiscordIds.indexOf(player.discordId), 1);
+        return removed.length
+            ? await this.scrimManagerService.saveScrim(scrim)
+            : false;
     }
 
     shufflePlayers = async (scrim: Scrim): Promise<void> => {
@@ -120,7 +133,7 @@ export class ScrimService implements IScrimService {
         scrim.playerDiscordIds = arr;
     }
 
-    setTeams = async (scrim: Scrim): Promise<void> => {
+    setTeams = async (scrim: Scrim): Promise<boolean> => {
         switch (scrim.scrimType) {
             // TODO: these types should all have their own generation methods
             case ScrimType.CASUAL:
@@ -132,7 +145,7 @@ export class ScrimService implements IScrimService {
                 break;
             }
         }
-        return;
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     getTeamBlue = async (scrim: Scrim): Promise<Array<Player>> => { 
@@ -167,6 +180,21 @@ export class ScrimService implements IScrimService {
         }
     }
 
+    setNumGames = async (scrim: Scrim, num: number): Promise<boolean> => { 
+        scrim.numGames = num;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setType = async (scrim: Scrim, scrimType: ScrimType): Promise<boolean> => { 
+        scrim.scrimType = scrimType;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setMode = async (scrim: Scrim, mode: Mode): Promise<boolean> => { 
+        scrim.mode = mode;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
     getNumSpots = async (scrim: Scrim): Promise<number> => {
         return modeToInt(scrim.mode) * 2;
     }
@@ -183,45 +211,80 @@ export class ScrimService implements IScrimService {
         return (await this.getNumSpots(scrim)) === (await this.getSpotsRemaining(scrim));
     }
 
-    setSetupMessage = async (scrim: Scrim, message: Message): Promise<void> => {
+    getPicksTeammates = async (scrim: Scrim): Promise<Player | undefined> => { 
+        if (scrim.picksTeammates) {
+            try {
+                return await this.playerService.getPlayerByDiscordId(scrim.picksTeammates);
+            }
+            catch {
+                return;
+            }
+        }
+    }
+    setPicksTeammates = async (scrim: Scrim, player: Player): Promise<boolean> => { 
+        scrim.picksTeammates = player.discordId;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    clearPicksTeammates = async (scrim: Scrim): Promise<boolean> => { 
+        delete scrim.picksTeammates;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setSetupMessage = async (scrim: Scrim, message: Message): Promise<boolean> => {
         scrim.setupMessageChannelId = message.channel.id;
         scrim.setupMessageId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
     }
     getSetupMessage = async (scrim: Scrim): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.setupMessageChannelId) as DMChannel;
         return channel?.messages.fetch(scrim.setupMessageId);
     }
 
-    setQueueMessage = async (scrim: Scrim, message: Message): Promise<void> => {
+    setQueueMessage = async (scrim: Scrim, message: Message): Promise<boolean> => {
         scrim.queueMessageChannelId = message.channel.id;
         scrim.queueMessageId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
     }
     getQueueMessage = async (scrim: Scrim): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.queueMessageChannelId) as TextChannel;
         return channel?.messages.fetch(scrim.queueMessageId);
     }
 
-    setTeammatesMessage = async (scrim: Scrim, message: Message): Promise<void> => {
+    setTeammatesMessage = async (scrim: Scrim, message: Message): Promise<boolean> => {
         scrim.teammatesMessageChannelId = message.channel.id;
         scrim.teammatesMessageId = message.id;
+        return await this.scrimManagerService.saveScrim(scrim);
     }
     getTeammatesMessage = async (scrim: Scrim): Promise<Message | undefined> => {
-        const channel = this.discordClient.channels.cache.get(scrim.teammatesMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.teammatesMessageId);
+        if (!scrim.teammatesMessageId || !scrim.teammatesMessageChannelId) {return;}
+        const channel = this.discordClient.channels.cache.get(scrim.teammatesMessageChannelId);
+        if (!channel) {return;}
+        return (channel as TextChannel).messages.fetch(scrim.teammatesMessageId);
+    }
+    clearTeammatesMessage = async (scrim: Scrim): Promise<boolean> => { 
+        delete scrim.teammatesMessageId;
+        delete scrim.teammatesMessageChannelId;
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setLobbyMessage = async (scrim: Scrim, message: Message): Promise<void> => {
+    setLobbyMessage = async (scrim: Scrim, message: Message): Promise<boolean> => {
         scrim.lobbyMessageChannelId = message.channel.id;
         scrim.lobbyMessageId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
     }
     getLobbyMessage = async (scrim: Scrim): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.lobbyMessageChannelId) as TextChannel;
         return channel?.messages.fetch(scrim.lobbyMessageId);
     }
 
-    setPendingMessage = async (scrim: Scrim, message: Message): Promise<void> => {
+    setPendingMessage = async (scrim: Scrim, message: Message): Promise<boolean> => {
         scrim.pendingMessageChannelId = message.channel.id;
         scrim.pendingMessageId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
     }
     getPendingMessage = async (scrim: Scrim): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.pendingMessageChannelId) as TextChannel;
