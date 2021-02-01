@@ -13,9 +13,11 @@ import {Chrono} from "chrono-node";
 import { MessageEmbed } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
+import moment from "moment";
+import "moment-timezone";
 
-const toEasternTimeString = (datetime: Date): string => {
-    return datetime.toLocaleString("en-US", {timeZone: "America/New_York"}) + " ET";
+const momentToString = (m: moment.Moment): string => {
+    return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
 };
 
 export abstract class ScheduleMatchCommand {
@@ -77,19 +79,22 @@ export abstract class ScheduleMatchCommand {
         const tokens = command.commandContent.split(" ");
         const datetimeString = tokens.slice(3, tokens.length).join(" ");
 
-        const datetime = this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true});
+        const datetime = moment(this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true}));
         if (!datetime) {
             await command.reply(`Unable to parse date/time \`${datetimeString}\``);
             return;
         }
 
         // Check if submitted time is within match time bounds
-        if (datetime < fixture.match.from) {
-            await command.reply(`Input date/time (${toEasternTimeString(datetime)}) cannot occur before the match period starts (${toEasternTimeString(fixture.match.from)})`);
+        const start = moment(fixture.match.from);
+        const end = moment(fixture.match.to);
+
+        if (datetime.isBefore(start)) {
+            await command.reply(`Input date/time (${momentToString(datetime)}) cannot occur before the match period starts (${momentToString(start)})`);
             return;
         }
-        else if (datetime > fixture.match.to) {
-            await command.reply(`Input date/time (${toEasternTimeString(datetime)}) cannot occur after the match period ends (${toEasternTimeString(fixture.match.to)})`);
+        else if (datetime.isAfter(end)) {
+            await command.reply(`Input date/time (${momentToString(datetime)}) cannot occur after the match period ends (${momentToString(end)})`);
             return;
         }
 
@@ -107,7 +112,7 @@ export abstract class ScheduleMatchCommand {
             .addField("Home", homeRole)
             .addField("Away", awayRole)
             .addField("Gamemode", modeName)
-            .addField("Match Time", await this.BrandingService.toReadableDateTimeString(datetime))
+            .addField("Match Time", momentToString(datetime))
             .setDescription("React with ✅ to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 

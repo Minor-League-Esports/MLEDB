@@ -19,7 +19,6 @@ export interface IBrandingService {
     getRandomFooter(): Promise<string>;
     toProperCase(input:string): Promise<string>;
     roleSyntax(input:string): Promise<string>;
-    toReadableDateTimeString(input: Date): Promise<string>;
 }
 
 @injectable()
@@ -124,19 +123,4 @@ export class BrandingService implements IBrandingService {
     async toProperCase(input: string): Promise<string> {
         return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
     }
-
-    async toReadableDateTimeString(input: Date): Promise<string> {
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const weekdays = ["Sun", "Mon", "Tues", "Wed", "Thur", "Fri", "Sat"];
-    
-        const weekday = weekdays[input.getDay()];
-        const month = months[input.getMonth()];
-        const date = input.getDate();
-        let hours = input.getHours() % 12;
-        if (hours === 0) hours = 12;
-        const minutes = input.getMinutes();
-        const ampm = input.getHours() >= 12 ? "AM" : "PM";
-        return `${weekday}, ${month} ${date} @ ${hours}:${minutes}${ampm} ET`;
-    }
-
 }
