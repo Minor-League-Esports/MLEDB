@@ -10,13 +10,16 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
+import { MessageEmbed } from "discord.js";
+import { IBrandingService } from "../../../services/Branding/BrandingService";
 
-const toEasternTime = (datetime: Date): string => {
+const toEasternTimeString = (datetime: Date): string => {
     return datetime.toLocaleString("en-US", {timeZone: "America/New_York"}) + " ET";
 };
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
+    @lazyInject(TYPES.BrandingService) BrandingService: IBrandingService;
     @lazyInject(TYPES.FixtureService) FixtureService: IFixtureService;
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
@@ -59,25 +62,32 @@ export abstract class ScheduleMatchCommand {
             return;
         }
 
-
         const datetime = this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true});
 
-        command.reply(toEasternTime(datetime));
-
-        console.log("from", fixture.match.from);
-        console.log("to", fixture.match.to);
-
         if (datetime < fixture.match.from) {
-            await command.reply(`Scheduled date/time cannot occur before the Match start period (${toEasternTime(fixture.match.from)})`);
+            await command.reply(`Input date/time (${toEasternTimeString(datetime)}) cannot occur before the match period starts (${toEasternTimeString(fixture.match.from)})`);
             return;
         }
         else if (datetime > fixture.match.to) {
-            await command.reply(`Scheduled date/time cannot occur after the Match end period (${toEasternTime(fixture.match.to)})`);
+            await command.reply(`Input date/time (${toEasternTimeString(datetime)}) cannot occur after the match period ends (${toEasternTimeString(fixture.match.to)})`);
             return;
         }
 
-        command.reply(`Fixture: ${fixture.home.name} v. ${fixture.away.name}.
-        League: ${league}
-        date/time: ${toEasternTime(datetime)}.`);
+        const homeRole = command.guild?.roles.cache.find(role => role.name === fixture.home.name);
+        const awayRole = command.guild?.roles.cache.find(role => role.name === fixture.away.name);
+
+        const leagueName = league[0] + league.slice(1).toLowerCase() + " League";
+        const confirmationEmbed = new MessageEmbed()
+            .setColor(await this.BrandingService.getColorByLeague(league))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+            .setTitle(`${leagueName} Match`)
+            .addField("Home", homeRole)
+            .addField("Away", awayRole)
+            .addField("Gamemode", "2s") // TODO take as command argument
+            .addField("Match Time", toEasternTimeString(datetime))
+            .setDescription("React with ✅ to approve the match time.")
+            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+
+        await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
     }
 }
