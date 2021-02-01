@@ -1,6 +1,7 @@
 export const TYPES = {
     // Services
     DiscordHelperService: Symbol.for("DiscordHelperService"),
+    DiscordLogService: Symbol.for("DiscordLogService"),
     ScrimService: Symbol.for("ScrimService"),
     RosterLockService: Symbol.for("RosterLockService"),
     ReplayFileService: Symbol.for("ReplayFileService"),

@@ -14,13 +14,15 @@ export class RosterLockService implements IRosterLockService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
-    /**Stores season or null returned from getCurrentSeason
-    if const seasonOrNull is a season object and the season's rosterLocked property is true, return true.
-    */
+    /**
+     * Stores season or null returned from getCurrentSeason
+     * if const seasonOrNull is a season object and the season's rosterLocked property is true, return true.
+     */
     async isRosterLocked(): Promise<boolean> {
         const seasonOrNull = await this.seasonService.getCurrentSeason();
-        if (seasonOrNull && seasonOrNull.rosterLocked) {
-            return true;}
+        if (!seasonOrNull || seasonOrNull.rosterLocked) {
+            return true;
+        }
         return false;
     }
 }

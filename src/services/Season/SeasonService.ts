@@ -48,18 +48,19 @@ export class SeasonService implements ISeasonService {
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;
     }
-    /** Returns season where (end_date > now or end_date is null) or undefined.
-     * Also used in RosterLockService */
+    /**
+     * Returns season where (end_date > now or end_date is null) or undefined.
+     */
     async getCurrentSeason(): Promise<Season | undefined> {
         const now = new Date();
-        const queryBuilder = await this.orm.em.findOne(Season, {$or: [
+        const season = await this.orm.em.findOne(Season, {$or: [
             {"end_date >": now},
             {"end_date": null}
         ]});
-        if (queryBuilder) {
-            if (await queryBuilder.startDate < now)
+        if (season) {
+            if (await season.startDate < now)
             {
-                return queryBuilder;
+                return season;
             }
         } else {
             return undefined;
