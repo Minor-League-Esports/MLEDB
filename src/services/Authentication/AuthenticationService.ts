@@ -26,7 +26,7 @@ export class AuthenticationService implements IAuthenticationService {
     @inject(TYPES.DiscordClient) client: Client;
 
     async getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier> {
-        const player: Player = await this.playerService.getPlayerByDiscordId(id, true);
+        const player: Player = await this.playerService.getPlayerByDiscordId(id, false);
         return this.getPermissionLevelByPlayer(player);
     }
     async getPermissionLevelByPlayer(player: Player): Promise<AuthenticationTier> {
@@ -61,14 +61,14 @@ export class AuthenticationService implements IAuthenticationService {
         return AuthenticationTier.COMMUNITY_MEMBER;
     }
     async getPermissionLevelByMLEID(mleid: number): Promise<AuthenticationTier> {
-        const player: Player = await this.playerService.getPlayerByMLEID(mleid);
+        const player: Player = await this.playerService.getPlayerByMLEID(mleid, false);
         return this.getPermissionLevelByPlayer(player);
     }
 
     async getPermissionLevelForDiscordUser(user: User): Promise<AuthenticationTier> {
         // Note that the order of this function is *very* important
         // Things that are checked first take priority over things that are checked later.
-        const player: Player = await this.playerService.getPlayerByDiscordId(user.id, true);
+        const player: Player = await this.playerService.getPlayerByDiscordId(user.id, false);
         return this.getPermissionLevelByPlayer(player);
     }
 

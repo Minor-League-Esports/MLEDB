@@ -6,6 +6,8 @@ import {Platform} from "../Enums/Platform";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["platformId", "platform"]})
+@Unique({properties: ["tracker"]})
 export class PlayerAccount {
     constructor(input: PlayerAccountInput) {
         /*
@@ -25,12 +27,15 @@ export class PlayerAccount {
     @Field(() => Platform)
     platform: Platform;
 
-    @Property()
-    @Field(() => String)
-    @Unique()
+    @Property({nullable: true})
+    @Field(() => String, {nullable: true})
     tracker: string;
 
     @ManyToOne(() => Player, {default: -1})
     @Field(() => Player)
     player: Player
+
+    @Property({default: ""})
+    @Field(() => String)
+    platformId: string;
 }

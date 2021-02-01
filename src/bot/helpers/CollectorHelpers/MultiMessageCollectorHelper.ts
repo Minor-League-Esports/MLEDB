@@ -1,43 +1,46 @@
-import { TextChannel, DMChannel, NewsChannel, MessageCollector, ReactionCollector, Message } from "discord.js";
+import {DMChannel, Message, MessageCollector, NewsChannel, ReactionCollector, TextChannel} from "discord.js";
 import {
-    CollectorHelperFunction,
     CollectorFunctionArgs,
-    CollectorType,
     CollectorFunctionInputArgs,
-    CollectorFinalFunction
+    CollectorFinalFunction,
+    CollectorHelperOptions,
+    CollectorHelperExitStatus,
+    CollectorHelperFunction,
+    CollectorType
 } from "./index";
-import { ReactionCollectorHelper } from "./ReactionCollectorHelpers";
-import { SingleMessageCollectorHelper } from "./SingleMessageCollectorHelper";
-
+import {ReactionCollectorHelper} from "./ReactionCollectorHelpers";
+import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
 
 export class MultiMessageCollectorHelper {
     private channel: TextChannel | DMChannel | NewsChannel;
     private readonly authorId: string;
+    defaultFilterFunctions = {
+        [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
+        [CollectorType.REACTION]: (): boolean => {
+            return true;
+        }
+    }
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
     private collector: MessageCollector | ReactionCollector;
     private finalFunction: CollectorFinalFunction;
     private readonly initiator: Message;
 
-
-    defaultFilterFunctions = {
-        [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
-        [CollectorType.REACTION]: (): boolean => { return true; }
-    }
-
     constructor(initiator: Message) {
         this.channel = initiator.channel;
         this.authorId = initiator.author.id;
         this.initiator = initiator;
-        this.finalFunction = () => {};
+        this.finalFunction = () => {
+        };
     }
 
 
-    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs): MultiMessageCollectorHelper {
+    add(func: CollectorHelperFunction, args?: CollectorFunctionInputArgs, opts?: CollectorHelperOptions): MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
             func,
-            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE]
+            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE],
+            opts
         }, args);
         this.functions = [funcPair, ...this.functions];
         return this;
@@ -60,23 +63,24 @@ export class MultiMessageCollectorHelper {
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
-                        }, undefined, funcPair.func));
+                        }, funcPair.opts, funcPair.func));
                         this.collector.on("end", next);
                         break;
                     case CollectorType.REACTION:
-                        this.collector = target.createReactionCollector(funcPair.filter, { time: funcPair.timeout });
+                        this.collector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout});
                         this.collector.on("collect", ReactionCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator,
-                        }, undefined, funcPair.func, next));
+                        }, funcPair.opts, funcPair.func));
+                        this.collector.on("end", next);
                         break;
                 }
             }
         }
     }
 
-    next(messages?: Map<string, Message>): void {
-        if (messages && Array.from(messages.values()).some((m: Message) => m.content === "cancel")) {
+    next(messages: Map<string, Message>, reason: string): void {
+        if (messages && Array.from(messages.values()).some((m: Message) => m.content === "cancel") || reason === CollectorHelperExitStatus.DIE) {
             return;
         }
         if (this.functions.length) {

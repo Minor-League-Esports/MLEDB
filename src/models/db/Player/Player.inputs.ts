@@ -11,34 +11,34 @@ export class PlayerInput {
         Put your inputs here
     */
     @Field(() => Number, {nullable: true})
-    mleid: number;
+    mleid?: number;
 
     @Field(() => String, {nullable: true})
-    name: string;
+    name?: string;
 
     @Field(() => Number, {nullable: true})
-    salary: number;
+    salary?: number;
 
     @Field(() => String, {nullable: true})
-    team: string;
+    team?: string;
 
     @Field(() => League, {nullable: true})
-    league: League;
+    league?: League;
 
     @Field(() => Role, {nullable: true})
-    role: Role;
+    role?: Role;
 
     @Field(() => Platform, {nullable: true})
-    preferredPlatform: Platform;
+    preferredPlatform?: Platform;
 
     @Field(()=>ModePreference, {nullable: true})
-    modePreference: ModePreference;
+    modePreference?: ModePreference;
 
     @Field(() => Number, {nullable: true})
-    peakMMR: number;
+    peakMMR?: number;
 
     @Field(() => Timezone, {nullable: true})
-    timezone: Timezone;
+    timezone?: Timezone;
 }
 
 @InputType()

@@ -10,7 +10,7 @@ import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 
 
 export interface IPlayerService {
-    getPlayerByMLEID(mleid: number): Promise<Player>;
+    getPlayerByMLEID(mleid: number, populate?: boolean): Promise<Player>;
 
     getPlayerByDiscordId(discordId: string, populate?: boolean): Promise<Player>;
 
@@ -59,8 +59,8 @@ export class PlayerService implements IPlayerService {
         return player;
     }
 
-    async getPlayerByMLEID(mleid: number): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {mleid});
+    async getPlayerByMLEID(mleid: number, populate = false): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {mleid}, {populate});
     }
 
     async getPlayerByDiscordId(discordId: string, populate = false): Promise<Player> {
