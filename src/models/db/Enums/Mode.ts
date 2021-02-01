@@ -1,8 +1,8 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
 export enum Mode{
-    DOUBLES, 
-    STANDARD,
+    DOUBLES = "DOUBLES", 
+    STANDARD = "STANDARD",
 }
 
 @InputType()
