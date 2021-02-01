@@ -93,9 +93,11 @@ export abstract class ScheduleMatchCommand {
             return;
         }
 
+        // Get team roles
         const homeRole = command.guild?.roles.cache.find(role => role.name === fixture.home.name);
         const awayRole = command.guild?.roles.cache.find(role => role.name === fixture.away.name);
 
+        // Send embed
         const leagueName = leagueEnum[0] + leagueEnum.slice(1).toLowerCase() + " League";
         const modeName = modeEnum[0] + modeEnum.slice(1).toLowerCase();
         const confirmationEmbed = new MessageEmbed()
@@ -105,7 +107,7 @@ export abstract class ScheduleMatchCommand {
             .addField("Home", homeRole)
             .addField("Away", awayRole)
             .addField("Gamemode", modeName)
-            .addField("Match Time", toEasternTimeString(datetime))
+            .addField("Match Time", await this.BrandingService.toReadableDateTimeString(datetime))
             .setDescription("React with ✅ to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
