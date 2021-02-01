@@ -40,6 +40,7 @@ import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
 import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
 import * as chrono from "chrono-node";
+import { IModeService, ModeService } from "./Mode/ModeService";
 
 let initialized = false;
 
@@ -76,6 +77,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IPlayerAccountService>(TYPES.PlayerAccountService).to(PlayerAccountService);
     myContainer.bind<ITeamService>(TYPES.TeamService).to(TeamService);
     myContainer.bind<ILeagueService>(TYPES.LeagueService).to(LeagueService);
+    myContainer.bind<IModeService>(TYPES.ModeService).to(ModeService);
     myContainer.bind<IStreamEventService>(TYPES.StreamEventService).to(StreamEventService);
     myContainer.bind<IMatchService>(TYPES.MatchService).to(MatchService);
     myContainer.bind<IPlayerHistoryService>(TYPES.PlayerHistoryService).to(PlayerHistoryService);
