@@ -10,24 +10,6 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimPendingService {
-    getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]>;
-
-    getEmbedFieldPlayers(scrim: Scrim): Promise<[string, string, boolean]>;
-
-    getEmbedFieldTeamBlue(scrim: Scrim): Promise<[string, string, boolean]>;
-
-    getEmbedFieldTeamOrange(scrim: Scrim): Promise<[string, string, boolean]>;
-
-    getEmbedFieldLobbyInfo(scrim: Scrim): Promise<[string, string]>;
-
-    getEmbedFieldLobbyInstructions(): Promise<[string, string]>;
-
-    getEmbedFieldRequestName(): Promise<[string, string]>;
-
-    getEmbedFieldRequestPass(): Promise<[string, string]>;
-
-    getEmbedFieldConfirmation(): Promise<[string, string]>;
-
     getLobbyPendingEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
     getLobbyCollectionEmbed(scrim: Scrim): Promise<MessageEmbed>;

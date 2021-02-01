@@ -10,6 +10,8 @@ import {
 } from "./index";
 import {ReactionCollectorHelper} from "./ReactionCollectorHelpers";
 import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
+import {CommandMessage} from "@typeit/discord";
+
 
 export class MultiMessageCollectorHelper {
     private channel: TextChannel | DMChannel | NewsChannel;
@@ -23,9 +25,9 @@ export class MultiMessageCollectorHelper {
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
     private collector: MessageCollector | ReactionCollector;
     private finalFunction: CollectorFinalFunction;
-    private readonly initiator: Message;
+    private readonly initiator: CommandMessage;
 
-    constructor(initiator: Message) {
+    constructor(initiator: CommandMessage) {
         this.channel = initiator.channel;
         this.authorId = initiator.author.id;
         this.initiator = initiator;
@@ -59,7 +61,7 @@ export class MultiMessageCollectorHelper {
                 switch (funcPair.collectorType) {
                     case CollectorType.MESSAGE:
                     default:
-                        this.collector = target.channel.createMessageCollector(funcPair.filter, { time: funcPair.timeout });
+                        this.collector = this.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
                         this.collector.on("collect", SingleMessageCollectorHelper({
                             collector: this.collector,
                             initiator: this.initiator
@@ -90,4 +92,3 @@ export class MultiMessageCollectorHelper {
         }
     }
 }
-

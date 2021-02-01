@@ -18,7 +18,7 @@ export interface IScrimCollectorService {
 
     collectPlayer(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
-    collectPingsAsPlayers(message: Message): Promise<CollectorHelperFunctionOutput>;
+    collectPings(message: Message): Promise<CollectorHelperFunctionOutput>;
 
     collectLobbyInfo(message: Message): Promise<CollectorHelperFunctionOutput>;
 
@@ -27,7 +27,7 @@ export interface IScrimCollectorService {
 
 @injectable()
 export class ScrimCollectorService implements IScrimCollectorService {
-    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
+    @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
@@ -41,7 +41,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "✅": {
-                (await this.scrimService.getSetupMessage(scrim))
+                (await this.scrimInternalService.getSetupMessage(scrim))
                     ?.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
                 return [CollectorHelperExitStatus.SUCCESS];
             }
@@ -50,39 +50,39 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 return [CollectorHelperExitStatus.FAIL, "Setup cancelled."];
 
             case "2️⃣":
-                await this.scrimService.setMode(scrim, Mode.DOUBLES);
+                await this.scrimInternalService.setMode(scrim, Mode.DOUBLES);
                 break;
 
             case "3️⃣":
-                await this.scrimService.setMode(scrim, Mode.STANDARD);
+                await this.scrimInternalService.setMode(scrim, Mode.STANDARD);
                 break;
 
             case "5️⃣":
-                await this.scrimService.setNumGames(scrim, 5);
+                await this.scrimInternalService.setNumGames(scrim, 5);
                 break;
 
             case "7️⃣":
-                await this.scrimService.setNumGames(scrim, 7);
+                await this.scrimInternalService.setNumGames(scrim, 7);
                 break;
 
             case "🤝":
-                await this.scrimService.setType(scrim, ScrimType.CASUAL);
+                await this.scrimInternalService.setType(scrim, ScrimType.CASUAL);
                 break;
 
             case "💪":
-                await this.scrimService.setType(scrim, ScrimType.COMPETITIVE);
+                await this.scrimInternalService.setType(scrim, ScrimType.COMPETITIVE);
                 break;
 
             case "🔠":
-                await this.scrimService.setType(scrim, ScrimType.ROUND_ROBIN);
+                await this.scrimInternalService.setType(scrim, ScrimType.ROUND_ROBIN);
                 break;
 
             case "1️⃣":
-                await this.scrimService.setMode(scrim, Mode.SOLO);
+                await this.scrimInternalService.setMode(scrim, Mode.SOLO);
                 break;
         }
 
-        (await this.scrimService.getSetupMessage(scrim))
+        (await this.scrimInternalService.getSetupMessage(scrim))
             ?.edit(await this.scrimSetupService.getSetupEmbed(scrim));
         return [CollectorHelperExitStatus.WAIT];
     }
@@ -94,11 +94,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "✅": {
-                try {
-                    (await this.scrimService.getSetupMessage(scrim))?.reactions.removeAll();
-                } catch {
-                    console.log("Cannot remove DM reactions.");
-                }
                 return [CollectorHelperExitStatus.SUCCESS];
 
             }
@@ -113,12 +108,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
     collectPlayer = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
-        console.log("HELLO I AM PLAYER COLLECTOR");
-
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
-
-        console.log("HELLO I AM PLAYER COLLECTOR ALSO");
 
         const player = await this.playerService.getPlayerByDiscordId(user.id);
         switch (reaction.emoji.name) {
@@ -127,7 +118,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     await user.send("You may only join one scrim at a time.");
                     return [CollectorHelperExitStatus.WAIT];
                 }
-                if (player.league !== (await this.scrimService.getAuthor(scrim)).league) {
+                if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
                     await user.send("You may only join scrims of your own league.");
                     return [CollectorHelperExitStatus.WAIT];
                 }
@@ -137,9 +128,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     case ScrimType.CASUAL:
                     case ScrimType.COMPETITIVE:
                     default: {
-                        if (await this.scrimService.addPlayer(scrim, player)) {
+                        if (await this.scrimInternalService.addPlayer(scrim, player)) {
                             await user.send("You have joined a scrim.");
-                            await (await this.scrimService.getQueueMessage(scrim))
+                            await (await this.scrimInternalService.getQueueMessage(scrim))
                                 ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
                         }
                     }
@@ -148,19 +139,19 @@ export class ScrimCollectorService implements IScrimCollectorService {
             }
 
             case "🚫": {
-                if (await this.scrimService.removePlayer(scrim, player)) {
+                if (await this.scrimInternalService.removePlayer(scrim, player)) {
                     await user.send("You have left a scrim.");
-                    await (await this.scrimService.getQueueMessage(scrim))
+                    await (await this.scrimInternalService.getQueueMessage(scrim))
                         ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
                 }
                 break;
             }
                 
             case "😄":
-                // TODO: Delete this after testing is done.
-                // Manual override for Riz to add something via ping
-                if (player.mleid === 10456) {
-                    await this.scrimService.setPicksTeammates(scrim, player);
+                if (await this.scrimInternalService.addPlayer(scrim, await this.playerService.getPlayerByMLEID(10009))) {
+                    await user.send("You have joined a scrim.");
+                    await (await this.scrimInternalService.getQueueMessage(scrim))
+                        ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
                 }
                 break;
         }
@@ -168,23 +159,27 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPingsAsPlayers = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
+    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
         console.log("HI HELLO I AM COLLECTOR");
+
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         console.log("HI HELLO I AM COLLECTOR AGAIN");
-        if (message.author.id !== (await this.scrimService.getPicksTeammates(scrim))?.discordId) {
+
+        if (message.author.id !== (await this.scrimInternalService.getPicksTeammates(scrim))?.discordId) {
             return [CollectorHelperExitStatus.WAIT];
         }
-        if (message.deletable) {await message.delete();}
+        if (message.deletable) {message.delete();}
 
-        console.log("HI HELLO I AM COLLECTOR A THRID TIME");
+        console.log("HI HELLO I AM COLLECTOR A THIRD TIME");
+
         const mentionIds = message.mentions.members?.map(e => e.id);
         if (!mentionIds || !mentionIds.length) {
-            message.channel.send("I couldn't figure out who you pinged.").then(m => {
-                if (m.deletable) {m.delete({timeout: 5000});}
-            });
+            message.channel.send("I couldn't figure out who you pinged.")
+                .then(m => {
+                    if (m.deletable) {m.delete({timeout: 5000});}
+                });
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -197,21 +192,23 @@ export class ScrimCollectorService implements IScrimCollectorService {
             );
         }
         catch {
-            message.channel.send("You pinged somebody who is not a player or Free Agent.").then(m => {
-                if (m.deletable) {m.delete({timeout: 5000});}
-            });
+            message.channel.send("You pinged somebody who is not a player or Free Agent.")
+                .then(m => {
+                    if (m.deletable) {m.delete({timeout: 5000});}
+                });
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        if (players.length > await this.scrimService.getSpotsRemaining(scrim)) {
-            message.channel.send("You pinged too many or too few players.").then(m => {
-                if (m.deletable) {m.delete({timeout: 5000});}
-            });
+        if (players.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
+            message.channel.send("You pinged too many or too few players.")
+                .then(m => {
+                    if (m.deletable) {m.delete({timeout: 5000});}
+                });
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        if (await this.scrimService.addPlayers(scrim, players)) {
-            await (await this.scrimService.getQueueMessage(scrim))
+        if (await this.scrimInternalService.addPlayers(scrim, players)) {
+            await (await this.scrimInternalService.getQueueMessage(scrim))
                 ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
         }
         
@@ -223,20 +220,20 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         if (!scrim.lobbyName) {
-            scrim.lobbyName = message.content;
-            await (await this.scrimService.getLobbyMessage(scrim))
+            await this.scrimInternalService.setLobbyName(scrim, message.content);
+            await (await this.scrimInternalService.getLobbyMessage(scrim))
                 ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
 
         if (!scrim.lobbyPass) {
-            scrim.lobbyPass = message.content;
-            await (await this.scrimService.getLobbyMessage(scrim))
+            await this.scrimInternalService.setLobbyPass(scrim, message.content);
+            await (await this.scrimInternalService.getLobbyMessage(scrim))
                 ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
             return [CollectorHelperExitStatus.WAIT];
         }
 
-        await (await this.scrimService.getLobbyMessage(scrim))
+        await (await this.scrimInternalService.getLobbyMessage(scrim))
             ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
         if (["yes", "ye", "y"].includes(message.content)) {
             return [CollectorHelperExitStatus.SUCCESS];

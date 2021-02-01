@@ -9,16 +9,6 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimQueuingService {
-    getEmbedReactions(): Promise<Array<string>>;
-
-    getEmbedTitle(): Promise<string>;
-
-    getEmbedDescription(): Promise<string>;
-
-    getEmbedFieldIsFull(): Promise<[string, string]>;
-
-    getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]>;
-
     getInitEmbed(): Promise<MessageEmbed>;
 
     setupInitEmbed(message: Message): Promise<void>;

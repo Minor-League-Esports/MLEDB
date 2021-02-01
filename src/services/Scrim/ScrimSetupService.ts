@@ -10,30 +10,6 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimSetupService {
-    getEmbedReactions(): Promise<Array<string>>;
-
-    getEmbedTitle(): Promise<string>;
-
-    getEmbedDescription(): Promise<string>;
-
-    getEmbedFieldDoubles(): Promise<[string, string, boolean]>;
-
-    getEmbedFieldStandard(): Promise<[string, string, boolean]>;
-
-    getEmbedFieldCasual(): Promise<Array<string>>;
-
-    getEmbedFieldCompetitive(): Promise<Array<string>>;
-
-    getEmbedFieldRoundRobin(): Promise<Array<string>>;
-
-    getEmbedFieldBo5(): Promise<[string, string, boolean]>;
-
-    getEmbedFieldBo7(): Promise<[string, string, boolean]>;
-
-    getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]>;
-
-    getEmbedFieldPleaseNote(): Promise<[string, string]>;
-
     getInitEmbed(): Promise<MessageEmbed>;
 
     setupInitEmbed(message: Message): Promise<void>;

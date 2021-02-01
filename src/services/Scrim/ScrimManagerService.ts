@@ -9,6 +9,8 @@ export interface IScrimManagerService {
 
     purgeScrim(scrim: Scrim): Promise<boolean>;
 
+    purgeScrimBySnowflake(snowflake: Snowflake): Promise<boolean>;
+
     getScrimBySnowflake(snowflake: Snowflake): Promise<Scrim>;
 
     isQueued(snowflake: Snowflake): Promise<boolean>;

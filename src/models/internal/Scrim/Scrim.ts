@@ -38,9 +38,6 @@ export class Scrim {
     queueMessageId: Snowflake;
     queueMessageChannelId: Snowflake;
 
-    teammatesMessageId?: Snowflake;
-    teammatesMessageChannelId?: Snowflake;
-
     lobbyMessageId: Snowflake;
     lobbyMessageChannelId: Snowflake;
 
