@@ -1,3 +1,4 @@
+import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
 import {DiscordLogService, IDiscordLogService} from './DiscordLog/DiscordLogService'
 import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
@@ -54,6 +55,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
     myContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogService);
     myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
     myContainer.bind<IRosterLockService>(TYPES.RosterLockService).to(RosterLockService);
