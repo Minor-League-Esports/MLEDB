@@ -57,7 +57,7 @@ export abstract class ScheduleMatchCommand {
         }
 
         // Parse league
-        const leagueEnum = this.LeagueService.resolveLeague(league);
+        const leagueEnum = this.LeagueService.resolveLeague(league.toString());
         if (leagueEnum === League.UNKNOWN) {
             await command.reply(`Unknown league \`${league}\``);
             return;
@@ -66,7 +66,7 @@ export abstract class ScheduleMatchCommand {
         // Parse mode
         let modeEnum;
         try {
-            modeEnum = this.ModeService.resolveMode(mode);
+            modeEnum = this.ModeService.resolveMode(mode.toString());
         } catch (error) {
             console.log(error);
             await command.reply(`Unknown mode \`${mode}\``);
@@ -78,6 +78,10 @@ export abstract class ScheduleMatchCommand {
         const datetimeString = tokens.slice(3, tokens.length).join(" ");
 
         const datetime = this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true});
+        if (!datetime) {
+            await command.reply(`Unable to parse date/time \`${datetimeString}\``);
+            return;
+        }
 
         // Check if submitted time is within match time bounds
         if (datetime < fixture.match.from) {
