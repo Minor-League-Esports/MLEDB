@@ -9,7 +9,7 @@ import {IScrimCollectorService} from "./ScrimCollectorService";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
-import {IScrimService} from "./ScrimService";
+import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimStateService { 
@@ -18,7 +18,7 @@ export interface IScrimStateService {
 
 @injectable()
 export class ScrimStateService implements IScrimStateService {
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
+    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;

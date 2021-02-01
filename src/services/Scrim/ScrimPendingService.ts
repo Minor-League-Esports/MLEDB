@@ -6,7 +6,7 @@ import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
-import {IScrimService} from "./ScrimService";
+import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimPendingService {
@@ -40,7 +40,7 @@ export interface IScrimPendingService {
 @injectable()
 export class ScrimPendingService implements IScrimPendingService { 
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
+    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 

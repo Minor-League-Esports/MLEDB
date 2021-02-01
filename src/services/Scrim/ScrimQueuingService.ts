@@ -6,7 +6,7 @@ import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
-import {IScrimService} from "./ScrimService";
+import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimQueuingService {
     getEmbedReactions(): Promise<Array<string>>;
@@ -31,7 +31,7 @@ export interface IScrimQueuingService {
 @injectable()
 export class ScrimQueuingService implements IScrimQueuingService { 
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
+    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
     async getEmbedReactions(): Promise<Array<string>> {

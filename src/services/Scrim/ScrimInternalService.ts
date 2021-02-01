@@ -9,7 +9,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 
-export interface IScrimService { 
+export interface IScrimInternalService { 
     setStatus(scrim: Scrim, status: ScrimStatus): Promise<boolean>;
 
     setCreatedTime(scrim: Scrim): Promise<boolean>;
@@ -78,7 +78,7 @@ export interface IScrimService {
 }
 
 @injectable()
-export class ScrimService implements IScrimService {
+export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;

@@ -7,7 +7,7 @@ import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
-import {IScrimService} from "./ScrimService";
+import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimSetupService {
     getEmbedReactions(): Promise<Array<string>>;
@@ -48,7 +48,7 @@ export interface IScrimSetupService {
 @injectable()
 export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
+    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
