@@ -20,7 +20,7 @@ class RFAWorker extends Worker {
     readonly handler = async (job: Job): Promise<void> => {
         const player = await this.playerService.getPlayerByMLEID(job.data.mleid);
         await this.playerService.updatePlayer({team: "FA", role: Role.NONE}, player.id);
-        await this.discordLogService.log(`<@${player.discordId}> (${player.name}) is no longer an RFA!`);
+        await this.discordLogService.log(`<@${player.discordId}> (${player.name}) is no longer an RFA!`, "RFA Expiration");
     }
 
     jobType() {
