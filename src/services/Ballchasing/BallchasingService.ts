@@ -38,9 +38,8 @@ export class BallchasingService implements IBallchasingService {
                 .set({
                     Authorization: this.apiKey
                 });
-        } catch (e) {
+        } finally {
             this.lastRequest = new Date().getTime();
-            throw e;
         }
         if (!response) {
             throw new Error("Response missing!");
@@ -60,12 +59,12 @@ export class BallchasingService implements IBallchasingService {
                 .attach("file", file, {contentType: "binary/octet-stream", filename})
                 .type("multipart/form-data")
                 .set("Authorization", this.apiKey)
+                // 409 = duplicate replay, which is ok
                 .ok(res => res.status === 409 || res.status === 201);
-        } catch (e) {
+        } finally {
             this.lastRequest = new Date().getTime();
-            throw e;
         }
-        this.lastRequest = new Date().getTime();
+
         if (!response) {
             throw new Error("Response missing!");
         }
@@ -90,10 +89,10 @@ export class BallchasingService implements IBallchasingService {
             response = await superagent
                 .get(`https://ballchasing.com/api/replays/${replayId}`)
                 .set("Authorization", this.apiKey);
-        } catch (e) {
+        } finally {
             this.lastRequest = new Date().getTime();
-            throw e;
         }
+
         if (!response) {
             throw new Error("Response missing!");
         }
