@@ -16,7 +16,7 @@ export class PlayerAccountInput {
     player: number;
 
     @Field(() => Number, {nullable: true})
-    platformID: string;
+    platformId?: string;
 }
 
 

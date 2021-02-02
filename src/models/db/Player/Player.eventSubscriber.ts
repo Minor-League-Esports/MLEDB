@@ -5,6 +5,7 @@ import {Role} from "../Enums/Role";
 import {IRosterLockService} from "../../../services/RosterLock/RosterLockService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
+import {GraphQLError} from "graphql";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -25,16 +26,20 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         }
         const deprecated_roles = [Role.ReserveA,Role.ReserveB,Role.ReserveC];
         if(deprecated_roles.includes(args.entity.role)){
-            throw new Error("Reserve Roles have been deprecated and new reserves may not be signed.");
-        }
-        //if(team is changing && rosterLock()RosterLock == true) Then throw a fit
-        const oldName = args.changeSet?.originalEntity?.team?.name;
-        const newName = args.changeSet?.entity?.team?.name;
-        
-        if(oldName !== newName && await this.rosterLockService.isRosterLocked()){
-            throw new Error("You done messed up A A Ron");
+            throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
+        const oldTeam = args.changeSet?.originalEntity?.team;
+        const newTeam = args.changeSet?.entity?.team?.name;
+        console.log(JSON.stringify(args.entity, null, 2));
+        console.log(JSON.stringify(args.changeSet?.originalEntity, null, 2));
+        console.log(oldTeam);
+        console.log(newTeam);
+        if(oldTeam && newTeam && oldTeam !== newTeam) {
+            if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())){
+                throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
+            }
+        }
     }
 
     async afterUpdate(args: EventArgs<Player>): Promise<void> {

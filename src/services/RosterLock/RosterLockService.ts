@@ -1,4 +1,7 @@
-import {injectable} from "inversify";
+import {inject, injectable} from "inversify";
+import {TYPES} from "../types";
+import {MikroORM} from "@mikro-orm/core";
+import {ISeasonService} from "../Season/SeasonService";
 
 
 export interface IRosterLockService {
@@ -8,17 +11,18 @@ export interface IRosterLockService {
 
 @injectable()
 export class RosterLockService implements IRosterLockService {
+    @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
+    /**
+     * Stores season or null returned from getCurrentSeason
+     * if const seasonOrNull is a season object and the season's rosterLocked property is true, return true.
+     */
     async isRosterLocked(): Promise<boolean> {
-        /*What are the conditions for Roster to be locked.
-        Playoffs or Offseason (Outside Dates range in the season)
-        Soviet "We are not in a Roster Lock if we are in a season and the season we are in does not have a Roster lock
-        If (Season Date Range Includes now && Season.RosterLock == False)
-        Determine how to query using query builder to compare today's date (which is information that we have) against season date ranges.
-        */
-
-        //Query Builder
+        const seasonOrNull = await this.seasonService.getCurrentSeason();
+        if (!seasonOrNull || seasonOrNull.rosterLocked) {
+            return true;
+        }
         return false;
     }
-
 }

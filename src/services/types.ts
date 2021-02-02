@@ -1,6 +1,8 @@
 export const TYPES = {
     // Services
     RateLimitService: Symbol.for("RateLimitService"),
+    DiscordHelperService: Symbol.for("DiscordHelperService"),
+    DiscordLogService: Symbol.for("DiscordLogService"),
     ScrimService: Symbol.for("ScrimService"),
     RosterLockService: Symbol.for("RosterLockService"),
     ReplayFileService: Symbol.for("ReplayFileService"),

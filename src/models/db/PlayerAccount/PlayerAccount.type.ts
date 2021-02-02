@@ -27,16 +27,15 @@ export class PlayerAccount {
     @Field(() => Platform)
     platform: Platform;
 
-    @Property()
-    @Field(() => String)
+    @Property({nullable: true})
+    @Field(() => String, {nullable: true})
     tracker: string;
 
     @ManyToOne(() => Player, {default: -1})
     @Field(() => Player)
     player: Player
 
-    @Property({nullable: true})
+    @Property({default: ""})
     @Field(() => String)
     platformId: string;
-
 }

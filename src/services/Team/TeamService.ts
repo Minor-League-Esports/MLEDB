@@ -112,8 +112,9 @@ export class TeamService implements ITeamService {
     }
 
     async updateTeam(data: TeamInput, name: string): Promise<Team> {
-        let team = this.orm.em.findOneOrFail(Team, {name});
+        let team = await this.orm.em.findOneOrFail(Team, {name});
         team = Object.assign(team, data);
+        console.log(team);
         await this.orm.em.persistAndFlush([team]);
         return team;
     }
