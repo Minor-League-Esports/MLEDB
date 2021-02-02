@@ -10,11 +10,12 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { MessageEmbed } from "discord.js";
+import { MessageEmbed, MessageReaction } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
 import "moment-timezone";
+import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 
 const momentToString = (m: moment.Moment): string => {
     return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
@@ -38,7 +39,7 @@ export abstract class ScheduleMatchCommand {
         AuthenticationGuard(AuthenticationTier.CAPTAIN)
     )
     @MLECommand()
-    async help(command: CommandMessage): Promise<void> {
+    async schedule(command: CommandMessage): Promise<void> {
         const channelId = command.channel.id;
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
         if (fixtures.length > 1) {
@@ -70,7 +71,6 @@ export abstract class ScheduleMatchCommand {
         try {
             modeEnum = this.ModeService.resolveMode(mode.toString());
         } catch (error) {
-            console.log(error);
             await command.reply(`Unknown mode \`${mode}\``);
             return;
         }        
@@ -99,8 +99,10 @@ export abstract class ScheduleMatchCommand {
         }
 
         // Get team roles
-        const homeRole = command.guild?.roles.cache.find(role => role.name === fixture.home.name);
-        const awayRole = command.guild?.roles.cache.find(role => role.name === fixture.away.name);
+        const channelRoles = command.guild?.roles.cache;
+        if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
+        const homeRole = channelRoles.find(role => role.name === fixture.home.name);
+        const awayRole = channelRoles.find(role => role.name === fixture.away.name);
 
         // Send embed
         const leagueName = leagueEnum[0] + leagueEnum.slice(1).toLowerCase() + " League";
@@ -116,6 +118,41 @@ export abstract class ScheduleMatchCommand {
             .setDescription("React with ✅ to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
-        await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
+        const message = await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
+
+        // Set up reaction collector
+        const collector = new MultiMessageCollectorHelper(command);
+        const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
+
+            const users = Array.from(reaction.users.cache.values());
+            
+            users.forEach(user => {
+                const userRoles = channelRoles.filter(role => role.members.has(user.id));
+                console.log(`${user.username}: ${Array.from(userRoles.map(role => role.name))}`);
+            })
+            
+            return [CollectorHelperExitStatus.WAIT];
+        }
+
+        // Add collector to message
+        collector.add(approvalFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: message,
+            timeout: 30 * 1000 // 30 seconds
+        }, {
+            resetTimerOnWait: true
+        });
+
+        // When collector times out, ...
+        collector.finally(async () => {
+            // TODO
+        });
+        
+
+        // Add approval reaction
+        message.react("✅");
+
+        collector.start();
     }
 }
