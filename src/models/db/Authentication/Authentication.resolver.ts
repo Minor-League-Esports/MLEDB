@@ -7,11 +7,18 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {AuthStatus} from "../../Enums/db/AuthStatus";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import {AuthenticationTier} from "../Enums/AuthenticationTier";
+import {encode} from "js-base64";
+import {PlayerAccountInput} from "../PlayerAccount/PlayerAccount.inputs";
+import {Platform} from "../Enums/Platform";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {GraphQLError} from "graphql";
 
 @Resolver()
 export class AuthenticationResolver {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
 
     @Authorized()
     @Query(() => String, {nullable: true})
@@ -68,6 +75,50 @@ export class AuthenticationResolver {
 
             return jwt;
         } catch (e) {
+            return new AuthenticationError("Authentication Error!");
+        }
+    }
+
+    @Mutation(()=>String)
+    @Authorized(AuthenticationTier.PLAYER)
+    async epicLink(@Arg("epicCode") epicCode: string, @Ctx() ctx: ExpressContext): Promise<string | Error> {
+        try {
+            if(!process.env.epicClientId) {
+                throw new Error("Missing epic client id!");
+            }
+            const headerValue = encode(`${process.env.epicClientId}:${process.env.epicClientSecret}`);
+            const tokenResponse = await superagent.post("https://api.epicgames.dev/epic/oauth/v1/token")
+                .type("form")
+                .set("Authorization", `Basic ${headerValue}`)
+                .send({
+                    grant_type:"authorization_code",
+                    deployment_id:process.env.epicDeploymentId,
+                    scope:"basic_profile",
+                    code: epicCode,
+                    redirect_uri:""
+                });
+            const epicAccountId = tokenResponse.body.account_id;
+            if(!epicAccountId) {
+                throw new Error("No account id in epic response!");
+            }
+
+            const user: any = (<any>ctx).user;
+            const player = await this.playerService.getPlayerByDiscordId(user.discordId);
+            const account = new PlayerAccountInput();
+            account.platform = Platform.EPIC;
+            account.platformId = epicAccountId;
+            account.player = player.id;
+            try {
+                await this.playerAccountService.createPlayerAccount(account);
+            } catch (e) {
+                console.log(e);
+                return new GraphQLError("Epic account already exists!");
+            }
+            return "Epic account successfully linked!";
+
+
+        } catch (e) {
+            console.log(e);
             return new AuthenticationError("Authentication Error!");
         }
     }

@@ -38,6 +38,7 @@ export interface BallchasingUploadResponse {
 export class BallchasingService implements IBallchasingService {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     apiKey: string;
+    lastRequest: number;
 
     private ballchasingMapLookup: Map<string, _Map> = new Map(
         [
@@ -66,34 +67,72 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async ping(): Promise<Response> {
-        return superagent.get("https://ballchasing.com/api")
-            .set({
-                Authorization: this.apiKey
-            });
+        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        let response: Response | undefined = undefined;
+        try {
+            response = await superagent.get("https://ballchasing.com/api")
+                .set({
+                    Authorization: this.apiKey
+                });
+        } catch {
+            this.lastRequest = new Date().getTime();
+        }
+        if (!response) {
+            throw new Error("Response missing!");
+        }
+        return response;
     }
 
-    async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
-        const response = await superagent
-            .post("https://ballchasing.com/api/v2/upload")
-            .attach("file", file, {contentType: "binary/octet-stream", filename})
-            .type("multipart/form-data")
-            .set("Authorization", this.apiKey)
-            .ok(res => res.status === 409 || res.status === 201);
 
-        if (response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
+    async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        let response: Response | undefined = undefined;
+        try {
+            response = await superagent
+                .post("https://ballchasing.com/api/v2/upload")
+                .attach("file", file, {contentType: "binary/octet-stream", filename})
+                .type("multipart/form-data")
+                .set("Authorization", this.apiKey)
+                .ok(res => res.status === 409 || res.status === 201);
+        } catch {
+            this.lastRequest = new Date().getTime();
+        }
+        this.lastRequest = new Date().getTime();
+        if (!response) {
+            throw new Error("Response missing!");
+        }
+
+        if (process.env.NODE_ENV !== "production" && response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
             return response.body as BallchasingUploadResponse;
         else
             throw new Error("Malformed response from ballchasing API service");
+
     }
 
-    async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
+    async getReplayStats(replayId: string, depth = 0): Promise<Response> {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
         if (depth > 3) {
             throw new Error("Replay took too long to process");
         }
         console.log(replayId);
-        const response = await superagent
-            .get(`https://ballchasing.com/api/replays/${replayId}`)
-            .set("Authorization", this.apiKey);
+        let response: Response | undefined = undefined;
+        try {
+            response = await superagent
+                .get(`https://ballchasing.com/api/replays/${replayId}`)
+                .set("Authorization", this.apiKey);
+        } catch {
+            this.lastRequest = new Date().getTime();
+        }
+        if (!response) {
+            throw new Error("Response missing!");
+        }
+
         if (response.body.hasOwnProperty("status") && response.body.status === "pending") {
             // Retry in 10 seconds
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));

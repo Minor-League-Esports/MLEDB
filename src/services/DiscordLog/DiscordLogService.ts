@@ -1,0 +1,54 @@
+import {inject, injectable} from "inversify";
+import { TYPES } from "../types";
+import {Client} from "@typeit/discord";
+import { IChannelMapService } from "../ChannelMap/ChannelMapService";
+import { ChannelType } from "../../models/db/Enums/ChannelType";
+import {TextChannel} from "discord.js";
+
+export interface IDiscordLogService {
+    warn(msg: string, title?: string): Promise<void>
+    log(msg: string, title?: string): Promise<void>
+    error(msg: string, title?: string): Promise<void>
+}
+
+@injectable()
+export class DiscordLogService implements IDiscordLogService {
+    @inject(TYPES.DiscordClient) client: Client;
+    @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+
+    
+    async log(msg: string, title = ""): Promise<void> {
+        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+        const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+        // Using old embed format to get around child process version differences.
+        await fallbackChannel.send({embed: {
+            color: "GREY",
+            title: `${title}`,
+            description: `${msg}`,
+            timestamp: new Date() // new Date() creates a new object with the current date and time
+        }});
+    }
+
+    async warn(msg: string, title = "WARNING"): Promise<void> {
+        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+        const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+        await fallbackChannel.send({embed: {
+            color: "YELLOW",
+            title: `${title}`,
+            description: `${msg}`,
+            timestamp: new Date()
+        }});
+    }
+
+    async error(msg: string, title = "ERROR"): Promise<void> {
+        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+        const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+        await fallbackChannel.send({embed: {
+            color: "RED",
+            title: `${title}`,
+            description: `${msg}`,
+            timestamp: new Date()
+        }});
+        await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+    }
+}
