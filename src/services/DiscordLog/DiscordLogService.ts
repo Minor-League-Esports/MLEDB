@@ -3,12 +3,12 @@ import { TYPES } from "../types";
 import {Client} from "@typeit/discord";
 import { IChannelMapService } from "../ChannelMap/ChannelMapService";
 import { ChannelType } from "../../models/db/Enums/ChannelType";
-import {TextChannel, MessageEmbed} from "discord.js";
+import {TextChannel} from "discord.js";
 
 export interface IDiscordLogService {
-    warn(msg: String, title?: String): Promise<void>
-    log(msg: String, title?: String): Promise<void>
-    error(msg: String, title?: String): Promise<void>
+    warn(msg: string, title?: string): Promise<void>
+    log(msg: string, title?: string): Promise<void>
+    error(msg: string, title?: string): Promise<void>
 }
 
 @injectable()
@@ -17,7 +17,7 @@ export class DiscordLogService implements IDiscordLogService {
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     
-    async log(msg: String, title = ""): Promise<void> {
+    async log(msg: string, title = ""): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         // Using old embed format to get around child process version differences.
@@ -29,7 +29,7 @@ export class DiscordLogService implements IDiscordLogService {
         }});
     }
 
-    async warn(msg: String, title = "WARNING"): Promise<void> {
+    async warn(msg: string, title = "WARNING"): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
@@ -40,7 +40,7 @@ export class DiscordLogService implements IDiscordLogService {
         }});
     }
 
-    async error(msg: String, title = "ERROR"): Promise<void> {
+    async error(msg: string, title = "ERROR"): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
@@ -49,6 +49,6 @@ export class DiscordLogService implements IDiscordLogService {
             description: `${msg}`,
             timestamp: new Date()
         }});
-        await fallbackChannel.send('<@&774811862607986698> fix this ^^');
+        await fallbackChannel.send("<@&774811862607986698> fix this ^^");
     }
 }
