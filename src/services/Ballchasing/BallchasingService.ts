@@ -29,7 +29,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async ping(): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         let response: Response | undefined = undefined;
@@ -49,7 +49,7 @@ export class BallchasingService implements IBallchasingService {
 
 
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         let response: Response | undefined = undefined;
@@ -76,7 +76,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async getReplayStats(replayId: string, depth = 0): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         if (depth > 3) {
