@@ -160,19 +160,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
-        console.log("HI HELLO I AM COLLECTOR");
-
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
-
-        console.log("HI HELLO I AM COLLECTOR AGAIN");
-
-        if (message.author.id !== (await this.scrimInternalService.getPicksTeammates(scrim))?.discordId) {
-            return [CollectorHelperExitStatus.WAIT];
-        }
         if (message.deletable) {message.delete();}
-
-        console.log("HI HELLO I AM COLLECTOR A THIRD TIME");
 
         const mentionIds = message.mentions.members?.map(e => e.id);
         if (!mentionIds || !mentionIds.length) {

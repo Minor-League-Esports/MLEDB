@@ -11,7 +11,6 @@ import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
-import {CommandMessage} from "@typeit/discord";
 
 export interface IScrimStateService { 
     set(scrim: Scrim, status: ScrimStatus): Promise<void>;
@@ -83,7 +82,7 @@ export class ScrimStateService implements IScrimStateService {
 
         await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
 
-        const collector = new MultiMessageCollectorHelper(setupMessage as CommandMessage);
+        const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.scrimCollectorService.collectScrimSettings, {
             collectorType: CollectorType.REACTION,
             timeout: 900000 // 15 minutes
@@ -124,7 +123,7 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
-        const collector = new MultiMessageCollectorHelper(queueMessage as CommandMessage);
+        const collector = new MultiMessageCollectorHelper(queueMessage);
         collector.add(this.scrimCollectorService.collectPlayer, {
             collectorType: CollectorType.REACTION,
             timeout: 900000 // 15 minutes
@@ -209,9 +208,10 @@ export class ScrimStateService implements IScrimStateService {
             ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(scrim)) as Message;
         await this.scrimInternalService.setLobbyMessage(scrim, lobbyMessage);
 
-        const collector = new MultiMessageCollectorHelper(lobbyMessage as CommandMessage);
+        const collector = new MultiMessageCollectorHelper(lobbyMessage);
         collector.add(this.scrimCollectorService.collectLobbyInfo, {
             collectorType: CollectorType.MESSAGE,
+            filter: (m: Message) => m.author.id === scrim.authorDiscordId,
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
@@ -238,9 +238,10 @@ export class ScrimStateService implements IScrimStateService {
             .send(await this.scrimPendingService.getPendingEmbed(scrim));
         await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
 
-        const collector = new MultiMessageCollectorHelper(pendingMessage as CommandMessage);
+        const collector = new MultiMessageCollectorHelper(pendingMessage);
         collector.add(this.scrimCollectorService.collectReplays, {
             collectorType: CollectorType.MESSAGE,
+            filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
             timeout: 7200000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
         });
         collector.finally(async () => {
