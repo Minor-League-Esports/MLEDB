@@ -1,5 +1,5 @@
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
-import {DiscordLogService, IDiscordLogService} from './DiscordLog/DiscordLogService'
+import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
 import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";

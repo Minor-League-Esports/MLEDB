@@ -130,10 +130,10 @@ export abstract class ScheduleMatchCommand {
             users.forEach(user => {
                 const userRoles = channelRoles.filter(role => role.members.has(user.id));
                 console.log(`${user.username}: ${Array.from(userRoles.map(role => role.name))}`);
-            })
+            });
             
             return [CollectorHelperExitStatus.WAIT];
-        }
+        };
 
         // Add collector to message
         collector.add(approvalFunc, {
