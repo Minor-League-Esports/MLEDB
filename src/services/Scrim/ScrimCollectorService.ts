@@ -148,10 +148,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
             }
                 
             case "😄":
-                if (await this.scrimInternalService.addPlayer(scrim, await this.playerService.getPlayerByMLEID(10009))) {
-                    await user.send("You have joined a scrim.");
-                    await (await this.scrimInternalService.getQueueMessage(scrim))
-                        ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+                // TODO: Delete this after testing is done.
+                // Manual override for Riz to add something via ping
+                if (player.mleid === 10456) {
+                    await this.scrimInternalService.setPicksTeammates(scrim, player);
                 }
                 break;
         }
