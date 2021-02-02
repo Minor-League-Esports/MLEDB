@@ -5,9 +5,6 @@ import {TYPES} from "../types";
 
 interface RateLimitResponse {
     success: boolean;
-    /**
-     * In Seconds
-     */
     secondsLeft?: number;
 }
 
