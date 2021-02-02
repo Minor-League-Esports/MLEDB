@@ -102,7 +102,9 @@ export abstract class ScheduleMatchCommand {
         const channelRoles = command.guild?.roles.cache;
         if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
         const homeRole = channelRoles.find(role => role.name === fixture.home.name);
+        if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
         const awayRole = channelRoles.find(role => role.name === fixture.away.name);
+        if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         // Send embed
         const leagueName = leagueEnum[0] + leagueEnum.slice(1).toLowerCase() + " League";
@@ -120,6 +122,9 @@ export abstract class ScheduleMatchCommand {
 
         const message = await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
 
+        // Keep track of if scheduling is approved
+        let isApproved = false;
+
         // Set up reaction collector
         const collector = new MultiMessageCollectorHelper(command);
         const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
@@ -129,10 +134,15 @@ export abstract class ScheduleMatchCommand {
             
             users.forEach(user => {
                 const userRoles = channelRoles.filter(role => role.members.has(user.id));
-                console.log(`${user.username}: ${Array.from(userRoles.map(role => role.name))}`);
+                
+                const hasHomeApproved = userRoles.keyArray().includes(homeRole.id);
+                const hasAwayApproved = userRoles.keyArray().includes(awayRole.id);
+                
+                isApproved = hasHomeApproved && hasAwayApproved;
             });
-            
-            return [CollectorHelperExitStatus.WAIT];
+
+            if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
+            else return [CollectorHelperExitStatus.WAIT];
         };
 
         // Add collector to message
