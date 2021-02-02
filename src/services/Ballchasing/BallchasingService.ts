@@ -114,8 +114,8 @@ export class BallchasingService implements IBallchasingService {
 
     }
 
-    async getReplayStats(replayId: string, depth = 0): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
+    async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         if (depth > 3) {
