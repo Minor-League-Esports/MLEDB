@@ -145,13 +145,16 @@ export class ScrimStateService implements IScrimStateService {
             await this.set(scrim, ScrimStatus.DONE);
             return;
         }
+        const pingedUser = (await this.scrimInternalService.getPicksTeammates(scrim))?.discordId;
 
         const pingsMessage = await queueMessage.channel
-            .send(`<@${(await this.scrimInternalService.getPicksTeammates(scrim))?.discordId}>, if you are queuing with a team, please ping your teammates now. Otherwise, ping yourself.`);
+            .send(`<@${pingedUser}>, if you are queuing with a team, please ping your teammates now. Otherwise, ping yourself.`);
 
-        const collector = new MultiMessageCollectorHelper(queueMessage as CommandMessage);
+        const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.collectPings, {
             collectorType: CollectorType.MESSAGE,
+            collectorTarget: pingsMessage,
+            filter: (m: Message) => m.author.id === pingedUser,
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
