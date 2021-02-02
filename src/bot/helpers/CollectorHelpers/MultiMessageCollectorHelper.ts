@@ -1,5 +1,6 @@
-import {Message, MessageReaction} from "discord.js";
+import {Message, MessageReaction, User} from "discord.js";
 import {
+    CollectorFilterFunction,
     CollectorFinalFunction,
     CollectorFunctionArgs,
     CollectorFunctionInputArgs,
@@ -14,7 +15,7 @@ import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
 
 export class MultiMessageCollectorHelper {
     private readonly authorId: string;
-    defaultFilterFunctions = {
+    defaultFilterFunctions: Record<CollectorType, CollectorFilterFunction> = {
         [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
         [CollectorType.REACTION]: (): boolean => {
             return true;
@@ -37,8 +38,10 @@ export class MultiMessageCollectorHelper {
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
             func,
-            filter: (m: Message | MessageReaction) => {
-                const output = this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE](m);
+            filter: (m: Message | MessageReaction, u?: User) => {
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-ignore
+                const output = this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE](m, u);
                 if(!output) {
                     console.debug("Message failed filter test on MultiMessageCollectorHelper!");
                 }
