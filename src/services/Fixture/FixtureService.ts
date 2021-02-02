@@ -16,7 +16,7 @@ export interface IFixtureService {
 
     updateFixture(data: FixtureInput, id: number): Promise<Fixture>;
 
-    //getFixtureByChannelID(id: number) : Promise <Fixture>;
+    getFixtureByChannelID(channelId: string, populate?: boolean): Promise<Fixture>;
 
 }
 
@@ -50,8 +50,7 @@ export class FixtureService implements IFixtureService {
         return fixture;
     }
 
-    // getFixtureByChannelID(channelId: number): Promise<Fixture> {
-    //     //need to figure out wtf this is doing.
-    //     return this.orm.em.findOne(Fixture, {channelId});
-    // }
+    getFixtureByChannelID(channelId: string, populate?: boolean): Promise<Fixture> {
+        return this.orm.em.findOneOrFail(Fixture, {channelId}, {populate});
+    }
 }

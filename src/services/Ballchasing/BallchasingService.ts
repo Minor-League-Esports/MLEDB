@@ -1,4 +1,4 @@
-import {injectable} from "inversify";
+import {inject,injectable} from "inversify";
 import superagent, {Response} from "superagent";
 import {BallchasingApiResponseFactory} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponseFactory";
 import {
@@ -7,12 +7,11 @@ import {
     BallchasingApiTeam
 } from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {Map as _Map} from "../../models/db/enums/Map";
+import {Map as _Map} from "../../models/db/Enums/Map";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 import {Color} from "../../models/db/Enums/Color";
-import {lazyInject} from "../inversify.config";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
@@ -36,7 +35,7 @@ export interface BallchasingUploadResponse {
 
 @injectable()
 export class BallchasingService implements IBallchasingService {
-    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     apiKey: string;
     lastRequest: number;
 

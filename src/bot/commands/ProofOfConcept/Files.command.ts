@@ -38,7 +38,7 @@ export abstract class FilesCommand {
         await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``);
     }
 
-    @Command("replays")
+    @Command("files")
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,

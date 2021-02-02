@@ -3,17 +3,24 @@ import {TYPES} from "../../../services/types";
 import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
 import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
 import {IStreamService} from "../../../services/Stream/StreamService";
-import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
+import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {MLECommand} from "../../helpers/MLECommand";
+import {IFixtureService} from "../../../services/Fixture/FixtureService";
+import {IReplayUploadService} from "../../../services/ReplayUpload/ReplayUploadService";
+import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
+import {MikroORM} from "@mikro-orm/core";
+import {inject} from "inversify";
+import {ILeagueService} from "../../../services/League/LeagueService";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,
     MultiMessageCollectorHelper
 } from "../../helpers/CollectorHelpers";
 import {Message} from "discord.js";
+import {League} from "../../../models/db/Enums/League";
 
 
 export abstract class ReplayUploadCommand{
@@ -21,6 +28,10 @@ export abstract class ReplayUploadCommand{
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @lazyInject(TYPES.StreamService) streamService: IStreamService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
+    @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
+    @lazyInject(TYPES.ReplayUploadService) replayUploadService: IReplayUploadService
+    @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+    @inject(TYPES.ORM) orm: MikroORM;
 
     @Command("replays")
     @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
@@ -29,45 +40,47 @@ export abstract class ReplayUploadCommand{
         description: "Uploads a Replay File. Takes channel it is posted in for context."
     })
     @MLECommand()
+
     async uploadReplay(command: CommandMessage): Promise<void> {
-        await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
+        //ask for league, take in that league like below
+        await command.reply("What league are you submitting replays for?");
         const collector = new MultiMessageCollectorHelper(command);
-        const messages: Message[] = [];
-        const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
+        let messages = "";
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-            if (message.content === "continue") {
-                messages.forEach(m => m.delete());
-                await message.reply("Please wait for uploads to finalize");
-                const uploadDatas = await Promise.all(uploadDataPromises);
 
-                await Promise.all(uploadDatas.map(async m=> {
-                    await message.reply(`Replay URL: ${m.ballchasing.location}`);
-                    //const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
-                }));
-
-                return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
+            if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
+                messages = message.content;
+                return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${message.content}`];
             }
-
-            if (message.attachments.size) {
-                const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
-                for (const attachment of message.attachments.values()) {
-                    const isReplay = attachment.name?.endsWith(".replay");
-                    if (!isReplay) {
-                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
-                    }
-                    if (attachment && attachment.name) { //uploading here.
-                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
-                        await message.react("✅");
-                        messages.push(message);
-                    }
-                }
-                return [CollectorHelperExitStatus.WAIT];
-            } else {
-                return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
+            else {
+                return [CollectorHelperExitStatus.FAIL, "Please enter a valid league"];
             }
         });
+        collector.finally(async ()=>{
+            const league = this.leagueService.resolveLeague(messages);
 
+            const replays:SeriesReplay[] = await this.replayUploadService.upload(command);
+
+            try{//if this is an existing fixture
+                const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id);
+                const series = fixture.series.getItems().find(s => s.league === league);
+                if(series){
+                    replays.forEach(r => r.series = series);
+                    this.orm.em.persistAndFlush(replays);
+                } else {
+                    await command.reply(`You do not have a ${JSON.stringify(league)} please try again.`);
+                    return;
+                }
+            }catch (e) { //if this is a scrim
+                await command.reply("This is a scrim.");
+
+            }
+        });
         collector.start();
+
+
+
+
     }
 
 

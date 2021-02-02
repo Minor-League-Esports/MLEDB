@@ -42,8 +42,4 @@ export class Fixture {
     @Field(() => [Series])
     series = new Collection<Series>(this);
 
-    // //whatever the shit this is
-    // @OneToOne(() => ChannelId)
-    // @Field(()=> ChannelId)
-    // channelId = channelId;
 }
