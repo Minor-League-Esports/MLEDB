@@ -8,7 +8,7 @@ interface RateLimitResponse {
     /**
      * In Seconds
      */
-    timeLeft?: number;
+    secondsLeft?: number;
 }
 
 export interface IRateLimitService {
@@ -41,7 +41,7 @@ export class RateLimitService implements IRateLimitService {
                 // Fail
                 return {
                     success: false,
-                    timeLeft: (expiry - now.getTime()) / 1000
+                    secondsLeft: (expiry - now.getTime()) / 1000
                 };
             } else {
                 // Remove key to prevent double checking later
