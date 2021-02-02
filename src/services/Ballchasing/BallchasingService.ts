@@ -66,7 +66,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async ping(): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         let response: Response | undefined = undefined;
@@ -75,8 +75,9 @@ export class BallchasingService implements IBallchasingService {
                 .set({
                     Authorization: this.apiKey
                 });
-        } catch {
+        } catch (e) {
             this.lastRequest = new Date().getTime();
+            throw e;
         }
         if (!response) {
             throw new Error("Response missing!");
@@ -86,7 +87,7 @@ export class BallchasingService implements IBallchasingService {
 
 
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         let response: Response | undefined = undefined;
@@ -97,8 +98,9 @@ export class BallchasingService implements IBallchasingService {
                 .type("multipart/form-data")
                 .set("Authorization", this.apiKey)
                 .ok(res => res.status === 409 || res.status === 201);
-        } catch {
+        } catch (e) {
             this.lastRequest = new Date().getTime();
+            throw e;
         }
         this.lastRequest = new Date().getTime();
         if (!response) {
@@ -113,7 +115,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async getReplayStats(replayId: string, depth = 0): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
+        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
         if (depth > 3) {
@@ -125,8 +127,9 @@ export class BallchasingService implements IBallchasingService {
             response = await superagent
                 .get(`https://ballchasing.com/api/replays/${replayId}`)
                 .set("Authorization", this.apiKey);
-        } catch {
+        } catch (e) {
             this.lastRequest = new Date().getTime();
+            throw e;
         }
         if (!response) {
             throw new Error("Response missing!");
