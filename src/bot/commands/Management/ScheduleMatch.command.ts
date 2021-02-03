@@ -15,7 +15,7 @@ import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
 import "moment-timezone";
-import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
+import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 import {Redis} from "ioredis";
 import { Mode } from "../../../models/db/Enums/Mode";
 
@@ -123,6 +123,37 @@ export abstract class ScheduleMatchCommand {
             return;
         }
 
+        const confirmationMessage = await command.reply(`Please confirm your proposed time: ${this.momentToString(datetime)}.`);
+
+        // Set up confirmation reaction listener
+        let isConfirmed = false;
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case "✅":
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case "🚫":
+                    reaction.message.edit(`${command.author}, Confirmation cancelled. Please propose a new time.`);
+                    reaction.message.reactions.removeAll();
+                    return [CollectorHelperExitStatus.DIE];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        // Add collector to message
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000, // 30 seconds
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
         // Get team roles
         const channelRoles = command.guild?.roles.cache;
         if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
@@ -131,72 +162,90 @@ export abstract class ScheduleMatchCommand {
         const awayRole = channelRoles.find(role => role.name === fixture.away.name);
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
-        // Send embed
-        const confirmationEmbed = new MessageEmbed()
+        // Create approval embed
+        const approvalEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${this.BrandingService.toProperCase(league)} League Match`)
+            .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
             .addField("Home", homeRole)
             .addField("Away", awayRole)
-            .addField("Gamemode", this.BrandingService.toProperCase(mode))
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode))
             .addField("Match Time", this.momentToString(datetime))
             .setDescription("React with ✅ within 5 minutes to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
-        const message = await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
+        // When user confirms or collector times out
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                confirmationMessage.delete();
+                // Send approval embed
+                // TODO only ping the team that didn't propose the team
+                const approvalMessage = await command.channel.send(`${homeRole} ${awayRole}`, approvalEmbed);
 
-        // Keep track of if scheduling is approved
-        let isApproved = false;
+                // Keep track of if scheduling is approved
+                let isApproved = false;
 
-        // Set up reaction collector
-        const collector = new MultiMessageCollectorHelper(command);
-        const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
+                // Set up reaction collector
+                const collector = new MultiMessageCollectorHelper(command);
+                const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                    if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
 
-            const users = Array.from(reaction.users.cache.values());
-            
-            let hasHomeApproved = false;
-            let hasAwayApproved = false;
+                    const users = Array.from(reaction.users.cache.values());
+                    
+                    let hasHomeApproved = false;
+                    let hasAwayApproved = false;
 
-            users.forEach(user => {
-                const userRoles = channelRoles.filter(role => role.members.has(user.id));
-                
-                hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
-                hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
-                
-                isApproved = hasHomeApproved && hasAwayApproved;
-            });
+                    users.forEach(user => {
+                        const userRoles = channelRoles.filter(role => role.members.has(user.id));
+                        
+                        hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
+                        hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
+                        
+                        isApproved = hasHomeApproved && hasAwayApproved;
+                    });
 
-            if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
-            else return [CollectorHelperExitStatus.WAIT];
-        };
+                    if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
+                    else return [CollectorHelperExitStatus.WAIT];
+                };
 
-        // Add collector to message
-        collector.add(approvalFunc, {
-            collectorType: CollectorType.REACTION,
-            collectorTarget: message,
-            // timeout: 5 * 60 * 1000 // 5 minutes
-            timeout: 10 * 1000 // 10 seconds
-        }, {
-            resetTimerOnWait: true
-        });
+                // Add collector to message
+                collector.add(approvalFunc, {
+                    collectorType: CollectorType.REACTION,
+                    collectorTarget: approvalMessage,
+                    // timeout: 5 * 60 * 1000 // 5 minutes
+                    timeout: 10 * 1000 // 10 seconds
+                }, {
+                    resetTimerOnWait: true
+                });
 
-        // When collector times out, ...
-        collector.finally(async () => {
-            if (isApproved) {
-                confirmationEmbed.setDescription("Match time successfully scheduled.");
+                // When collector times out, ...
+                collector.finally(async () => {
+                    if (isApproved) {
+                        approvalEmbed.setDescription("Match time successfully scheduled.");
+                    } else {
+                        approvalEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
+                        this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
+                    }
+                    approvalMessage.reactions.removeAll();
+                    approvalMessage.edit(approvalEmbed);
+                });
+
+                // Add approval reaction
+                approvalMessage.react("✅");
+
+                collector.start();
+
             } else {
-                confirmationEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
-                this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
+                confirmationMessage.edit(`${command.author}, Sorry, confirmation timed out. Please propose your date/time again.`);
+                confirmationMessage.reactions.removeAll();
             }
-            message.reactions.removeAll();
-            message.edit(confirmationEmbed);
         });
 
         // Add approval reaction
-        message.react("✅");
+        confirmationMessage.react("✅");
+        confirmationMessage.react("🚫");
 
-        collector.start();
+        confirmationCollector.start();
     }
 
     @Command("scheduleApprove :league :mode :datetime")
