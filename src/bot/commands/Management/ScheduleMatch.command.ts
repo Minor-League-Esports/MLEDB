@@ -117,7 +117,7 @@ export abstract class ScheduleMatchCommand {
             .addField("Away", awayRole)
             .addField("Gamemode", modeName)
             .addField("Match Time", momentToString(datetime))
-            .setDescription("React with ✅ to approve the match time.")
+            .setDescription("React with ✅ within 5 minutes to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
         const message = await command.channel.send(`${homeRole} ${awayRole}`, confirmationEmbed);
@@ -132,11 +132,14 @@ export abstract class ScheduleMatchCommand {
 
             const users = Array.from(reaction.users.cache.values());
             
+            let hasHomeApproved = false;
+            let hasAwayApproved = false;
+
             users.forEach(user => {
                 const userRoles = channelRoles.filter(role => role.members.has(user.id));
                 
-                const hasHomeApproved = userRoles.keyArray().includes(homeRole.id);
-                const hasAwayApproved = userRoles.keyArray().includes(awayRole.id);
+                hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
+                hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
                 
                 isApproved = hasHomeApproved && hasAwayApproved;
             });
@@ -149,14 +152,21 @@ export abstract class ScheduleMatchCommand {
         collector.add(approvalFunc, {
             collectorType: CollectorType.REACTION,
             collectorTarget: message,
-            timeout: 30 * 1000 // 30 seconds
+            timeout: 5 * 60 * 1000 // 5 minutes
+            // timeout: 10 * 1000 // 10 seconds
         }, {
             resetTimerOnWait: true
         });
 
         // When collector times out, ...
         collector.finally(async () => {
-            // TODO
+            if (isApproved) {
+                confirmationEmbed.setDescription("Match time successfully scheduled.");
+            } else {
+                confirmationEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
+            }
+            message.reactions.removeAll();
+            message.edit(confirmationEmbed);
         });
         
 
