@@ -19,6 +19,8 @@ export interface IScrimSetupService {
 
     getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
+    setupConfirmationEmbed(message: Message): Promise<void>;
+
     getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
 
@@ -37,6 +39,10 @@ export class ScrimSetupService implements IScrimSetupService {
 
         // TODO: Remove the SOLOS option once testing is complete
         return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "🔠", "1️⃣"];
+    }
+
+    async getEmbedConfirmationReactions(): Promise<Array<string>> { 
+        return ["☑️"];
     }
 
     async getEmbedTitle(): Promise<string> { 
@@ -120,7 +126,7 @@ Press 🚫 to cancel.`;
     async getEmbedFieldConfirmation(): Promise<[string, string]> { 
         return [
             "Are you sure?",
-            "Press ✅ to complete.\nPress 🚫 to cancel."
+            "Press ☑️ to complete.\nPress 🚫 to cancel."
         ];
     }
 
@@ -147,6 +153,7 @@ Press 🚫 to cancel.`;
             .setTimestamp()
             .setTitle(await this.getEmbedTitle())
             .setDescription(await this.getEmbedDescription())
+            .addField("\u200b", "\u200b")
             .addField(...(await this.getEmbedFieldDoubles()))
             .addField(...(await this.getEmbedFieldStandard()))
             .addField("\u200b", "\u200b");
@@ -176,6 +183,13 @@ Press 🚫 to cancel.`;
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPleaseNote()));
         return embed;
+    }
+
+    async setupConfirmationEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.getEmbedConfirmationReactions()) {
+            await message.react(reaction);
+        }
+        return;
     }
 
     async getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed> { 

@@ -2,7 +2,7 @@ import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
-import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
@@ -11,7 +11,9 @@ import {IScrimInternalService} from "./ScrimInternalService";
 export interface IScrimQueuingService {
     getInitEmbed(): Promise<MessageEmbed>;
 
-    setupInitEmbed(message: Message): Promise<void>;
+    setupInitEmbed(scrim: Scrim, message: Message): Promise<void>;
+
+    getReasonEmbed(scrim: Scrim, reason: string, settings?: boolean): Promise<MessageEmbed>;
 
     getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
@@ -19,21 +21,26 @@ export interface IScrimQueuingService {
 }
 
 @injectable()
-export class ScrimQueuingService implements IScrimQueuingService { 
+export class ScrimQueuingService implements IScrimQueuingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
-    async getEmbedReactions(): Promise<Array<string>> {
-        return ["✅", "🚫"];
+    async getEmbedReactions(scrim: Scrim): Promise<Array<string>> {
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            return ["✅", "🚫"];
+        }
+        return ["✅", "☑️", "🚫"];
     }
 
-    async getEmbedTitle(): Promise<string> {
-        return "MLE Scrim Setup";
-    }
+    async getEmbedDescription(scrim: Scrim): Promise<string> {        
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            return `To join this scrim, press ✅.
+            To leave this scrim, press 🚫.`;
+        }
 
-    async getEmbedDescription(): Promise<string> {
         return `To join this scrim, press ✅.
+            To join this scrim with teammates, press ☑️.
             To leave this scrim, press 🚫.`;
     }
 
@@ -59,11 +66,26 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return embed;
     }
 
-    async setupInitEmbed(message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedReactions()) {
+    async setupInitEmbed(scrim: Scrim, message: Message): Promise<void> {
+        for (const reaction of await this.getEmbedReactions(scrim)) {
             await message.react(reaction);
         }
         return;
+    }
+
+    async getReasonEmbed(scrim: Scrim, reason: string, settings = true): Promise<MessageEmbed> { 
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
+            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setFooter(await this.brandingService.getRandomFooter())
+            .setTimestamp()
+            .setTitle(`${reason}`);
+        
+        if (settings) {  
+            embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+        }
+
+        return embed;
     }
 
     async getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed> {
@@ -72,7 +94,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
-            .setDescription(await this.getEmbedDescription())
+            .setDescription(await this.getEmbedDescription(scrim))
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
 
         if (await this.scrimService.isFull(scrim)) {

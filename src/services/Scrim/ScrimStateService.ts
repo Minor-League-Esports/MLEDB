@@ -35,19 +35,31 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     set = async (scrim: Scrim, status: ScrimState): Promise<void> => {
+        if (scrim.cancel) {
+            await this.scrimInternalService.setStatus(scrim, ScrimState.DONE);
+            return;
+        }
+
         await this.scrimInternalService.setStatus(scrim, status);
         switch (status) {
 
-            // INITIALIZE
+            // CONFIRM_SETTINGS
             // DONE
             case ScrimState.COLLECT_SETTINGS: {
                 await this.collectSettings(scrim);
                 break;
             }
+                
+            // SEND_TO_QUEUE
+            // DONE
+            case ScrimState.CONFIRM_SETTINGS: { 
+                await this.confirmSettings(scrim);
+                break;
+            }
 
             // CHECK_FULL
-            case ScrimState.INITIALIZE:
-                await this.initialize(scrim);
+            case ScrimState.SEND_TO_QUEUE:
+                await this.sendToQueue(scrim);
                 break;
 
             // COLLECTING_PLAYERS
@@ -108,6 +120,24 @@ export class ScrimStateService implements IScrimStateService {
             collectorType: CollectorType.REACTION,
             timeout: 900000 // 15 minutes
         });
+        collector.finally(async () => {
+            await this.set(
+                (await this.scrimManagerService.getScrimBySnowflake(setupMessage.id)),
+                ScrimState.CONFIRM_SETTINGS
+            );
+        });
+        collector.start();
+    }
+
+    confirmSettings = async (scrim: Scrim): Promise<void> => {
+        const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
+        if (!setupMessage) { return; }
+        
+        await this.scrimSetupService.setupConfirmationEmbed(setupMessage);
+        (await this.scrimInternalService.getSetupMessage(scrim))
+            ?.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
+
+        const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.scrimCollectorService.confirmScrimSettings, {
             collectorType: CollectorType.REACTION,
             timeout: 900000 // 15 minutes
@@ -115,13 +145,13 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(setupMessage.id)),
-                ScrimState.INITIALIZE
+                ScrimState.SEND_TO_QUEUE
             );
         });
         collector.start();
     }
 
-    initialize = async (scrim: Scrim): Promise<void> => {
+    sendToQueue = async (scrim: Scrim): Promise<void> => {
         await this.scrimInternalService.setCreatedTime(scrim);
 
         (await this.scrimInternalService.getSetupMessage(scrim))
@@ -129,7 +159,7 @@ export class ScrimStateService implements IScrimStateService {
 
         const queueMessage = await (await this.scrimChannelService.getScrimChannel())
             .send(await this.scrimQueuingService.getInitEmbed());
-        await this.scrimQueuingService.setupInitEmbed(queueMessage);
+        await this.scrimQueuingService.setupInitEmbed(scrim, queueMessage);
         await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
 
         await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
@@ -162,6 +192,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.set(scrim, ScrimState.DONE);
             return;
         }
+        await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
 
         const collector = new MultiMessageCollectorHelper(queueMessage);
         collector.add(this.scrimCollectorService.collectPlayer, {
@@ -210,7 +241,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     full = async (scrim: Scrim): Promise<void> => {
-        await this.scrimInternalService.setTeams(scrim);
+        await this.scrimInternalService.generateTeams(scrim);
         await this.scrimInternalService.generateLobbyInfo(scrim);
         
         await this.set(scrim, ScrimState.COLLECT_REPLAYS);

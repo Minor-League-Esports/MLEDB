@@ -25,6 +25,7 @@ export class Scrim {
     messageIds: Array<Snowflake>;
     createdTime: Date;
     picksTeammates?: Snowflake;
+    cancel?: boolean;
     
     teamBlue: Array<Snowflake>;
     teamOrange: Array<Snowflake>;

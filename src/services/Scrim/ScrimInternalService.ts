@@ -14,9 +14,13 @@ export interface IScrimInternalService {
 
     setCreatedTime(scrim: Scrim): Promise<boolean>;
 
+    setCancel(scrim: Scrim): Promise<boolean>;
+
     getAuthor(scrim: Scrim): Promise<Player>;
 
     getPlayers(scrim: Scrim): Promise<Array<Player>>;
+
+    isQueued(scrim: Scrim, player: Player): Promise<boolean>;
 
     addPlayer(scrim: Scrim, player: Player): Promise<boolean>;
 
@@ -26,7 +30,7 @@ export interface IScrimInternalService {
 
     shufflePlayers(scrim: Scrim): Promise<void>;
 
-    setTeams(scrim: Scrim): Promise<boolean>;
+    generateTeams(scrim: Scrim): Promise<boolean>;
 
     getTeamBlue(scrim: Scrim): Promise<Array<Player>>;
 
@@ -93,6 +97,11 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
+    setCancel = async (scrim: Scrim): Promise<boolean> => { 
+        scrim.cancel = true;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
     getAuthor = async (scrim: Scrim): Promise<Player> => { 
         return await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
     }
@@ -101,6 +110,10 @@ export class ScrimInternalService implements IScrimInternalService {
         return await Promise.all(
             scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))
         );
+    }
+
+    isQueued = async (scrim: Scrim, player: Player): Promise<boolean> => { 
+        return scrim.playerDiscordIds.includes(player.discordId);
     }
 
     addPlayer = async (scrim: Scrim, player: Player): Promise<boolean> => {
@@ -135,7 +148,7 @@ export class ScrimInternalService implements IScrimInternalService {
         scrim.playerDiscordIds = arr;
     }
 
-    setTeams = async (scrim: Scrim): Promise<boolean> => {
+    generateTeams = async (scrim: Scrim): Promise<boolean> => {
         switch (scrim.scrimType) {
             // TODO: these types should all have their own generation methods
             case ScrimType.CASUAL:

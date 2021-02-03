@@ -43,8 +43,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "✅": {
-                (await this.scrimInternalService.getSetupMessage(scrim))
-                    ?.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
                 return [CollectorHelperExitStatus.SUCCESS];
             }
 
@@ -97,9 +95,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
-            case "✅": {
+            case "☑️": {
                 return [CollectorHelperExitStatus.SUCCESS];
-
             }
 
             case "🚫":
@@ -119,11 +116,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
         switch (reaction.emoji.name) {
             case "✅": {
                 if (await this.scrimManagerService.isQueued(player.discordId)) {
-                    await user.send("You may only join one scrim at a time.");
+                    await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You may only join one scrim at a time.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
                 if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
-                    await user.send("You may only join scrims of your own league.");
+                    await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You may only join scrims of your own league.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
 
@@ -133,20 +130,41 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     case ScrimType.COMPETITIVE:
                     default: {
                         if (await this.scrimInternalService.addPlayer(scrim, player)) {
-                            await user.send("You have joined a scrim.");
-                            await (await this.scrimInternalService.getQueueMessage(scrim))
-                                ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+                            await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You have joined this scrim."));
                         }
+                    }
+                }
+                break;
+            }
+                
+            case "☑️": {
+                switch (scrim.scrimType) {
+                    // TODO: These types should default to collecting pinged players, instead of defaulting
+                    case ScrimType.CASUAL:
+                    case ScrimType.COMPETITIVE: {
+                        if (await this.scrimInternalService.isQueued(scrim, player)) {
+                            await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You may only join one scrim at a time.", false));
+                            return [CollectorHelperExitStatus.WAIT];
+                        }
+                        
+                        if (await this.scrimInternalService.addPlayer(scrim, player)) {
+                            await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You have joined this scrim."));
+                            await this.scrimInternalService.setPicksTeammates(scrim, player);
+                        }
+                        break;
+                    }
+                        
+                    default: {
+                        break;
                     }
                 }
                 break;
             }
 
             case "🚫": {
-                if (await this.scrimInternalService.removePlayer(scrim, player)) {
-                    await user.send("You have left a scrim.");
-                    await (await this.scrimInternalService.getQueueMessage(scrim))
-                        ?.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+                if (await this.scrimInternalService.isQueued(scrim, player)) {
+                    await this.scrimInternalService.removePlayer(scrim, player);
+                    await user.send(await this.scrimQueuingService.getReasonEmbed(scrim, "You have left this scrim."));
                 }
                 break;
             }
