@@ -132,15 +132,13 @@ export abstract class ScheduleMatchCommand {
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         // Send embed
-        const leagueName = league[0] + league.slice(1).toLowerCase() + " League";
-        const modeName = mode[0] + mode.slice(1).toLowerCase();
         const confirmationEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${leagueName} Match`)
+            .setTitle(`${this.BrandingService.toProperCase(league)} League Match`)
             .addField("Home", homeRole)
             .addField("Away", awayRole)
-            .addField("Gamemode", modeName)
+            .addField("Gamemode", this.BrandingService.toProperCase(mode))
             .addField("Match Time", this.momentToString(datetime))
             .setDescription("React with ✅ within 5 minutes to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
@@ -204,7 +202,7 @@ export abstract class ScheduleMatchCommand {
     @Command("scheduleApprove :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
-        description:"Schedule a Match",
+        description:"Approve a proposed match time",
     })
     @Guard(
         RequestContextGuard,
@@ -218,14 +216,23 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
-        const redisDatetime = moment(await this.Redis.get(this.generateRedisKey(league, mode, channelId)));
+        const redisKey = this.generateRedisKey(league, mode, channelId);
 
-        const doTimesMatch = datetime.isSame(redisDatetime);
+        const redisValue = await this.Redis.get(redisKey);
+        if (!redisValue) {
+            await command.reply(`No date/time has been proposed yet for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nUse \`!schedule [league] [mode] [date/time]\` to schedule a time.`);
+            return;
+        }
+
+        const redisDatetime = moment(redisValue);
         
-        if (doTimesMatch) {
+        if (datetime.isSame(redisDatetime)) {
             await command.reply(`Match time confirmed: ${this.momentToString(datetime)}`);
+            this.Redis.del(redisKey);
+            return;
         } else {
-            await command.reply(`Oops! Input date/time (${this.momentToString(datetime)}), does not match proposed date/time (${this.momentToString(redisDatetime)})`);
+            await command.reply(`Oops! Input date/time (${this.momentToString(datetime)}), does not match proposed date/time (${this.momentToString(redisDatetime)}).`);
+            return;
         }
     }
 }
