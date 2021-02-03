@@ -2,7 +2,6 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
-import {NotFoundError} from "@mikro-orm/core";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
@@ -28,9 +27,8 @@ export abstract class FranchiseCommand {
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Assign a Franchise Manager", //a short description of the command
-
+        authTier:AuthenticationTier.ADMIN,
+        description:"Assign a Franchise Manager",
     })
     @MLECommand()
     async assignFM(command: CommandMessage): Promise<void> {
@@ -43,26 +41,18 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
         let player: Player;
         try {
+            team = await this.teamService.getTeamByName(command.args["teamName"]);
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
+        }
+        try {
             player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch (e){
+            await command.reply("Invalid MLEID given, did you type it correctly?");
+            return;
         }
         await this.teamManagementService.assignFranchiseManager(team, player);
         await command.reply(`${player.name} is now the FM of the ${team.name}!`);
@@ -84,13 +74,9 @@ export abstract class FranchiseCommand {
         let team: Team;
         try {
             team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
         }
         await this.teamManagementService.removeFranchiseManager(team);
         await command.reply(`The FM of the ${team.name} has been successfully removed.`);
@@ -102,8 +88,8 @@ export abstract class FranchiseCommand {
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Assign a General Manager", //a short description of the command
+        authTier:AuthenticationTier.ADMIN,
+        description:"Assign a General Manager",
 
     })
     @MLECommand()
@@ -117,26 +103,18 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
         let player: Player;
         try {
+            team = await this.teamService.getTeamByName(command.args["teamName"]);
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
+        }
+        try {
             player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch (e){
+            await command.reply("Invalid MLEID given, did you type it correctly?");
+            return;
         }
         await this.teamManagementService.assignGeneralManager(team, player);
         await command.reply(`${player.name} is now the GM of the ${team.name}!`);
@@ -161,13 +139,9 @@ export abstract class FranchiseCommand {
         let team: Team;
         try {
             team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
         }
         await this.teamManagementService.removeGeneralManager(team);
         await command.reply(`The GM of the ${team.name} has been successfully removed.`);
@@ -198,17 +172,20 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
+        let player: Player;
+        let mode: Mode;
         try {
             team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
         }
-        let mode: Mode;
+        try {
+            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
+        } catch (e){
+            await command.reply("Invalid MLEID given, did you type it correctly?");
+            return;
+        }
         if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
         } else if (command.args["mode"] === "standard"){
@@ -216,17 +193,6 @@ export abstract class FranchiseCommand {
         } else {
             await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
             return;
-        }
-        let player: Player;
-        try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
         }
         await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
         await command.reply(`${player.name} is now the AGM of the ${mode} ${team.name}!`);
@@ -253,17 +219,13 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
+        let mode: Mode;
         try {
             team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
         }
-        let mode: Mode;
         if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
         } else if (command.args["mode"] === "standard"){
@@ -301,37 +263,25 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"], false);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
         let league: League;
-        try {
-            league = await this.leagueService.resolveLeague(command.args["league"]);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid league given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
         let player: Player;
         try {
+            team = await this.teamService.getTeamByName(command.args["teamName"]);
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
+        }
+        try {
+            league = await this.leagueService.resolveLeague(command.args["league"]);
+        } catch (e){
+            await command.reply("Invalid league given, did you type it correctly?");
+            return;
+        }
+        try {
             player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch (e){
+            await command.reply("Invalid MLEID given, did you type it correctly?");
+            return;
         }
         await this.teamManagementService.assignCaptain(team, league, player);
         await command.reply(`${player.name} is now the Captain of the ${league} ${team.name}!`);
@@ -358,32 +308,23 @@ export abstract class FranchiseCommand {
             return;
         }
         let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
         let league: League;
         try {
+            team = await this.teamService.getTeamByName(command.args["teamName"]);
+        } catch(e){
+            await command.reply("Invalid team name given, did you type it correctly?");
+            return;
+        }
+        try {
             league = await this.leagueService.resolveLeague(command.args["league"]);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid league given, did you type it correctly?");
-                return;
-            }
-            throw e;
+        } catch (e){
+            await command.reply("Invalid league given, did you type it correctly?");
+            return;
         }
         try{
             await this.teamManagementService.removeCaptain(team, league);
             await command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
-        } catch(_e) {
-            const e: Error = _e;
+        } catch(e) {
             await command.reply(e.message);
             return;
         }
