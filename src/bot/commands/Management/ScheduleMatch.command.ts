@@ -16,18 +16,76 @@ import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
 import "moment-timezone";
 import { CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
+import {Redis} from "ioredis";
+import { Mode } from "../../../models/db/Enums/Mode";
 
-const momentToString = (m: moment.Moment): string => {
-    return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
-};
+interface ParsedCommand {
+    league: League;
+    mode: Mode;
+    datetime: moment.Moment;
+}
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
+    @lazyInject(TYPES.Redis) Redis: Redis;
     @lazyInject(TYPES.BrandingService) BrandingService: IBrandingService;
     @lazyInject(TYPES.FixtureService) FixtureService: IFixtureService;
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
+
+    parseCommand = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
+        const {league, mode} = command.args;
+
+        if (!league) {
+            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
+            return undefined;
+        }
+        if (!mode) {
+            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
+            return undefined;
+        }
+
+        // Parse league
+        const leagueEnum: League = this.LeagueService.resolveLeague(league.toString());
+        if (leagueEnum === League.UNKNOWN) {
+            await command.reply(`Unknown league \`${league}\``);
+            return undefined;
+        }
+
+        // Parse mode
+        let modeEnum: Mode;
+        try {
+            modeEnum = this.ModeService.resolveMode(mode.toString());
+        } catch (error) {
+            await command.reply(`Unknown mode \`${mode}\``);
+            return undefined;
+        }        
+
+        // Parse datetime manually because DiscordTS doesn't support spaces in arguments
+        const tokens = command.commandContent.split(" ");
+        const datetimeString = tokens.slice(3, tokens.length).join(" ");
+
+        const datetime = moment(this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true}));
+        if (!datetime) {
+            await command.reply(`Unable to parse date/time \`${datetimeString}\``);
+            return undefined;
+        }
+
+        return {
+            league: leagueEnum,
+            mode: modeEnum,
+            datetime: datetime
+        };
+    };
+
+    momentToString = (m: moment.Moment): string => {
+        return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
+    };
+
+    generateRedisKey = (leagueEnum: League, mode: Mode, channelId: string): string => {
+        return `${leagueEnum}-${mode}-${channelId}`;
+    };
 
     @Command("schedule :league :mode :datetime")
     @Infos({
@@ -48,53 +106,20 @@ export abstract class ScheduleMatchCommand {
         }
         const fixture = fixtures[0];
 
-        const {league, mode} = command.args;
-
-        if (!league) {
-            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
-            return;
-        }
-        if (!mode) {
-            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
-            return;
-        }
-
-        // Parse league
-        const leagueEnum = this.LeagueService.resolveLeague(league.toString());
-        if (leagueEnum === League.UNKNOWN) {
-            await command.reply(`Unknown league \`${league}\``);
-            return;
-        }
-
-        // Parse mode
-        let modeEnum;
-        try {
-            modeEnum = this.ModeService.resolveMode(mode.toString());
-        } catch (error) {
-            await command.reply(`Unknown mode \`${mode}\``);
-            return;
-        }        
-
-        // Parse datetime manually because DiscordTS doesn't support spaces in arguments
-        const tokens = command.commandContent.split(" ");
-        const datetimeString = tokens.slice(3, tokens.length).join(" ");
-
-        const datetime = moment(this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true}));
-        if (!datetime) {
-            await command.reply(`Unable to parse date/time \`${datetimeString}\``);
-            return;
-        }
+        const parsedCommand = await this.parseCommand(command);
+        if (!parsedCommand) return;
+        const {league, mode, datetime} = parsedCommand;
 
         // Check if submitted time is within match time bounds
         const start = moment(fixture.match.from);
         const end = moment(fixture.match.to);
 
         if (datetime.isBefore(start)) {
-            await command.reply(`Input date/time (${momentToString(datetime)}) cannot occur before the match period starts (${momentToString(start)})`);
+            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
             return;
         }
         else if (datetime.isAfter(end)) {
-            await command.reply(`Input date/time (${momentToString(datetime)}) cannot occur after the match period ends (${momentToString(end)})`);
+            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
             return;
         }
 
@@ -107,16 +132,16 @@ export abstract class ScheduleMatchCommand {
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         // Send embed
-        const leagueName = leagueEnum[0] + leagueEnum.slice(1).toLowerCase() + " League";
-        const modeName = modeEnum[0] + modeEnum.slice(1).toLowerCase();
+        const leagueName = league[0] + league.slice(1).toLowerCase() + " League";
+        const modeName = mode[0] + mode.slice(1).toLowerCase();
         const confirmationEmbed = new MessageEmbed()
-            .setColor(await this.BrandingService.getColorByLeague(leagueEnum))
-            .setThumbnail(await this.BrandingService.getLeagueBadge(leagueEnum))
+            .setColor(await this.BrandingService.getColorByLeague(league))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
             .setTitle(`${leagueName} Match`)
             .addField("Home", homeRole)
             .addField("Away", awayRole)
             .addField("Gamemode", modeName)
-            .addField("Match Time", momentToString(datetime))
+            .addField("Match Time", this.momentToString(datetime))
             .setDescription("React with ✅ within 5 minutes to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
@@ -164,15 +189,29 @@ export abstract class ScheduleMatchCommand {
                 confirmationEmbed.setDescription("Match time successfully scheduled.");
             } else {
                 confirmationEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
+                this.Redis.set(this.generateRedisKey(league, mode, channelId), this.momentToString(datetime));
             }
             message.reactions.removeAll();
             message.edit(confirmationEmbed);
         });
-        
 
         // Add approval reaction
         message.react("✅");
 
         collector.start();
     }
+
+    // @Command("scheduleApprove :league :mode :datetime")
+    // @Infos({
+    //     authTier:AuthenticationTier.CAPTAIN,
+    //     description:"Schedule a Match",
+    // })
+    // @Guard(
+    //     RequestContextGuard,
+    //     AuthenticationGuard(AuthenticationTier.CAPTAIN)
+    // )
+    // @MLECommand()
+    // async scheduleApprove(command: CommandMessage): Promise<void> {
+
+    // }
 }
