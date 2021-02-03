@@ -177,8 +177,8 @@ export abstract class ScheduleMatchCommand {
         collector.add(approvalFunc, {
             collectorType: CollectorType.REACTION,
             collectorTarget: message,
-            timeout: 5 * 60 * 1000 // 5 minutes
-            // timeout: 10 * 1000 // 10 seconds
+            // timeout: 5 * 60 * 1000 // 5 minutes
+            timeout: 10 * 1000 // 10 seconds
         }, {
             resetTimerOnWait: true
         });
@@ -189,7 +189,7 @@ export abstract class ScheduleMatchCommand {
                 confirmationEmbed.setDescription("Match time successfully scheduled.");
             } else {
                 confirmationEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
-                this.Redis.set(this.generateRedisKey(league, mode, channelId), this.momentToString(datetime));
+                this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
             }
             message.reactions.removeAll();
             message.edit(confirmationEmbed);
@@ -201,17 +201,31 @@ export abstract class ScheduleMatchCommand {
         collector.start();
     }
 
-    // @Command("scheduleApprove :league :mode :datetime")
-    // @Infos({
-    //     authTier:AuthenticationTier.CAPTAIN,
-    //     description:"Schedule a Match",
-    // })
-    // @Guard(
-    //     RequestContextGuard,
-    //     AuthenticationGuard(AuthenticationTier.CAPTAIN)
-    // )
-    // @MLECommand()
-    // async scheduleApprove(command: CommandMessage): Promise<void> {
+    @Command("scheduleApprove :league :mode :datetime")
+    @Infos({
+        authTier:AuthenticationTier.CAPTAIN,
+        description:"Schedule a Match",
+    })
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.CAPTAIN)
+    )
+    @MLECommand()
+    async scheduleApprove(command: CommandMessage): Promise<void> {
+        const channelId = command.channel.id;
 
-    // }
+        const parsedCommand = await this.parseCommand(command);
+        if (!parsedCommand) return;
+        const {league, mode, datetime} = parsedCommand;
+
+        const redisDatetime = moment(await this.Redis.get(this.generateRedisKey(league, mode, channelId)));
+
+        const doTimesMatch = datetime.isSame(redisDatetime);
+        
+        if (doTimesMatch) {
+            await command.reply(`Match time confirmed: ${this.momentToString(datetime)}`);
+        } else {
+            await command.reply(`Oops! Input date/time (${this.momentToString(datetime)}), does not match proposed date/time (${this.momentToString(redisDatetime)})`);
+        }
+    }
 }
