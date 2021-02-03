@@ -4,8 +4,25 @@ import {TYPES} from "../types";
 import {Redis} from "ioredis";
 import {Snowflake} from "discord.js";
 
+class PasswordGenerator {
+    private availablePasswords: Array<number>;
+
+    constructor() {
+        const tempSet = new Set<number>();
+        while (tempSet.size < 1000) {
+            tempSet.add(Math.floor(Math.random() * 90000) + 10000);
+        }
+        this.availablePasswords = [...tempSet];
+    }
+
+
+    getPassword(scrimId: number): string {
+        return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
+    }
+}
+
 export interface IScrimManagerService { 
-    getScrimNum(): Promise<number>;
+    getPassword(): Promise<string>;
 
     saveScrim(scrim: Scrim): Promise<boolean>;
 
@@ -24,6 +41,23 @@ export interface IScrimManagerService {
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.Redis) redis: Redis;
 
+    getScrimNum = async (): Promise<number> => {
+        if (!(await this.redis.exists("scrim:lobbyNum"))) {
+            await this.redis.set("scrim:lobbyNum", 0);
+        }
+
+        const current = await this.redis.get("scrim:lobbyNum");
+        const next = Number(current) + 1;
+        await this.redis.set("scrim:lobbyNum", next);
+        return next;
+    }
+
+    passwordGenerator = new PasswordGenerator();
+    
+    getPassword = async (): Promise<string> => {
+        return this.passwordGenerator.getPassword(await this.getScrimNum());
+    }
+
     getKey = (snowflake: Snowflake): string => { 
         return `scrim:${snowflake}`;
     }
@@ -33,17 +67,6 @@ export class ScrimManagerService implements IScrimManagerService {
             ...scrim.playerDiscordIds,
             ...scrim.messageIds
         ];
-    }
-
-    getScrimNum = async (): Promise<number> => { 
-        if (!(await this.redis.exists("scrim:lobbyNum"))) {
-            await this.redis.set("scrim:lobbyNum", 0);
-        }
-
-        const current = await this.redis.get("scrim:lobbyNum");
-        const next = Number(current) + 1;
-        await this.redis.set("scrim:lobbyNum", next);
-        return next;
     }
 
     /**

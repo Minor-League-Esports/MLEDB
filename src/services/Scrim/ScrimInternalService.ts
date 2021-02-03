@@ -1,4 +1,4 @@
-import {Client, DMChannel, Message, TextChannel} from "discord.js";
+import {Client, DMChannel, Message, Snowflake, TextChannel} from "discord.js";
 import {inject, injectable} from "inversify";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
@@ -10,17 +10,33 @@ import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimInternalService { 
-    setStatus(scrim: Scrim, status: ScrimState): Promise<boolean>;
+    setState(scrim: Scrim, status: ScrimState): Promise<boolean>;
 
     setCreatedTime(scrim: Scrim): Promise<boolean>;
 
-    setCancel(scrim: Scrim): Promise<boolean>;
+    getCreatedTime(scrim: Scrim): Promise<Date>;
+
+    setCancel(scrim: Scrim, reason: string): Promise<boolean>;
+
+    setConfirmSettings(scrim: Scrim): Promise<boolean>;
+
+    clearConfirmSettings(scrim: Scrim): Promise<boolean>;
 
     getAuthor(scrim: Scrim): Promise<Player>;
 
     getPlayers(scrim: Scrim): Promise<Array<Player>>;
 
     isQueued(scrim: Scrim, player: Player): Promise<boolean>;
+
+    setLastReactor(scrim: Scrim, snowflake: Snowflake): Promise<boolean>;
+
+    clearLastReactor(scrim: Scrim): Promise<boolean>;
+
+    addTeamQueue(scrim: Scrim, players: Array<Player>): Promise<boolean>;
+
+    removeTeamQueueByPlayer(scrim: Scrim, player: Player): Promise<boolean>;
+
+    getTeamQueueByPlayer(scrim: Scrim, player: Player): Promise<Array<Player> | undefined>;
 
     addPlayer(scrim: Scrim, player: Player): Promise<boolean>;
 
@@ -52,11 +68,11 @@ export interface IScrimInternalService {
 
     isEmpty(scrim: Scrim): Promise<boolean>;
 
-    getPingPlayers(scrim: Scrim): Promise<Player | undefined>;
+    getCollectPingsFrom(scrim: Scrim): Promise<Player | undefined>;
 
-    setPicksTeammates(scrim: Scrim, player: Player): Promise<boolean>;
+    setCollectPingsFrom(scrim: Scrim, player: Player): Promise<boolean>;
 
-    clearPicksTeammates(scrim: Scrim): Promise<boolean>;
+    clearCollectPingsFrom(scrim: Scrim): Promise<boolean>;
 
     generateLobbyInfo(scrim: Scrim): Promise<boolean>;
 
@@ -87,18 +103,30 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    setStatus = async (scrim: Scrim, status: ScrimState): Promise<boolean> => { 
+    setState = async (scrim: Scrim, status: ScrimState): Promise<boolean> => { 
         scrim.state = status;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
     setCreatedTime = async (scrim: Scrim): Promise<boolean> => { 
-        scrim.createdTime = new Date();
+        scrim.createdTime = new Date().toString();
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getCreatedTime = async (scrim: Scrim): Promise<Date> => {
+        return new Date(scrim.createdTime);
+    }
+
+    setCancel = async (scrim: Scrim, reason: string): Promise<boolean> => { 
+        scrim.cancel = reason;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setCancel = async (scrim: Scrim): Promise<boolean> => { 
-        scrim.cancel = true;
+    setConfirmSettings = async (scrim: Scrim): Promise<boolean> => { 
+        scrim.confirmSettings = true;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    clearConfirmSettings = async (scrim: Scrim): Promise<boolean> => { 
+        delete scrim.confirmSettings;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
@@ -115,25 +143,45 @@ export class ScrimInternalService implements IScrimInternalService {
     isQueued = async (scrim: Scrim, player: Player): Promise<boolean> => { 
         return scrim.playerDiscordIds.includes(player.discordId);
     }
+    
+    setLastReactor = async (scrim: Scrim, snowflake: Snowflake): Promise<boolean> => { 
+        scrim.lastReactor = snowflake;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    clearLastReactor = async (scrim: Scrim): Promise<boolean> => { 
+        delete scrim.lastReactor;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    addTeamQueue = async (scrim: Scrim, players: Array<Player>): Promise<boolean> => { 
+        scrim.teamQueues.push(players.map(p => p.discordId));
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    removeTeamQueueByPlayer = async (scrim: Scrim, player: Player): Promise<boolean> => { 
+        scrim.teamQueues = scrim.teamQueues.filter(e => !e.includes(player.discordId));
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    getTeamQueueByPlayer = async (scrim: Scrim, player: Player): Promise<Array<Player> | undefined> => {
+        const teamDiscordIds = scrim.teamQueues.find(e => e.includes(player.discordId));
+        if (!teamDiscordIds || !teamDiscordIds.length) {return;}
+        return Promise.all([
+            ...teamDiscordIds.map(async e => await this.playerService.getPlayerByDiscordId(e))]
+        );
+    }
 
     addPlayer = async (scrim: Scrim, player: Player): Promise<boolean> => {
-        const added = scrim.playerDiscordIds.length !== scrim.playerDiscordIds.push(player.discordId);
-        return added
-            ? await this.scrimManagerService.saveScrim(scrim)
-            : false;
+        scrim.playerDiscordIds.push(player.discordId);
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     addPlayers = async (scrim: Scrim, players: Array<Player>): Promise<boolean> => {
-        const added = scrim.playerDiscordIds.length !== scrim.playerDiscordIds.push(...(players.map(p => {return p.discordId;})));
-        console.log(`ADDED PLAYERS: ${scrim.playerDiscordIds}`);
-        return added
-            ? await this.scrimManagerService.saveScrim(scrim)
-            : false;
+        scrim.playerDiscordIds.push(...(players.map(p => {return p.discordId;})));
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     removePlayer = async (scrim: Scrim, player: Player): Promise<boolean> => {
-        if (scrim.playerDiscordIds.indexOf(player.discordId) === -1) {return false;}
-
         scrim.playerDiscordIds.splice(scrim.playerDiscordIds.indexOf(player.discordId), 1);
         await this.scrimManagerService.purgeScrimBySnowflake(player.discordId);
         return await this.scrimManagerService.saveScrim(scrim);
@@ -226,28 +274,28 @@ export class ScrimInternalService implements IScrimInternalService {
         return (await this.getNumSpots(scrim)) === (await this.getSpotsRemaining(scrim));
     }
 
-    getPingPlayers = async (scrim: Scrim): Promise<Player | undefined> => { 
-        if (scrim.picksTeammates) {
+    getCollectPingsFrom = async (scrim: Scrim): Promise<Player | undefined> => { 
+        if (scrim.collectPingsFrom) {
             try {
-                return await this.playerService.getPlayerByDiscordId(scrim.picksTeammates);
+                return await this.playerService.getPlayerByDiscordId(scrim.collectPingsFrom);
             }
             catch {
                 return;
             }
         }
     }
-    setPicksTeammates = async (scrim: Scrim, player: Player): Promise<boolean> => { 
-        scrim.picksTeammates = player.discordId;
+    setCollectPingsFrom = async (scrim: Scrim, player: Player): Promise<boolean> => { 
+        scrim.collectPingsFrom = player.discordId;
         return await this.scrimManagerService.saveScrim(scrim);
     }
-    clearPicksTeammates = async (scrim: Scrim): Promise<boolean> => { 
-        delete scrim.picksTeammates;
+    clearCollectPingsFrom = async (scrim: Scrim): Promise<boolean> => { 
+        delete scrim.collectPingsFrom;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
     generateLobbyInfo = async (scrim: Scrim): Promise<boolean> => { 
-        const name = `mle${new Date().getSeconds()}`;
-        const pass = `s${1000 + await this.scrimManagerService.getScrimNum()}`;
+        const name = "mle";
+        const pass = await this.scrimManagerService.getPassword();
         scrim.lobbyName = name;
         scrim.lobbyPass = pass;
         return await this.scrimManagerService.saveScrim(scrim);

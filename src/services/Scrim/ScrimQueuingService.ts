@@ -13,7 +13,7 @@ export interface IScrimQueuingService {
 
     setupInitEmbed(scrim: Scrim, message: Message): Promise<void>;
 
-    getReasonEmbed(scrim: Scrim, reason: string, settings?: boolean): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: Scrim, reason: string, settings?: boolean): Promise<MessageEmbed>;
 
     getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
@@ -73,7 +73,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return;
     }
 
-    async getReasonEmbed(scrim: Scrim, reason: string, settings = true): Promise<MessageEmbed> { 
+    async getGenericEmbed(scrim: Scrim, reason: string, settings = true): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))

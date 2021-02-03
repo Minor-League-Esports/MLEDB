@@ -14,6 +14,7 @@ export class Scrim {
         this.authorDiscordId = player.discordId;
         this.playerDiscordIds = [player.discordId];
         this.messageIds = [];
+        this.lastReactor = player.discordId;
     }
 
     state: ScrimState;
@@ -23,9 +24,13 @@ export class Scrim {
     authorDiscordId: Snowflake;
     playerDiscordIds: Array<Snowflake>;
     messageIds: Array<Snowflake>;
-    createdTime: Date;
-    picksTeammates?: Snowflake;
-    cancel?: boolean;
+    lastReactor?: Snowflake;
+    createdTime: string;
+    collectPingsFrom?: Snowflake;
+    cancel: string;
+    confirmSettings?: boolean;
+
+    teamQueues: Array<Array<Snowflake>>;
     
     teamBlue: Array<Snowflake>;
     teamOrange: Array<Snowflake>;

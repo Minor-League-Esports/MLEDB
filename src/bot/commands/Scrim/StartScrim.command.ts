@@ -6,26 +6,33 @@ import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService"
 import {TYPES} from "../../../services/types";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
+import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("queue")
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
-        // this is a DM only command
-        if (command.channel.type !== "dm") { return; }
+        if (command.deletable) {command.delete();}
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
-            command.reply("You are already queued in another scrim.");
+            const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
+            await command.author.send(
+                await this.scrimQueuingService.getGenericEmbed(
+                    scrim,
+                    "You may only join one scrim at a time.",
+                    false
+                )
+            );
             return;
         }
 
         const scrim = new Scrim(player);
-        await this.scrimManagerService.saveScrim(scrim);
         await this.scrimStateService.start(scrim);
     }
 
