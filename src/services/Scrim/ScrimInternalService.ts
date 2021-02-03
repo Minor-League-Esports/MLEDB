@@ -3,14 +3,14 @@ import {inject, injectable} from "inversify";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
-import {ScrimStatus} from "../../models/internal/Scrim/ScrimStatus";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/internal/Scrim/ScrimType";
 import {IPlayerService} from "../Player/PlayerService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimInternalService { 
-    setStatus(scrim: Scrim, status: ScrimStatus): Promise<boolean>;
+    setStatus(scrim: Scrim, status: ScrimState): Promise<boolean>;
 
     setCreatedTime(scrim: Scrim): Promise<boolean>;
 
@@ -48,11 +48,13 @@ export interface IScrimInternalService {
 
     isEmpty(scrim: Scrim): Promise<boolean>;
 
-    getPicksTeammates(scrim: Scrim): Promise<Player | undefined>;
+    getPingPlayers(scrim: Scrim): Promise<Player | undefined>;
 
     setPicksTeammates(scrim: Scrim, player: Player): Promise<boolean>;
 
     clearPicksTeammates(scrim: Scrim): Promise<boolean>;
+
+    generateLobbyInfo(scrim: Scrim): Promise<boolean>;
 
     setLobbyName(scrim: Scrim, name: string): Promise<boolean>;
 
@@ -81,8 +83,8 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    setStatus = async (scrim: Scrim, status: ScrimStatus): Promise<boolean> => { 
-        scrim.status = status;
+    setStatus = async (scrim: Scrim, status: ScrimState): Promise<boolean> => { 
+        scrim.state = status;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
@@ -211,7 +213,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return (await this.getNumSpots(scrim)) === (await this.getSpotsRemaining(scrim));
     }
 
-    getPicksTeammates = async (scrim: Scrim): Promise<Player | undefined> => { 
+    getPingPlayers = async (scrim: Scrim): Promise<Player | undefined> => { 
         if (scrim.picksTeammates) {
             try {
                 return await this.playerService.getPlayerByDiscordId(scrim.picksTeammates);
@@ -227,6 +229,14 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     clearPicksTeammates = async (scrim: Scrim): Promise<boolean> => { 
         delete scrim.picksTeammates;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    generateLobbyInfo = async (scrim: Scrim): Promise<boolean> => { 
+        const name = `mle${new Date().getSeconds()}`;
+        const pass = `s${1000 + await this.scrimManagerService.getScrimNum()}`;
+        scrim.lobbyName = name;
+        scrim.lobbyPass = pass;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

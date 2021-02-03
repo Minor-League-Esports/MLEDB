@@ -1,4 +1,4 @@
-import {MessageEmbed} from "discord.js";
+import {MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
@@ -14,7 +14,7 @@ export interface IScrimPendingService {
 
     getLobbyCollectionEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
-    getLobbyInfoEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getLobbyInfoEmbed(scrim: Scrim, playerId: Snowflake): Promise<MessageEmbed>;
 
     getPendingEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
@@ -64,6 +64,20 @@ export class ScrimPendingService implements IScrimPendingService {
             "Lobby Information",
             `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**
             \`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`
+        ];
+    }
+
+    async getEmbedFieldLobbyCreator(): Promise<[string, string]> { 
+        return [
+            "You are the scrim creator, so you must create the lobby.",
+            "Consider doing something if nobody shows up."
+        ];
+    }
+
+    async getEmbedFieldAwaitingLobby(): Promise<[string, string]> { 
+        return [
+            "The scrim creator is making the lobby now.",
+            "You should be able to join shortly."
         ];
     }
 
@@ -129,7 +143,7 @@ export class ScrimPendingService implements IScrimPendingService {
         return embed.addField(...(await this.getEmbedFieldConfirmation()));
     }
 
-    async getLobbyInfoEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getLobbyInfoEmbed(scrim: Scrim, playerId: Snowflake): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setTitle("Please join the lobby now.")
             .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`)
@@ -142,6 +156,13 @@ export class ScrimPendingService implements IScrimPendingService {
             .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
             .addField(...(await this.getEmbedFieldTeamOrange(scrim)))
             .addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
+        
+        if (playerId === scrim.authorDiscordId) {
+            embed.addField(...(await this.getEmbedFieldLobbyCreator()));
+            return embed;
+        }
+
+        embed.addField(...(await this.getEmbedFieldAwaitingLobby()));
         return embed;
     }
 

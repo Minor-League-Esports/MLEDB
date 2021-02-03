@@ -8,6 +8,7 @@ import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
+import { ISeasonService } from "../Season/SeasonService";
 
 export interface IScrimSetupService {
     getInitEmbed(): Promise<MessageEmbed>;
@@ -24,13 +25,18 @@ export interface IScrimSetupService {
 @injectable()
 export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
     async getEmbedReactions(): Promise<Array<string>> {
+        if (await this.seasonService.getCurrentSeason()) { 
+            return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
+        }
+
         // TODO: Remove the SOLOS option once testing is complete
-        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠", "1️⃣"];
+        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "🔠", "1️⃣"];
     }
 
     async getEmbedTitle(): Promise<string> { 
@@ -107,7 +113,7 @@ Press 🚫 to cancel.`;
     async getEmbedFieldPleaseNote(): Promise<[string, string]> { 
         return [
             "Please Note",
-            "Bots cannot remove DM reactions, so you have to un-react before reacting again to use a button."
+            "Bots cannot remove DM reactions, so you must un-react before re-using a button."
         ];
     }
 
@@ -143,10 +149,19 @@ Press 🚫 to cancel.`;
             .setDescription(await this.getEmbedDescription())
             .addField(...(await this.getEmbedFieldDoubles()))
             .addField(...(await this.getEmbedFieldStandard()))
-            .addField("\u200b", "\u200b")
-            .addField(...(await this.getEmbedFieldCasual()))
-            .addField(...(await this.getEmbedFieldCompetitive()))
-            .addField(...(await this.getEmbedFieldRoundRobin()));
+            .addField("\u200b", "\u200b");
+        
+        if (await this.seasonService.getCurrentSeason()) {
+            embed
+                .addField(...(await this.getEmbedFieldCasual()))
+                .addField(...(await this.getEmbedFieldCompetitive()))
+                .addField(...(await this.getEmbedFieldRoundRobin()));
+        }
+        else { 
+            embed
+                .addField(...(await this.getEmbedFieldCasual()))
+                .addField(...(await this.getEmbedFieldRoundRobin()));
+        }
         
         if (scrim.scrimType === ScrimType.COMPETITIVE ||
             scrim.scrimType === ScrimType.CASUAL) { 

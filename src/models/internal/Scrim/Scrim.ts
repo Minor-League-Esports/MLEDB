@@ -1,5 +1,5 @@
 import {ScrimType} from "./ScrimType";
-import {ScrimStatus} from "./ScrimStatus";
+import {ScrimState} from "./ScrimState";
 import {Player} from "../../db/Player/Player.type";
 import {Mode} from "../../db/Enums/Mode";
 import {Snowflake} from "discord.js";
@@ -16,7 +16,7 @@ export class Scrim {
         this.messageIds = [];
     }
 
-    status: ScrimStatus;
+    state: ScrimState;
     scrimType: ScrimType;
     numGames: number;
     mode: Mode;

@@ -1,6 +1,5 @@
 import {Command, CommandMessage} from "@typeit/discord";
 import {Scrim} from "../../../models/internal/Scrim/Scrim";
-import {ScrimStatus} from "../../../models/internal/Scrim/ScrimStatus";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
@@ -27,7 +26,7 @@ export abstract class StartScrimCommand {
 
         const scrim = new Scrim(player);
         await this.scrimManagerService.saveScrim(scrim);
-        await this.scrimStateService.set(scrim, ScrimStatus.INITIALIZING);
+        await this.scrimStateService.start(scrim);
     }
 
     @Command("killqueue")

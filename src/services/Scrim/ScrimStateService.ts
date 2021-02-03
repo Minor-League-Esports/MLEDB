@@ -2,7 +2,7 @@ import {Client, Message} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
-import {ScrimStatus} from "../../models/internal/Scrim/ScrimStatus";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimCollectorService} from "./ScrimCollectorService";
@@ -13,7 +13,7 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimStateService { 
-    set(scrim: Scrim, status: ScrimStatus): Promise<void>;
+    start(scrim: Scrim): Promise<void>;
 }
 
 @injectable()
@@ -27,54 +27,75 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
-    set = async (scrim: Scrim, status: ScrimStatus): Promise<void> => {
+    start = async (scrim: Scrim): Promise<void> => { 
+        if (!scrim.state) {
+            this.set(scrim, ScrimState.COLLECT_SETTINGS);
+        }
+        else throw new Error("You shouldn't have started that already-started scrim, kid.");
+    }
+
+    set = async (scrim: Scrim, status: ScrimState): Promise<void> => {
         await this.scrimInternalService.setStatus(scrim, status);
         switch (status) {
-            case ScrimStatus.INITIALIZING: {
-                await this.initializing(scrim);
+
+            // INITIALIZE
+            // DONE
+            case ScrimState.COLLECT_SETTINGS: {
+                await this.collectSettings(scrim);
                 break;
             }
 
-            case ScrimStatus.CREATED:
-                await this.created(scrim);
+            // CHECK_FULL
+            case ScrimState.INITIALIZE:
+                await this.initialize(scrim);
                 break;
 
-            case ScrimStatus.COLLECTING_PLAYERS:
-                await this.collectingPlayers(scrim);
-                break;
-
-            case ScrimStatus.COLLECING_PINGS:
-                await this.collectingPings(scrim);
-                break;
-            
-            case ScrimStatus.CHECK_FULL:
+            // COLLECTING_PLAYERS
+            // COLLECTING_PINGS
+            // FULL
+            // EMPTY
+            case ScrimState.CHECK_FULL:
                 await this.checkFull(scrim);
                 break;
 
-            case ScrimStatus.FULL:
+            // CHECK_FULL
+            case ScrimState.COLLECT_PLAYERS:
+                await this.collectPlayers(scrim);
+                break;
+
+            // CHECK_FULL
+            case ScrimState.COLLECT_PINGS:
+                await this.collectPings(scrim);
+                break;
+
+            // COLLECTING_LOBBY_INFO
+            case ScrimState.FULL:
                 await this.full(scrim);
                 break;
 
-            case ScrimStatus.EMPTY:
+            // DONE
+            case ScrimState.EMPTY:
                 await this.empty(scrim);
                 break;
 
-            case ScrimStatus.COLLECTING_LOBBY_INFO:
-                await this.collectingLobbyInfo(scrim);
+            // AWAITING_REPLAYS
+            case ScrimState.COLLECT_LOBBY_INFO:
+                await this.collectLobbyInfo(scrim);
                 break;
 
-            case ScrimStatus.IN_PROGRESS:
-                await this.inProgress(scrim);
+            // DONE
+            case ScrimState.COLLECT_REPLAYS:
+                await this.collectReplays(scrim);
                 break;
 
-            case ScrimStatus.DONE:
+            case ScrimState.DONE:
             default:
                 await this.done(scrim);
                 break;
         }
     } 
 
-    initializing = async (scrim: Scrim): Promise<void> => { 
+    collectSettings = async (scrim: Scrim): Promise<void> => { 
         const setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
             ?.send(await this.scrimSetupService.getInitEmbed()) as Message;
         await this.scrimSetupService.setupInitEmbed(setupMessage);
@@ -94,13 +115,13 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(setupMessage.id)),
-                ScrimStatus.CREATED
+                ScrimState.INITIALIZE
             );
         });
         collector.start();
     }
 
-    created = async (scrim: Scrim): Promise<void> => {
+    initialize = async (scrim: Scrim): Promise<void> => {
         await this.scrimInternalService.setCreatedTime(scrim);
 
         (await this.scrimInternalService.getSetupMessage(scrim))
@@ -113,13 +134,32 @@ export class ScrimStateService implements IScrimStateService {
 
         await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
 
-        await this.set(scrim, ScrimStatus.COLLECTING_PLAYERS);
+        await this.set(scrim, ScrimState.CHECK_FULL);
     }
 
-    collectingPlayers = async (scrim: Scrim): Promise<void> => {
+    checkFull = async (scrim: Scrim): Promise<void> => {
+        if (await this.scrimInternalService.isFull(scrim)) {
+            await this.set(scrim, ScrimState.FULL);
+            return;
+        }
+
+        if (await this.scrimInternalService.isEmpty(scrim)) {
+            await this.set(scrim, ScrimState.EMPTY);
+            return;
+        }
+
+        if (await this.scrimInternalService.getPingPlayers(scrim)) {
+            await this.set(scrim, ScrimState.COLLECT_PINGS);
+            return;
+        }
+
+        await this.set(scrim, ScrimState.COLLECT_PLAYERS);
+    }
+
+    collectPlayers = async (scrim: Scrim): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            await this.set(scrim, ScrimStatus.DONE);
+            await this.set(scrim, ScrimState.DONE);
             return;
         }
 
@@ -131,20 +171,20 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(queueMessage.id)),
-                ScrimStatus.CHECK_FULL
+                ScrimState.CHECK_FULL
             );
         });
         collector.start();
         return;
     }
 
-    collectingPings = async (scrim: Scrim): Promise<void> => {
+    collectPings = async (scrim: Scrim): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            await this.set(scrim, ScrimStatus.DONE);
+            await this.set(scrim, ScrimState.DONE);
             return;
         }
-        const pingedUser = (await this.scrimInternalService.getPicksTeammates(scrim))?.discordId;
+        const pingedUser = (await this.scrimInternalService.getPingPlayers(scrim))?.discordId;
 
         const pingsMessage = await queueMessage.channel
             .send(`<@${pingedUser}>, if you are queuing with a team, please ping your teammates now. Otherwise, ping yourself.`);
@@ -163,47 +203,24 @@ export class ScrimStateService implements IScrimStateService {
             );
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(scrim.authorDiscordId)),
-                ScrimStatus.CHECK_FULL
+                ScrimState.CHECK_FULL
             );
         });
         collector.start();
     }
 
-    checkFull = async (scrim: Scrim): Promise<void> => { 
-        if (await this.scrimInternalService.isFull(scrim)) {
-            await this.set(scrim, ScrimStatus.FULL);
-            return;
-        }
-
-        if (await this.scrimInternalService.isEmpty(scrim)) {
-            await this.set(scrim, ScrimStatus.EMPTY);
-            return;
-        }
-
-        if (await this.scrimInternalService.getPicksTeammates(scrim)) {
-            await this.set(scrim, ScrimStatus.COLLECING_PINGS);
-            return;
-        }
-
-        await this.set(scrim, ScrimStatus.COLLECTING_PLAYERS);
-    }
-
     full = async (scrim: Scrim): Promise<void> => {
         await this.scrimInternalService.setTeams(scrim);
-        for (const playerDiscordId of scrim.playerDiscordIds) {
-            // TODO: uncomment this so that the scrim author doesn't receive this DM
-            // if (player.discordId === this.scrim.author.discordId) {continue;}
-            this.discordClient.users.cache.get(playerDiscordId)
-                ?.send(await this.scrimPendingService.getLobbyPendingEmbed(scrim));
-        }
-        await this.set(scrim, ScrimStatus.COLLECTING_LOBBY_INFO);
+        await this.scrimInternalService.generateLobbyInfo(scrim);
+        
+        await this.set(scrim, ScrimState.COLLECT_REPLAYS);
     }
 
     empty = async (scrim: Scrim): Promise<void> => {
-        await this.set(scrim, ScrimStatus.DONE);
+        await this.set(scrim, ScrimState.DONE);
     }
 
-    collectingLobbyInfo = async (scrim: Scrim): Promise<void> => {
+    collectLobbyInfo = async (scrim: Scrim): Promise<void> => {
         const lobbyMessage = await this.discordClient.users.cache.get(scrim.authorDiscordId)
             ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(scrim)) as Message;
         await this.scrimInternalService.setLobbyMessage(scrim, lobbyMessage);
@@ -217,21 +234,20 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(lobbyMessage.id)),
-                ScrimStatus.IN_PROGRESS
+                ScrimState.COLLECT_REPLAYS
             );
         });
         collector.start();
     }
 
-    inProgress = async (scrim: Scrim): Promise<void> => {
-        await this.scrimInternalService.setStatus(scrim, ScrimStatus.IN_PROGRESS);
+    collectReplays = async (scrim: Scrim): Promise<void> => {
+        await this.scrimInternalService.setStatus(scrim, ScrimState.COLLECT_REPLAYS);
 
         // send every player the lobby info DM
+        // the embed getter parses who gets the "lobby creator" field
         for (const playerDiscordId of scrim.playerDiscordIds) {
-            // TODO: uncomment this so that the scrim author doesn't receive this DM
-            // if (player.discordId === this.scrim.author.discordId) {continue;}
             await this.discordClient.users.cache.get(playerDiscordId)
-                ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim));
+                ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
         }
 
         const pendingMessage = await (await this.scrimChannelService.getReportChannel())
@@ -247,7 +263,7 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(pendingMessage.id)),
-                ScrimStatus.DONE
+                ScrimState.DONE
             );
         });
         collector.start();

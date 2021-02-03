@@ -10,6 +10,7 @@ import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
+import { ISeasonService } from "../Season/SeasonService";
 
 export interface IScrimCollectorService {
     collectScrimSettings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
@@ -32,6 +33,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
@@ -70,7 +72,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case "💪":
-                await this.scrimInternalService.setType(scrim, ScrimType.COMPETITIVE);
+                if (await this.seasonService.getCurrentSeason()) {
+                    await this.scrimInternalService.setType(scrim, ScrimType.COMPETITIVE);
+                }
                 break;
 
             case "🔠":
