@@ -1,3 +1,4 @@
+import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
@@ -97,3 +98,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
+
+myContainer.bind<ITransactionNotificationService>(TYPES.TransactionNotificationService).to(TransactionNotificationService);

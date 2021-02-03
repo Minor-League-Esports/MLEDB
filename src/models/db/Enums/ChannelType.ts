@@ -9,6 +9,7 @@ export enum ChannelType{
     // i.e. #looking-for-game
     GENERAL,
     DEBUG,
+    TRANSACTIONS = 6,
 }
 
 @InputType()
