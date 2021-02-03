@@ -186,16 +186,19 @@ export abstract class FranchiseCommand {
             await command.reply("Invalid MLEID given, did you type it correctly?");
             return;
         }
+        let modeString: string;
         if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
+            modeString = "2s";
         } else if (command.args["mode"] === "standard"){
             mode = Mode.STANDARD;
+            modeString = "3s";
         } else {
             await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
             return;
         }
         await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
-        await command.reply(`${player.name} is now the AGM of the ${mode} ${team.name}!`);
+        await command.reply(`${player.name} is now the AGM of the ${modeString} ${team.name}!`);
     }
 
     @Command("removeAGM :teamName :mode")
@@ -226,16 +229,19 @@ export abstract class FranchiseCommand {
             await command.reply("Invalid team name given, did you type it correctly?");
             return;
         }
+        let modeString: string;
         if(command.args["mode"] === "doubles"){
             mode = Mode.DOUBLES;
+            modeString = "2s";
         } else if (command.args["mode"] === "standard"){
             mode = Mode.STANDARD;
+            modeString = "3s";
         } else {
             await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
             return;
         }
         await this.teamManagementService.removeAssistantGeneralManager(team, mode);
-        await command.reply(`The AGM of the ${mode} ${team.name} has been successfully removed.`);
+        await command.reply(`The AGM of the ${modeString} ${team.name} has been successfully removed.`);
     }
 
     @Command("assignCaptain :teamName :league :mleid")
