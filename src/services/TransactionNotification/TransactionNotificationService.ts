@@ -1,9 +1,12 @@
-import {injectable} from "inversify";
-//import {TextChannel} from "discord.js";
+import {inject, injectable} from "inversify";
+import {IChannelMapService} from "../ChannelMap/ChannelMapService";
+import {TYPES} from "../types";
+import {Client, TextChannel} from "discord.js";
+import {ChannelType} from "../../models/db/Enums/ChannelType";
 
 
 export interface ITransactionNotificationService {
-    //getTransactionChannel(): Promise<TextChannel>;
+    getTransactionChannel(): Promise<TextChannel>;
     updateTransactionChannel(message: string): Promise<void>;
 
 
@@ -12,13 +15,17 @@ export interface ITransactionNotificationService {
 
 @injectable()
 export class TransactionNotificationService implements ITransactionNotificationService {
+    @inject(TYPES.DiscordClient) client: Client;
+    @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
-    // getTransactionChannel(): Promise<TextChannel>{
-    //     const TransactionChannel = new TextChannel();
-    //     return TransactionChannel;
-    // }
+    async getTransactionChannel(): Promise<TextChannel>{
+        const transactionChannelID = await this.channelMapService.getChannelIdByType(ChannelType.TRANSACTIONS);
+        const transactionChannel: TextChannel = await this.client.channels.fetch(transactionChannelID) as TextChannel;
+        return transactionChannel;
+    }
     async updateTransactionChannel(message: string): Promise<void>{
-        console.log(message);
+        const transactionChannel = await this.getTransactionChannel();
+        await transactionChannel.send(message);
     }
 
 }

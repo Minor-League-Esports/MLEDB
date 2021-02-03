@@ -23,6 +23,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         if(deprecated_roles.includes(args.entity.role)){
             throw new Error("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
+
     }
 
     async afterUpdate(args: EventArgs<Player>): Promise<void> {
