@@ -5,8 +5,14 @@ import {TYPES} from "../types";
 import {Client, TextChannel} from "discord.js";
 
 export interface IScrimChannelService { 
+    /**
+     * Get the mapped scrim channel.
+     */
     getScrimChannel(): Promise<TextChannel>;
 
+    /**
+     * Get the mapped replay collection channel.
+     */
     getReportChannel(): Promise<TextChannel>;
 }
 

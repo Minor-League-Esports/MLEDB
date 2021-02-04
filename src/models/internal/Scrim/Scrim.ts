@@ -8,6 +8,7 @@ export class Scrim {
     constructor(player: Player) {
         // TODO: Would be neat if each player could pick their own personal default settings
         // Maybe they could be saved to the Player model
+        // Redis would work?
         this.scrimType = ScrimType.CASUAL;
         this.numGames = 5;
         this.mode = Mode.DOUBLES;
@@ -15,7 +16,10 @@ export class Scrim {
         this.playerDiscordIds = [player.discordId];
         this.messageIds = [];
         this.lastReactor = player.discordId;
+        this.teams = [];
     }
+
+    isDirty = false;
 
     state: ScrimState;
     scrimType: ScrimType;
@@ -25,15 +29,14 @@ export class Scrim {
     playerDiscordIds: Array<Snowflake>;
     messageIds: Array<Snowflake>;
     lastReactor?: Snowflake;
+
     createdTime: string;
-    collectPingsFrom?: Snowflake;
+
     cancel: string;
     confirmSettings?: boolean;
+    collectPingsFrom?: Snowflake;
 
-    teamQueues: Array<Array<Snowflake>>;
-    
-    teamBlue: Array<Snowflake>;
-    teamOrange: Array<Snowflake>;
+    teams: Array<Array<Snowflake>>;
 
     lobbyName: string;
     lobbyPass: string;

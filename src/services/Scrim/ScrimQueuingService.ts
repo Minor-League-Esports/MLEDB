@@ -9,9 +9,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimQueuingService {
-    getInitEmbed(): Promise<MessageEmbed>;
-
-    setupInitEmbed(scrim: Scrim, message: Message): Promise<void>;
+    setupQueuingEmbed(scrim: Scrim, message: Message): Promise<void>;
 
     getGenericEmbed(scrim: Scrim, reason: string, settings?: boolean): Promise<MessageEmbed>;
 
@@ -58,15 +56,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
         ];
     }
 
-    async getInitEmbed(): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getMLEColors())
-            .setThumbnail(await this.brandingService.getMLELogoLink())
-            .setTitle("Initializing, please wait...");
-        return embed;
-    }
-
-    async setupInitEmbed(scrim: Scrim, message: Message): Promise<void> {
+    async setupQueuingEmbed(scrim: Scrim, message: Message): Promise<void> {
         for (const reaction of await this.getEmbedReactions(scrim)) {
             await message.react(reaction);
         }

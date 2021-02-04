@@ -11,15 +11,13 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import { ISeasonService } from "../Season/SeasonService";
 
 export interface IScrimSetupService {
-    getInitEmbed(): Promise<MessageEmbed>;
-
-    setupInitEmbed(message: Message): Promise<void>;
-
     getSetupEmbed(scrim: Scrim): Promise<MessageEmbed>;
+
+    prepareSetupEmbed(message: Message): Promise<void>;
 
     getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
 
-    setupConfirmationEmbed(message: Message): Promise<void>;
+    prepareConfirmationEmbed(message: Message): Promise<void>;
 
     getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed>;
 }
@@ -130,15 +128,7 @@ Press 🚫 to cancel.`;
         ];
     }
 
-    async getInitEmbed(): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getMLEColors())
-            .setThumbnail(await this.brandingService.getMLELogoLink())
-            .setTitle("Initializing, please wait...");
-        return embed;
-    }
-
-    async setupInitEmbed(message: Message): Promise<void> {
+    async prepareSetupEmbed(message: Message): Promise<void> {
         for (const reaction of await this.getEmbedReactions()) {
             await message.react(reaction);
         }
@@ -185,7 +175,7 @@ Press 🚫 to cancel.`;
         return embed;
     }
 
-    async setupConfirmationEmbed(message: Message): Promise<void> {
+    async prepareConfirmationEmbed(message: Message): Promise<void> {
         for (const reaction of await this.getEmbedConfirmationReactions()) {
             await message.react(reaction);
         }

@@ -10,19 +10,57 @@ import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
-import { ISeasonService } from "../Season/SeasonService";
 
 export interface IScrimCollectorService {
+    /**
+     * Collect reactions in DMs and create a scrim accordingly.
+     * SUCCESS on any setting change.
+     * WAIT if the scrim isn't found (which should never happen).
+     * @param reaction 
+     * @param user 
+     */
     collectScrimSettings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
+    /**
+     * Add a confirmation step to lessen accidental scrim channel spam.
+     * SUCCESS if the creator confirms.
+     * FAIL otherwise.
+     * @param reaction 
+     * @param user 
+     */
     confirmScrimSettings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
+    /**
+     * Collect a single potential player and verify they're legal to join the scrim.
+     * SUCCESS if someone joins, leaves, or needs to ping teammates.
+     * WAIT otherwise.
+     * @param reaction 
+     * @param user 
+     */
     collectPlayer(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
+    /**
+     * Collect pings from a potential player and create a team.
+     * SUCCESS unless we fail to find a scrim, in which case we WAIT.
+     * @param message 
+     */
     collectPings(message: Message): Promise<CollectorHelperFunctionOutput>;
 
+    /**
+     * Collect lobby info from the scrim author.
+     * SUCCESS once we have a name, pass, and confirmation.
+     * WAIT until we have all three.
+     * FAIL if the creator cancels.
+     * @param message 
+     */
     collectLobbyInfo(message: Message): Promise<CollectorHelperFunctionOutput>;
 
+    /**
+     * Collect replays from anyone in the scrim.
+     * SUCCESS once we have a replay for every game in the scrim.
+     * WAIT otherwise.
+     * @param message 
+     */
     collectReplays(message: Message): Promise<CollectorHelperFunctionOutput>;
 }
 
@@ -33,20 +71,19 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
-    @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
     collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
+
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
-            case "✅": {
+            case "✅": 
                 await this.scrimInternalService.setConfirmSettings(scrim);
                 break;
-            }
 
             case "🚫":
                 await this.scrimInternalService.setCancel(scrim, "You have cancelled this scrim initialization.");
@@ -69,21 +106,15 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case "🤝":
-                await this.scrimInternalService.setType(scrim, ScrimType.CASUAL);
+                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.CASUAL);
                 break;
 
             case "💪":
-                if (await this.seasonService.getCurrentSeason()) {
-                    await this.scrimInternalService.setType(scrim, ScrimType.COMPETITIVE);
-                }
+                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.COMPETITIVE);
                 break;
 
             case "🔠":
-                await this.scrimInternalService.setType(scrim, ScrimType.ROUND_ROBIN);
-                break;
-
-            case "1️⃣":
-                await this.scrimInternalService.setMode(scrim, Mode.SOLO);
+                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.ROUND_ROBIN);
                 break;
         }
 
@@ -92,6 +123,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     confirmScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
+
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
@@ -119,143 +151,153 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         const player = await this.playerService.getPlayerByDiscordId(user.id);
         switch (reaction.emoji.name) {
+            // Solo-queue
             case "✅": {
                 if (await this.scrimManagerService.isQueued(player.discordId)) {
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
+
                 if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
 
-                switch (scrim.scrimType) {
-                    // TODO: These types should default to collecting pinged players, instead of defaulting
-                    case ScrimType.CASUAL:
-                    case ScrimType.COMPETITIVE:
-                    default: {
-                        if (await this.scrimInternalService.addPlayer(scrim, player)) {
-                            await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have joined this scrim."));
-                        }
-                    }
+                if (await this.scrimInternalService.addPlayer(scrim, player)) {
+                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have joined this scrim."));
                 }
                 break;
             }
                 
+            // Team-queue
             case "☑️": {
-                switch (scrim.scrimType) {
-                    // TODO: These types should default to collecting pinged players, instead of defaulting
-                    case ScrimType.CASUAL:
-                    case ScrimType.COMPETITIVE: {
-                        if (await this.scrimManagerService.isQueued(player.discordId)) {
-                            await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
-                            return [CollectorHelperExitStatus.WAIT];
-                        }
-                        if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
-                            await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
-                            return [CollectorHelperExitStatus.WAIT];
-                        }
+                if (scrim.scrimType === ScrimType.CASUAL ||
+                    scrim.scrimType === ScrimType.COMPETITIVE) {
+                    // Ensure that if the player is queued already, that it's in this scrim.
+                    // This way, players who join a scrim can add teammates after the fact.
+                    // If we didn't do this, we'd have to figure out how scrim creators could
+                    // generate their teams in DMs, which is certainly doable but would be more complicated
+                    // than just having them react to their scrim and ping their teammates.
+                    if (await this.scrimManagerService.isQueued(player.discordId) &&
+                        !(await this.scrimInternalService.isQueued(scrim, player))) {
+                        await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
+                        return [CollectorHelperExitStatus.WAIT];
+                    }
 
-                        await this.scrimInternalService.setCollectPingsFrom(scrim, player);
-                        break;
+                    if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
+                        await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
+                        return [CollectorHelperExitStatus.WAIT];
                     }
-                        
-                    default: {
-                        break;
-                    }
+
+                    await this.scrimInternalService.setCollectPingsFrom(scrim, player);
                 }
                 break;
             }
 
+            // Leave queue
             case "🚫": {
-                if (await this.scrimInternalService.isQueued(scrim, player)) {
-                    await this.scrimInternalService.removePlayer(scrim, player);
-                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have left this scrim."));
-                    
-                    const teammates = await this.scrimInternalService.getTeamQueueByPlayer(scrim, player);
-                    if (teammates) { 
-                        for (const teammate of teammates) {
+                if (await this.scrimInternalService.isQueued(scrim, player)) {                    
+                    const team = await this.scrimInternalService.getTeamByPlayer(scrim, player);
+                    if (team) { 
+                        for (const teammate of team) {
                             this.discordClient.users.cache.get(teammate.discordId)
                                 ?.send(await this.scrimQueuingService.getGenericEmbed(
                                     scrim,
                                     "Your team has been removed from your scrim because one of your teammates left."
                                 ));
-                            await this.scrimInternalService.removePlayer(scrim, teammate);
                         }
-                        await this.scrimInternalService.removeTeamQueueByPlayer(scrim, player);
                     }
+                    await this.scrimInternalService.removeTeamAndPlayersByPlayer(scrim, player);
+                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have left this scrim."));
                 }
                 break;
             }
-                
-            case "😄":
-                // TODO: Delete this after testing is done.
-                // Manual override for Riz to add something via ping
-                if (player.mleid === 10456) {
-                    await this.scrimInternalService.setCollectPingsFrom(scrim, player);
-                }
-                break;
         }
         
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => { 
+    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+        if (message.deletable) {message.delete();}
+        
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
-        if (message.deletable) {message.delete();}
 
         await this.scrimInternalService.setLastReactor(scrim, message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
-        const mentionIds = message.mentions.members?.map(e => e.id);
-        if (!mentionIds || !mentionIds.length) {
+        const teamDiscordIds = message.mentions.members?.map(e => e.id);
+        if (!teamDiscordIds || !teamDiscordIds.length) {
             message.reply("I couldn't figure out who you pinged.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
             return [CollectorHelperExitStatus.SUCCESS];
         }
-        if (!(await this.scrimManagerService.isQueued(message.author.id))) {
-            mentionIds.push(message.author.id);
-        }
 
-        // If anyone is already queued, don't accept anyone.
+        // Stop if the pinger already has a team.
+        // If the pinger is already queued, we want to remove them
+        // so that all the following verifications count the potential new team properly.
+        const pingerPlayer = await this.playerService.getPlayerByDiscordId(message.author.id);
+        const pingerIsQueued = await this.scrimInternalService.isQueued(scrim, pingerPlayer);
+        if (pingerIsQueued) {
+            if (await this.scrimInternalService.getTeamByPlayer(scrim, pingerPlayer)) { 
+                message.reply("You already have a team in this scrim. Please leave the queue before joining with a new team.")
+                    .then(m => {
+                        if (m.deletable) {m.delete({timeout: 5000});}
+                    });
+                return [CollectorHelperExitStatus.SUCCESS];
+            }
+            await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
+        }
+        teamDiscordIds.push(message.author.id);
+
+        // Stop if anyone is already queued.
         const isQueued = await Promise.all([
-            ...(mentionIds.map(async id => await this.scrimManagerService.isQueued(id)))
+            ...(teamDiscordIds.map(async id => this.scrimManagerService.isQueued(id)))
         ]);
         if (isQueued.some(e => e)) {
             message.reply("You pinged somebody who is already queued in a scrim.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
+
+            // Since the team failed to be added, we need to add the player back into the scrim.
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        // If there are too few remaining spots, don't accept anyone.
-        if (mentionIds.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
-            message.reply(`There aren't enough spots left for ${mentionIds.length} more player(s).`)
+        // Stop if there are too few remaining spots.
+        if (teamDiscordIds.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
+            message.reply("There aren't enough spots left for this team.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
+
+            // Since the team failed to be added, we need to add the player back into the scrim.
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        // If there are too many pings for one team, don't accept anyone.
-        if (mentionIds.length > modeToInt(scrim.mode)) {
+        // Stop if one team can't hold all the players.
+        if (teamDiscordIds.length > modeToInt(scrim.mode)) {
             message.reply(`You pinged too many teammates for ${modeToString(scrim.mode)}.`)
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
+
+            // Since the team failed to be added, we need to add the player back into the scrim.
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
+        // Stop if anyone is not a player.
         // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
         // We don't want to kill the scrim process if that fails, we just want to go back to collecting reactions.
         let players;
         try {
             players = await Promise.all(
-                mentionIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
+                teamDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
             );
         }
         catch {
@@ -263,15 +305,30 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
+
+            // Since the team failed to be added, we need to add the player back into the scrim.
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        await this.scrimInternalService.addPlayers(scrim, players);
-        await this.scrimInternalService.addTeamQueue(scrim, players);
+        // If something weird happens, tell the pinger
+        // this shouldn't be an issue but hey who knows
+        if (!(await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players))) {
+            message.reply("There was an unknown error adding your team to this scrim.")
+                .then(m => {
+                    if (m.deletable) {m.delete({timeout: 5000});}
+                });
+            
+            // Since the team failed to be added, we need to add the player back into the scrim.
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+        }
+
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
     collectLobbyInfo = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+        if (message.deletable) {message.delete();}
+        
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
@@ -298,18 +355,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     collectReplays = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+        if (message.deletable) {message.delete();}
+
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
-        if (!(scrim.playerDiscordIds.includes(message.author.id))) {
-            return [CollectorHelperExitStatus.WAIT];
-        }
-
-        // TODO: here is where logic for collecting enough replays goes
-        // Would return success once enough replays are uploaded,
-        // and waits otherwise
+        // TODO: get replays off of the message and save them // upload them // however the pipeline works
+        // Only return SUCCESS once we have all the files needed
         
-        await message.delete();
         return [CollectorHelperExitStatus.SUCCESS];
     }
 }

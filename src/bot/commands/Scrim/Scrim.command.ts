@@ -7,14 +7,21 @@ import {TYPES} from "../../../services/types";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
 import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
+import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
+
+/**
+ * /services/Scrim/ScrimStateService
+ * ^That is the brain of the scrim funnel
+ */
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
-    @Command("queue")
+    @Command("q")
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
         if (command.deletable) {command.delete();}
@@ -33,10 +40,12 @@ export abstract class StartScrimCommand {
         }
 
         const scrim = new Scrim(player);
+        const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+        if (settings) {await this.scrimInternalService.applySettings(scrim, settings);}
         await this.scrimStateService.start(scrim);
     }
 
-    @Command("killqueue")
+    @Command("killscrims")
     @MLECommand()
     async killQueue(): Promise<void> { 
         await this.scrimManagerService.purgeAllScrims();

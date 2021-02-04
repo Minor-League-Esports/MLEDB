@@ -1,4 +1,4 @@
-import {Client, Message} from "discord.js";
+import {Client, Message, MessageReaction, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Scrim} from "../../models/internal/Scrim/Scrim";
@@ -13,6 +13,11 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimStateService { 
+    /**
+     * Initialize a scrim into the state machine.
+     * TODO: This should accept a scrim in any state and send it to the proper next state.
+     * @param scrim 
+     */
     start(scrim: Scrim): Promise<void>;
 }
 
@@ -44,6 +49,8 @@ export class ScrimStateService implements IScrimStateService {
             state = ScrimState.DONE;
         }
 
+        // Each state's expected possible resulting states 
+        // are commented above it
         await this.scrimInternalService.setState(scrim, state);
         switch (state) {
 
@@ -117,10 +124,15 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_LOBBY_INFO:
                 await this.collectLobbyInfo(scrim);
                 break;
-
-            // DONE
+            
+            // PROCESS_REPLAYS
             case ScrimState.COLLECT_REPLAYS:
                 await this.collectReplays(scrim);
+                break;
+            
+            // DONE
+            case ScrimState.PROCESS_REPLAYS:
+                await this.processReplays(scrim);
                 break;
 
             // end
@@ -131,17 +143,26 @@ export class ScrimStateService implements IScrimStateService {
         }
     } 
 
+    /**
+     * Send the setup message and save it to the scrim.
+     * Add reactions without awaiting so that users will be able to add reactions at will.
+     * @param scrim 
+     */
     goToCollectSettings = async (scrim: Scrim): Promise<void> => { 
         const setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
-            ?.send(await this.scrimSetupService.getInitEmbed()) as Message;
-        await this.scrimSetupService.setupInitEmbed(setupMessage);
-        setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
-
+            ?.send(await this.scrimSetupService.getSetupEmbed(scrim)) as Message;
         await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
+
+        this.scrimSetupService.prepareSetupEmbed(setupMessage);
 
         await this.set(scrim, ScrimState.CHECK_SETTINGS);
     }
 
+    /**
+     * If the user has selected submit, go to confirmation.
+     * Otherwise, loop back to collect another reaction.
+     * @param scrim 
+     */
     checkSettings = async (scrim: Scrim): Promise<void> => {
         if (scrim.confirmSettings) {
             await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
@@ -151,18 +172,24 @@ export class ScrimStateService implements IScrimStateService {
         await this.set(scrim, ScrimState.COLLECT_SETTINGS);
     }
 
+    /**
+     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * @param scrim 
+     */
     collectSettings = async (scrim: Scrim): Promise<void> => {
         const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             return;
         }
-        await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
+        if (scrim.isDirty) {await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));}
+        await this.scrimInternalService.clean(scrim);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.scrimCollectorService.collectScrimSettings, {
             collectorType: CollectorType.REACTION,
-            timeout: 900000 // 15 minutes
+            timeout: 900000, // 15 minutes
+            filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
             await this.set(
@@ -173,19 +200,27 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * If the user does anything except confirm here, the collector is killed and the scrim will die.
+     * As such, .finally() sends us to player collection.
+     * @param scrim 
+     */
     confirmSettings = async (scrim: Scrim): Promise<void> => {
         const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             return;
         }
-        await this.scrimSetupService.setupConfirmationEmbed(setupMessage);
         await setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
+
+        // not awaiting this because the reactions don't have to hold anything up
+        this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.scrimCollectorService.confirmScrimSettings, {
             collectorType: CollectorType.REACTION,
-            timeout: 300000 // 5 minutes
+            timeout: 300000, // 5 minutes
+            filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
             await this.set(
@@ -196,22 +231,30 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * Send the scrim queuing embed, on which players may react to join the scrim.
+     * Add reactions without awaiting so that users will be able to add reactions at will.
+     * Save the scrim settings for next time this player queues.
+     * @param scrim 
+     */
     goToCollectPlayers = async (scrim: Scrim): Promise<void> => {
         await this.scrimInternalService.setCreatedTime(scrim);
+        const queueMessage = await (await this.scrimChannelService.getScrimChannel())
+            .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
+        await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
 
+        this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
         (await this.scrimInternalService.getSetupMessage(scrim))
             ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
 
-        const queueMessage = await (await this.scrimChannelService.getScrimChannel())
-            .send(await this.scrimQueuingService.getInitEmbed());
-        await this.scrimQueuingService.setupInitEmbed(scrim, queueMessage);
-        await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
-
-        await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
-
+        await this.scrimManagerService.saveScrimSettings(scrim);
         await this.set(scrim, ScrimState.CHECK_FULL);
     }
 
+    /**
+     * The "main loop" of the queuing funnel.
+     * @param scrim 
+     */
     checkFull = async (scrim: Scrim): Promise<void> => {
         if (await this.scrimInternalService.isEmpty(scrim)) {
             await this.set(scrim, ScrimState.EMPTY);
@@ -241,20 +284,26 @@ export class ScrimStateService implements IScrimStateService {
         await this.set(scrim, ScrimState.CANCEL);
     }
 
+    /**
+     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * @param scrim
+     */
     collectPlayers = async (scrim: Scrim): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             return;
         }
-        await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+        if (scrim.isDirty) {await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));}
+        await this.scrimInternalService.clean(scrim);
 
         await this.scrimInternalService.clearLastReactor(scrim);
 
         const collector = new MultiMessageCollectorHelper(queueMessage);
         collector.add(this.scrimCollectorService.collectPlayer, {
             collectorType: CollectorType.REACTION,
-            timeout: 3600000 // 60 minutes
+            timeout: 3600000, // 60 minutes
+            filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
             await this.set(
@@ -266,22 +315,27 @@ export class ScrimStateService implements IScrimStateService {
         return;
     }
 
+    /**
+     * Ping the reactor asking for them to ping their teammates.
+     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * @param scrim 
+     */
     collectPings = async (scrim: Scrim): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             return;
         }
-        const pingedUser = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
+        const pingedUserId = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
 
         const pingsMessage = await queueMessage.channel
-            .send(`<@${pingedUser}>, please send a single message, pinging all of your teammates.`);
+            .send(`<@${pingedUserId}>, please send a single message, pinging all of your teammates.`);
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.collectPings, {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
-            filter: (m: Message) => m.author.id === pingedUser,
+            filter: (m: Message) => m.author.id === pingedUserId,
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
@@ -307,14 +361,15 @@ export class ScrimStateService implements IScrimStateService {
         await this.set(scrim, ScrimState.CANCEL);
     }
 
+    /**
+     * Here we can do some logic to decide if someone should generate their own lobby info.
+     * Until we have a use case for that, we generate our own info and go to collecting replays.
+     * 
+     * Send every member of the scrim a DM with lobby info in it.
+     * Send a pending message in the Scrim Results channel, and save it.
+     * @param scrim 
+     */
     goToCollectLobbyInfo = async (scrim: Scrim): Promise<void> => { 
-        // Here we can do some logic to decide if someone should make their own lobby info
-        // Until we have a use case for that, we just go to collecting replays
-
-        // const lobbyMessage = await this.discordClient.users.cache.get(scrim.authorDiscordId)
-        //     ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(scrim)) as Message;
-        // await this.scrimInternalService.setLobbyMessage(scrim, lobbyMessage);
-
         await this.scrimInternalService.generateLobbyInfo(scrim);
 
         // send every player the lobby info DM
@@ -353,6 +408,11 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * Use a single collector to get all replays. 
+     * We do it this way so that we aren't bothered by batches of files inconsistently requiring multiple messages to be uploaded.
+     * @param scrim 
+     */
     collectReplays = async (scrim: Scrim): Promise<void> => {
         const pendingMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!pendingMessage) {
@@ -364,17 +424,30 @@ export class ScrimStateService implements IScrimStateService {
         collector.add(this.scrimCollectorService.collectReplays, {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
-            timeout: 7200000 // TODO: this is 2 hours, might need to be fine-tuned to how long each scrim is
+            timeout: 7200000 // TODO: 2 hours, might need to be fine-tuned to how long each scrim is
         });
         collector.finally(async () => {
             await this.set(
                 (await this.scrimManagerService.getScrimBySnowflake(pendingMessage.id)),
-                ScrimState.DONE
+                ScrimState.PROCESS_REPLAYS
             );
         });
         collector.start();
     }
 
+    /**
+     * TODO: Need more info on the replay pipeline before finishing this.
+     * @param scrim 
+     */
+    processReplays = async (scrim: Scrim): Promise<void> => { 
+        await this.set(scrim, ScrimState.DONE);
+    }
+
+    /**
+     * Clean up all the messages we left around.
+     * Purge the scrim from redis.
+     * @param scrim 
+     */
     done = async (scrim: Scrim): Promise<void> => {
         const messages = await Promise.all([
             this.scrimInternalService.getSetupMessage(scrim),
