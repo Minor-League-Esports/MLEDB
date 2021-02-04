@@ -1,45 +1,36 @@
 import {ScrimType} from "./ScrimType";
 import {ScrimState} from "./ScrimState";
-import {Player} from "../../db/Player/Player.type";
 import {Mode} from "../../db/Enums/Mode";
 import {Snowflake} from "discord.js";
 
-export class Scrim {
-    constructor(player: Player) {
-        // TODO: Would be neat if each player could pick their own personal default settings
-        // Maybe they could be saved to the Player model
-        // Redis would work?
-        this.scrimType = ScrimType.CASUAL;
-        this.numGames = 5;
-        this.mode = Mode.DOUBLES;
-        this.authorDiscordId = player.discordId;
-        this.playerDiscordIds = [player.discordId];
-        this.messageIds = [];
-        this.lastReactor = player.discordId;
-        this.teams = [];
+export class ScrimInternal {
+    constructor(playerDiscordId: Snowflake) {
+        this.authorDiscordId = playerDiscordId;
+        this.playerDiscordIds = [playerDiscordId];
+        this.lastReactor = playerDiscordId;
     }
 
     isDirty = false;
-
     state: ScrimState;
-    scrimType: ScrimType;
-    numGames: number;
-    mode: Mode;
-    authorDiscordId: Snowflake;
-    playerDiscordIds: Array<Snowflake>;
-    messageIds: Array<Snowflake>;
-    lastReactor?: Snowflake;
-
+    cancel: string;
     createdTime: string;
 
-    cancel: string;
+    authorDiscordId: Snowflake;
+    playerDiscordIds: Array<Snowflake>;
+    lastReactor?: Snowflake;
     confirmSettings?: boolean;
     collectPingsFrom?: Snowflake;
 
-    teams: Array<Array<Snowflake>>;
+    scrimType: ScrimType = ScrimType.CASUAL;
+    numGames = 5;
+    mode: Mode = Mode.DOUBLES;
+
+    teams: Array<Array<Snowflake>> = [];
 
     lobbyName: string;
     lobbyPass: string;
+
+    messageIds: Array<Snowflake> = [];
 
     setupMessageId: Snowflake;
     setupMessageChannelId: Snowflake;

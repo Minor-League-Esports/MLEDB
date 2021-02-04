@@ -1,5 +1,5 @@
 import {Command, CommandMessage} from "@typeit/discord";
-import {Scrim} from "../../../models/internal/Scrim/Scrim";
+import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
@@ -8,11 +8,6 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
 import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
-
-/**
- * /services/Scrim/ScrimStateService
- * ^That is the brain of the scrim funnel
- */
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -39,7 +34,7 @@ export abstract class StartScrimCommand {
             return;
         }
 
-        const scrim = new Scrim(player);
+        const scrim = new ScrimInternal(player.discordId);
         const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
         if (settings) {await this.scrimInternalService.applySettings(scrim, settings);}
         await this.scrimStateService.start(scrim);

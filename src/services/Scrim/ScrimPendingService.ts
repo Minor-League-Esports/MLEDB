@@ -1,7 +1,7 @@
 import {MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
-import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
@@ -10,13 +10,13 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 export interface IScrimPendingService {
-    getLobbyPendingEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getLobbyCollectionEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getLobbyCollectionEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getLobbyInfoEmbed(scrim: Scrim, playerId: Snowflake): Promise<MessageEmbed>;
+    getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed>;
 
-    getPendingEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -26,7 +26,7 @@ export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 
-    async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
+    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -35,7 +35,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldPlayers(scrim: Scrim): Promise<[string, string, boolean]> {
+    async getEmbedFieldPlayers(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Players",
             (await this.scrimService.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
@@ -43,7 +43,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldTeamBlue(scrim: Scrim): Promise<[string, string, boolean]> {
+    async getEmbedFieldTeamBlue(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
             (await this.scrimService.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
@@ -51,7 +51,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldTeamOrange(scrim: Scrim): Promise<[string, string, boolean]> {
+    async getEmbedFieldTeamOrange(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
             (await this.scrimService.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
@@ -59,7 +59,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldLobbyInfo(scrim: Scrim): Promise<[string, string]> {
+    async getEmbedFieldLobbyInfo(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Lobby Information",
             `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**
@@ -109,7 +109,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getLobbyPendingEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setTitle("Waiting for lobby info...")
             .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.")
@@ -120,7 +120,7 @@ export class ScrimPendingService implements IScrimPendingService {
         return embed;
     }
 
-    async getLobbyCollectionEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getLobbyCollectionEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
@@ -143,7 +143,7 @@ export class ScrimPendingService implements IScrimPendingService {
         return embed.addField(...(await this.getEmbedFieldConfirmation()));
     }
 
-    async getLobbyInfoEmbed(scrim: Scrim, playerId: Snowflake): Promise<MessageEmbed> {
+    async getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setTitle("Please join the lobby now.")
             .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`)
@@ -166,7 +166,7 @@ export class ScrimPendingService implements IScrimPendingService {
         return embed;
     }
 
-    async getPendingEmbed(scrim: Scrim): Promise<MessageEmbed> { 
+    async getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
             .setTitle("Awaiting results...")
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))

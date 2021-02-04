@@ -1,7 +1,7 @@
 import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
-import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
@@ -9,13 +9,13 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 
 export interface IScrimQueuingService {
-    setupQueuingEmbed(scrim: Scrim, message: Message): Promise<void>;
+    setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
 
-    getGenericEmbed(scrim: Scrim, reason: string, settings?: boolean): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
 
-    getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -24,14 +24,14 @@ export class ScrimQueuingService implements IScrimQueuingService {
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
-    async getEmbedReactions(scrim: Scrim): Promise<Array<string>> {
+    async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return ["✅", "🚫"];
         }
         return ["✅", "☑️", "🚫"];
     }
 
-    async getEmbedDescription(scrim: Scrim): Promise<string> {        
+    async getEmbedDescription(scrim: ScrimInternal): Promise<string> {        
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return `To join this scrim, press ✅.
             To leave this scrim, press 🚫.`;
@@ -46,7 +46,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return ["Scrim is full!", "This will disappear when the scrim is underway."];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
+    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -56,14 +56,14 @@ export class ScrimQueuingService implements IScrimQueuingService {
         ];
     }
 
-    async setupQueuingEmbed(scrim: Scrim, message: Message): Promise<void> {
+    async setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
         for (const reaction of await this.getEmbedReactions(scrim)) {
             await message.react(reaction);
         }
         return;
     }
 
-    async getGenericEmbed(scrim: Scrim, reason: string, settings = true): Promise<MessageEmbed> { 
+    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
@@ -78,7 +78,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return embed;
     }
 
-    async getQueuingEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
@@ -94,7 +94,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return embed;
     }
 
-    async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))

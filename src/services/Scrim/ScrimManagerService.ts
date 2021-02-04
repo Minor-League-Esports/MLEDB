@@ -1,5 +1,5 @@
 import {inject, injectable} from "inversify";
-import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {TYPES} from "../types";
 import {Redis} from "ioredis";
 import {Snowflake} from "discord.js";
@@ -33,14 +33,14 @@ export interface IScrimManagerService {
      * Returns true if the scrim was successfully saved.
      * @param scrim
      */
-    saveScrim(scrim: Scrim): Promise<boolean>;
+    saveScrim(scrim: ScrimInternal): Promise<boolean>;
 
     /**
     * Delete all copies of a scrim.
     * Returns true if the scrim was successfully purged.
     * @param scrim
     */
-    purgeScrim(scrim: Scrim): Promise<boolean>;
+    purgeScrim(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Delete only one copy of a scrim.
@@ -58,7 +58,7 @@ export interface IScrimManagerService {
      * Get a scrim by any one of its snowflakes.
      * @param snowflake 
      */
-    getScrimBySnowflake(snowflake: Snowflake): Promise<Scrim>;
+    getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal>;
 
     /**
      * Returns true if the snowflake is tied to any scrim.
@@ -70,7 +70,7 @@ export interface IScrimManagerService {
      * Save the settings a player used so we can reload them next time they queue.
      * @param scrim
      */
-    saveScrimSettings(scrim: Scrim): Promise<boolean>;
+    saveScrimSettings(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Return the last settings a player used, or undefined if not found.
@@ -104,7 +104,7 @@ export class ScrimManagerService implements IScrimManagerService {
         return `scrim:${snowflake}`;
     }
 
-    getKeys = (scrim: Scrim): Array<string> => { 
+    getKeys = (scrim: ScrimInternal): Array<string> => { 
         return [
             ...scrim.playerDiscordIds,
             ...scrim.messageIds
@@ -115,7 +115,7 @@ export class ScrimManagerService implements IScrimManagerService {
         return `scrimsettings:${playerId}`;
     }
     
-    saveScrim = async (scrim: Scrim): Promise<boolean> => {
+    saveScrim = async (scrim: ScrimInternal): Promise<boolean> => {
         console.log(`These keys are being saved: ${scrim.state} ${this.getKeys(scrim)}`);
         console.log(`This scrim is being saved: \n${JSON.stringify(scrim, null, 2)}`);
 
@@ -124,7 +124,7 @@ export class ScrimManagerService implements IScrimManagerService {
         return true;
     } 
 
-    purgeScrim = async (scrim: Scrim): Promise<boolean> => {
+    purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
         console.log(`These keys are being purged: ${scrim.state} ${this.getKeys(scrim)}`);
 
         await Promise.all(this.getKeys(scrim).map(async e => this.redis.del(this.getKey(e))));
@@ -146,12 +146,12 @@ export class ScrimManagerService implements IScrimManagerService {
         });
     }
 
-    getScrimBySnowflake = async (snowflake: string): Promise<Scrim> => {
+    getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal> => {
         console.log(`This key is being fetched: ${this.getKey(snowflake)}`);
 
         const serializedScrim = await this.redis.get(this.getKey(snowflake));
         if (!serializedScrim) {throw new Error(`${snowflake} scrim not found.`);}
-        const scrim = JSON.parse(serializedScrim) as Scrim;
+        const scrim = JSON.parse(serializedScrim) as ScrimInternal;
         return scrim;
     }
 
@@ -162,7 +162,7 @@ export class ScrimManagerService implements IScrimManagerService {
         return Boolean(await this.redis.exists(this.getKey(snowflake)));
     }
 
-    saveScrimSettings = async (scrim: Scrim): Promise<boolean> => { 
+    saveScrimSettings = async (scrim: ScrimInternal): Promise<boolean> => { 
         const settings = new ScrimSettings(scrim);
         const serializedSettings = JSON.stringify(settings);
         await this.redis.set(this.getSettingsKey(scrim.authorDiscordId), serializedSettings);

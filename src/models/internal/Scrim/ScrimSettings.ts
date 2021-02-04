@@ -1,9 +1,9 @@
 import {Mode} from "../../db/Enums/Mode";
-import {Scrim} from "./Scrim";
+import {ScrimInternal} from "./Scrim";
 import {ScrimType} from "./ScrimType";
 
 export class ScrimSettings {
-    constructor(scrim: Scrim) { 
+    constructor(scrim: ScrimInternal) { 
         this.scrimType = scrim.scrimType;
         this.numGames = scrim.numGames;
         this.mode = scrim.mode;

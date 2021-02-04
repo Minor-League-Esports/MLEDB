@@ -1,7 +1,7 @@
 import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
-import {Scrim} from "../../models/internal/Scrim/Scrim";
+import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
@@ -11,15 +11,15 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import { ISeasonService } from "../Season/SeasonService";
 
 export interface IScrimSetupService {
-    getSetupEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
     prepareSetupEmbed(message: Message): Promise<void>;
 
-    getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
     prepareConfirmationEmbed(message: Message): Promise<void>;
 
-    getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed>;
+    getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -105,7 +105,7 @@ Press 🚫 to cancel.`;
         ];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: Scrim): Promise<[string, string]> {
+    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -135,7 +135,7 @@ Press 🚫 to cancel.`;
         return;
     }
 
-    async getSetupEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
@@ -182,13 +182,13 @@ Press 🚫 to cancel.`;
         return;
     }
 
-    async getConfirmationEmbed(scrim: Scrim): Promise<MessageEmbed> { 
+    async getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> { 
         const embed = await this.getSetupEmbed(scrim);
         embed.addField(...(await this.getEmbedFieldConfirmation()));
         return embed;
     }
 
-    async getCompleteEmbed(scrim: Scrim): Promise<MessageEmbed> {
+    async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
             .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
