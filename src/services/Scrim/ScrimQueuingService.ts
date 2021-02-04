@@ -65,8 +65,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
-            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle(`${reason}`);
@@ -80,8 +80,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
-            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setDescription(await this.getEmbedDescription(scrim))
@@ -96,8 +96,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
-            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setTitle("Setup complete.")
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
         return embed;

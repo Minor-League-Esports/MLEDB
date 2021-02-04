@@ -1,5 +1,6 @@
 import {Client, DMChannel, Message, Snowflake, TextChannel} from "discord.js";
 import {inject, injectable} from "inversify";
+import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
@@ -165,6 +166,10 @@ export interface IScrimInternalService {
     setTypeIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
 
     setMode(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
+
+    setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
+
+    setLeagueIfLegal(scrim: ScrimInternal, league: League): Promise<boolean>;
 
     getNumSpots(scrim: ScrimInternal): Promise<number>;
 
@@ -430,7 +435,7 @@ export class ScrimInternalService implements IScrimInternalService {
     setTypeIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => { 
         if (scrim.scrimType === scrimType) {return false;}
         if (scrimType === ScrimType.COMPETITIVE &&
-            await this.seasonService.getCurrentSeason()) {
+            !(await this.seasonService.getCurrentSeason())) {
             return false;
         }
 
@@ -443,6 +448,21 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.mode === mode) {return false;}
         scrim.isDirty = true;
         scrim.mode = mode;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setIsHostedIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
+        if (scrim.isHosted === bool ||
+            !scrim.authorCanHost) {return false;}
+        scrim.isDirty = true;
+        scrim.isHosted = bool;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => { 
+        if (scrim.league !== league && !scrim.isHosted) {return false;}
+        scrim.isDirty = true;
+        scrim.league = league;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

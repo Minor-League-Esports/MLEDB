@@ -11,6 +11,7 @@ import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export interface IScrimStateService { 
     /**
@@ -30,6 +31,7 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
     start = async (scrim: ScrimInternal): Promise<void> => {
@@ -114,10 +116,15 @@ export class ScrimStateService implements IScrimStateService {
                 await this.empty(scrim);
                 break;
             
-            // COLLECT_LOBBY_INFO
-            // COLLECT_REPLAYS
+            // CHECK_LOBBY_INFO
             case ScrimState.GO_TO_COLLECT_LOBBY_INFO:
                 await this.goToCollectLobbyInfo(scrim);
+                break;
+            
+            // COLLECT_LOBBY_INFO
+            // COLLECT_REPLAYS
+            case ScrimState.CHECK_LOBBY_INFO:
+                await this.checkLobbyInfo(scrim);
                 break;
 
             // COLLECT_REPLAYS
@@ -150,10 +157,10 @@ export class ScrimStateService implements IScrimStateService {
      */
     goToCollectSettings = async (scrim: ScrimInternal): Promise<void> => { 
         const setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
-            ?.send(await this.scrimSetupService.getSetupEmbed(scrim)) as Message;
+            ?.send(await this.scrimSetupService.getSetupEmbedCompact(scrim)) as Message;
         await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
 
-        this.scrimSetupService.prepareSetupEmbed(setupMessage);
+        this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
 
         await this.set(scrim, ScrimState.CHECK_SETTINGS);
     }
@@ -182,7 +189,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             return;
         }
-        if (scrim.isDirty) {await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));}
+        if (scrim.isDirty) {await setupMessage.edit(await this.scrimSetupService.getSetupEmbedCompact(scrim));}
         await this.scrimInternalService.clean(scrim);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
@@ -239,11 +246,18 @@ export class ScrimStateService implements IScrimStateService {
      */
     goToCollectPlayers = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.setCreatedTime(scrim);
+        if (scrim.isHosted) {
+            await this.scrimInternalService.removePlayer(
+                scrim,
+                await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
+            );
+        }
+
         const queueMessage = await (await this.scrimChannelService.getScrimChannel())
             .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
         await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
-
         this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
+
         (await this.scrimInternalService.getSetupMessage(scrim))
             ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
 
@@ -256,7 +270,8 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim 
      */
     checkFull = async (scrim: ScrimInternal): Promise<void> => {
-        if (await this.scrimInternalService.isEmpty(scrim)) {
+        if (await this.scrimInternalService.isEmpty(scrim) &&
+            !scrim.isHosted) {
             await this.set(scrim, ScrimState.EMPTY);
             return;
         }
@@ -370,6 +385,10 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim 
      */
     goToCollectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => { 
+        const pendingMessage = await (await this.scrimChannelService.getReportChannel())
+            .send(await this.scrimPendingService.getPendingEmbed(scrim));
+        await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
+
         await this.scrimInternalService.generateLobbyInfo(scrim);
 
         // send every player the lobby info DM
@@ -379,10 +398,11 @@ export class ScrimStateService implements IScrimStateService {
                 ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
         }
 
-        const pendingMessage = await (await this.scrimChannelService.getReportChannel())
-            .send(await this.scrimPendingService.getPendingEmbed(scrim));
-        await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
+        await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
+    }
+
     checkLobbyInfo = async (scrim: ScrimInternal): Promise<void> => { 
+        
 
         await this.set(scrim, ScrimState.COLLECT_REPLAYS);
     }

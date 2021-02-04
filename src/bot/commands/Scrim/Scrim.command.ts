@@ -21,7 +21,7 @@ export abstract class StartScrimCommand {
     async queue(command: CommandMessage): Promise<void> {
         if (command.deletable) {command.delete();}
 
-        const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
             const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
             await command.author.send(
@@ -34,7 +34,7 @@ export abstract class StartScrimCommand {
             return;
         }
 
-        const scrim = new ScrimInternal(player.discordId);
+        const scrim = new ScrimInternal(player);
         const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
         if (settings) {await this.scrimInternalService.applySettings(scrim, settings);}
         await this.scrimStateService.start(scrim);
@@ -42,7 +42,7 @@ export abstract class StartScrimCommand {
 
     @Command("killscrims")
     @MLECommand()
-    async killQueue(): Promise<void> { 
+    async killScrims(): Promise<void> { 
         await this.scrimManagerService.purgeAllScrims();
     }
 }

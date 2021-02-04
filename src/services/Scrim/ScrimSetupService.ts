@@ -8,12 +8,14 @@ import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
-import { ISeasonService } from "../Season/SeasonService";
+import {ISeasonService} from "../Season/SeasonService";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    prepareSetupEmbed(message: Message): Promise<void>;
+    getSetupEmbedCompact(scrim: ScrimInternal): Promise<MessageEmbed>;
+
+    prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
 
     getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
@@ -30,13 +32,12 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
-    async getEmbedReactions(): Promise<Array<string>> {
-        if (await this.seasonService.getCurrentSeason()) { 
-            return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "💪", "🔠"];
-        }
+    async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
+        const reactions = ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🔠", "🤝"];
+        if (await this.seasonService.getCurrentSeason()) {reactions.push("💪");}
+        if (scrim.authorCanHost) {reactions.push("💳");}
 
-        // TODO: Remove the SOLOS option once testing is complete
-        return ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🤝", "🔠", "1️⃣"];
+        return reactions;
     }
 
     async getEmbedConfirmationReactions(): Promise<Array<string>> { 
@@ -49,14 +50,39 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedDescription(): Promise<string> {
         return `Set your queue preferences.
-Press ✅ to complete. You will be asked for confirmation.
-Press 🚫 to cancel.`;
+                Press ✅ to complete. You will be asked for confirmation.
+                Press 🚫 to cancel.`;
+    }
+
+    async getEmbedFieldMode(): Promise<[string, string, boolean]> { 
+        const title = "Game Mode";
+        const text = ["2️⃣ - Doubles", "3️⃣ - Standard"];
+        return [title, text.join("\n"), true];
+    }
+
+    async getEmbedFieldNumGames(): Promise<[string, string, boolean]> {
+        const title = "Game Count";
+        const text = ["5️⃣ - Best of 5", "7️⃣ - Best of 7"];
+        return [title, text.join("\n"), true];
+    }
+
+    async getEmbedFieldScrimType(): Promise<[string, string]> {
+        const title = "Scrim Type";
+        const text = [
+            "🔠 `Round Robin` - Play with different combos.",
+            "🤝 `Casual     ` - Play without league requirements or Elo.",
+            "💪 `Competitive` - Play competitively, solo or with a team."
+        ];
+        // Done this way to make ^that line up correctly here
+        if (!(await this.seasonService.getCurrentSeason())) {text.pop();}
+
+        return [title, text.join("\n")];
     }
 
     async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
         return [
             "2️⃣ - Doubles",
-            "Create a 2s scrim",
+            "Play 2s",
             true
         ];
     }
@@ -64,29 +90,8 @@ Press 🚫 to cancel.`;
     async getEmbedFieldStandard(): Promise<[string, string, boolean]> {
         return [
             "3️⃣ - Standard",
-            "Create a 3s scrim",
+            "Play 3s",
             true
-        ];
-    }
-
-    async getEmbedFieldCasual(): Promise<[string, string]> {
-        return [
-            "🤝 - Casual",
-            "Create a casual scrim.\nThis will not impact Elo or eligibility."
-        ];
-    }
-
-    async getEmbedFieldCompetitive(): Promise<[string, string]> {
-        return [
-            "💪 - Competitive",
-            "Create a competitive scrim, solo or with a team."
-        ];
-    }
-
-    async getEmbedFieldRoundRobin(): Promise<[string, string]> {
-        return [
-            "🔠 - Round Robin",
-            "Create a round robin scrim."
         ];
     }
 
@@ -94,7 +99,8 @@ Press 🚫 to cancel.`;
         return [
             "5️⃣ - Best of 5",
             "Create a Best of 5 Scrim",
-            true];
+            true
+        ];
     }
 
     async getEmbedFieldBo7(): Promise<[string, string, boolean]> {
@@ -105,19 +111,53 @@ Press 🚫 to cancel.`;
         ];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
+    async getEmbedFieldCasual(): Promise<[string, string, boolean]> {
         return [
-            "Current Settings",
-            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-            \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
+            "🤝 - Casual",
+            "This will not impact Elo or eligibility, and have no league requirements.",
+            true
         ];
     }
 
-    async getEmbedFieldPleaseNote(): Promise<[string, string]> { 
+    async getEmbedFieldCompetitive(): Promise<[string, string, boolean]> {
+        return [
+            "💪 - Competitive",
+            "Play a competitive best-of series, solo or with a team.",
+            true
+        ];
+    }
+
+    async getEmbedFieldRoundRobin(): Promise<[string, string, boolean]> {
+        return [
+            "🔠 - Round Robin",
+            "Play games with different combinations of players.",
+            true
+        ];
+    }
+
+    async getEmbedFieldCanHost(): Promise<[string, string]> { 
+        return [
+            "💳 - Host A Scrim",
+            "Host this scrim without playing in it. Useful for try outs."
+        ];
+    }
+
+    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+        const title = "Current Settings";
+        const text =
+            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
+            \`Mode    :\` **${modeToString(scrim.mode)}**
+            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHosted}**` : ""}
+            ${scrim.authorCanHost ? `\`League  :\` **${scrim.league}**` : ""}`;
+        return [title, text, true];
+    }
+
+    async getEmbedFieldPleaseNote(): Promise<[string, string, true]> { 
         return [
             "Please Note",
-            "Bots cannot remove DM reactions, so you must un-react before re-using a button."
+            "Bots cannot remove DM reactions, so you must un-press then re-press buttons.",
+            true
         ];
     }
 
@@ -128,8 +168,8 @@ Press 🚫 to cancel.`;
         ];
     }
 
-    async prepareSetupEmbed(message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedReactions()) {
+    async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
+        for (const reaction of await this.getEmbedReactions(scrim)) {
             await message.react(reaction);
         }
         return;
@@ -137,41 +177,75 @@ Press 🚫 to cancel.`;
 
     async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
-            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle(await this.getEmbedTitle())
-            .setDescription(await this.getEmbedDescription())
-            .addField("\u200b", "\u200b")
+            .setDescription(await this.getEmbedDescription());
+
+        if (scrim.authorCanHost) {
+            embed
+                .addField(...(await this.getEmbedFieldCanHost()))
+                .addField("\u200b", "\u200b");
+        }
+
+        embed
             .addField(...(await this.getEmbedFieldDoubles()))
             .addField(...(await this.getEmbedFieldStandard()))
-            .addField("\u200b", "\u200b");
-        
-        if (await this.seasonService.getCurrentSeason()) {
-            embed
-                .addField(...(await this.getEmbedFieldCasual()))
-                .addField(...(await this.getEmbedFieldCompetitive()))
-                .addField(...(await this.getEmbedFieldRoundRobin()));
-        }
-        else { 
-            embed
-                .addField(...(await this.getEmbedFieldCasual()))
-                .addField(...(await this.getEmbedFieldRoundRobin()));
-        }
-        
+            .addField("\u200b", "\u200b", true);
+
         if (scrim.scrimType === ScrimType.COMPETITIVE ||
-            scrim.scrimType === ScrimType.CASUAL) { 
+            scrim.scrimType === ScrimType.CASUAL) {
             embed
-                .addField("\u200b", "\u200b")
                 .addField(...(await this.getEmbedFieldBo5()))
-                .addField(...(await this.getEmbedFieldBo7()));
+                .addField(...(await this.getEmbedFieldBo7()))
+                .addField("\u200b", "\u200b", true);
         }
-        
+
+        embed
+            .addField(...(await this.getEmbedFieldRoundRobin()))
+            .addField(...(await this.getEmbedFieldCasual()));
+
+        if (await this.seasonService.getCurrentSeason()) {
+            embed.addField(...(await this.getEmbedFieldCompetitive()));
+        }
+
         embed
             .addField("\u200b", "\u200b")
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPleaseNote()));
+
+        return embed;
+    }
+
+    async getSetupEmbedCompact(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setFooter(await this.brandingService.getRandomFooter())
+            .setTimestamp()
+            .setTitle(await this.getEmbedTitle())
+            .setDescription(await this.getEmbedDescription());
+
+        if (scrim.authorCanHost) {
+            embed.addField(...(await this.getEmbedFieldCanHost()));
+        }
+
+        embed.addField(...(await this.getEmbedFieldMode()));
+            
+        if (scrim.scrimType === ScrimType.COMPETITIVE ||
+            scrim.scrimType === ScrimType.CASUAL) {
+            embed.addField(...(await this.getEmbedFieldNumGames()));
+        }
+
+        embed
+            .addField(...(await this.getEmbedFieldScrimType()))
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
+            .addField(...(await this.getEmbedFieldPleaseNote()));
+
+        embed;
+
         return embed;
     }
 
@@ -190,8 +264,8 @@ Press 🚫 to cancel.`;
 
     async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague((await this.scrimService.getAuthor(scrim)).league))
-            .setThumbnail(await this.brandingService.getLeagueBadge((await this.scrimService.getAuthor(scrim)).league))
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle("Setup complete.")

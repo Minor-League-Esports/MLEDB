@@ -10,6 +10,7 @@ import {IScrimPendingService} from "./ScrimPendingService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimCollectorService {
     /**
@@ -116,6 +117,30 @@ export class ScrimCollectorService implements IScrimCollectorService {
             case "🔠":
                 await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.ROUND_ROBIN);
                 break;
+            
+            case "💳":
+                await this.scrimInternalService.setIsHostedIfLegal(scrim, !scrim.isHosted);
+                break;
+
+            case "🇫":
+                await this.scrimInternalService.setLeagueIfLegal(scrim, League.FOUNDATION);
+                break;
+
+            case "🇦":
+                await this.scrimInternalService.setLeagueIfLegal(scrim, League.ACADEMY);
+                break;
+
+            case "🇨":
+                await this.scrimInternalService.setLeagueIfLegal(scrim, League.CHAMPION);
+                break;
+
+            case "🇲":
+                await this.scrimInternalService.setLeagueIfLegal(scrim, League.MASTER);
+                break;
+
+            case "🇵":
+                await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
+                break;
         }
 
         return [CollectorHelperExitStatus.SUCCESS];
@@ -153,12 +178,18 @@ export class ScrimCollectorService implements IScrimCollectorService {
         switch (reaction.emoji.name) {
             // Solo-queue
             case "✅": {
+                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
+                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You cannot join scrims that you are hosting.", false));
+                    return [CollectorHelperExitStatus.WAIT];
+                }
+
                 if (await this.scrimManagerService.isQueued(player.discordId)) {
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
 
-                if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
+                if (scrim.scrimType !== ScrimType.CASUAL &&
+                    player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
@@ -171,6 +202,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 
             // Team-queue
             case "☑️": {
+                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
+                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You cannot join scrims that you are hosting.", false));
+                    return [CollectorHelperExitStatus.WAIT];
+                }
+
                 if (scrim.scrimType === ScrimType.CASUAL ||
                     scrim.scrimType === ScrimType.COMPETITIVE) {
                     // Ensure that if the player is queued already, that it's in this scrim.
@@ -196,6 +232,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             // Leave queue
             case "🚫": {
+                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) { 
+                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have closed this scrim."));
+                    await this.scrimInternalService.setCancel(scrim, "This scrim has been closed by the host.");
+                    break;
+                }
+
                 if (await this.scrimInternalService.isQueued(scrim, player)) {                    
                     const team = await this.scrimInternalService.getTeamByPlayer(scrim, player);
                     if (team) { 
@@ -309,6 +351,24 @@ export class ScrimCollectorService implements IScrimCollectorService {
             // Since the team failed to be added, we need to add the player back into the scrim.
             if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
+        }
+
+
+        // Stop if someone is in the wrong league and this isn't casual.
+        if (scrim.scrimType !== ScrimType.CASUAL) { 
+            const isWrongLeague = await Promise.all([
+                ...(players.map(e => e.league !== scrim.league))
+            ]);
+            if (isWrongLeague.some(e => e)) {
+                message.reply("You pinged somebody who is in the wrong league.")
+                    .then(m => {
+                        if (m.deletable) {m.delete({timeout: 5000});}
+                    });
+
+                // Since the team failed to be added, we need to add the player back into the scrim.
+                if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+                return [CollectorHelperExitStatus.SUCCESS];
+            }
         }
 
         // If something weird happens, tell the pinger
