@@ -34,6 +34,9 @@ export enum CollectorHelperExitStatus {
     SUCCESS = "SUCCESS",
     WAIT = "WAIT",
     FAIL = "FAIL",
+    /**
+     * Immediately exit the collector, do not call the .finally function
+     */
     DIE = "DIE"
 }
 
