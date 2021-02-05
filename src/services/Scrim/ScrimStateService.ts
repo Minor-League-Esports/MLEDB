@@ -236,11 +236,9 @@ export class ScrimStateService implements IScrimStateService {
             filter: (reaction: MessageReaction, user: User) => !user.bot && scrim.collectConfirmationFrom.includes(user.id)
         });
         collector.finally(async () => {
+            const scrim = await this.scrimManagerService.getScrimBySnowflake(setupMessage.id);
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(
-                await this.scrimManagerService.getScrimBySnowflake(setupMessage.id),
-                ScrimState.GO_TO_COLLECT_PLAYERS
-            );
+            await this.set(scrim, ScrimState.GO_TO_COLLECT_PLAYERS);
         });
         collector.start();
     }
@@ -321,8 +319,11 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             return;
         }
-        if (scrim.isDirty) {await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));}
-        await this.scrimInternalService.clean(scrim);
+
+        if (scrim.isDirty) {
+            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.scrimInternalService.clean(scrim);
+        }
 
         await this.scrimInternalService.clearLastReactor(scrim);
 
@@ -356,7 +357,14 @@ export class ScrimStateService implements IScrimStateService {
         const pingedUserId = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
 
         const pingsMessage = await queueMessage.channel
-            .send(`<@${pingedUserId}>, please send a single message, pinging every player you want to add to this scrim.`);
+            .send({
+                content: `<@${pingedUserId}>`,
+                embed: await this.scrimQueuingService.getGenericEmbed(
+                    scrim,
+                    "Please send a single message, pinging every player you want to add to this scrim.",
+                    false
+                )
+            });
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.collectPings, {
@@ -383,49 +391,51 @@ export class ScrimStateService implements IScrimStateService {
         }
         const toConfirm = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
         const pingsMessage = await queueMessage.channel
-            .send(`${toConfirm.map(e => `<@${e.discordId}>`).join(", ")}
+            .send({
+                content: `${toConfirm.map(e => `<@${e.discordId}>`).join(", ")}`,
+                embed: await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
+            });
+        await this.scrimInternalService.setPingsMessage(scrim, pingsMessage);
 
-You have been added to a scrim by <@${(await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId}>.
-Press ✅ to confirm.
-Press 🚫 to cancel.`);
-        for (const reaction of ["✅", "🚫"]) { 
-            await pingsMessage.react(reaction);
-        }
+        this.scrimQueuingService.setupConfirmPingsEmbed(pingsMessage);
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.confirmPings, {
             collectorType: CollectorType.REACTION,
             collectorTarget: pingsMessage,
-            filter: (r: MessageReaction, u: User) => toConfirm.map(e => e.discordId).includes(u.id),
-            timeout: 30000 // 30 seconds
+            timeout: 30000, // 30 seconds
+            filter: (reaction: MessageReaction, user: User) => toConfirm.map(e => e.discordId).includes(user.id)
         });
         collector.finally(async () => {
-            if (pingsMessage.deletable) {pingsMessage.delete();}
+            const scrim = await this.scrimManagerService.getScrimBySnowflake(queueMessage.id);
 
             // If everyone confirmed, add the players to the queue.
-            if (!(await this.scrimManagerService.getScrimBySnowflake(queueMessage.id))
-                ?.collectConfirmationFrom.length) {
-                const scrim = await this.scrimManagerService.getScrimBySnowflake(queueMessage.id);
+            if (!scrim.collectConfirmationFrom.length) {
                 const players = await Promise.all(
                     scrim.hasConfirmed.map(e => this.playerService.getPlayerByDiscordId(e))
                 );
-                scrim.collectPingsAsTeam
+                const added = scrim.collectPingsAsTeam
                     ? await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players)
                     : await this.scrimInternalService.addPlayers(scrim, players);
-                return;
+                // TODO: this code is also called in the CollectorService. 
+                // Should find a better home for this so it isn't lost.
+                if (added) { 
+                    await Promise.all(players.map(async e => { 
+                        this.discordClient.users.cache.get(e.discordId)
+                            ?.send(await this.scrimQueuingService.getGenericEmbed(
+                                scrim,
+                                "You have joined this scrim."
+                            ));
+                    }));
+                }
             }
 
             // Clear out all our settings before going back into the queue loop.
-            await this.scrimInternalService.clearCollectPingsFrom(
-                await this.scrimManagerService.getScrimBySnowflake(queueMessage.id)
-            );
-            await this.scrimInternalService.clearCollectConfirmationFrom(
-                await this.scrimManagerService.getScrimBySnowflake(queueMessage.id)
-            );
-            await this.set(
-                await this.scrimManagerService.getScrimBySnowflake(queueMessage.id),
-                ScrimState.CHECK_FULL
-            );
+            if (pingsMessage.deletable) {pingsMessage.delete();}
+            await this.scrimInternalService.clearPingsMessage(scrim);
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
+            await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
+            await this.set(scrim, ScrimState.CHECK_FULL);
         });
         collector.start();
     }

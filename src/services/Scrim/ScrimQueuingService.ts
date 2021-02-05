@@ -12,7 +12,11 @@ import {IPlayerService} from "../Player/PlayerService";
 export interface IScrimQueuingService {
     setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
 
+    setupConfirmPingsEmbed(message: Message): Promise<void>;
+
     getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
+
+    getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
     getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
 }
@@ -21,17 +25,21 @@ export interface IScrimQueuingService {
 export class ScrimQueuingService implements IScrimQueuingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
-    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
+    @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
-    async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
+    async getQueuingEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return ["✅", "🚫"];
         }
         return ["✅", "☑️", "🚫"];
     }
 
-    async getEmbedDescription(scrim: ScrimInternal): Promise<string> {        
+    async getConfirmPingsEmbedReactions(): Promise<Array<string>> {
+        return ["✅", "🚫"];
+    }
+
+    async getEmbedDescription(scrim: ScrimInternal): Promise<string> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return `To join this scrim, press ✅.
             To leave this scrim, press 🚫.`;
@@ -40,6 +48,12 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return `To join this scrim, press ✅.
             To join this scrim with teammates, press ☑️.
             To leave this scrim, press 🚫.`;
+    }
+
+    async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
+        return `You have been added to a scrim by <@${(await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId}>.
+Press ✅ to confirm.
+Press 🚫 to cancel.`;
     }
 
     async getEmbedFieldIsFull(): Promise<[string, string]> {
@@ -51,8 +65,8 @@ export class ScrimQueuingService implements IScrimQueuingService {
             "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
-            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimService.getNumSpots(scrim)}**`,
+            \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
+            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
         ];
     }
@@ -68,10 +82,49 @@ export class ScrimQueuingService implements IScrimQueuingService {
     }
 
     async setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedReactions(scrim)) {
+        for (const reaction of await this.getQueuingEmbedReactions(scrim)) {
             await message.react(reaction);
         }
         return;
+    }
+
+    async setupConfirmPingsEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.getConfirmPingsEmbedReactions()) {
+            await message.react(reaction);
+        }
+        return;
+    }
+
+    async getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setFooter(await this.brandingService.getRandomFooter())
+            .setTimestamp()
+            .setDescription(await this.getEmbedDescription(scrim))
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+
+        if (scrim.isHosted) {
+            embed.addField(...(await this.getEmbedFieldHost(scrim)));
+        }
+
+        if (await this.scrimInternalService.isFull(scrim)) {
+            embed.addField(...(await this.getEmbedFieldIsFull()));
+        }
+
+        return embed;
+    }
+
+    async getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setFooter(await this.brandingService.getRandomFooter())
+            .setTimestamp()
+            .setDescription(await this.getEmbedConfirmPingsDescription(scrim))
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+
+        return embed;
     }
 
     async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> { 
@@ -84,26 +137,6 @@ export class ScrimQueuingService implements IScrimQueuingService {
         
         if (settings) {  
             embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
-        }
-
-        return embed;
-    }
-
-    async getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
-            .setDescription(await this.getEmbedDescription(scrim))
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
-        
-        if (scrim.isHosted) { 
-            embed.addField(...(await this.getEmbedFieldHost(scrim)));
-        }
-
-        if (await this.scrimService.isFull(scrim)) {
-            embed.addField(...(await this.getEmbedFieldIsFull()));
         }
 
         return embed;

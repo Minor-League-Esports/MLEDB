@@ -200,6 +200,12 @@ export interface IScrimInternalService {
 
     getQueueMessage(scrim: ScrimInternal): Promise<Message | undefined>;
 
+    setPingsMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
+
+    getPingsMessage(scrim: ScrimInternal): Promise<Message | undefined>;
+
+    clearPingsMessage(scrim: ScrimInternal): Promise<boolean>;
+
     setLobbyMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getLobbyMessage(scrim: ScrimInternal): Promise<Message | undefined>;
@@ -541,6 +547,24 @@ export class ScrimInternalService implements IScrimInternalService {
     getQueueMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.queueMessageChannelId) as TextChannel;
         return channel?.messages.fetch(scrim.queueMessageId);
+    }
+
+    setPingsMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
+        scrim.pingsMessageChannelId = message.channel.id;
+        scrim.pingsMessageId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getPingsMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
+        if (!scrim.pingsMessageChannelId || !scrim.pingsMessageId) {return;}
+        const channel = this.discordClient.channels.cache.get(scrim.pingsMessageChannelId) as TextChannel;
+        return channel?.messages.fetch(scrim.pingsMessageId);
+    }
+    clearPingsMessage = async (scrim: ScrimInternal): Promise<boolean> => { 
+        scrim.messageIds = scrim.messageIds.filter(e => e !== scrim.pingsMessageId);
+        delete scrim.pingsMessageId;
+        delete scrim.pingsMessageChannelId;
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     setLobbyMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {

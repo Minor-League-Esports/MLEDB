@@ -64,6 +64,9 @@ export class ScrimInternal {
     queueMessageId: Snowflake;
     queueMessageChannelId: Snowflake;
 
+    pingsMessageId?: Snowflake;
+    pingsMessageChannelId?: Snowflake;
+
     lobbyMessageId: Snowflake;
     lobbyMessageChannelId: Snowflake;
 

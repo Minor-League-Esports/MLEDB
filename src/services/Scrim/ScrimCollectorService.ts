@@ -285,6 +285,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -299,6 +300,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     .then(m => {
                         if (m.deletable) {m.delete({timeout: 5000});}
                     });
+                await this.scrimInternalService.clearCollectPingsFrom(scrim);
                 return [CollectorHelperExitStatus.SUCCESS];
             }
             await this.scrimInternalService.removePlayer(
@@ -323,12 +325,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 });
 
             // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {
-                await this.scrimInternalService.removePlayer(
-                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                    pingerPlayer
-                );
-            }
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -340,12 +338,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 });
 
             // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {
-                await this.scrimInternalService.removePlayer(
-                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                    pingerPlayer
-                );
-            }
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -358,6 +352,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             // Since we failed to add players, we need to add the player back into the scrim.
             if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -377,12 +372,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 });
 
             // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {
-                await this.scrimInternalService.removePlayer(
-                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                    pingerPlayer
-                );
-            }
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -399,12 +390,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     });
 
                 // Since we failed to add players, we need to add the player back into the scrim.
-                if (pingerIsQueued) {
-                    await this.scrimInternalService.removePlayer(
-                        await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                        pingerPlayer
-                    );
-                }
+                if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+                await this.scrimInternalService.clearCollectPingsFrom(scrim);
                 return [CollectorHelperExitStatus.SUCCESS];
             }
         }
@@ -418,12 +405,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 });
 
             // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {
-                await this.scrimInternalService.removePlayer(
-                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                    pingerPlayer
-                );
-            }
+            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
+            return [CollectorHelperExitStatus.SUCCESS];
         }
 
         return [CollectorHelperExitStatus.SUCCESS];
@@ -436,13 +420,15 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
-            case "✅": {
-                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
-                return [CollectorHelperExitStatus.WAIT];
-            }
-
             case "🚫":
                 return [CollectorHelperExitStatus.SUCCESS];
+            
+            case "✅": {
+                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                if (!scrim.collectConfirmationFrom.length) {
+                    return [CollectorHelperExitStatus.SUCCESS];
+                }
+            }
         }
 
         return [CollectorHelperExitStatus.WAIT];
