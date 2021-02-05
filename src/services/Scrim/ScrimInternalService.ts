@@ -380,9 +380,25 @@ export class ScrimInternalService implements IScrimInternalService {
 
     generateTeams = async (scrim: ScrimInternal): Promise<boolean> => {
         switch (scrim.scrimType) {
-            // TODO: these types should all have their own generation methods
+            // Set any pre-arranged teams randomly as team1 and team2.
+            // For each vacancy on each team, shuffle the player list and find the first player with no team.
             case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE:
+            case ScrimType.COMPETITIVE: {
+                const team1 = (Math.round(Math.random()) ? scrim.teams.shift() : scrim.teams.pop()) ?? [];
+                const team2 = scrim.teams.pop() ?? [];
+                for (const team of [team1, team2]) { 
+                    while (team.length < modeToInt(scrim.mode)) {
+                        await this.shufflePlayers(scrim);
+                        const playerId =
+                            scrim.playerDiscordIds.find(e => ![...team1, ...team2].includes(e));
+                        team.push(playerId as Snowflake);
+                    }
+                }
+                scrim.teams = [team1, team2];
+                return await this.scrimManagerService.saveScrim(scrim);
+            }
+            
+            // Randomize the list of players and split them into two teams.
             case ScrimType.ROUND_ROBIN: {
                 await this.shufflePlayers(scrim);
                 scrim.teams[0] = scrim.playerDiscordIds.slice(0, modeToInt(scrim.mode));
