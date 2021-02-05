@@ -41,11 +41,19 @@ export interface IScrimCollectorService {
     collectPlayer(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
     /**
-     * Collect pings from a potential player and create a team.
+     * Collect pings from a potential player.
      * SUCCESS unless we fail to find a scrim, in which case we WAIT.
      * @param message 
      */
     collectPings(message: Message): Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Collect reactions from anyone who was pinged to join a scrim.
+     * SUCCESS if anyone cancels, otherwise WAIT.
+     * @param reaction 
+     * @param user 
+     */
+    confirmPings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect lobby info from the scrim author.
@@ -83,7 +91,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "✅": 
-                await this.scrimInternalService.setConfirmSettings(scrim);
+                await this.scrimInternalService.setCollectConfirmationFrom(
+                    scrim,
+                    [await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)]
+                );
                 break;
 
             case "🚫":
@@ -154,7 +165,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "☑️": {
-                await this.scrimInternalService.clearConfirmSettings(scrim);
+                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 return [CollectorHelperExitStatus.SUCCESS];
             }
 
@@ -179,8 +190,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             // Solo-queue
             case "✅": {
                 if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
-                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You cannot join scrims that you are hosting.", false));
-                    return [CollectorHelperExitStatus.WAIT];
+                    await this.scrimInternalService.setCollectPingsFrom(scrim, player, false);
+                    break;
                 }
 
                 if (await this.scrimManagerService.isQueued(player.discordId)) {
@@ -203,8 +214,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             // Team-queue
             case "☑️": {
                 if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
-                    await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You cannot join scrims that you are hosting.", false));
-                    return [CollectorHelperExitStatus.WAIT];
+                    await this.scrimInternalService.setCollectPingsFrom(scrim, player);
+                    break;
                 }
 
                 if (scrim.scrimType === ScrimType.CASUAL ||
@@ -268,8 +279,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
         await this.scrimInternalService.setLastReactor(scrim, message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
-        const teamDiscordIds = message.mentions.members?.map(e => e.id);
-        if (!teamDiscordIds || !teamDiscordIds.length) {
+        const playerDiscordIds = message.mentions.members?.map(e => e.id);
+        if (!playerDiscordIds || !playerDiscordIds.length) {
             message.reply("I couldn't figure out who you pinged.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
@@ -290,13 +301,20 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     });
                 return [CollectorHelperExitStatus.SUCCESS];
             }
-            await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
+            await this.scrimInternalService.removePlayer(
+                await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                pingerPlayer
+            );
         }
-        teamDiscordIds.push(message.author.id);
+
+        // If the scrim is not hosted, or if the pinger is not the host, add them to the potential players.
+        if (!scrim.isHosted || pingerPlayer.discordId !== scrim.authorDiscordId) { 
+            playerDiscordIds.push(message.author.id);
+        }
 
         // Stop if anyone is already queued.
         const isQueued = await Promise.all([
-            ...(teamDiscordIds.map(async id => this.scrimManagerService.isQueued(id)))
+            ...(playerDiscordIds.map(async id => this.scrimManagerService.isQueued(id)))
         ]);
         if (isQueued.some(e => e)) {
             message.reply("You pinged somebody who is already queued in a scrim.")
@@ -304,31 +322,41 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
 
-            // Since the team failed to be added, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            // Since we failed to add players, we need to add the player back into the scrim.
+            if (pingerIsQueued) {
+                await this.scrimInternalService.removePlayer(
+                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                    pingerPlayer
+                );
+            }
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
         // Stop if there are too few remaining spots.
-        if (teamDiscordIds.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
+        if (playerDiscordIds.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
             message.reply("There aren't enough spots left for this team.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
 
-            // Since the team failed to be added, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            // Since we failed to add players, we need to add the player back into the scrim.
+            if (pingerIsQueued) {
+                await this.scrimInternalService.removePlayer(
+                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                    pingerPlayer
+                );
+            }
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
-        // Stop if one team can't hold all the players.
-        if (teamDiscordIds.length > modeToInt(scrim.mode)) {
+        // Stop if the players are being added as a team, and one team can't hold all the players.
+        if (scrim.collectPingsAsTeam && playerDiscordIds.length > modeToInt(scrim.mode)) {
             message.reply(`You pinged too many teammates for ${modeToString(scrim.mode)}.`)
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
 
-            // Since the team failed to be added, we need to add the player back into the scrim.
+            // Since we failed to add players, we need to add the player back into the scrim.
             if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             return [CollectorHelperExitStatus.SUCCESS];
         }
@@ -339,7 +367,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         let players;
         try {
             players = await Promise.all(
-                teamDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
+                playerDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
             );
         }
         catch {
@@ -348,8 +376,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
 
-            // Since the team failed to be added, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            // Since we failed to add players, we need to add the player back into the scrim.
+            if (pingerIsQueued) {
+                await this.scrimInternalService.removePlayer(
+                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                    pingerPlayer
+                );
+            }
             return [CollectorHelperExitStatus.SUCCESS];
         }
 
@@ -365,25 +398,54 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         if (m.deletable) {m.delete({timeout: 5000});}
                     });
 
-                // Since the team failed to be added, we need to add the player back into the scrim.
-                if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+                // Since we failed to add players, we need to add the player back into the scrim.
+                if (pingerIsQueued) {
+                    await this.scrimInternalService.removePlayer(
+                        await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                        pingerPlayer
+                    );
+                }
                 return [CollectorHelperExitStatus.SUCCESS];
             }
         }
 
         // If something weird happens, tell the pinger
         // this shouldn't be an issue but hey who knows
-        if (!(await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players))) {
+        if (!(await this.scrimInternalService.setCollectConfirmationFrom(scrim, players))) {
             message.reply("There was an unknown error adding your team to this scrim.")
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            
-            // Since the team failed to be added, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+
+            // Since we failed to add players, we need to add the player back into the scrim.
+            if (pingerIsQueued) {
+                await this.scrimInternalService.removePlayer(
+                    await this.scrimManagerService.getScrimBySnowflake(message.author.id),
+                    pingerPlayer
+                );
+            }
         }
 
         return [CollectorHelperExitStatus.SUCCESS];
+    }
+
+    confirmPings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 
+        if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
+
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
+        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
+
+        switch (reaction.emoji.name) {
+            case "✅": {
+                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                return [CollectorHelperExitStatus.WAIT];
+            }
+
+            case "🚫":
+                return [CollectorHelperExitStatus.SUCCESS];
+        }
+
+        return [CollectorHelperExitStatus.WAIT];
     }
 
     collectLobbyInfo = async (message: Message): Promise<CollectorHelperFunctionOutput> => {

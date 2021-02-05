@@ -4,7 +4,6 @@ import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/internal/Scrim/ScrimType";
 import {IPlayerService} from "../Player/PlayerService";
@@ -22,14 +21,6 @@ export interface IScrimInternalService {
     setState(scrim: ScrimInternal, state: ScrimState): Promise<boolean>;
 
     /**
-     * Used to save settings from the last time a player queued.
-     * Saves users a few clicks when they're trying to hurry along.
-     * @param scrim 
-     * @param settings 
-     */
-    applySettings(scrim: ScrimInternal, settings: ScrimSettings): Promise<void>;
-
-    /**
      * Used to check if message edits need to be made throughout the funnel.
      * @param scrim 
      */
@@ -44,10 +35,25 @@ export interface IScrimInternalService {
     setCancel(scrim: ScrimInternal, reason: string): Promise<boolean>;
 
     /**
-     * Used to break out of the scrim setup loop.
+     * Used to confirm a couple of steps in the scrim funnel.
      * @param scrim 
      */
-    setConfirmSettings(scrim: ScrimInternal): Promise<boolean>;
+    setCollectConfirmationFrom(scrim: ScrimInternal, players: Array<Player>): Promise<boolean>;
+
+    getCollectConfirmationFrom(scrim: ScrimInternal): Promise<Array<Player> | undefined>;
+
+    /**
+     * Removes a specific element of the array.
+     * @param scrim 
+     * @param player 
+     */
+    removeCollectConfirmationFrom(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    /**
+     * Clears the array.
+     * @param scrim 
+     */
+    clearCollectConfirmationFrom(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Used to break out of the player collection loop.
@@ -68,8 +74,9 @@ export interface IScrimInternalService {
      * If this is set at checkFull(), then we want to get pings from this player.
      * @param scrim 
      * @param player 
+     * @param asTeam
      */
-    setCollectPingsFrom(scrim: ScrimInternal, player: Player): Promise<boolean>;
+    setCollectPingsFrom(scrim: ScrimInternal, player: Player, asTeam?: boolean): Promise<boolean>;
 
     getCollectPingsFrom(scrim: ScrimInternal): Promise<Player | undefined>;
 
@@ -78,12 +85,6 @@ export interface IScrimInternalService {
      * @param scrim 
      */
     clearCollectPingsFrom(scrim: ScrimInternal): Promise<boolean>;
-
-    /**
-     * Deletes the field after we no longer needed it.
-     * @param scrim 
-     */
-    clearConfirmSettings(scrim: ScrimInternal): Promise<boolean>;
 
     setCreatedTime(scrim: ScrimInternal): Promise<boolean>;
 
@@ -221,15 +222,6 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    // TODO: Find a way to avoid calling all the saves that these functions usually call
-    applySettings = async (scrim: ScrimInternal, settings: ScrimSettings): Promise<void> => { 
-        await Promise.all([
-            this.setMode(scrim, settings.mode),
-            this.setNumGames(scrim, settings.numGames),
-            this.setTypeIfLegal(scrim, settings.scrimType)
-        ]);
-    }
-
     clean = async (scrim: ScrimInternal): Promise<boolean> => { 
         scrim.isDirty = false;
         return await this.scrimManagerService.saveScrim(scrim);
@@ -240,12 +232,33 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setConfirmSettings = async (scrim: ScrimInternal): Promise<boolean> => {
-        scrim.confirmSettings = true;
+    setCollectConfirmationFrom = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
+        scrim.collectConfirmationFrom = players.map(e => e.discordId);
+        scrim.hasConfirmed = [];
         return await this.scrimManagerService.saveScrim(scrim);
     }
-    clearConfirmSettings = async (scrim: ScrimInternal): Promise<boolean> => {
-        delete scrim.confirmSettings;
+    getCollectConfirmationFrom = async (scrim: ScrimInternal): Promise<Array<Player> | undefined> => { 
+        if (scrim.collectConfirmationFrom.length) {
+            try {
+                return await Promise.all(
+                    scrim.collectConfirmationFrom.map(e => this.playerService.getPlayerByDiscordId(e))
+                );
+            }
+            catch {
+                return;
+            }
+        }
+    }
+    removeCollectConfirmationFrom = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
+        if (!scrim.collectConfirmationFrom.includes(player.discordId)) {return false;}
+        scrim.collectConfirmationFrom = scrim.collectConfirmationFrom.filter(e => e !== player.discordId);
+        scrim.hasConfirmed.push(player.discordId);
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    clearCollectConfirmationFrom = async (scrim: ScrimInternal): Promise<boolean> => {
+        if (!scrim.collectConfirmationFrom.length) {return false;}
+        scrim.collectConfirmationFrom = [];
+        scrim.hasConfirmed = [];
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
@@ -258,8 +271,9 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setCollectPingsFrom = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
+    setCollectPingsFrom = async (scrim: ScrimInternal, player: Player, asTeam = true): Promise<boolean> => {
         scrim.collectPingsFrom = player.discordId;
+        scrim.collectPingsAsTeam = asTeam;
         return await this.scrimManagerService.saveScrim(scrim);
     }
     getCollectPingsFrom = async (scrim: ScrimInternal): Promise<Player | undefined> => {
@@ -274,6 +288,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     clearCollectPingsFrom = async (scrim: ScrimInternal): Promise<boolean> => {
         delete scrim.collectPingsFrom;
+        delete scrim.collectPingsAsTeam;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

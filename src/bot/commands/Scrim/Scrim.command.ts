@@ -34,9 +34,10 @@ export abstract class StartScrimCommand {
             return;
         }
 
-        const scrim = new ScrimInternal(player);
-        const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-        if (settings) {await this.scrimInternalService.applySettings(scrim, settings);}
+        const scrim = new ScrimInternal(
+            player,
+            await this.scrimManagerService.getScrimSettings(player.discordId)
+        );
         await this.scrimStateService.start(scrim);
     }
 

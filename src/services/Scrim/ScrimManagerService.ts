@@ -105,10 +105,12 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     getKeys = (scrim: ScrimInternal): Array<string> => { 
-        return [
+        // Sets automatically filter out duplicates upon construction
+        return [...new Set([
+            scrim.authorDiscordId,
             ...scrim.playerDiscordIds,
             ...scrim.messageIds
-        ];
+        ])];
     }
 
     getSettingsKey = (playerId: Snowflake): string => { 

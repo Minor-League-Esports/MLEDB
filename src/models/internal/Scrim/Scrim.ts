@@ -7,11 +7,12 @@ import {TYPES} from "../../../services/types";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
+import {ScrimSettings} from "./ScrimSettings";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    constructor(player: Player) {
+    constructor(player: Player, settings?: ScrimSettings) {
         this.league = player.league;
         this.authorDiscordId = player.discordId;
         this.playerDiscordIds = [player.discordId];
@@ -21,6 +22,13 @@ export class ScrimInternal {
         this.authorCanHost =
             [player.team.franchiseManager, player.team.generalManager, ...player.team.captains]
                 .includes(player);
+        
+        if (settings) {
+            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
+            if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {this.numGames = settings.numGames;}
+            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {this.scrimType = settings.scrimType;}
+            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.isHosted = settings.isHosted;}
+        }
     }
 
     isDirty = false;
@@ -32,14 +40,16 @@ export class ScrimInternal {
     authorDiscordId: Snowflake;
     playerDiscordIds: Array<Snowflake>;
     lastReactor?: Snowflake;
-    confirmSettings?: boolean;
+    collectConfirmationFrom: Array<Snowflake> = [];
+    hasConfirmed: Array<Snowflake> = [];
     collectPingsFrom?: Snowflake;
+    collectPingsAsTeam?: boolean;
 
     scrimType: ScrimType = ScrimType.CASUAL;
     numGames = 5;
     mode: Mode = Mode.DOUBLES;
-    isHosted = false;
     authorCanHost: boolean;
+    isHosted = false;
 
     teams: Array<Array<Snowflake>> = [];
 

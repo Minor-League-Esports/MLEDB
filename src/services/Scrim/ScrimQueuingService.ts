@@ -7,20 +7,20 @@ import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export interface IScrimQueuingService {
     setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
 
-    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
-
     getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
 }
 
 @injectable()
 export class ScrimQueuingService implements IScrimQueuingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
@@ -46,13 +46,24 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return ["Scrim is full!", "This will disappear when the scrim is underway."];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
+    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
-            "Current Settings",
+            "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
             \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
-            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimService.getNumSpots(scrim)}**`
+            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimService.getNumSpots(scrim)}**`,
+            true
+        ];
+    }
+
+    async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> { 
+        const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
+        return [
+            "Host",
+            `\`Name    :\` ${player.name}
+            \`Team    :\` ${player.team.name}`,
+            true
         ];
     }
 
@@ -86,20 +97,15 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .setTimestamp()
             .setDescription(await this.getEmbedDescription(scrim))
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+        
+        if (scrim.isHosted) { 
+            embed.addField(...(await this.getEmbedFieldHost(scrim)));
+        }
 
         if (await this.scrimService.isFull(scrim)) {
             embed.addField(...(await this.getEmbedFieldIsFull()));
         }
 
-        return embed;
-    }
-
-    async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setTitle("Setup complete.")
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
         return embed;
     }
 }
