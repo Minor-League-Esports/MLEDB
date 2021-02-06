@@ -190,10 +190,10 @@ export abstract class ScheduleMatchCommand {
             const approvalEmbed = new MessageEmbed()
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
+                .setTitle("Approve Match Scheduling")
+                .setDescription(`${pingString}, ${command.author} has proposed a ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)} match time.\nPlease review the proposal below and approve within 5 minutes.`)
                 .addField("Gamemode", await this.BrandingService.toProperCase(mode))
                 .addField("Match Time", this.momentToString(datetime))
-                .setDescription(`${pingString}, ${command.author} has proposed a match time.\nPlease review the proposal below and approve within 5 minutes.`)
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
@@ -201,7 +201,7 @@ export abstract class ScheduleMatchCommand {
             let isApproved = false;
 
             // Set up reaction collector
-            const collector = new MultiMessageCollectorHelper(command);
+            const approvalCollector = new MultiMessageCollectorHelper(command);
             const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
                 if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
 
@@ -220,7 +220,7 @@ export abstract class ScheduleMatchCommand {
             };
 
             // Add collector to message
-            collector.add(approvalFunc, {
+            approvalCollector.add(approvalFunc, {
                 collectorType: CollectorType.REACTION,
                 collectorTarget: approvalMessage,
                 timeout: 5 * 60 * 1000 // 5 minutes
@@ -230,36 +230,43 @@ export abstract class ScheduleMatchCommand {
             });
 
             // When collector times out, ...
-            collector.finally(async () => {
+            approvalCollector.finally(async () => {
                 if (isApproved) {
-                    approvalMessage.delete();
+                    approvalMessage.reactions.removeAll();
+                    const editedApprovalEmbed = new MessageEmbed()
+                        .setColor(await this.BrandingService.getColorByLeague(league))
+                        .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+                        .setTitle("Approve Match Scheduling")
+                        .setDescription("Match time approved")
+                        .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+                        .addField("Match Time", this.momentToString(datetime))
+                        .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+                    approvalMessage.edit(editedApprovalEmbed);    
 
                     // TODO maybe instead of sending another message here, we edit the very top message in the channel that has all the match times?
                     // But also I would still like it to ping both teams when a schedule is confirmed...
                     const approvedEmbed = new MessageEmbed()
                         .setColor(await this.BrandingService.getColorByLeague(league))
                         .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                        .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
+                        .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
+                        .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
                         .addField("Match", `Match ${fixture.match.matchNumber}`)
                         .addField("Home", homeRole, true)
                         .addField("Away", awayRole, true)
                         .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
                         .addField("Match Time", this.momentToString(datetime))
-                        .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
                         .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
                     await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
                 } else {
                     this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
                 }
-                approvalMessage.reactions.removeAll();
-                approvalMessage.edit(approvalEmbed);
             });
 
             // Add approval reaction
             approvalMessage.react("✅");
 
-            collector.start();
+            approvalCollector.start();
         };
 
         // When user confirms or confirmation collector times out
