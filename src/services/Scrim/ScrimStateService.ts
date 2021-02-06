@@ -16,11 +16,17 @@ import {Player} from "../../models/db/Player/Player.type";
 
 export interface IScrimStateService { 
     /**
-     * Initialize a scrim into the state machine.
-     * TODO: This should accept a scrim in any state and send it to the proper next state.
-     * @param scrim 
+     * Run when Discord fires the ready event.
      */
-    start(scrim: ScrimInternal): Promise<void>;
+    init(): Promise<void>;
+
+    /**
+     * Initialize a scrim into the state machine.
+     * Use the scrim's current state to determine where to restart the funnel.
+     * @param scrim 
+     * @param state
+     */
+    start(scrim: ScrimInternal, state?: ScrimState): Promise<void>;
 }
 
 @injectable()
@@ -35,9 +41,43 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
-    start = async (scrim: ScrimInternal): Promise<void> => {
-        if (scrim.state) {throw new Error("Scrim has already been started.");}
-        await this.set(scrim, ScrimState.GO_TO_COLLECT_SETTINGS);
+    init = async (): Promise<void> => { 
+        const scrims = await this.scrimManagerService.getAllScrims();
+        for (const scrim of scrims) { 
+            console.log(scrim);
+            this.start(scrim, scrim.state);
+        }
+    }
+
+    start = async (scrim: ScrimInternal, state = ScrimState.GO_TO_COLLECT_SETTINGS): Promise<void> => {
+        switch (state) { 
+            case ScrimState.COLLECT_SETTINGS:
+                return await this.set(scrim, ScrimState.CHECK_SETTINGS);
+            
+            case ScrimState.COLLECT_PLAYERS:
+            case ScrimState.COLLECT_PINGS:
+            case ScrimState.FULL:
+            case ScrimState.EMPTY:
+                await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
+                return await this.set(scrim, ScrimState.CHECK_FULL);
+            
+            case ScrimState.COLLECT_LOBBY_INFO:
+                return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
+            
+            // TODO: This probably needs to be CHECK_REPLAYS once that is implemented
+            case ScrimState.COLLECT_REPLAYS:
+                return await this.set(scrim, ScrimState.PROCESS_REPLAYS);
+
+            case ScrimState.GO_TO_COLLECT_SETTINGS:
+            case ScrimState.GO_TO_COLLECT_PLAYERS:
+            case ScrimState.GO_TO_COLLECT_LOBBY_INFO:
+            case ScrimState.DONE:
+            case ScrimState.CANCEL:
+                return await this.set(scrim, state);
+            
+            default:
+                await this.scrimManagerService.purgeScrim(scrim);
+        }
     }
 
     set = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
@@ -117,7 +157,7 @@ export class ScrimStateService implements IScrimStateService {
                 await this.full(scrim);
                 break;
 
-            // CANCELLED
+            // CANCEL
             case ScrimState.EMPTY:
                 await this.empty(scrim);
                 break;
@@ -162,10 +202,12 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim 
      */
     goToCollectSettings = async (scrim: ScrimInternal): Promise<void> => { 
-        const setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
-            ?.send(await this.scrimSetupService.getSetupEmbedCompact(scrim)) as Message;
-        await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
-
+        let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
+        if (!setupMessage) { 
+            setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
+                ?.send(await this.scrimSetupService.getSetupEmbedCompact(scrim)) as Message;
+            await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
+        }
         this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
 
         await this.set(scrim, ScrimState.CHECK_SETTINGS);
@@ -258,9 +300,12 @@ export class ScrimStateService implements IScrimStateService {
             );
         }
 
-        const queueMessage = await (await this.scrimChannelService.getScrimChannel())
-            .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
-        await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
+        let queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
+        if (!queueMessage) {
+            queueMessage = await (await this.scrimChannelService.getScrimChannel())
+                .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
+        }
         this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
 
         (await this.scrimInternalService.getSetupMessage(scrim))
@@ -451,10 +496,13 @@ export class ScrimStateService implements IScrimStateService {
      * Setup the replay collection message and go to checking lobby info.
      * @param scrim 
      */
-    goToCollectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => { 
-        const pendingMessage = await (await this.scrimChannelService.getReportChannel())
-            .send(await this.scrimPendingService.getPendingEmbed(scrim));
-        await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
+    goToCollectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
+        let pendingMessage = await this.scrimInternalService.getPendingMessage(scrim);
+        if (!pendingMessage) {
+            pendingMessage = await (await this.scrimChannelService.getReportChannel())
+                .send(await this.scrimPendingService.getPendingEmbed(scrim));
+            await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
+        }
 
         await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
     }

@@ -30,6 +30,7 @@ export interface IScrimManagerService {
 
     /**
      * Saves a serialized scrim onto multiple snowflakes as keys.
+     * Saves a copy using a master key as well, so we can easily fetch only 1 of each scrim.
      * Returns true if the scrim was successfully saved.
      * @param scrim
      */
@@ -59,6 +60,11 @@ export interface IScrimManagerService {
      * @param snowflake 
      */
     getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal>;
+
+    /**
+     * Uses master keys to get only 1 copy of each scrim.
+     */
+    getAllScrims(): Promise<Array<ScrimInternal>>;
 
     /**
      * Returns true if the snowflake is tied to any scrim.
@@ -104,6 +110,10 @@ export class ScrimManagerService implements IScrimManagerService {
         return `scrim:${snowflake}`;
     }
 
+    getMasterKey = (snowflake: Snowflake): string => { 
+        return `scrimmaster:${snowflake}`;
+    }
+
     getKeys = (scrim: ScrimInternal): Array<string> => { 
         // Sets automatically filter out duplicates upon construction
         return [...new Set([
@@ -122,14 +132,20 @@ export class ScrimManagerService implements IScrimManagerService {
         console.log(`This scrim is being saved: \n${JSON.stringify(scrim, null, 2)}`);
 
         const serializedScrim = JSON.stringify(scrim);
-        await Promise.all(this.getKeys(scrim).map(async e => this.redis.set(this.getKey(e), serializedScrim)));
+        await Promise.all([
+            this.redis.set(this.getMasterKey(scrim.authorDiscordId), serializedScrim),
+            ...this.getKeys(scrim).map(async e => this.redis.set(this.getKey(e), serializedScrim))
+        ]);
         return true;
     } 
 
     purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
         console.log(`These keys are being purged: ${scrim.state} ${this.getKeys(scrim)}`);
 
-        await Promise.all(this.getKeys(scrim).map(async e => this.redis.del(this.getKey(e))));
+        await Promise.all([
+            this.redis.del(this.getMasterKey(scrim.authorDiscordId)),
+            ...this.getKeys(scrim).map(async e => this.redis.del(this.getKey(e)))
+        ]);
         return true;
     }
 
@@ -141,8 +157,14 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     purgeAllScrims = async (): Promise<void> => {
-        const stream = this.redis.scanStream({match: this.getKey("*")});
+        let stream = this.redis.scanStream({match: this.getKey("*")});
         stream.on("data", async (keys) => { 
+            if (keys.length) {await this.redis.unlink(keys);}
+            console.log(`SCRIMS ARE PURGED:\n${keys}`);
+        });
+        
+        stream = this.redis.scanStream({match: this.getMasterKey("*")});
+        stream.on("data", async (keys) => {
             if (keys.length) {await this.redis.unlink(keys);}
             console.log(`SCRIMS ARE PURGED:\n${keys}`);
         });
@@ -155,6 +177,25 @@ export class ScrimManagerService implements IScrimManagerService {
         if (!serializedScrim) {throw new Error(`${snowflake} scrim not found.`);}
         const scrim = JSON.parse(serializedScrim) as ScrimInternal;
         return scrim;
+    }
+
+    getAllScrims = async (): Promise<Array<ScrimInternal>> => {
+        return new Promise((res) => { 
+            const stream = this.redis.scanStream({match: this.getMasterKey("*")});
+            stream.on("data", async (keys) => {
+                const scrims: Array<ScrimInternal> = [];
+                if (keys.length) {
+                    for (const key of keys) {
+                        const serializedScrim = await this.redis.get(key);
+                        if (serializedScrim) {
+                            const scrim = JSON.parse(serializedScrim) as ScrimInternal;
+                            scrims.push(scrim);
+                        }
+                    }
+                }
+                res(scrims);
+            });
+        });
     }
 
     /**
