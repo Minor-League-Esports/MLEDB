@@ -513,7 +513,7 @@ export class ScrimInternalService implements IScrimInternalService {
 
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
-        scrim.lobbyPass = await this.scrimManagerService.getPassword();
+        scrim.lobbyPass = await this.scrimManagerService.getUniquePassword();
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

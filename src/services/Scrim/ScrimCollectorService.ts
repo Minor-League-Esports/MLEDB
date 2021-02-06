@@ -427,6 +427,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
+        // If there's no lobby name, we just got the lobby name.
+        // Set it, edit the embed, return.
         if (!scrim.lobbyName) {
             await this.scrimInternalService.setLobbyName(scrim, message.content);
             await (await this.scrimInternalService.getLobbyMessage(scrim))
@@ -434,6 +436,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return [CollectorHelperExitStatus.WAIT];
         }
 
+
+        // If there's no lobby pass, we just got the lobby pass.
+        // Set it, edit the embed, return.
         if (!scrim.lobbyPass) {
             await this.scrimInternalService.setLobbyPass(scrim, message.content);
             await (await this.scrimInternalService.getLobbyMessage(scrim))
@@ -441,6 +446,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return [CollectorHelperExitStatus.WAIT];
         }
 
+        // If we have the name and pass, this is the confirmation we asked for.
+        // Edit the embed one last time with teams and game rotation.
         await (await this.scrimInternalService.getLobbyMessage(scrim))
             ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
         if (["yes", "ye", "y"].includes(message.content)) {

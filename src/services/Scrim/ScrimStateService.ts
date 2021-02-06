@@ -140,7 +140,7 @@ export class ScrimStateService implements IScrimStateService {
             // EMPTY
             // CANCELLED
             case ScrimState.CHECK_PLAYERS:
-                await this.checkFull(scrim);
+                await this.checkPlayers(scrim);
                 break;
 
             // CHECK_PLAYERS
@@ -158,8 +158,7 @@ export class ScrimStateService implements IScrimStateService {
                 await this.confirmPings(scrim);
                 break;
 
-            // COLLECTING_LOBBY_INFO
-            // COLLECT_REPLAYS
+            // GO_TO_COLLECT_LOBBY_INFO
             case ScrimState.FULL:
                 await this.full(scrim);
                 break;
@@ -323,28 +322,29 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * The "main loop" of the queuing funnel.
+     * Cycle through the collection of players until we are full or empty.
      * @param scrim 
      */
-    checkFull = async (scrim: ScrimInternal): Promise<void> => {
+    checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
+        if (await this.scrimInternalService.isFull(scrim)) {
+            await this.set(scrim, ScrimState.FULL);
+            return;
+        }
+
         if (await this.scrimInternalService.isEmpty(scrim) &&
             !scrim.isHosted) {
             await this.set(scrim, ScrimState.EMPTY);
             return;
         }
 
-        if (await this.scrimInternalService.isFull(scrim)) {
-            await this.set(scrim, ScrimState.FULL);
-            return;
-        }
-
-        if (await this.scrimInternalService.getCollectConfirmationFrom(scrim)) { 
-            await this.set(scrim, ScrimState.CONFIRM_PINGS);
-            return;
-        }
-
+        // Get confirmation if we already have the pings,
+        // otherwise get the pings.
+        //
+        // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
-            await this.set(scrim, ScrimState.COLLECT_PINGS);
+            await this.scrimInternalService.getCollectConfirmationFrom(scrim)
+                ? await this.set(scrim, ScrimState.CONFIRM_PINGS)
+                : await this.set(scrim, ScrimState.COLLECT_PINGS);
             return;
         }
 
@@ -435,6 +435,12 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * Open a collector for confirmations from every player pinged to join a scrim.
+     * Collect every reaction, and check after each one to see if we can run .finally()
+     * This is a single collector for every reaction because we can't be certain we don't receive rapid collections.
+     * @param scrim 
+     */
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
         const pingsMessage = await this.scrimInternalService.getPingsMessage(scrim);
         if (!pingsMessage) {
@@ -445,14 +451,14 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
         );
         this.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
-        const toConfirm = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
+        const collectFrom = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
         
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.confirmPings, {
             collectorType: CollectorType.REACTION,
             collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
-            filter: (reaction: MessageReaction, user: User) => toConfirm.map(e => e.discordId).includes(user.id)
+            filter: (reaction: MessageReaction, user: User) => collectFrom.map(e => e.discordId).includes(user.id)
         });
         collector.finally(async () => {
             const scrim = await this.scrimManagerService.getScrimBySnowflake(pingsMessage.id);
@@ -465,6 +471,7 @@ export class ScrimStateService implements IScrimStateService {
                 const added = scrim.collectPingsAsTeam
                     ? await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players)
                     : await this.scrimInternalService.addPlayers(scrim, players);
+                
                 // TODO: this code is also called in the CollectorService. 
                 // Should find a better home for this so it isn't lost.
                 if (added) { 
@@ -585,8 +592,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Use a single collector to get all replays. 
-     * We do it this way so that we aren't bothered by batches of files inconsistently requiring multiple messages to be uploaded.
+     * This is a single collector for all messages because we can't be certain we don't receive rapid collections.
      * @param scrim 
      */
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {

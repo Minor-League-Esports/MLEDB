@@ -24,11 +24,6 @@ class PasswordGenerator {
 
 export interface IScrimManagerService { 
     /**
-     * Get a random password for a scrim.
-     */
-    getPassword(): Promise<string>;
-
-    /**
      * Saves a serialized scrim onto multiple snowflakes as keys.
      * Saves a copy using a master key as well, so we can easily fetch only 1 of each scrim.
      * Returns true if the scrim was successfully saved.
@@ -73,6 +68,11 @@ export interface IScrimManagerService {
     isQueued(snowflake: Snowflake): Promise<boolean>;
 
     /**
+     * Get a random password from a pregenerated list.
+     */
+    getUniquePassword(): Promise<string>;
+
+    /**
      * Save the settings a player used so we can reload them next time they queue.
      * @param scrim
      */
@@ -89,32 +89,35 @@ export interface IScrimManagerService {
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.Redis) redis: Redis;
 
-    getScrimNum = async (): Promise<number> => {
-        if (!(await this.redis.exists("scrim:lobbyNum"))) {
-            await this.redis.set("scrim:lobbyNum", 0);
-        }
+    private pGen = new PasswordGenerator();
 
-        const current = await this.redis.get("scrim:lobbyNum");
+    /**
+     * Always counting, never forgetting.
+     */
+    private getScrimId = async (): Promise<number> => {
+        const current = await this.redis.get("scrimId:") ?? 0;
         const next = Number(current) + 1;
-        await this.redis.set("scrim:lobbyNum", next);
+        await this.redis.set("scrimId:", next);
         return next;
     }
 
-    passwordGenerator = new PasswordGenerator();
-    
-    getPassword = async (): Promise<string> => {
-        return this.passwordGenerator.getPassword(await this.getScrimNum());
+    /**
+     * Finds a scrim that's saved by multiple keys.
+     * @param snowflake 
+     */
+    private getKey = (snowflake: Snowflake): string => { 
+        return `scrimKey:${snowflake}`;
     }
 
-    getKey = (snowflake: Snowflake): string => { 
-        return `scrim:${snowflake}`;
+    /**
+     * Saved once per scrim with a unique key, so we can easily get a single copy of all scrims.
+     * @param snowflake 
+     */
+    private getMasterKey = (snowflake: Snowflake): string => { 
+        return `scrimMaster:${snowflake}`;
     }
 
-    getMasterKey = (snowflake: Snowflake): string => { 
-        return `scrimmaster:${snowflake}`;
-    }
-
-    getKeys = (scrim: ScrimInternal): Array<string> => { 
+    private getKeys = (scrim: ScrimInternal): Array<string> => { 
         // Sets automatically filter out duplicates upon construction
         return [...new Set([
             scrim.authorDiscordId,
@@ -123,8 +126,8 @@ export class ScrimManagerService implements IScrimManagerService {
         ])];
     }
 
-    getSettingsKey = (playerId: Snowflake): string => { 
-        return `scrimsettings:${playerId}`;
+    private getSettingsKey = (playerId: Snowflake): string => { 
+        return `scrimSettings:${playerId}`;
     }
     
     saveScrim = async (scrim: ScrimInternal): Promise<boolean> => {
@@ -203,6 +206,10 @@ export class ScrimManagerService implements IScrimManagerService {
      */
     isQueued = async (snowflake: Snowflake): Promise<boolean> => {
         return Boolean(await this.redis.exists(this.getKey(snowflake)));
+    }
+
+    getUniquePassword = async (): Promise<string> => {
+        return this.pGen.getPassword(await this.getScrimId());
     }
 
     saveScrimSettings = async (scrim: ScrimInternal): Promise<boolean> => { 
