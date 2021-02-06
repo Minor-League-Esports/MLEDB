@@ -17,8 +17,9 @@ import {Player} from "../../models/db/Player/Player.type";
 export interface IScrimStateService { 
     /**
      * Get each scrim and start() it.
+     * Called when the discord client is ready because the scrim funnel depends on discord messages.
      */
-    init(): Promise<void>;
+    onReady(): Promise<void>;
 
     /**
      * Initialize a scrim into the state machine.
@@ -41,12 +42,18 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
-    init = async (): Promise<void> => { 
+    onReady = async (): Promise<void> => { 
+        console.log("Initializing scrims...");
+
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) { 
-            console.log(scrim);
+            console.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
             this.start(scrim, scrim.state);
         }
+
+        scrims.length
+            ? console.log("Finished initializing scrims.")
+            : console.log("No scrims found.");
     }
 
     start = async (scrim: ScrimInternal, state = ScrimState.GO_TO_COLLECT_SETTINGS): Promise<void> => {

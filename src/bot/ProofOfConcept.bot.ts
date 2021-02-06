@@ -7,6 +7,7 @@ import {ITransactionService} from "../services/Team/TransactionService";
 import {IPlayerService} from "../services/Player/PlayerService";
 import {PlayerInput} from "../models/db/Player/Player.inputs";
 import {fileExtension} from "../constants";
+import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 
 @Discord("!", {
     import: [
@@ -20,7 +21,14 @@ import {fileExtension} from "../constants";
 
 export abstract class ProofOfConceptBot {
     @lazyInject(TYPES.TransactionService) transactionService:ITransactionService;
-    @lazyInject(TYPES.PlayerService) playerService:IPlayerService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+
+    @On("ready")
+    async onReady(): Promise<void> {
+        console.log("Running onReady...");
+        await this.scrimStateService.onReady();
+    }
 
     @On("guildMemberRemove")
     async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">): Promise<void> {
