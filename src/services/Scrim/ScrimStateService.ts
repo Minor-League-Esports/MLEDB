@@ -16,7 +16,7 @@ import {Player} from "../../models/db/Player/Player.type";
 
 export interface IScrimStateService { 
     /**
-     * Run when Discord fires the ready event.
+     * Get each scrim and start() it.
      */
     init(): Promise<void>;
 
@@ -43,10 +43,7 @@ export class ScrimStateService implements IScrimStateService {
 
     init = async (): Promise<void> => { 
         const scrims = await this.scrimManagerService.getAllScrims();
-        for (const scrim of scrims) { 
-            console.log(scrim);
-            this.start(scrim, scrim.state);
-        }
+        for (const scrim of scrims) {this.start(scrim, scrim.state);}
     }
 
     start = async (scrim: ScrimInternal, state = ScrimState.GO_TO_COLLECT_SETTINGS): Promise<void> => {
