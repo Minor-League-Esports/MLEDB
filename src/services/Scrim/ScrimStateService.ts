@@ -16,7 +16,7 @@ import {Player} from "../../models/db/Player/Player.type";
 
 export interface IScrimStateService { 
     /**
-     * Run when Discord fires the ready event.
+     * Get each scrim and start() it.
      */
     init(): Promise<void>;
 
@@ -59,7 +59,7 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.FULL:
             case ScrimState.EMPTY:
                 await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
-                return await this.set(scrim, ScrimState.CHECK_FULL);
+                return await this.set(scrim, ScrimState.CHECK_PLAYERS);
             
             case ScrimState.COLLECT_LOBBY_INFO:
                 return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
@@ -121,7 +121,7 @@ export class ScrimStateService implements IScrimStateService {
                 break;
             }
 
-            // CHECK_FULL
+            // CHECK_PLAYERS
             case ScrimState.GO_TO_COLLECT_PLAYERS:
                 await this.goToCollectPlayers(scrim);
                 break;
@@ -132,21 +132,21 @@ export class ScrimStateService implements IScrimStateService {
             // FULL
             // EMPTY
             // CANCELLED
-            case ScrimState.CHECK_FULL:
+            case ScrimState.CHECK_PLAYERS:
                 await this.checkFull(scrim);
                 break;
 
-            // CHECK_FULL
+            // CHECK_PLAYERS
             case ScrimState.COLLECT_PLAYERS:
                 await this.collectPlayers(scrim);
                 break;
 
-            // CHECK_FULL
+            // CHECK_PLAYERS
             case ScrimState.COLLECT_PINGS:
                 await this.collectPings(scrim);
                 break;
             
-            // CHECK_FULL
+            // CHECK_PLAYERS
             case ScrimState.CONFIRM_PINGS:
                 await this.confirmPings(scrim);
                 break;
@@ -312,7 +312,7 @@ export class ScrimStateService implements IScrimStateService {
             ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
 
         await this.scrimManagerService.saveScrimSettings(scrim);
-        await this.set(scrim, ScrimState.CHECK_FULL);
+        await this.set(scrim, ScrimState.CHECK_PLAYERS);
     }
 
     /**
@@ -381,7 +381,7 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 await this.scrimManagerService.getScrimBySnowflake(queueMessage.id),
-                ScrimState.CHECK_FULL
+                ScrimState.CHECK_PLAYERS
             );
         });
         collector.start();
@@ -422,7 +422,7 @@ export class ScrimStateService implements IScrimStateService {
             if (pingsMessage.deletable) {pingsMessage.delete();}
             await this.set(
                 await this.scrimManagerService.getScrimBySnowflake(scrim.authorDiscordId),
-                ScrimState.CHECK_FULL
+                ScrimState.CHECK_PLAYERS
             );
         });
         collector.start();
@@ -477,7 +477,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.clearPingsMessage(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.CHECK_FULL);
+            await this.set(scrim, ScrimState.CHECK_PLAYERS);
         });
         collector.start();
     }

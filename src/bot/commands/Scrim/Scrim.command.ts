@@ -44,14 +44,16 @@ export abstract class StartScrimCommand {
     // TODO: delete this, it's for testing
     @Command("killscrims")
     @MLECommand()
-    async killScrims(): Promise<void> { 
+    async killScrims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {command.delete();}
         await this.scrimManagerService.purgeAllScrims();
     }
 
     // TODO: delete this, it's for testing
     @Command("getallscrims")
     @MLECommand()
-    async getAllScrims(): Promise<void> { 
+    async getAllScrims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {command.delete();}
         this.scrimStateService.init();
     }
 }
