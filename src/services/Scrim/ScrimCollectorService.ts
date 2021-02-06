@@ -11,6 +11,8 @@ import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {League} from "../../models/db/Enums/League";
+import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
+import {Player} from "../../models/db/Player/Player.type";
 
 export interface IScrimCollectorService {
     /**
@@ -270,9 +272,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+    cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerIsQueued?: boolean, pingerPlayer?: Player): Promise<CollectorHelperFunctionOutput> => {
         if (message.deletable) {message.delete();}
-        
+        if (pingerIsQueued && pingerPlayer) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+        await this.scrimInternalService.clearCollectPingsFrom(scrim);
+        return [CollectorHelperExitStatus.SUCCESS];
+    }
+
+    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
@@ -285,8 +292,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+            return await this.cleanCollectPings(scrim, message);
         }
 
         // Stop if the pinger already has a team.
@@ -300,8 +306,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     .then(m => {
                         if (m.deletable) {m.delete({timeout: 5000});}
                     });
-                await this.scrimInternalService.clearCollectPingsFrom(scrim);
-                return [CollectorHelperExitStatus.SUCCESS];
+                return await this.cleanCollectPings(scrim, message);
             }
             await this.scrimInternalService.removePlayer(
                 await this.scrimManagerService.getScrimBySnowflake(message.author.id),
@@ -323,11 +328,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-
-            // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
         }
 
         // Stop if there are too few remaining spots.
@@ -349,11 +350,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-
-            // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
         }
 
         // Stop if anyone is not a player.
@@ -370,11 +367,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-
-            // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
         }
 
 
@@ -388,11 +381,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     .then(m => {
                         if (m.deletable) {m.delete({timeout: 5000});}
                     });
-
-                // Since we failed to add players, we need to add the player back into the scrim.
-                if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-                await this.scrimInternalService.clearCollectPingsFrom(scrim);
-                return [CollectorHelperExitStatus.SUCCESS];
+                return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
             }
         }
 
@@ -403,13 +392,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-
-            // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
         }
 
+        await this.scrimInternalService.setPingsMessage(scrim, message);
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
@@ -428,6 +414,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 if (!scrim.collectConfirmationFrom.length) {
                     return [CollectorHelperExitStatus.SUCCESS];
                 }
+                // fall-through
             }
         }
 

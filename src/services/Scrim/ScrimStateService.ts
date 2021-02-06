@@ -298,8 +298,8 @@ export class ScrimStateService implements IScrimStateService {
 
         // lastReactor gets set whenever someone joins or leaves,
         // and gets deleted every time we enter the COLLECT_PLAYERS state
-        // If lastReactor is not set when we reach this clause, that means
-        // COLLECT_PLAYERS timed out after 1 hour, and we want to cancel
+        // If lastReactor is not set when we reach this, that means the
+        // COLLECT_PLAYERS collector timed out, and we want to cancel
         if (scrim.lastReactor) { 
             await this.set(scrim, ScrimState.COLLECT_PLAYERS);
             return;
@@ -354,8 +354,8 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             return;
         }
-        const pingedUserId = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
 
+        const pingedUserId = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
         const pingsMessage = await queueMessage.channel
             .send({
                 content: `<@${pingedUserId}>`,
@@ -384,30 +384,26 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
-        const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
-        if (!queueMessage) {
+        const pingsMessage = await this.scrimInternalService.getPingsMessage(scrim);
+        if (!pingsMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             return;
         }
+        const confirmationMessage = await pingsMessage.channel.send(
+            await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
+        );
+        this.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
         const toConfirm = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
-        const pingsMessage = await queueMessage.channel
-            .send({
-                content: `${toConfirm.map(e => `<@${e.discordId}>`).join(", ")}`,
-                embed: await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
-            });
-        await this.scrimInternalService.setPingsMessage(scrim, pingsMessage);
-
-        this.scrimQueuingService.setupConfirmPingsEmbed(pingsMessage);
-
+        
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.scrimCollectorService.confirmPings, {
             collectorType: CollectorType.REACTION,
-            collectorTarget: pingsMessage,
+            collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
             filter: (reaction: MessageReaction, user: User) => toConfirm.map(e => e.discordId).includes(user.id)
         });
         collector.finally(async () => {
-            const scrim = await this.scrimManagerService.getScrimBySnowflake(queueMessage.id);
+            const scrim = await this.scrimManagerService.getScrimBySnowflake(pingsMessage.id);
 
             // If everyone confirmed, add the players to the queue.
             if (!scrim.collectConfirmationFrom.length) {
@@ -432,6 +428,7 @@ export class ScrimStateService implements IScrimStateService {
 
             // Clear out all our settings before going back into the queue loop.
             if (pingsMessage.deletable) {pingsMessage.delete();}
+            if (confirmationMessage.deletable) {confirmationMessage.delete();}
             await this.scrimInternalService.clearPingsMessage(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
