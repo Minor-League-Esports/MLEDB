@@ -10,7 +10,7 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { MessageEmbed, MessageReaction } from "discord.js";
+import { Collection, MessageEmbed, MessageReaction, Role, User } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
@@ -110,6 +110,11 @@ export abstract class ScheduleMatchCommand {
         return `${leagueEnum}-${mode}-${channelId}`;
     };
 
+    doesUserHaveRole = (user: User, role: Role, channelRoles: Collection<string, Role>): boolean => {
+        const userRoles = channelRoles.filter(role => role.members.has(user.id));
+        return userRoles.keyArray().includes(role.id);
+    }
+
     @Command("schedule :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
@@ -159,32 +164,40 @@ export abstract class ScheduleMatchCommand {
             resetTimerOnWait: true
         });
 
-        // Get team roles
-        const channelRoles = command.guild?.roles.cache;
-        if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
-        const homeRole = channelRoles.find(role => role.name === fixture.home.name);
-        if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
-        const awayRole = channelRoles.find(role => role.name === fixture.away.name);
-        if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
-
-        // Create approval embed
-        const approvalEmbed = new MessageEmbed()
-            .setColor(await this.BrandingService.getColorByLeague(league))
-            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
-            .addField("Home", homeRole)
-            .addField("Away", awayRole)
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode))
-            .addField("Match Time", this.momentToString(datetime))
-            .setDescription("React with ✅ within 5 minutes to approve the match time.")
-            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-
         // Set up approval flow
         const approvalLogic = async () => {
             confirmationMessage.delete();
-            // Send approval embed
-            // TODO only ping the team that didn't propose the time
-            const approvalMessage = await command.channel.send(`${homeRole} ${awayRole}`, approvalEmbed);
+
+            // Get team roles
+            const channelRoles = command.guild?.roles.cache;
+            if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
+            const homeRole = channelRoles.find(role => role.name === fixture.home.name);
+            if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
+            const awayRole = channelRoles.find(role => role.name === fixture.away.name);
+            if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
+
+            // Create approval embed
+            const approvalEmbed = new MessageEmbed()
+                .setColor(await this.BrandingService.getColorByLeague(league))
+                .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+                .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
+                .addField("Home", homeRole)
+                .addField("Away", awayRole)
+                .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+                .addField("Match Time", this.momentToString(datetime))
+                .setDescription("React with ✅ within 5 minutes to approve the match time.")
+                .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+
+            // Who to ping?
+            const didHomePropose = this.doesUserHaveRole(command.author, homeRole, channelRoles);
+            const didAwayPropose = this.doesUserHaveRole(command.author, awayRole, channelRoles);
+            const didNeitherTeamPropose = (!didHomePropose && !didAwayPropose);
+            
+            const needHomeApproval = didAwayPropose || didNeitherTeamPropose;
+            const needAwayApproval = didHomePropose || didNeitherTeamPropose;
+            
+            const pingString = `${needHomeApproval ? homeRole : ""}${needHomeApproval && needAwayApproval ? " " : ""}${needAwayApproval ? awayRole : ""}`;
+            const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
             // Keep track of if scheduling is approved
             let isApproved = false;
@@ -198,14 +211,11 @@ export abstract class ScheduleMatchCommand {
                 
                 let hasHomeApproved = false;
                 let hasAwayApproved = false;
-
                 users.forEach(user => {
-                    const userRoles = channelRoles.filter(role => role.members.has(user.id));
-                    hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
-                    hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
+                    hasHomeApproved ||= this.doesUserHaveRole(user, homeRole, channelRoles);
+                    hasAwayApproved ||= this.doesUserHaveRole(user, awayRole, channelRoles);
                 });
-
-                isApproved = hasHomeApproved && hasAwayApproved;
+                isApproved = (hasHomeApproved || !needHomeApproval) && (hasAwayApproved || !needAwayApproval);
 
                 if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
                 else return [CollectorHelperExitStatus.WAIT];
