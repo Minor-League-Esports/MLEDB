@@ -175,19 +175,7 @@ export abstract class ScheduleMatchCommand {
             if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
             const awayRole = channelRoles.find(role => role.name === fixture.away.name);
             if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
-
-            // Create approval embed
-            const approvalEmbed = new MessageEmbed()
-                .setColor(await this.BrandingService.getColorByLeague(league))
-                .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
-                .addField("Home", homeRole)
-                .addField("Away", awayRole)
-                .addField("Gamemode", await this.BrandingService.toProperCase(mode))
-                .addField("Match Time", this.momentToString(datetime))
-                .setDescription("React with ✅ within 5 minutes to approve the match time.")
-                .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-
+            
             // Who to ping?
             const didHomePropose = this.doesUserHaveRole(command.author, homeRole, channelRoles);
             const didAwayPropose = this.doesUserHaveRole(command.author, awayRole, channelRoles);
@@ -197,6 +185,16 @@ export abstract class ScheduleMatchCommand {
             const needAwayApproval = didHomePropose || didNeitherTeamPropose;
             
             const pingString = `${needHomeApproval ? homeRole : ""}${needHomeApproval && needAwayApproval ? " " : ""}${needAwayApproval ? awayRole : ""}`;
+
+            // Create and send approval message/embed
+            const approvalEmbed = new MessageEmbed()
+                .setColor(await this.BrandingService.getColorByLeague(league))
+                .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+                .setTitle(`${await this.BrandingService.toProperCase(league)} League Match`)
+                .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+                .addField("Match Time", this.momentToString(datetime))
+                .setDescription(`${pingString}, ${command.author} has proposed a match time.\nPlease review the proposal below and approve within 5 minutes.`)
+                .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
             // Keep track of if scheduling is approved
@@ -234,10 +232,10 @@ export abstract class ScheduleMatchCommand {
             // When collector times out, ...
             collector.finally(async () => {
                 if (isApproved) {
-                    approvalEmbed.setDescription("Match time successfully scheduled.");
+                    // TODO edit approval embed to have more info (home/away, ...)
                 } else {
-                    approvalEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
                     this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
                 }
                 approvalMessage.reactions.removeAll();
                 approvalMessage.edit(approvalEmbed);
