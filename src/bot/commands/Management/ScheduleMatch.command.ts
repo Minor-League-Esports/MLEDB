@@ -18,6 +18,7 @@ import "moment-timezone";
 import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 import {Redis} from "ioredis";
 import { Mode } from "../../../models/db/Enums/Mode";
+import { Fixture } from "../../../models/db/Fixture/Fixture.type";
 
 interface ParsedCommand {
     league: League;
@@ -34,7 +35,16 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
 
-    parseCommand = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
+    findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
+        const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
+        if (fixtures.length > 1) {
+            const fixtureIds = fixtures.map(f => f.id);
+            throw new Error(`Multiple fixtures found with matching 'channelId' when scheduling (ids: [${fixtureIds}], channelId: ${channelId})`);
+        }
+        return fixtures[0];
+    }
+
+    parseCommandAndValidate = async (command: CommandMessage, fixture: Fixture): Promise<ParsedCommand | undefined> => {
         const {league, mode} = command.args;
 
         if (!league) {
@@ -72,6 +82,19 @@ export abstract class ScheduleMatchCommand {
             return undefined;
         }
 
+        // Check if submitted time is within match time bounds
+        const start = moment(fixture.match.from);
+        const end = moment(fixture.match.to);
+
+        if (datetime.isBefore(start)) {
+            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
+            return;
+        }
+        else if (datetime.isAfter(end)) {
+            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
+            return;
+        }
+
         return {
             league: leagueEnum,
             mode: modeEnum,
@@ -99,29 +122,11 @@ export abstract class ScheduleMatchCommand {
     @MLECommand()
     async schedule(command: CommandMessage): Promise<void> {
         const channelId = command.channel.id;
-        const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
-        if (fixtures.length > 1) {
-            const fixtureIds = fixtures.map(f => f.id);
-            throw new Error(`Multiple fixtures found with matching 'channelId' when scheduling (ids: [${fixtureIds}], channelId: ${channelId})`);
-        }
-        const fixture = fixtures[0];
+        const fixture = await this.findFixtureFromChannelId(channelId);
 
-        const parsedCommand = await this.parseCommand(command);
+        const parsedCommand = await this.parseCommandAndValidate(command, fixture);
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
-
-        // Check if submitted time is within match time bounds
-        const start = moment(fixture.match.from);
-        const end = moment(fixture.match.to);
-
-        if (datetime.isBefore(start)) {
-            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
-            return;
-        }
-        else if (datetime.isAfter(end)) {
-            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
-            return;
-        }
 
         const confirmationMessage = await command.reply(`Please confirm your proposed time: ${this.momentToString(datetime)}.`);
 
@@ -174,74 +179,77 @@ export abstract class ScheduleMatchCommand {
             .setDescription("React with ✅ within 5 minutes to approve the match time.")
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
 
-        // When user confirms or collector times out
+        // Set up approval flow
+        const approvalLogic = async () => {
+            confirmationMessage.delete();
+            // Send approval embed
+            // TODO only ping the team that didn't propose the time
+            const approvalMessage = await command.channel.send(`${homeRole} ${awayRole}`, approvalEmbed);
+
+            // Keep track of if scheduling is approved
+            let isApproved = false;
+
+            // Set up reaction collector
+            const collector = new MultiMessageCollectorHelper(command);
+            const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
+
+                const users = Array.from(reaction.users.cache.values());
+                
+                let hasHomeApproved = false;
+                let hasAwayApproved = false;
+
+                users.forEach(user => {
+                    const userRoles = channelRoles.filter(role => role.members.has(user.id));
+                    hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
+                    hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
+                });
+
+                isApproved = hasHomeApproved && hasAwayApproved;
+
+                if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
+                else return [CollectorHelperExitStatus.WAIT];
+            };
+
+            // Add collector to message
+            collector.add(approvalFunc, {
+                collectorType: CollectorType.REACTION,
+                collectorTarget: approvalMessage,
+                timeout: 5 * 60 * 1000 // 5 minutes
+                // timeout: 10 * 1000 // 10 seconds
+            }, {
+                resetTimerOnWait: true
+            });
+
+            // When collector times out, ...
+            collector.finally(async () => {
+                if (isApproved) {
+                    approvalEmbed.setDescription("Match time successfully scheduled.");
+                } else {
+                    approvalEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
+                    this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
+                }
+                approvalMessage.reactions.removeAll();
+                approvalMessage.edit(approvalEmbed);
+            });
+
+            // Add approval reaction
+            approvalMessage.react("✅");
+
+            collector.start();
+        };
+
+        // When user confirms or confirmation collector times out
         confirmationCollector.finally(async () => {
             if (isConfirmed) {
-                confirmationMessage.delete();
-                // Send approval embed
-                // TODO only ping the team that didn't propose the team
-                const approvalMessage = await command.channel.send(`${homeRole} ${awayRole}`, approvalEmbed);
-
-                // Keep track of if scheduling is approved
-                let isApproved = false;
-
-                // Set up reaction collector
-                const collector = new MultiMessageCollectorHelper(command);
-                const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                    if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
-
-                    const users = Array.from(reaction.users.cache.values());
-                    
-                    let hasHomeApproved = false;
-                    let hasAwayApproved = false;
-
-                    users.forEach(user => {
-                        const userRoles = channelRoles.filter(role => role.members.has(user.id));
-                        
-                        hasHomeApproved ||= userRoles.keyArray().includes(homeRole.id);
-                        hasAwayApproved ||= userRoles.keyArray().includes(awayRole.id);
-                        
-                        isApproved = hasHomeApproved && hasAwayApproved;
-                    });
-
-                    if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
-                    else return [CollectorHelperExitStatus.WAIT];
-                };
-
-                // Add collector to message
-                collector.add(approvalFunc, {
-                    collectorType: CollectorType.REACTION,
-                    collectorTarget: approvalMessage,
-                    // timeout: 5 * 60 * 1000 // 5 minutes
-                    timeout: 10 * 1000 // 10 seconds
-                }, {
-                    resetTimerOnWait: true
-                });
-
-                // When collector times out, ...
-                collector.finally(async () => {
-                    if (isApproved) {
-                        approvalEmbed.setDescription("Match time successfully scheduled.");
-                    } else {
-                        approvalEmbed.setDescription("Scheduling approval reaction timed out. Please use `!scheduleApprove .....`");
-                        this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
-                    }
-                    approvalMessage.reactions.removeAll();
-                    approvalMessage.edit(approvalEmbed);
-                });
-
-                // Add approval reaction
-                approvalMessage.react("✅");
-
-                collector.start();
-
+                await approvalLogic();
             } else {
                 confirmationMessage.edit(`${command.author}, Sorry, confirmation timed out. Please propose your date/time again.`);
                 confirmationMessage.reactions.removeAll();
             }
         });
 
-        // Add approval reaction
+        // Add confirmation reaction
         confirmationMessage.react("✅");
         confirmationMessage.react("🚫");
 
@@ -260,8 +268,9 @@ export abstract class ScheduleMatchCommand {
     @MLECommand()
     async scheduleApprove(command: CommandMessage): Promise<void> {
         const channelId = command.channel.id;
+        const fixture = await this.findFixtureFromChannelId(channelId);
 
-        const parsedCommand = await this.parseCommand(command);
+        const parsedCommand = await this.parseCommandAndValidate(command, fixture);
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
