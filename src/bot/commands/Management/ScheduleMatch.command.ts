@@ -229,7 +229,7 @@ export abstract class ScheduleMatchCommand {
                 resetTimerOnWait: true
             });
 
-            // When collector times out, ...
+            // When collector times out or match time is approved
             approvalCollector.finally(async () => {
                 if (isApproved) {
                     approvalMessage.reactions.removeAll();
@@ -237,7 +237,7 @@ export abstract class ScheduleMatchCommand {
                         .setColor(await this.BrandingService.getColorByLeague(league))
                         .setThumbnail(await this.BrandingService.getLeagueBadge(league))
                         .setTitle("Approve Match Scheduling")
-                        .setDescription("Match time approved")
+                        .setDescription("Match time approved.")
                         .addField("Gamemode", await this.BrandingService.toProperCase(mode))
                         .addField("Match Time", this.momentToString(datetime))
                         .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
@@ -258,9 +258,11 @@ export abstract class ScheduleMatchCommand {
                         .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
                     await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
                 } else {
-                    this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
                 }
+
+                // Set value in Redis for approval using !scheduleApprove
+                this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
             });
 
             // Add approval reaction
@@ -308,7 +310,7 @@ export abstract class ScheduleMatchCommand {
 
         const redisValue = await this.Redis.get(redisKey);
         if (!redisValue) {
-            await command.reply(`No date/time has been proposed yet for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nUse \`!schedule [league] [mode] [date/time]\` to schedule a time.`);
+            await command.reply(`No date/time has been proposed yet for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nUse \`!schedule [league] [mode] [date/time]\` to propose a time.`);
             return;
         }
 
