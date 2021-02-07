@@ -6,6 +6,7 @@ import {IRosterLockService} from "../../../services/RosterLock/RosterLockService
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {GraphQLError} from "graphql";
+import {TransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -29,6 +30,17 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
+        const oldLeague = args.changeSet?.originalEntity?.league;
+        const newLeague = args.changeSet?.entity.league;
+
+        const transactionNotifier = new TransactionNotificationService();
+        if(oldTeam != newTeam ){
+            transactionNotifier.updateTransactionChannel("Details of Team change");
+        }
+        if (oldLeague != newLeague){
+            transactionNotifier.updateTransactionChannel("Details of league change");
+        }
+
         const oldTeam = args.changeSet?.originalEntity?.team;
         const newTeam = args.changeSet?.entity?.team?.name;
         console.log(JSON.stringify(args.entity, null, 2));
@@ -47,5 +59,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const history = PlayerHistory.create(args.entity);
         const em = args.em.fork(false, false);
         em.nativeInsert(history);
+
     }
 }

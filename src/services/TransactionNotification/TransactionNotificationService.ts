@@ -27,5 +27,4 @@ export class TransactionNotificationService implements ITransactionNotificationS
         const transactionChannel = await this.getTransactionChannel();
         await transactionChannel.send(message);
     }
-
 }
