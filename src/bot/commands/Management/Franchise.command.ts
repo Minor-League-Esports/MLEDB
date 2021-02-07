@@ -112,10 +112,10 @@ export abstract class FranchiseCommand {
     @Command("assignFM :teamName :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Assign a Franchise Manager",
     })
     @MLECommand()
@@ -143,9 +143,9 @@ export abstract class FranchiseCommand {
     }
 
     @Command("removeFM :teamName")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(AuthenticationGuard(AuthenticationTier.LO))
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Remove a Franchise Manager",
 
     })
@@ -179,10 +179,10 @@ export abstract class FranchiseCommand {
     @Command("assignGM :teamName :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Assign a General Manager",
 
     })
@@ -213,10 +213,10 @@ export abstract class FranchiseCommand {
     @Command("removeGM :teamName")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Remove a General Manager",
 
     })
@@ -250,10 +250,10 @@ export abstract class FranchiseCommand {
     @Command("assignAGM :teamName :mode :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Assign an Assistant General Manager",
 
     })
@@ -286,10 +286,10 @@ export abstract class FranchiseCommand {
     @Command("removeAGM :teamName :mode")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, 
+        authTier:AuthenticationTier.LO, 
         description:"Remove an Assistant General Manager", 
 
     })
@@ -327,10 +327,10 @@ export abstract class FranchiseCommand {
     @Command("assignCaptain :teamName :league :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Assign a captain",
 
     })
@@ -370,10 +370,10 @@ export abstract class FranchiseCommand {
     @Command("removeCaptain :teamName :league")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
+        authTier:AuthenticationTier.LO,
         description:"Remove a captain",
 
     })
