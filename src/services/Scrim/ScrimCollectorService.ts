@@ -13,6 +13,7 @@ import {IScrimSetupService} from "./ScrimSetupService";
 import {League} from "../../models/db/Enums/League";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
+import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 
 export interface IScrimCollectorService {
     /**
@@ -82,6 +83,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
@@ -167,7 +169,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         switch (reaction.emoji.name) {
             case "☑️": {
-                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 return [CollectorHelperExitStatus.SUCCESS];
             }
 
@@ -410,7 +412,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 return [CollectorHelperExitStatus.SUCCESS];
             
             case "✅": {
-                await this.scrimInternalService.removeCollectConfirmationFrom(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 if (!scrim.collectConfirmationFrom.length) {
                     return [CollectorHelperExitStatus.SUCCESS];
                 }
@@ -462,9 +464,41 @@ export class ScrimCollectorService implements IScrimCollectorService {
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
-        // TODO: get replays off of the message and save them // upload them // however the pipeline works
-        // Only return SUCCESS once we have all the files needed
+        // Stop if there are too many files or no files.
+        if (!message.attachments.size) {return [CollectorHelperExitStatus.WAIT];}
+        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) <
+            message.attachments.size) {
+            message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
+                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+            return [CollectorHelperExitStatus.WAIT];
+        }
+
+        const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
+        const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
+        for (const attachment of message.attachments.values()) {
+            if (!attachment?.name?.endsWith(".replay")) {continue;}
+            uploadDataPromises.push(
+                this.replayFileService.uploadReplayFile(
+                    attachment.url, directory, attachment.name, attachment.size
+                )
+            );
+        }
+
+        await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
+        const reply = message.reply(await this.scrimQueuingService.getGenericEmbed(
+            scrim,
+            `${uploadDataPromises.length} files are being uploaded and processed.`
+        ));
+
+        Promise.all(uploadDataPromises)
+            .then(async uploadData => {
+                reply.then(m => {if (m.deletable) {m.delete({timeout: 1000});} });
+                const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
+                await this.scrimInternalService.pushBallchasingResponses(scrim, uploadData.map(e => e.ballchasing));
+            });
         
-        return [CollectorHelperExitStatus.SUCCESS];
+        return await this.scrimInternalService.hasAllReplaysCollected(scrim)
+            ? [CollectorHelperExitStatus.SUCCESS]
+            : [CollectorHelperExitStatus.WAIT];
     }
 }

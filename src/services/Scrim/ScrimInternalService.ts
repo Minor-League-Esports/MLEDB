@@ -6,6 +6,7 @@ import {Player} from "../../models/db/Player/Player.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/internal/Scrim/ScrimType";
+import {BallchasingUploadResponse} from "../Ballchasing/BallchasingService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ISeasonService} from "../Season/SeasonService";
 import {TYPES} from "../types";
@@ -47,7 +48,7 @@ export interface IScrimInternalService {
      * @param scrim 
      * @param player 
      */
-    removeCollectConfirmationFrom(scrim: ScrimInternal, player: Player): Promise<boolean>;
+    collectConfirmation(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
     /**
      * Clears the array.
@@ -176,6 +177,18 @@ export interface IScrimInternalService {
 
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
+    pushBallchasingResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
+
+    getBallchasingResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
+
+    hasAllReplaysProcessed(scrim: ScrimInternal): Promise<boolean>;
+
+    hasAllReplaysCollected(scrim: ScrimInternal): Promise<boolean>;
+
+    addReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
+
+    removeReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
+
     /**
      * Uses the ScrimManagerService to create random lobby information.
      * @param scrim 
@@ -255,7 +268,7 @@ export class ScrimInternalService implements IScrimInternalService {
             }
         }
     }
-    removeCollectConfirmationFrom = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
+    collectConfirmation = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
         if (!scrim.collectConfirmationFrom.includes(player.discordId)) {return false;}
         scrim.collectConfirmationFrom = scrim.collectConfirmationFrom.filter(e => e !== player.discordId);
         scrim.hasConfirmed.push(player.discordId);
@@ -509,6 +522,29 @@ export class ScrimInternalService implements IScrimInternalService {
 
     getSpotsRemaining = async (scrim: ScrimInternal): Promise<number> => {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
+    }
+
+    hasAllReplaysProcessed = async (scrim: ScrimInternal): Promise<boolean> => {
+        return scrim.replayFilesCollected === scrim.ballchasingResponses.length;
+    }
+    pushBallchasingResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => { 
+        scrim.ballchasingResponses.push(...(responses.map(e => JSON.stringify(e))));
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getBallchasingResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => { 
+        return scrim.ballchasingResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
+    }
+
+    hasAllReplaysCollected = async (scrim: ScrimInternal): Promise<boolean> => { 
+        return scrim.replayFilesCollected === await this.getNumGames(scrim);
+    }
+    addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
+        scrim.replayFilesCollected += count;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    removeReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
+        scrim.replayFilesCollected -= count;
+        return await this.scrimManagerService.saveScrim(scrim);
     }
 
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {

@@ -135,10 +135,10 @@ export class ScrimManagerService implements IScrimManagerService {
         const serializedScrim = JSON.stringify(scrim);
         await Promise.all([
             this.redis.set(this.getMasterKey(scrim.authorDiscordId), serializedScrim),
-            ...this.getKeysFromScrim(scrim).map(async e => this.redis.set(this.getKey(e), serializedScrim))
+            ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), serializedScrim))
         ]);
         return true;
-    } 
+    }
 
     purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
         console.log(`!!! SCRIM PURGED: \n${JSON.stringify(scrim, null, 2)}`);

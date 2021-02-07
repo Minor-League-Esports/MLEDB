@@ -51,6 +51,9 @@ export class ScrimInternal {
     authorCanHost: boolean;
     isHosted = false;
 
+    replayFilesCollected = 0;
+    ballchasingResponses: Array<string> = [];
+
     teams: Array<Array<Snowflake>> = [];
 
     lobbyName: string;

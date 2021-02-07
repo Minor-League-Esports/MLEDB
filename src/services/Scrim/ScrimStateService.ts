@@ -13,6 +13,7 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Player} from "../../models/db/Player/Player.type";
+import {IBallchasingService} from "../Ballchasing/BallchasingService";
 
 export interface IScrimStateService { 
     /**
@@ -39,6 +40,7 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
 
@@ -71,9 +73,9 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_LOBBY_INFO:
                 return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
             
-            // TODO: This probably needs to be CHECK_REPLAYS once that is implemented
             case ScrimState.COLLECT_REPLAYS:
-                return await this.set(scrim, ScrimState.PROCESS_REPLAYS);
+            case ScrimState.AWAIT_BALLCHASING:
+                return await this.set(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.GO_TO_COLLECT_SETTINGS:
             case ScrimState.GO_TO_COLLECT_PLAYERS:
@@ -174,24 +176,31 @@ export class ScrimStateService implements IScrimStateService {
                 break;
             
             // COLLECT_LOBBY_INFO
-            // COLLECT_REPLAYS
+            // CHECK_REPLAYS
             case ScrimState.CHECK_LOBBY_INFO:
                 await this.checkLobbyInfo(scrim);
                 break;
 
-            // COLLECT_REPLAYS
+            // CHECK_REPLAYS
             case ScrimState.COLLECT_LOBBY_INFO:
                 await this.collectLobbyInfo(scrim);
                 break;
-            
-            // PROCESS_REPLAYS
+
+            // COLLECT_REPLAYS
+            // AWAIT_BALLCHASING
+            // DONE
+            case ScrimState.CHECK_REPLAYS:
+                await this.checkReplays(scrim);
+                break;
+
+            // CHECK_REPLAYS
             case ScrimState.COLLECT_REPLAYS:
                 await this.collectReplays(scrim);
                 break;
             
             // DONE
-            case ScrimState.PROCESS_REPLAYS:
-                await this.processReplays(scrim);
+            case ScrimState.AWAIT_BALLCHASING:
+                await this.awaitBallchasing(scrim);
                 break;
 
             // end
@@ -585,10 +594,42 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 await this.scrimManagerService.getScrimBySnowflake(lobbyMessage.id),
-                ScrimState.COLLECT_REPLAYS
+                ScrimState.CHECK_REPLAYS
             );
         });
         collector.start();
+    }
+
+    /**
+     * Every collection made in the file collector creates an un-awaited promise 
+     * that pushes ballchasing responses whenever we eventually get them back.
+     * After all of those collections, we re-check the scrim every 10 seconds.
+     * Because of that delay, we re-get the scrim when we come back here.
+     * @param scrim 
+     */
+    checkReplays = async (scrim: ScrimInternal): Promise<void> => { 
+        scrim = await this.scrimManagerService.getScrimBySnowflake(scrim.authorDiscordId);
+
+        // Only calls this the first time through, or if any errors happen.
+        if (!await this.scrimInternalService.hasAllReplaysCollected(scrim)) {
+            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            return;
+        }
+
+        // Loops back through this check every 10 seconds.
+        if (!await this.scrimInternalService.hasAllReplaysProcessed(scrim)) {
+            await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
+            return;
+        }
+        
+        // If any replays are errored, we need to ask for new replays.
+        // TODO: This needs to distinguish multiple loops through this state.
+        if ((await this.scrimInternalService.getBallchasingResponses(scrim)).filter(e => e.error).length) {
+            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            return;
+        }
+
+        await this.set(scrim, ScrimState.DONE);
     }
 
     /**
@@ -611,23 +652,30 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 await this.scrimManagerService.getScrimBySnowflake(pendingMessage.id),
-                ScrimState.PROCESS_REPLAYS
+                ScrimState.AWAIT_BALLCHASING
             );
         });
         collector.start();
     }
 
     /**
-     * TODO: Need more info on the replay pipeline before finishing this.
+     * Wait 10 seconds before checking if replays have processed yet.
      * @param scrim 
      */
-    processReplays = async (scrim: ScrimInternal): Promise<void> => { 
-        await this.set(scrim, ScrimState.DONE);
+    awaitBallchasing = async (scrim: ScrimInternal): Promise<void> => {
+        if (!(await this.scrimInternalService.hasAllReplaysProcessed(scrim))) {
+            await new Promise(resolve => setTimeout(resolve, 10000));
+        }
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
     /**
      * Clean up all the messages we left around.
      * Purge the scrim from redis.
+     * TODO: Post replay results somewhere, if available.
+     * TODO: Save scrim results to a leaderboard of some kind.
+     * TODO: Do scrim points calculations.
+     * TODO: Do elo calculations.
      * @param scrim 
      */
     done = async (scrim: ScrimInternal): Promise<void> => {
