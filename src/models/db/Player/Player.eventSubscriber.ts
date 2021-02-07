@@ -25,8 +25,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         if (special_teams.includes(args.entity.team.name)) {
             args.entity.role = Role.NONE;
         }
-        const deprecated_roles = [Role.ReserveA,Role.ReserveB,Role.ReserveC];
-        if(deprecated_roles.includes(args.entity.role)){
+        const deprecated_roles = [Role.ReserveA, Role.ReserveB, Role.ReserveC];
+        if (deprecated_roles.includes(args.entity.role)) {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
@@ -43,15 +43,15 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         console.log(newTeam);
         console.log(oldLeague);
         console.log(newLeague);
-        if(oldTeam && newTeam && oldTeam !== newTeam) {
-            if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())){
+        if (oldTeam && newTeam && oldTeam !== newTeam) {
+            if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
                 throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
-            } else {
-                console.log(`<@${playerDiscordId}> (${playerName})'s team has been changed from ${oldTeam} to ${newTeam}`);
-                await transactionNotifier.updateTransactionChannel(`<@${playerDiscordId}> (${playerName})'s team has been changed from ${oldTeam} to ${newTeam}`);
             }
+            console.log(`<@${playerDiscordId}> (${playerName})'s team has been changed from ${oldTeam} to ${newTeam}`);
+            await transactionNotifier.updateTransactionChannel(`<@${playerDiscordId}> (${playerName})'s team has been changed from ${oldTeam} to ${newTeam}`);
+
         }
-        if (oldLeague && newLeague && oldLeague !== newLeague){
+        if (oldLeague && newLeague && oldLeague !== newLeague) {
             console.log(`<@${playerDiscordId}> (${playerName})'s league has been changed from ${oldLeague} to ${newLeague}`);
             await transactionNotifier.updateTransactionChannel(`<@${playerDiscordId}> (${playerName})'s league has been changed from ${oldLeague} to ${newLeague}`);
         }
