@@ -45,8 +45,7 @@ export interface IScrimManagerService {
     purgeScrimBySnowflake(snowflake: Snowflake): Promise<boolean>;
 
     /**
-     * Wipes redis completely.
-     * Also resets the scrimId counter.
+     * Unlinks all instances of a key or masterKey.
      */
     purgeAllScrims(): Promise<void>;
 
@@ -102,7 +101,7 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     /**
-     * Finds a scrim that's saved by multiple keys.
+     * All values are the master key's id.
      * @param snowflake 
      */
     private getKey = (snowflake: Snowflake): string => { 
@@ -116,8 +115,8 @@ export class ScrimManagerService implements IScrimManagerService {
     private getMasterKey = (snowflake: Snowflake): string => { 
         return `scrimMaster:${snowflake}`;
     }
-
-    private getKeys = (scrim: ScrimInternal): Array<string> => { 
+    
+    private getKeysFromScrim = (scrim: ScrimInternal): Array<string> => { 
         // Sets automatically filter out duplicates upon construction
         return [...new Set([
             scrim.authorDiscordId,
@@ -131,23 +130,22 @@ export class ScrimManagerService implements IScrimManagerService {
     }
     
     saveScrim = async (scrim: ScrimInternal): Promise<boolean> => {
-        console.log(`These keys are being saved: ${scrim.state} ${this.getKeys(scrim)}`);
-        console.log(`This scrim is being saved: \n${JSON.stringify(scrim, null, 2)}`);
+        console.log(`!!! SCRIM SAVED: \n${JSON.stringify(scrim, null, 2)}`);
 
         const serializedScrim = JSON.stringify(scrim);
         await Promise.all([
             this.redis.set(this.getMasterKey(scrim.authorDiscordId), serializedScrim),
-            ...this.getKeys(scrim).map(async e => this.redis.set(this.getKey(e), serializedScrim))
+            ...this.getKeysFromScrim(scrim).map(async e => this.redis.set(this.getKey(e), serializedScrim))
         ]);
         return true;
     } 
 
     purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
-        console.log(`These keys are being purged: ${scrim.state} ${this.getKeys(scrim)}`);
+        console.log(`!!! SCRIM PURGED: \n${JSON.stringify(scrim, null, 2)}`);
 
         await Promise.all([
             this.redis.del(this.getMasterKey(scrim.authorDiscordId)),
-            ...this.getKeys(scrim).map(async e => this.redis.del(this.getKey(e)))
+            ...this.getKeysFromScrim(scrim).map(async e => this.redis.del(this.getKey(e)))
         ]);
         return true;
     }
@@ -163,40 +161,36 @@ export class ScrimManagerService implements IScrimManagerService {
         let stream = this.redis.scanStream({match: this.getKey("*")});
         stream.on("data", async (keys) => { 
             if (keys.length) {await this.redis.unlink(keys);}
-            console.log(`SCRIMS ARE PURGED:\n${keys}`);
         });
         
         stream = this.redis.scanStream({match: this.getMasterKey("*")});
         stream.on("data", async (keys) => {
             if (keys.length) {await this.redis.unlink(keys);}
-            console.log(`SCRIMS ARE PURGED:\n${keys}`);
         });
     }
 
     getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal> => {
-        console.log(`This key is being fetched: ${this.getKey(snowflake)}`);
-
-        const serializedScrim = await this.redis.get(this.getKey(snowflake));
+        const serializedScrim = await this.redis.get(snowflake);
         if (!serializedScrim) {throw new Error(`${snowflake} scrim not found.`);}
         const scrim = JSON.parse(serializedScrim) as ScrimInternal;
         return scrim;
     }
 
     getAllScrims = async (): Promise<Array<ScrimInternal>> => {
-        return new Promise((res) => { 
+        return new Promise((resolve) => { 
             const stream = this.redis.scanStream({match: this.getMasterKey("*")});
             stream.on("data", async (keys) => {
                 const scrims: Array<ScrimInternal> = [];
                 if (keys.length) {
-                    for (const key of keys) {
-                        const serializedScrim = await this.redis.get(key);
+                    for (const masterKey of keys) {
+                        const serializedScrim = await this.redis.get(masterKey);
                         if (serializedScrim) {
                             const scrim = JSON.parse(serializedScrim) as ScrimInternal;
                             scrims.push(scrim);
                         }
                     }
                 }
-                res(scrims);
+                resolve(scrims);
             });
         });
     }
