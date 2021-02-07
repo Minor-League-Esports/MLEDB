@@ -10,7 +10,7 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { Collection, MessageEmbed, MessageReaction, Role, User } from "discord.js";
+import { Collection, Message, MessageEmbed, MessageReaction, Role, User } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
@@ -118,6 +118,34 @@ export abstract class ScheduleMatchCommand {
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         return {homeRole, awayRole};
+    }
+
+    handleApproval = async (command: CommandMessage, approvalMessage: Message, league: League, mode: Mode, datetime: moment.Moment, fixture: Fixture, homeRole: Role, awayRole: Role): Promise<void> => {
+        approvalMessage.reactions.removeAll();
+        const editedApprovalEmbed = new MessageEmbed()
+            .setColor(await this.BrandingService.getColorByLeague(league))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+            .setTitle("Approve Match Scheduling")
+            .setDescription("Match time approved.")
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+            .addField("Match Time", this.momentToString(datetime))
+            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        approvalMessage.edit(editedApprovalEmbed);    
+
+        // TODO maybe instead of sending another message here, we edit the very top message in the channel that has all the match times?
+        // But also I would still like it to ping both teams when a schedule is confirmed...
+        const approvedEmbed = new MessageEmbed()
+            .setColor(await this.BrandingService.getColorByLeague(league))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+            .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
+            .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
+            .addField("Match", `Match ${fixture.match.matchNumber}`)
+            .addField("Home", homeRole, true)
+            .addField("Away", awayRole, true)
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
+            .addField("Match Time", this.momentToString(datetime))
+            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
     }
 
     @Command("schedule :league :mode :datetime")
@@ -242,31 +270,7 @@ export abstract class ScheduleMatchCommand {
             // When collector times out or match time is approved
             approvalCollector.finally(async () => {
                 if (isApproved) {
-                    approvalMessage.reactions.removeAll();
-                    const editedApprovalEmbed = new MessageEmbed()
-                        .setColor(await this.BrandingService.getColorByLeague(league))
-                        .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                        .setTitle("Approve Match Scheduling")
-                        .setDescription("Match time approved.")
-                        .addField("Gamemode", await this.BrandingService.toProperCase(mode))
-                        .addField("Match Time", this.momentToString(datetime))
-                        .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-                    approvalMessage.edit(editedApprovalEmbed);    
-
-                    // TODO maybe instead of sending another message here, we edit the very top message in the channel that has all the match times?
-                    // But also I would still like it to ping both teams when a schedule is confirmed...
-                    const approvedEmbed = new MessageEmbed()
-                        .setColor(await this.BrandingService.getColorByLeague(league))
-                        .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                        .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
-                        .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
-                        .addField("Match", `Match ${fixture.match.matchNumber}`)
-                        .addField("Home", homeRole, true)
-                        .addField("Away", awayRole, true)
-                        .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
-                        .addField("Match Time", this.momentToString(datetime))
-                        .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-                    await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+                    await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
                 }
@@ -358,31 +362,7 @@ export abstract class ScheduleMatchCommand {
 
         // Handle approval
         const approvalMessage = await command.channel.messages.fetch(approvalMessageId);
-        approvalMessage.reactions.removeAll();
-        const editedApprovalEmbed = new MessageEmbed()
-            .setColor(await this.BrandingService.getColorByLeague(league))
-            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle("Approve Match Scheduling")
-            .setDescription("Match time approved.")
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode))
-            .addField("Match Time", this.momentToString(datetime))
-            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-        approvalMessage.edit(editedApprovalEmbed);    
-
-        // TODO maybe instead of sending another message here, we edit the very top message in the channel that has all the match times?
-        // But also I would still like it to ping both teams when a schedule is confirmed...
-        const approvedEmbed = new MessageEmbed()
-            .setColor(await this.BrandingService.getColorByLeague(league))
-            .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
-            .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
-            .addField("Match", `Match ${fixture.match.matchNumber}`)
-            .addField("Home", homeRole, true)
-            .addField("Away", awayRole, true)
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
-            .addField("Match Time", this.momentToString(datetime))
-            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-        await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+        await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
 
         this.Redis.del(this.generateRedisKey(league, mode, channelId));
         return;
