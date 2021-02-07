@@ -13,6 +13,14 @@ import { Mode } from "../../../models/db/Enums/Mode";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { Message } from "discord.js";
+import {
+    CollectorHelperExitStatus, 
+    CollectorHelperFunctionOutput, 
+    MultiMessageCollectorHelper 
+} from "../../helpers/CollectorHelpers";
+import { ITeamToCaptainService } from "../../../services/TeamToCaptain/TeamToCaptainService";
+import { TeamToCaptain } from "../../../models/db/TeamToCaptain/TeamToCaptain.type";
 
 async function checkArgs(command: CommandMessage, commandSyntax: string, ...argsNeeded: string[]): Promise<boolean> {
     if(argsNeeded.includes("teamName") && !command.args["teamName"]){
@@ -74,6 +82,7 @@ async function checkLeague(command: CommandMessage, ls: ILeagueService): Promise
     try {
         const l = await ls.resolveLeague(command.args["league"]);
         if(l == League.UNKNOWN){
+            await command.reply("Invalid league given, did you type it correctly?");
             return false;
         }
         return true;
@@ -83,11 +92,22 @@ async function checkLeague(command: CommandMessage, ls: ILeagueService): Promise
     }
 }
 
+const confirmMove = async (m: Message): Promise<CollectorHelperFunctionOutput> => {
+    if(m.content.toLowerCase() === "yes") {
+        return [CollectorHelperExitStatus.SUCCESS, "Okay, please wait!"];
+    } else if(m.content.toLowerCase() === "no"){
+        return [CollectorHelperExitStatus.DIE, "Okay, transaction cancelled."];
+    } else {
+        return [CollectorHelperExitStatus.FAIL, "\"Yes\" or \"No\" is needed."];
+    }
+};
+
 export abstract class FranchiseCommand {
     @lazyInject(TYPES.TeamManagementService) teamManagementService: ITeamManagementService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService;
 
     @Command("assignFM :teamName :mleid")
     @Guard(
@@ -112,9 +132,14 @@ export abstract class FranchiseCommand {
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-    
-        await this.teamManagementService.assignFranchiseManager(team, player);
-        await command.reply(`${player.name} is now the FM of the ${team.name}!`);
+
+        await command.reply(`Are you sure you would like assign ${player.name} to the FM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignFranchiseManager(team, player);
+            await command.reply(`${player.name} is now the FM of the ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeFM :teamName")
@@ -136,9 +161,19 @@ export abstract class FranchiseCommand {
             return;
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: (Player | undefined) = team.franchiseManager;
 
-        await this.teamManagementService.removeFranchiseManager(team);
-        await command.reply(`The FM of the ${team.name} has been successfully removed.`);
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a Franchise Manager currently assigned.`);
+            return;
+        }
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the FM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeFranchiseManager(team);
+            await command.reply(`${(player as Player).name} has been removed as the FM of the ${team.name}.`);
+        });
+        collector.start();
     }
 
     @Command("assignGM :teamName :mleid")
@@ -166,8 +201,13 @@ export abstract class FranchiseCommand {
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
 
-        await this.teamManagementService.assignGeneralManager(team, player);
-        await command.reply(`${player.name} is now the GM of the ${team.name}!`);
+        await command.reply(`Are you sure you would like assign ${player.name} to the GM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignGeneralManager(team, player);
+            await command.reply(`${player.name} is now the GM of the ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeGM :teamName")
@@ -192,9 +232,19 @@ export abstract class FranchiseCommand {
             return;
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player | undefined = team.generalManager;
 
-        await this.teamManagementService.removeGeneralManager(team);
-        await command.reply(`The GM of the ${team.name} has been successfully removed.`);
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a General Manager currently assigned.`);
+            return;
+        }
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the GM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeGeneralManager(team);
+            await command.reply(`${(player as Player).name} has been removed as the GM of the ${team.name}.`);
+        });
+        collector.start();
     }
 
     @Command("assignAGM :teamName :mode :mleid")
@@ -224,8 +274,13 @@ export abstract class FranchiseCommand {
         const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         const mode: Mode = resolveMode(command);
 
-        await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
-        await command.reply(`${player.name} is now the AGM of the ${command.args["mode"]} ${team.name}!`);
+        await command.reply(`Are you sure you would like assign ${player.name} to the ${command.args["mode"]} AGM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
+            await command.reply(`${player.name} is now the AGM of the ${command.args["mode"]} ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeAGM :teamName :mode")
@@ -252,9 +307,21 @@ export abstract class FranchiseCommand {
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const mode: Mode = resolveMode(command);
+        const doubleAGM: Player | undefined = team.doublesAssistantGeneralManager;
+        const tripleAGM: Player | undefined = team.standardAssistantGeneralManager;
+        const player = (mode == Mode.DOUBLES ? doubleAGM : tripleAGM);
 
-        await this.teamManagementService.removeAssistantGeneralManager(team, mode);
-        await command.reply(`The AGM of the ${command.args["mode"]} ${team.name} has been successfully removed.`);
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a ${command.args["mode"]} AGM currently assigned.`);
+            return;
+        }
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the ${command.args["mode"]} AGM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeAssistantGeneralManager(team, mode);
+            await command.reply(`${(player as Player).name} has been removed from the ${team.name} ${command.args["mode"]} AGM position.`);
+        });
+        collector.start();
     }
 
     @Command("assignCaptain :teamName :league :mleid")
@@ -269,7 +336,9 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async assignCaptain(command: CommandMessage): Promise<void> {
+        console.log(1);
         const argsReady = await checkArgs(command, "!assignCaptain [teamName] [league] [mleid]", "teamName", "league", "mleid");
+        console.log(argsReady);
         if (!argsReady) {
             return;
         }
@@ -284,8 +353,18 @@ export abstract class FranchiseCommand {
         const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
         const league: League = await this.leagueService.resolveLeague(command.args["league"]);
 
-        await this.teamManagementService.assignCaptain(team, league, player);
-        await command.reply(`${player.name} is now the Captain of the ${league} ${team.name}!`);
+        await command.reply(`Are you sure you would like assign ${player.name} as the ${team.name} ${league.toLowerCase()} league captain? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            try{
+                await this.teamManagementService.assignCaptain(team, league, player);
+            } catch(e) {
+                await command.reply("Player already has a captain position, remove them from their current position before assigning a new one.");
+                return;
+            }   
+            await command.reply(`${player.name} is now the Captain of the ${league.toLowerCase()} league ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeCaptain :teamName :league")
@@ -312,13 +391,25 @@ export abstract class FranchiseCommand {
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const league: League = await this.leagueService.resolveLeague(command.args["league"]);
-
+        let playerTTC: TeamToCaptain;
+        let player: Player;
         try{
-            await this.teamManagementService.removeCaptain(team, league);
-            await command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
+            playerTTC = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name,league);
+            if(playerTTC.player == undefined ){
+                await command.reply(`The ${league} ${team.name} do not have a captain.`);
+                return;
+            }
+            player = playerTTC.player;
         } catch(e) {
-            await command.reply(e.message);
+            await command.reply(`The ${league} ${team.name} do not have a captain.`);
             return;
         }
+        await command.reply(`Are you sure you would like remove ${player.name} as the ${team.name} ${league.toLowerCase()} league captain? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeCaptain(team, league);
+            await command.reply(`${player.name} has been removed from the ${team.name} ${league.toLowerCase()} league captain position.`);
+        });
+        collector.start();
     }
 }
