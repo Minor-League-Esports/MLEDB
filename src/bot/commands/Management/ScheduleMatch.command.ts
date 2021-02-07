@@ -26,6 +26,11 @@ interface ParsedCommand {
     datetime: moment.Moment;
 }
 
+interface TeamRoles {
+    homeRole: Role;
+    awayRole: Role;
+}
+
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
     @lazyInject(TYPES.Redis) Redis: Redis;
@@ -106,13 +111,23 @@ export abstract class ScheduleMatchCommand {
         return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
     };
 
-    generateRedisKey = (leagueEnum: League, mode: Mode, channelId: string): string => {
-        return `${leagueEnum}-${mode}-${channelId}`;
+    generateRedisKey = (leagueEnum: League, mode: Mode, channelId: string, item: string): string => {
+        return `${leagueEnum}-${mode}-${channelId}-${item}`;
     };
 
     doesUserHaveRole = (user: User, role: Role, channelRoles: Collection<string, Role>): boolean => {
         const userRoles = channelRoles.filter(role => role.members.has(user.id));
         return userRoles.keyArray().includes(role.id);
+    }
+
+    getTeamRoles = (command: CommandMessage, fixture: Fixture, channelRoles: Collection<string, Role>): TeamRoles => {
+        if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
+        const homeRole = channelRoles.find(role => role.name === fixture.home.name);
+        if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
+        const awayRole = channelRoles.find(role => role.name === fixture.away.name);
+        if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
+
+        return {homeRole, awayRole};
     }
 
     @Command("schedule :league :mode :datetime")
@@ -168,14 +183,10 @@ export abstract class ScheduleMatchCommand {
         const approvalLogic = async () => {
             confirmationMessage.delete();
 
-            // Get team roles
             const channelRoles = command.guild?.roles.cache;
-            if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
-            const homeRole = channelRoles.find(role => role.name === fixture.home.name);
-            if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
-            const awayRole = channelRoles.find(role => role.name === fixture.away.name);
-            if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
-            
+            if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
+            const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
+
             // Who to ping?
             const didHomePropose = this.doesUserHaveRole(command.author, homeRole, channelRoles);
             const didAwayPropose = this.doesUserHaveRole(command.author, awayRole, channelRoles);
@@ -191,11 +202,15 @@ export abstract class ScheduleMatchCommand {
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
                 .setTitle("Approve Match Scheduling")
-                .setDescription(`${pingString}, ${command.author} has proposed a ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)} match time.\nPlease review the proposal below and approve within 5 minutes.`)
+                .setDescription(`${pingString}, ${command.author} has proposed a match time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nPlease review the proposal below and approve within 5 minutes.`)
                 .addField("Gamemode", await this.BrandingService.toProperCase(mode))
                 .addField("Match Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
+
+            // Set value in Redis for approval using !scheduleApprove
+            this.Redis.set(this.generateRedisKey(league, mode, channelId, "approvalMessage"), approvalMessage.id);
+            this.Redis.set(this.generateRedisKey(league, mode, channelId, "datetime"), datetime.toISOString());
 
             // Keep track of if scheduling is approved
             let isApproved = false;
@@ -260,9 +275,6 @@ export abstract class ScheduleMatchCommand {
                 } else {
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
                 }
-
-                // Set value in Redis for approval using !scheduleApprove
-                this.Redis.set(this.generateRedisKey(league, mode, channelId), datetime.toISOString());
             });
 
             // Add approval reaction
@@ -306,19 +318,56 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
-        const redisKey = this.generateRedisKey(league, mode, channelId);
+        const channelRoles = command.guild?.roles.cache;
+        if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
+        const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
 
-        const redisValue = await this.Redis.get(redisKey);
-        if (!redisValue) {
+        const datetimeRedisKey = this.generateRedisKey(league, mode, channelId, "datetime");
+        const approvalMessageRedisKey = this.generateRedisKey(league, mode, channelId, "approvalMessage");
+
+        // Get proposed datetime from Redis
+        const redisDatetimeOrNull = await this.Redis.get(datetimeRedisKey);
+        if (!redisDatetimeOrNull) {
             await command.reply(`No date/time has been proposed yet for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nUse \`!schedule [league] [mode] [date/time]\` to propose a time.`);
             return;
         }
-
-        const redisDatetime = moment(redisValue);
+        const redisDatetime = moment(redisDatetimeOrNull);
         
+        // Get approvalMessage id from Redis
+        const redisApprovalMessageOrNull = await this.Redis.get(approvalMessageRedisKey);
+
         if (datetime.isSame(redisDatetime)) {
-            await command.reply(`Match time confirmed: ${this.momentToString(datetime)}`);
-            this.Redis.del(redisKey);
+            if (redisApprovalMessageOrNull) {
+                const approvalMessage = await command.channel.messages.fetch(redisApprovalMessageOrNull);
+                approvalMessage.reactions.removeAll();
+                const editedApprovalEmbed = new MessageEmbed()
+                    .setColor(await this.BrandingService.getColorByLeague(league))
+                    .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+                    .setTitle("Approve Match Scheduling")
+                    .setDescription("Match time approved.")
+                    .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+                    .addField("Match Time", this.momentToString(datetime))
+                    .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+                approvalMessage.edit(editedApprovalEmbed);    
+            }
+
+            // TODO maybe instead of sending another message here, we edit the very top message in the channel that has all the match times?
+            // But also I would still like it to ping both teams when a schedule is confirmed...
+            const approvedEmbed = new MessageEmbed()
+                .setColor(await this.BrandingService.getColorByLeague(league))
+                .setThumbnail(await this.BrandingService.getLeagueBadge(league))
+                .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
+                .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
+                .addField("Match", `Match ${fixture.match.matchNumber}`)
+                .addField("Home", homeRole, true)
+                .addField("Away", awayRole, true)
+                .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
+                .addField("Match Time", this.momentToString(datetime))
+                .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+            await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+            this.Redis.del(datetimeRedisKey);
+            this.Redis.del(approvalMessageRedisKey);
             return;
         } else {
             await command.reply(`Oops! Input date/time (${this.momentToString(datetime)}), does not match proposed date/time (${this.momentToString(redisDatetime)}).`);
