@@ -69,12 +69,7 @@ export class PlayerResolver extends PlayerCoreResolver {
 
     @Mutation(() => Player)
     async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine): Promise<Player> {
-        const player = await this.playerService.updatePlayer(data, id, pubSub);
-        if (data.salary && player.salary !== data.salary && pubSub) {
-            await pubSub.publish("SALARY", player);
-        }
-
-        return player;
+        return await this.playerService.updatePlayer(data, id, pubSub);
     }
 
     @Subscription(() => Player, {topics: "SALARY"})

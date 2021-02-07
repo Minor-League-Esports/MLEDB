@@ -1,4 +1,4 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
+import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {PlayerStatsCore} from "./PlayerStatsCore.type";
 import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "./PlayerStatsCore.inputs";
 import {IPlayerStatsCoreService} from "../../../services/PlayerStats/PlayerStatsCoreService";
@@ -9,12 +9,6 @@ import {TYPES} from "../../../services/types";
 @Resolver(() => PlayerStatsCore)
 export class PlayerStatsCoreResolver {
     @lazyInject(TYPES.PlayerStatsCoreService) playerStatsCoreService: IPlayerStatsCoreService;
-
-
-    @FieldResolver(() => Number)
-    mvpr(@Root() stats: PlayerStatsCore): number {
-        return this.playerStatsCoreService.getMVPR(stats);
-    }
 
     // Return all instances of PlayerStatsCore
     // TODO: Maybe nuke this

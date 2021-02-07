@@ -1,5 +1,4 @@
 import {MikroORM} from "@mikro-orm/core";
-import {Subscribers} from "../models/db/EventSubscribers";
 
 let orm: MikroORM;
 
@@ -11,7 +10,7 @@ export async function getORM(): Promise<MikroORM> {
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "postgresql",
         clientUrl: process.env["connstring"],
-        subscribers: Subscribers,
+        subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
         debug: true, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {
             expiration: 100,
@@ -24,7 +23,9 @@ export async function getORM(): Promise<MikroORM> {
     // Try to connect to the database once every minute
     // This should prevent cold start errors
     setInterval(async () => {
-        await orm.connect();
+        if (!await orm.isConnected()){
+            await orm.connect();
+        }
     }, 60000);
     return orm;
 }

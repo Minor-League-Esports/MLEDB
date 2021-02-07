@@ -19,6 +19,9 @@ export class TeamInput {
 
     @Field(() => Number, {nullable: true})
     prSupport: number
+
+    @Field(() => String, {nullable: true})
+    callsign?: number
 }
 
 @InputType()
