@@ -180,7 +180,7 @@ export abstract class ScheduleMatchCommand {
                 case "🚫":
                     reaction.message.edit(`${command.author}, Confirmation cancelled. Please propose a new time.`);
                     reaction.message.reactions.removeAll();
-                    return [CollectorHelperExitStatus.DIE];
+                    return [CollectorHelperExitStatus.SUCCESS];
                 default:
                     return [CollectorHelperExitStatus.WAIT];
             }
@@ -212,7 +212,7 @@ export abstract class ScheduleMatchCommand {
             
             const needHomeApproval = didAwayPropose || didNeitherTeamPropose;
             const needAwayApproval = didHomePropose || didNeitherTeamPropose;
-            
+
             const pingString = `${needHomeApproval ? homeRole : ""}${needHomeApproval && needAwayApproval ? " " : ""}${needAwayApproval ? awayRole : ""}`;
 
             // Create and send approval message/embed
@@ -228,7 +228,7 @@ export abstract class ScheduleMatchCommand {
 
             // Store values in Redis needed for !scheduleApprove
             const redisValue: RedisValue = {
-                proposedDatetime: datetime,
+                proposedDatetimeStr: datetime.toISOString(),
                 approvalMessageId: approvalMessage.id,
                 needHomeApproval,
                 needAwayApproval
@@ -261,8 +261,8 @@ export abstract class ScheduleMatchCommand {
             approvalCollector.add(approvalFunc, {
                 collectorType: CollectorType.REACTION,
                 collectorTarget: approvalMessage,
-                timeout: 5 * 60 * 1000 // 5 minutes
-                // timeout: 10 * 1000 // 10 seconds
+                // timeout: 5 * 60 * 1000 // 5 minutes
+                timeout: 15 * 1000 // 15 seconds
             }, {
                 resetTimerOnWait: true
             });
@@ -272,7 +272,9 @@ export abstract class ScheduleMatchCommand {
                 if (isApproved) {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
+                    approvalMessage.reactions.removeAll();
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
+                    approvalMessage.edit(approvalEmbed);
                 }
             });
 
@@ -324,7 +326,8 @@ export abstract class ScheduleMatchCommand {
         const redisValueOrNull = await this.Redis.get(this.generateRedisKey(league, mode, channelId));
         if (!redisValueOrNull) throw new Error(`Could not retrieve value stored in Redis for league: ${league}, mode: ${mode}, channelId: ${channelId}`);
         const redisValue: RedisValue = JSON.parse(redisValueOrNull);
-        const {proposedDatetime, approvalMessageId, needHomeApproval, needAwayApproval} = redisValue;
+        const {proposedDatetimeStr, approvalMessageId, needHomeApproval, needAwayApproval} = redisValue;
+        const proposedDatetime = moment(proposedDatetimeStr);
 
         // Get author's team
         const isAuthorHome = this.doesUserHaveRole(command.author, homeRole, channelRoles);
@@ -382,7 +385,7 @@ interface TeamRoles {
 }
 
 interface RedisValue {
-    proposedDatetime: moment.Moment;
+    proposedDatetimeStr: string;
     approvalMessageId: string,
     needHomeApproval: boolean,
     needAwayApproval: boolean,
