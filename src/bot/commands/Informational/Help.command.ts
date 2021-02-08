@@ -144,7 +144,7 @@ export abstract class HelpCommand {
 
     async helpVerbose(command: CommandMessage, availableCommands: HelpCommandInfo[]): Promise<void> {
         const commandName = command.args["command"];
-        const commandInfo = availableCommands.find(c => c.command === commandName);
+        const commandInfo = availableCommands.find(c => c.command.toUpperCase() === commandName.toUpperCase());
         console.log(commandInfo);
         if (!commandInfo) {
             await command.reply(`Sorry, I couldn't find the command ${commandName}`);
