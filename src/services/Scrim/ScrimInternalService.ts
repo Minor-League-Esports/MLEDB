@@ -181,13 +181,15 @@ export interface IScrimInternalService {
 
     getBallchasingResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
 
-    hasAllReplaysProcessed(scrim: ScrimInternal): Promise<boolean>;
+    hasProcessedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
-    hasAllReplaysCollected(scrim: ScrimInternal): Promise<boolean>;
+    hasCollectedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
     addReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
 
     removeReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
+
+    resetReplays(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Uses the ScrimManagerService to create random lobby information.
@@ -226,6 +228,10 @@ export interface IScrimInternalService {
     setPendingMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getPendingMessage(scrim: ScrimInternal): Promise<Message | undefined>;
+
+    setReplayErrorMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
+
+    getReplayErrorMessage(scrim: ScrimInternal): Promise<Message | undefined>;
 }
 
 @injectable()
@@ -524,7 +530,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
     }
 
-    hasAllReplaysProcessed = async (scrim: ScrimInternal): Promise<boolean> => {
+    hasProcessedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         return scrim.replayFilesCollected === scrim.ballchasingResponses.length;
     }
     pushBallchasingResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => { 
@@ -535,7 +541,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.ballchasingResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
     }
 
-    hasAllReplaysCollected = async (scrim: ScrimInternal): Promise<boolean> => { 
+    hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
         return scrim.replayFilesCollected === await this.getNumGames(scrim);
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
@@ -544,6 +550,12 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     removeReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
         scrim.replayFilesCollected -= count;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    resetReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
+        scrim.ballchasingResponses = [];
+        scrim.replayFilesCollected = 0;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
@@ -623,5 +635,16 @@ export class ScrimInternalService implements IScrimInternalService {
     getPendingMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.pendingMessageChannelId) as TextChannel;
         return channel?.messages.fetch(scrim.pendingMessageId);
+    }
+
+    setReplayErrorMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
+        scrim.replayErrorMessageId = message.channel.id;
+        scrim.replayErrorMessageChannelId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getReplayErrorMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
+        const channel = this.discordClient.channels.cache.get(scrim.replayErrorMessageChannelId) as TextChannel;
+        return channel?.messages.fetch(scrim.replayErrorMessageId);
     }
 }

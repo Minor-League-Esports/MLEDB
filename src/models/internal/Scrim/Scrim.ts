@@ -75,4 +75,7 @@ export class ScrimInternal {
 
     pendingMessageId: Snowflake;
     pendingMessageChannelId: Snowflake;
+
+    replayErrorMessageId: Snowflake;
+    replayErrorMessageChannelId: Snowflake;
 }

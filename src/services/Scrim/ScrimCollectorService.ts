@@ -459,8 +459,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     collectReplays = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        if (message.deletable) {message.delete();}
-
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
@@ -485,19 +483,33 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
-        const reply = message.reply(await this.scrimQueuingService.getGenericEmbed(
-            scrim,
-            `${uploadDataPromises.length} files are being uploaded and processed.`
-        ));
+        let reply: Promise<Message>;
 
+        // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
+        // Otherwise, tell them how many replays we got.
+        if (message.attachments.size === 1) {message.react("✅");}
+        else {
+            reply = message.reply(
+                await this.scrimQueuingService.getGenericEmbed(
+                    scrim,
+                    `${uploadDataPromises.length} files are being uploaded and processed.\nThis message will be deleted after they are done.`
+                ));
+        }
+        
+        // After we get the replay data back, save it to the scrim.
+        // This is delayed beyond this collector closing, and gets checked in the state loop.
         Promise.all(uploadDataPromises)
             .then(async uploadData => {
-                reply.then(m => {if (m.deletable) {m.delete({timeout: 1000});} });
+                if (message.deletable) {message.delete();}
+                if (reply) {
+                    reply.then(m => {if (m.deletable) {m.delete({timeout: 1000});} });
+                }
+
                 const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
                 await this.scrimInternalService.pushBallchasingResponses(scrim, uploadData.map(e => e.ballchasing));
             });
         
-        return await this.scrimInternalService.hasAllReplaysCollected(scrim)
+        return await this.scrimInternalService.hasCollectedAllReplays(scrim)
             ? [CollectorHelperExitStatus.SUCCESS]
             : [CollectorHelperExitStatus.WAIT];
     }
