@@ -29,18 +29,18 @@ export class ScrimQueuingService implements IScrimQueuingService {
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
 
-    async getQueuingEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
+    private async getQueuingEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return [Unicode.CHECKMARK_GREEN, Unicode.CANCEL];
         }
         return [Unicode.CHECKMARK_GREEN, Unicode.CHECKMARK_BLUE, Unicode.CANCEL];
     }
 
-    async getConfirmPingsEmbedReactions(): Promise<Array<string>> {
+    private async getConfirmPingsEmbedReactions(): Promise<Array<string>> {
         return [Unicode.CHECKMARK_GREEN, Unicode.CANCEL];
     }
 
-    async getEmbedDescription(scrim: ScrimInternal): Promise<string> {
+    private async getEmbedDescription(scrim: ScrimInternal): Promise<string> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
             To leave this scrim, press ${Unicode.CANCEL}.`;
@@ -51,17 +51,17 @@ export class ScrimQueuingService implements IScrimQueuingService {
             To leave this scrim, press ${Unicode.CANCEL}.`;
     }
 
-    async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
+    private async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
         return `You have been added to a scrim by <@${(await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId}>.
 Press ${Unicode.CHECKMARK_GREEN} to confirm.
 Press ${Unicode.CANCEL} to cancel.`;
     }
 
-    async getEmbedFieldIsFull(): Promise<[string, string]> {
+    private async getEmbedFieldIsFull(): Promise<[string, string]> {
         return ["Scrim is full!", "This will disappear when the scrim is underway."];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+    private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -72,7 +72,7 @@ Press ${Unicode.CANCEL} to cancel.`;
         ];
     }
 
-    async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> { 
+    private async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> { 
         const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
         return [
             "Host",

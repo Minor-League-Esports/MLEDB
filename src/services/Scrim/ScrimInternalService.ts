@@ -79,8 +79,6 @@ export interface IScrimInternalService {
      */
     setCollectPingsFrom(scrim: ScrimInternal, player: Player, asTeam?: boolean): Promise<boolean>;
 
-    setCollectPingsFromIsQueued(scrim: ScrimInternal, isQueued?: boolean): Promise<boolean>;
-
     getCollectPingsFrom(scrim: ScrimInternal): Promise<Player | undefined>;
 
     /**
@@ -303,10 +301,6 @@ export class ScrimInternalService implements IScrimInternalService {
         scrim.collectPingsAsTeam = asTeam;
         return await this.scrimManagerService.saveScrim(scrim);
     }
-    setCollectPingsFromIsQueued = async (scrim: ScrimInternal, isQueued = true): Promise<boolean> => {
-        scrim.pingerIsQueued = isQueued;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
     getCollectPingsFrom = async (scrim: ScrimInternal): Promise<Player | undefined> => {
         if (scrim.collectPingsFrom) {
             try {
@@ -319,7 +313,6 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     clearCollectPingsFrom = async (scrim: ScrimInternal): Promise<boolean> => {
         delete scrim.collectPingsFrom;
-        delete scrim.pingerIsQueued;
         delete scrim.collectPingsAsTeam;
         return await this.scrimManagerService.saveScrim(scrim);
     }

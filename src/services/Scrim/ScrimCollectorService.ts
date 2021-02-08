@@ -275,10 +275,25 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerIsQueued?: boolean, pingerPlayer?: Player): Promise<CollectorHelperFunctionOutput> => {
-        if (message.deletable) {message.delete();}
-        if (pingerIsQueued && pingerPlayer) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-        await this.scrimInternalService.clearCollectPingsFrom(scrim);
+    /**
+     * If we need to collect confirmation, set our pings message.
+     * Otherwise, add the player back to the scrim if needed and clean up.
+     * @param scrim 
+     * @param message 
+     * @param pingerPlayer 
+     */
+    private cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerPlayer?: Player): Promise<CollectorHelperFunctionOutput> => {
+        if (await this.scrimInternalService.getCollectConfirmationFrom(scrim)) {
+            await this.scrimInternalService.setPingsMessage(scrim, message);
+        }
+        else { 
+            if (message.deletable) { message.delete(); }
+            if (pingerPlayer && await this.scrimInternalService.isQueued(scrim, pingerPlayer)) {
+                await this.scrimInternalService.addPlayer(scrim, pingerPlayer);
+            }
+            await this.scrimInternalService.clearCollectPingsFrom(scrim);
+        }
+
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
@@ -303,15 +318,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
         // so that all the following verifications count the potential new team properly.
         // We remember that they were queued and add them back if necessary after the confirmation collector.
         const pingerPlayer = await this.playerService.getPlayerByDiscordId(message.author.id);
-        await this.scrimInternalService.setCollectPingsFromIsQueued(scrim, await this.scrimInternalService.isQueued(scrim, pingerPlayer));
-        if (scrim.pingerIsQueued) {
+        const pingerIsQueued = await this.scrimInternalService.isQueued(scrim, pingerPlayer);
+        if (pingerIsQueued) {
             if (await this.scrimInternalService.getTeamByPlayer(scrim, pingerPlayer)) { 
                 message.reply("You already have a team in this scrim. Please leave the queue before joining with a new team.")
-                    .then(m => {
-                        if (m.deletable) {m.delete({timeout: 5000});}
-                    });
+                    .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
                 return await this.cleanCollectPings(scrim, message);
             }
+
             await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
         }
 
@@ -329,29 +343,21 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
         // Stop if there are too few remaining spots.
         if (playerDiscordIds.length > await this.scrimInternalService.getSpotsRemaining(scrim)) {
             message.reply("There aren't enough spots left for this team.")
-                .then(m => {
-                    if (m.deletable) {m.delete({timeout: 5000});}
-                });
-
-            // Since we failed to add players, we need to add the player back into the scrim.
-            if (scrim.pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            return [CollectorHelperExitStatus.SUCCESS];
+                .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
+            return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
         // Stop if the players are being added as a team, and one team can't hold all the players.
         if (scrim.collectPingsAsTeam && playerDiscordIds.length > modeToInt(scrim.mode)) {
             message.reply(`You pinged too many teammates for ${modeToString(scrim.mode)}.`)
-                .then(m => {
-                    if (m.deletable) {m.delete({timeout: 5000});}
-                });
-            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
+                .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
+            return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
         // Stop if anyone is not a player.
@@ -365,10 +371,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
         catch {
             message.reply("You pinged somebody who is not a player or Free Agent.")
-                .then(m => {
-                    if (m.deletable) {m.delete({timeout: 5000});}
-                });
-            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
+                .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
+            return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
 
@@ -379,10 +383,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             ]);
             if (isWrongLeague.some(e => e)) {
                 message.reply("You pinged somebody who is in the wrong league.")
-                    .then(m => {
-                        if (m.deletable) {m.delete({timeout: 5000});}
-                    });
-                return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
+                    .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
+                return await this.cleanCollectPings(scrim, message, pingerPlayer);
             }
         }
 
@@ -390,14 +392,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
         // this shouldn't be an issue but hey who knows
         if (!(await this.scrimInternalService.setCollectConfirmationFrom(scrim, players))) {
             message.reply("There was an unknown error adding your team to this scrim.")
-                .then(m => {
-                    if (m.deletable) {m.delete({timeout: 5000});}
-                });
-            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
+                .then(m => { if (m.deletable) { m.delete({ timeout: 5000 }); } });
+            return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
-        await this.scrimInternalService.setPingsMessage(scrim, message);
-        return [CollectorHelperExitStatus.SUCCESS];
+        return await this.cleanCollectPings(scrim, message, pingerPlayer);
     }
 
     confirmPings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => { 

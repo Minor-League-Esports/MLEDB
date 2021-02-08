@@ -33,7 +33,7 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
-    async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
+    private async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         const reactions = [
             Unicode.CHECKMARK_GREEN,
             Unicode.CANCEL,
@@ -50,33 +50,33 @@ export class ScrimSetupService implements IScrimSetupService {
         return reactions;
     }
 
-    async getEmbedConfirmationReactions(): Promise<Array<string>> { 
+    private async getEmbedConfirmationReactions(): Promise<Array<string>> { 
         return [Unicode.CHECKMARK_BLUE];
     }
 
-    async getEmbedTitle(): Promise<string> { 
+    private async getEmbedTitle(): Promise<string> { 
         return "MLE Scrim Setup";
     }
 
-    async getEmbedDescription(): Promise<string> {
+    private async getEmbedDescription(): Promise<string> {
         return `Set your queue preferences.
                 Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
                 Press ${Unicode.CANCEL} to cancel.`;
     }
 
-    async getEmbedFieldMode(): Promise<[string, string, boolean]> { 
+    private async getEmbedFieldMode(): Promise<[string, string, boolean]> { 
         const title = "Game Mode";
         const text = [`${Unicode.NUM_TWO} - Doubles`, `${Unicode.NUM_THREE} - Standard`];
         return [title, text.join("\n"), true];
     }
 
-    async getEmbedFieldNumGames(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldNumGames(): Promise<[string, string, boolean]> {
         const title = "Game Count";
         const text = [`${Unicode.NUM_FIVE} - Best of 5`, `${Unicode.NUM_SEVEN} - Best of 7`];
         return [title, text.join("\n"), true];
     }
 
-    async getEmbedFieldScrimType(): Promise<[string, string]> {
+    private async getEmbedFieldScrimType(): Promise<[string, string]> {
         const title = "Scrim Type";
         const text = [
             `${Unicode.LETTER_ABCD} \`Round Robin\` - Play with different combos.`,
@@ -89,7 +89,7 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text.join("\n")];
     }
 
-    async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.NUM_TWO} - Doubles`,
             "Play 2s",
@@ -97,7 +97,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldStandard(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldStandard(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.NUM_THREE} - Standard`,
             "Play 3s",
@@ -105,7 +105,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldBo5(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldBo5(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.NUM_FIVE}`,
             "Create a Best of 5 Scrim",
@@ -113,7 +113,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldBo7(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldBo7(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.NUM_SEVEN}`,
             "Create a Best of 7 Scrim",
@@ -121,7 +121,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldCasual(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldCasual(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.HANDS_HANDSHAKE}`,
             "This will not impact Elo or eligibility, and have no league requirements.",
@@ -129,7 +129,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldCompetitive(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldCompetitive(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.HANDS_MUSCLE}`,
             "Play a competitive best-of series, solo or with a team.",
@@ -137,7 +137,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldRoundRobin(): Promise<[string, string, boolean]> {
+    private async getEmbedFieldRoundRobin(): Promise<[string, string, boolean]> {
         return [
             `${Unicode.LETTER_ABCD}`,
             "Play games with different combinations of players.",
@@ -145,14 +145,14 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldCanHost(): Promise<[string, string]> { 
+    private async getEmbedFieldCanHost(): Promise<[string, string]> { 
         return [
             `${Unicode.CREDIT_CARD}`,
             "Host this scrim without playing in it. Useful for try outs."
         ];
     }
 
-    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+    private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         const title = "Current Settings";
         const text =
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -162,7 +162,7 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text, true];
     }
 
-    async getEmbedFieldPleaseNote(): Promise<[string, string, true]> { 
+    private async getEmbedFieldPleaseNote(): Promise<[string, string, true]> { 
         return [
             "Please Note",
             "Bots cannot remove DM reactions, so you must un-press then re-press buttons.",
@@ -170,7 +170,7 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    async getEmbedFieldConfirmation(): Promise<[string, string]> { 
+    private async getEmbedFieldConfirmation(): Promise<[string, string]> { 
         return [
             "Are you sure?",
             `Press ${Unicode.CHECKMARK_BLUE} to complete.\nPress ${Unicode.CANCEL} to cancel.`

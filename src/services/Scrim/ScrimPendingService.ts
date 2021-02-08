@@ -26,7 +26,7 @@ export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 
-    async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
+    private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
@@ -35,7 +35,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldPlayers(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+    private async getEmbedFieldPlayers(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Players",
             (await this.scrimService.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
@@ -43,7 +43,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldTeamBlue(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+    private async getEmbedFieldTeamBlue(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
             (await this.scrimService.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
@@ -51,7 +51,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldTeamOrange(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+    private async getEmbedFieldTeamOrange(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
             (await this.scrimService.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
@@ -59,7 +59,7 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldLobbyInfo(scrim: ScrimInternal): Promise<[string, string]> {
+    private async getEmbedFieldLobbyInfo(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Lobby Information",
             `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**
@@ -67,42 +67,42 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    async getEmbedFieldLobbyCreator(): Promise<[string, string]> { 
+    private async getEmbedFieldLobbyCreator(): Promise<[string, string]> { 
         return [
             "You are the scrim creator, so you must create the lobby.",
             "Consider doing something if nobody shows up."
         ];
     }
 
-    async getEmbedFieldAwaitingLobby(): Promise<[string, string]> { 
+    private async getEmbedFieldAwaitingLobby(): Promise<[string, string]> { 
         return [
             "The scrim creator is making the lobby now.",
             "You should be able to join shortly."
         ];
     }
 
-    async getEmbedFieldLobbyInstructions(): Promise<[string, string]> {
+    private async getEmbedFieldLobbyInstructions(): Promise<[string, string]> {
         return [
             "Please create the lobby in-game for your scrim.",
             "You will now be prompted for the lobby name and password."
         ];
     }
 
-    async getEmbedFieldRequestName(): Promise<[string, string]> {
+    private async getEmbedFieldRequestName(): Promise<[string, string]> {
         return [
             "Please enter the **name** of the lobby...",
             "\u200b"
         ];
     }
 
-    async getEmbedFieldRequestPass(): Promise<[string, string]> {
+    private async getEmbedFieldRequestPass(): Promise<[string, string]> {
         return [
             "Please enter the **password** of the lobby...",
             "\u200b"
         ];
     }
 
-    async getEmbedFieldConfirmation(): Promise<[string, string]> {
+    private async getEmbedFieldConfirmation(): Promise<[string, string]> {
         return [
             "Please verify that the lobby information here is correct.",
             "Send `(y/n)` to continue."
