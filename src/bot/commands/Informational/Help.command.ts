@@ -150,6 +150,16 @@ export abstract class HelpCommand {
             await command.reply(`Sorry, I couldn't find the command ${commandName}`);
             return;
         }
-        await command.reply(commandInfo.verboseDescription.toString());
+
+        const helpEmbed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
+            .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
+            .setTitle(`${commandName} Help`)
+            .setDescription(commandInfo.documentation.verboseDescription)
+            .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        Object.keys(commandInfo.documentation.args).forEach(
+            arg => helpEmbed.addField(arg, commandInfo.documentation.args[arg])
+        );
+        await command.reply(helpEmbed);
     }
 }
