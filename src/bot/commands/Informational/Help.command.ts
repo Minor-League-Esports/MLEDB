@@ -19,11 +19,16 @@ export abstract class HelpCommand {
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
 
-    @Command("help :command")
+    @Command("help :commandName")
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Help Menu",
-        verboseDescription: `Shows you all commands that you have access to with short descriptions. Use the ${Unicode.ARROW_LEFT} and ${Unicode.ARROW_RIGHT} arrows to progress through the pages.`
+        description: "Show command help",
+        documentation: {
+            verboseDescription: "Shows a help menu containing your available commands.\nYou may optionally provide a command name as an argument to get more detailed help for that command.",
+            args: {
+                commandName: "The command you want to see help for"
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
@@ -34,7 +39,7 @@ export abstract class HelpCommand {
         const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
         const availableCommands: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
 
-        if (command.args["command"]) {
+        if (command.args["commandName"]) {
             this.helpVerbose(command, availableCommands);
             return;
         }
@@ -143,24 +148,35 @@ export abstract class HelpCommand {
     }
 
     async helpVerbose(command: CommandMessage, availableCommands: HelpCommandInfo[]): Promise<void> {
-        const input = command.args["command"];
+        const input = command.args["commandName"];
         const commandInfo = availableCommands.find(c => c.command.toUpperCase() === input.toUpperCase());
         if (!commandInfo) {
             await command.reply(`Sorry, I couldn't find the command ${input}`);
+            return;
+        }
+        if (!commandInfo.documentation) {
+            await command.reply(commandInfo.description);
             return;
         }
 
         const helpEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
-            .setTitle(`!${commandInfo.command} Help`)
+            .setTitle(`\`!${commandInfo.command}\` Help`)
             .setDescription(commandInfo.documentation.verboseDescription)
             .addField("Usage", `\`!${commandInfo.command} ${commandInfo.arguments.map(arg => `[${arg}]`).join(" ")}\``)
-            .addField("\u2800", "**Arguments**")
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-        Object.keys(commandInfo.documentation.args).forEach(
-            arg => helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
-        );
+        
+        if (commandInfo.documentation.args) {
+            if (Object.keys(commandInfo.documentation.args).length) {
+                helpEmbed.addField(Unicode.BLANK, "**Arguments**");
+                Object.keys(commandInfo.documentation.args).forEach(
+                    arg => helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
+                );
+            }
+    
+        }
+
         await command.reply(helpEmbed);
     }
 }
