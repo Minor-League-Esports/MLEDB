@@ -16,7 +16,10 @@ export abstract class CollectorHelperCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Test command for the collector helper"
+        description: "Debugging command for the collector helper",
+        documentation: {
+            verboseDescription: "Debugging command for the collector helper; allows you to see when different events happen"
+        }
     })
     @MLECommand()
     async test(command: CommandMessage): Promise<void> {
@@ -63,6 +66,5 @@ react: add a reaction collector function
 kill: immediately end the collector, and skip the finally function.
 \`\`\``);
         collector.start();
-
     }
 }
