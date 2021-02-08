@@ -411,10 +411,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         switch (reaction.emoji.name) {
             // If we exit out of this without all the confirmations, none go through.
             // So success on cancel is what we want.
-            case `${Unicode.CANCEL}`:
+            case Unicode.CANCEL:
                 return [CollectorHelperExitStatus.SUCCESS];
             
-            case `${Unicode.CHECKMARK_GREEN}`: {
+            case Unicode.CHECKMARK_GREEN: {
                 await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 if (!scrim.collectConfirmationFrom.length) {
                     return [CollectorHelperExitStatus.SUCCESS];
