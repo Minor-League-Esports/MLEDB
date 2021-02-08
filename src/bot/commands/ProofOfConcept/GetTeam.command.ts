@@ -19,7 +19,7 @@ export abstract class GetTeam {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        shortDescription: "Get the team for a specific player"
+        description: "Get the team for a specific player"
     })
     @MLECommand()
     async getTeam(command: CommandMessage): Promise<void> {

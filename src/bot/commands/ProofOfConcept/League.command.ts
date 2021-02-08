@@ -18,7 +18,7 @@ export abstract class LeagueCommand {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        shortDescription: "No one really knows. Don't worry about it."
+        description: "No one really knows. Don't worry about it."
     })
     @MLECommand()
     async resolveLeague(command: CommandMessage): Promise<void> {

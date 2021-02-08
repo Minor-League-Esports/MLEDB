@@ -29,7 +29,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Assign a Franchise Manager"
+        description: "Assign a Franchise Manager"
     })
     @MLECommand()
     async assignFM(command: CommandMessage): Promise<void> {
@@ -71,7 +71,7 @@ export abstract class FranchiseCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Remove a Franchise Manager"
+        description: "Remove a Franchise Manager"
     })
     @MLECommand()
     async removeFM(command: CommandMessage): Promise<void> {
@@ -101,7 +101,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Assign a General Manager"
+        description: "Assign a General Manager"
     })
     @MLECommand()
     async assignGM(command: CommandMessage): Promise<void> {
@@ -146,7 +146,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Remove a General Manager"
+        description: "Remove a General Manager"
     })
     @MLECommand()
     async removeGM(command: CommandMessage): Promise<void> {
@@ -176,7 +176,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Assign an Assistant General Manager"
+        description: "Assign an Assistant General Manager"
     })
     @MLECommand()
     async assignAGM(command: CommandMessage): Promise<void> {
@@ -234,7 +234,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Remove an Assistant General Manager"
+        description: "Remove an Assistant General Manager"
     })
     @MLECommand()
     async removeAGM(command: CommandMessage): Promise<void> {
@@ -277,7 +277,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Assign a captain"
+        description: "Assign a captain"
     })
     @MLECommand()
     async assignCaptain(command: CommandMessage): Promise<void> {
@@ -337,7 +337,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Remove a captain"
+        description: "Remove a captain"
     })
     @MLECommand()
     async removeCaptain(command: CommandMessage): Promise<void> {

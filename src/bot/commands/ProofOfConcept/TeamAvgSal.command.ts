@@ -19,7 +19,7 @@ export abstract class TeamAvgSalCommand {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        shortDescription: "Get Average Salary for a specific team, league optional"
+        description: "Get Average Salary for a specific team, league optional"
     })
     @MLECommand()
     async TeamAvgSalary(command: CommandMessage): Promise<void> {

@@ -19,7 +19,7 @@ export abstract class ChannelAssignmentCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Assign a discord channel for a Channel Type"
+        description: "Assign a discord channel for a Channel Type"
     })
     @MLECommand()
     async assignChannel(message: CommandMessage): Promise<void> {
@@ -50,7 +50,7 @@ export abstract class ChannelAssignmentCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Get channel Type for a specific channel"
+        description: "Get channel Type for a specific channel"
     })
     @MLECommand()
     async getChannelType(message: CommandMessage): Promise<void> {
@@ -89,7 +89,7 @@ export abstract class ChannelAssignmentCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        shortDescription: "Clear channel type for a specific channel"
+        description: "Clear channel type for a specific channel"
     })
     @MLECommand()
     async unassignChannel(message: CommandMessage): Promise<void> {
