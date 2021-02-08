@@ -157,6 +157,7 @@ export abstract class HelpCommand {
             .setTitle(`!${commandInfo.command} Help`)
             .setDescription(commandInfo.documentation.verboseDescription)
             .addField("Usage", `\`!${commandInfo.command} ${commandInfo.arguments.map(arg => `[${arg}]`).join(" ")}\``)
+            .addField("\u2800", "**Arguments**")
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         Object.keys(commandInfo.documentation.args).forEach(
             arg => helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
