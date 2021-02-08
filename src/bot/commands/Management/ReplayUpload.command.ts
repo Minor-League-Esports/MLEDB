@@ -23,7 +23,7 @@ import {Message} from "discord.js";
 import {League} from "../../../models/db/Enums/League";
 
 
-export abstract class ReplayUploadCommand{
+export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @lazyInject(TYPES.StreamService) streamService: IStreamService;
@@ -51,39 +51,42 @@ export abstract class ReplayUploadCommand{
             if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
                 messages = message.content;
                 return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${message.content}`];
-            }
-            else {
+            } else {
                 return [CollectorHelperExitStatus.FAIL, "Please enter a valid league"];
             }
         });
-        collector.finally(async ()=>{
+        collector.finally(async () => {
             const league = this.leagueService.resolveLeague(messages);
 
-            const replays:SeriesReplay[] = await this.replayUploadService.upload(command);
+            const replays: SeriesReplay[] = await this.replayUploadService.upload(command);
+            console.log(replays.keys());
 
-            try{//if this is an existing fixture
-                const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id);
-                const series = fixture.series.getItems().find(s => s.league === league);
-                if(series){
-                    replays.forEach(r => r.series = series);
-                    this.orm.em.persistAndFlush(replays);
-                } else {
-                    await command.reply(`You do not have a ${JSON.stringify(league)} please try again.`);
-                    return;
+            if (replays.length == 0) {
+                await command.reply("No replays submitted. Shutting down the process. Please try again.");
+            } else {
+
+                try {//if this is an existing fixture
+                    console.log(await this.fixtureService.getFixtureByChannelID(command.channel.id));
+                    const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
+                    const series = fixture.series.getItems().find(s => s.league === league); //this is the part that needs to be fixed
+                    if (series) {
+                        replays.forEach(r => r.series = series);
+                        this.orm.em.persistAndFlush(replays);
+                        command.reply("We did it bois. Get fucked.");
+                    } else {
+                        await command.reply(`You do not have a ${JSON.stringify(league)} please try again.`);
+                        return;
+                    }
+                } catch (e) { //if this is a scrim
+                    await command.reply("This is a scrim.");
+
                 }
-            }catch (e) { //if this is a scrim
-                await command.reply("This is a scrim.");
-
             }
         });
         collector.start();
 
 
-
-
     }
-
-
 
 
 }

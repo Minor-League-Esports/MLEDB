@@ -33,7 +33,7 @@ export class ReplayUploadService implements IReplayUploadService {
             const collector = new MultiMessageCollectorHelper(command);
             const messages: Message[] = [];
             const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
-            const seriesReplays: SeriesReplay[] = [];
+            let seriesReplays: SeriesReplay[] = [];
 
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
 
@@ -47,7 +47,7 @@ export class ReplayUploadService implements IReplayUploadService {
                         const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
                         return await this.ballchasingService.mapReplayStats(rawStats);
                     }));
-                    seriesReplays.concat(...replayPromises);
+                    seriesReplays = seriesReplays.concat(replayPromises);
                     return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
                 }
 

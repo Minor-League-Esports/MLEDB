@@ -1,4 +1,4 @@
-import {inject,injectable} from "inversify";
+import {inject, injectable} from "inversify";
 import superagent, {Response} from "superagent";
 import {BallchasingApiResponseFactory} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponseFactory";
 import {
@@ -15,6 +15,8 @@ import {Color} from "../../models/db/Enums/Color";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
+import invariant from "ts-invariant";
+import error = invariant.error;
 
 
 export interface IBallchasingService {
@@ -49,9 +51,9 @@ export class BallchasingService implements IBallchasingService {
         ]);
     private platformLookup: Map<string, Platform> = new Map(
         [
-            ["XBox",Platform.XBOX],
-            ["PS4",Platform.PS4],
-            ["steam",Platform.STEAM],
+            ["XBox", Platform.XBOX],
+            ["PS4", Platform.PS4],
+            ["steam", Platform.STEAM],
             ["epic", Platform.EPIC]
         ]
     )
@@ -178,10 +180,15 @@ export class BallchasingService implements IBallchasingService {
             const playerStatistics = new PlayerStats();//TODO: Same thing as we did to Series Replay
             //player core stats.
             playerCoreStats.color = color;
-            const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
-                rawData.id.id
-            );
-            playerCoreStats.player = playerAccount.player;
+            try {
+                const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
+                    rawData.id.id
+                );
+                playerCoreStats.player = playerAccount.player;
+                playerStatistics.player = playerAccount.player;
+            } catch (e) {
+                throw error("This player does not exist in our database");
+            }
             playerCoreStats.score = rawData.stats.core.score;
             playerCoreStats.shots = rawData.stats.core.shots;
             playerCoreStats.goals = rawData.stats.core.goals;
@@ -189,18 +196,18 @@ export class BallchasingService implements IBallchasingService {
             playerCoreStats.assists = rawData.stats.core.assists;
             playerCoreStats.mvp = rawData.stats.core.mvp ?? false;
             playerCoreStats.mvpr = playerCoreStats.goals
-                + (playerCoreStats.assists*0.75)
-                + (playerCoreStats.saves*0.60)
-                + (playerCoreStats.shots/3);
+                + (playerCoreStats.assists * 0.75)
+                + (playerCoreStats.saves * 0.60)
+                + (playerCoreStats.shots / 3);
 
             //playerextrastats
             playerStatistics.startTime = rawData.start_time;
             playerStatistics.endTime = rawData.end_time;
-            playerStatistics.player = playerAccount.player;
-            playerStatistics.carName = rawData.car_name;
+
+            playerStatistics.carName = rawData.car_name ?? "NA";
             playerStatistics.carId = rawData.car_id;
             playerStatistics.steeringSensitivity = rawData.steering_sensitivity;
-            playerStatistics.playerPlatform = this.platformLookup.get(rawData.id.platform)?? Platform.UNKNOWN;
+            playerStatistics.playerPlatform = this.platformLookup.get(rawData.id.platform) ?? Platform.UNKNOWN;
             playerStatistics.cameraFov = rawData.camera.fov;
             playerStatistics.cameraHeight = rawData.camera.height;
             playerStatistics.cameraPitch = rawData.camera.pitch;
@@ -267,8 +274,8 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.percentClosestToBall = rawData.stats.positioning.percent_closest_to_ball;
             playerStatistics.percentFarthestFromBall = rawData.stats.positioning.percent_farthest_from_ball;
             //demo stats
-            playerStatistics.demosInflicted =rawData.stats.demo.inflicted;
-            playerStatistics.demosTaken =rawData.stats.demo.taken;
+            playerStatistics.demosInflicted = rawData.stats.demo.inflicted;
+            playerStatistics.demosTaken = rawData.stats.demo.taken;
             //movement stats
             playerStatistics.avg_speed = rawData.stats.movement.avg_speed;
             playerStatistics.total_distance = rawData.stats.movement.total_distance;

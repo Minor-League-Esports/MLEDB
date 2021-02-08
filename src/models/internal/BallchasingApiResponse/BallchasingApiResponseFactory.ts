@@ -39,6 +39,7 @@ function BallchasingApiStatsDemoFactory(input: unknown): BallchasingApiStatsDemo
         return output as BallchasingApiStatsDemo;
 
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -57,6 +58,7 @@ function BallchasingApiPlayerIdFactory(input: unknown): BallchasingApiPlayerId {
         return output as BallchasingApiPlayerId;
 
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -126,6 +128,7 @@ function BallchasingApiPlayerStatsBoostFactory(input: unknown): BallchasingApiPl
         return output as BallchasingApiPlayerStatsBoost;
 
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -174,6 +177,7 @@ function BallchasingApiPlayerStatsMovementFactory(input: unknown): BallchasingAp
 
         return output as BallchasingApiPlayerStatsMovement;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -239,6 +243,7 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
 
         return output as BallchasingApiPlayerStatsPositioning;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -262,6 +267,7 @@ function BallchasingApiPlayerStatsFactory(input: unknown): BallchasingApiPlayerS
         return output as BallchasingApiPlayerStats;
 
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -276,7 +282,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         && data.hasOwnProperty("name")
         && data.hasOwnProperty("id")
         && data.hasOwnProperty("car_id")
-        && data.hasOwnProperty("car_name")
+        //&& data.hasOwnProperty("car_name")
         && data.hasOwnProperty("camera")
         && data.hasOwnProperty("steering_sensitivity")
         && data.hasOwnProperty("stats")
@@ -287,7 +293,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         output.id = BallchasingApiPlayerIdFactory(data.id);
         output.mvp = data.hasOwnProperty("mvp");
         output.car_id = Number.parseInt(data.car_id.toString());
-        output.car_name = data.car_name.toString();
+        output.car_name = data.car_name?.toString();
         output.camera = BallchasingApiPlayerCameraFactory(data.camera);
         output.steering_sensitivity = Number.parseFloat(data.steering_sensitivity.toString());
         output.stats = BallchasingApiPlayerStatsFactory(data.stats);
@@ -295,6 +301,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         return output as BallchasingApiPlayer;
 
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid Input!");
     }
 
@@ -323,6 +330,7 @@ function BallchasingApiPlayerCameraFactory(input: unknown): BallchasingApiPlayer
 
         return output as BallchasingApiPlayerCamera;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -454,6 +462,7 @@ function BallchasingApiTeamBoostStatsFactory(input: unknown): BallchasingApiTeam
         output.time_boost_75_100 = Number.parseFloat(data.time_boost_75_100.toString());
         return output as BallchasingApiTeamBoostStats;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -483,6 +492,7 @@ function BallchasingApiTeamMovementStatsFactory(input: unknown): BallchasingApiT
         output.count_powerslide = Number.parseInt(data.count_powerslide.toString());
         return output as BallchasingApiTeamMovementStats;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -510,6 +520,7 @@ function BallchasingApiTeamPositionStatsFactory(input: unknown): BallchasingApiT
 
         return output as BallchasingApiTeamPositionStats;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -535,6 +546,7 @@ function BallchasingApiTeamStatsFactory(input: unknown): BallchasingApiTeamStats
 
         return output as BallchasingApiTeamStats;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 
@@ -557,6 +569,7 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
 
         return output as BallchasingApiTeam;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -580,6 +593,7 @@ function BallchasingApiUploaderFactory(input: unknown): BallchasingApiUploader {
 
         return output as BallchasingApiUploader;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -598,6 +612,7 @@ function BallchasingApiGroupFactory(input: unknown): BallchasingApiGroup {
 
         return output as BallchasingApiGroup;
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 }
@@ -614,7 +629,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         && data.hasOwnProperty("status")
         && data.hasOwnProperty("rocket_league_id")
         && data.hasOwnProperty("title")
-        && data.hasOwnProperty("recorder")
+        //&& data.hasOwnProperty("recorder")
         && data.hasOwnProperty("map_code")
         && data.hasOwnProperty("map_name")
         && data.hasOwnProperty("match_type")
@@ -622,12 +637,10 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         && data.hasOwnProperty("playlist_id")
         && data.hasOwnProperty("playlist_name")
         && data.hasOwnProperty("duration")
-        && data.hasOwnProperty("overtime")
+        // && data.hasOwnProperty("overtime")
         && data.hasOwnProperty("season")
         && data.hasOwnProperty("date")
         && data.hasOwnProperty("visibility")
-        && data.hasOwnProperty("groups")
-        && Array.isArray(data.groups)
         && data.hasOwnProperty("blue")
         && data.hasOwnProperty("orange")
     ) {
@@ -638,7 +651,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.status = data.status.toString();
         output.rocket_league_id = data.rocket_league_id.toString();
         output.title = data.title.toString();
-        output.recorder = data.recorder.toString();
+        output.recorder = data.recorder?.toString();
         output.map_code = data.map_code.toString();
         output.map_name = data.map_name.toString();
         output.match_type = data.match_type.toString();
@@ -646,19 +659,24 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.playlist_id = data.playlist_id.toString();
         output.playlist_name = data.playlist_name.toString();
         output.duration = Number.parseInt(data.duration.toString());
-        output.overtime = data.overtime.toString().toLowerCase() === "true";
-        if (output.overtime){
+        output.overtime = data.overtime?.toString().toLowerCase() === "true";
+        if (output.overtime) {
             output.overtime_seconds = Number.parseInt(data.overtime_seconds);
+        }else{
+            output.overtime_seconds = 0;
         }
         output.season = Number.parseInt(data.season.toString());
         output.date = new Date(data.date.toString());
         output.visibility = data.visibility.toString();
-
-        output.groups = data.groups.map(BallchasingApiGroupFactory);
+        if (data.hasOwnProperty("groups")
+            && Array.isArray(data.groups)) {
+            output.groups = data.groups.map(BallchasingApiGroupFactory);
+        }
 
         output.blue = BallchasingApiTeamFactory(data.blue);
         output.orange = BallchasingApiTeamFactory(data.orange);
     } else {
+        console.debug(Object.keys(data));
         throw new Error("Invalid input!");
     }
 
