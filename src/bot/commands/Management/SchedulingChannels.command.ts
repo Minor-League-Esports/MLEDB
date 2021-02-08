@@ -52,7 +52,7 @@ export abstract class SchedulingCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Generate scheduling channels for the LO server."
+        shortDescription: "Generate scheduling channels for the LO server."
     })
     @MLECommand()
     async generate(command: CommandMessage) { 
@@ -104,7 +104,7 @@ export abstract class SchedulingCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Delete scheduling channels."
+        shortDescription: "Delete scheduling channels."
     })
     @MLECommand()
     async deleteChannels(command: CommandMessage): Promise<void> { 

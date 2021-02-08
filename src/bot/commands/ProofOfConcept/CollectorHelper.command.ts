@@ -16,7 +16,7 @@ export abstract class CollectorHelperCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Test command for the collector helper",
+        shortDescription: "Test command for the collector helper"
     })
     @MLECommand()
     async test(command: CommandMessage): Promise<void> {

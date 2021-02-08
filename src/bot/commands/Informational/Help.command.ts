@@ -20,8 +20,8 @@ export abstract class HelpCommand {
 
     @Command("help")
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Help Menu",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        shortDescription: "Help Menu"
     })
     @Guard(
         RequestContextGuard,

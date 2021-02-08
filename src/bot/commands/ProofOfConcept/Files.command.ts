@@ -30,7 +30,7 @@ export abstract class FilesCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Lists all files in bucket",
+        shortDescription: "Lists all files in bucket"
     })
     @MLECommand()
     async bucketDebug(command: CommandMessage): Promise<void> {
@@ -42,7 +42,7 @@ export abstract class FilesCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Uploads a replay file, does not save it in the database"
+        shortDescription: "Uploads a replay file, does not save it in the database"
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {

@@ -27,8 +27,8 @@ export abstract class PlayerAccountsCommand {
 
     @Command("accounts :mleid")
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Get all linked tracker accounts for a player",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        shortDescription: "Get all linked tracker accounts for a player"
     })
     @Guard(
         RequestContextGuard,
@@ -65,8 +65,8 @@ export abstract class PlayerAccountsCommand {
 
     @Command("addAccount")
     @Infos({
-        authTier:AuthenticationTier.PLAYER,
-        description:"Get all linked tracker accounts for a player",
+        authTier: AuthenticationTier.PLAYER,
+        shortDescription: "Get all linked tracker accounts for a player"
     })
     @Guard(
         RequestContextGuard,

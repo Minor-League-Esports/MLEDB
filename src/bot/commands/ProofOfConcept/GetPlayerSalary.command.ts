@@ -20,8 +20,8 @@ export class GetPlayerSalary {
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN,
-        description:"Test if the bot is online",
+        authTier: AuthenticationTier.ADMIN,
+        shortDescription: "Test if the bot is online"
     })
     async TestCommand(command: CommandMessage): Promise<void> {
         await command.react("👍");
@@ -35,8 +35,8 @@ export class GetPlayerSalary {
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Get Salary for a given MLEID",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        shortDescription: "Get Salary for a given MLEID"
     })
     @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {

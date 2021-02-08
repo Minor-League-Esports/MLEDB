@@ -22,8 +22,8 @@ export abstract class WhoAmICommand {
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
     )
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Returns MLEID for a user",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        shortDescription: "Returns MLEID for a user"
     })
     @MLECommand()
     async whoami(command: CommandMessage): Promise<void> {

@@ -18,7 +18,7 @@ export abstract class RunSalariesCommand {
     )
     @Infos({
         authTier: AuthenticationTier.LO,
-        description: "Run salaries.",
+        shortDescription: "Run salaries."
     })
     @MLECommand()
     async runsalaries(command: CommandMessage): Promise<void> {

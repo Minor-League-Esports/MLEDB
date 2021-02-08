@@ -18,9 +18,8 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Assign a discord channel for a Channel Type", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        shortDescription: "Assign a discord channel for a Channel Type"
     })
     @MLECommand()
     async assignChannel(message: CommandMessage): Promise<void> {
@@ -50,9 +49,8 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Get channel Type for a specific channel", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        shortDescription: "Get channel Type for a specific channel"
     })
     @MLECommand()
     async getChannelType(message: CommandMessage): Promise<void> {
@@ -90,9 +88,8 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Clear channel type for a specific channel", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        shortDescription: "Clear channel type for a specific channel"
     })
     @MLECommand()
     async unassignChannel(message: CommandMessage): Promise<void> {
