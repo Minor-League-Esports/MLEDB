@@ -17,5 +17,5 @@ export enum Unicode {
     CREDIT_CARD = "💳",
     ARROW_LEFT = "⬅️",
     ARROW_RIGHT = "➡️",
-    BLANK = "\u2800"
+    BLANK = "\u200b"
 }

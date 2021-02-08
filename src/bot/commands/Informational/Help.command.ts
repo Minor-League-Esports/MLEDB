@@ -164,7 +164,7 @@ export abstract class HelpCommand {
             .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
             .setTitle(`\`!${commandInfo.command}\` Help`)
             .setDescription(commandInfo.documentation.verboseDescription ?? commandInfo.description)
-            .addField("Usage", `\`!${commandInfo.command} ${commandInfo.arguments.map(arg => `[${arg}]`).join(" ")}\``)
+            .addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         
         if (commandInfo.documentation.args) {
@@ -174,7 +174,6 @@ export abstract class HelpCommand {
                     arg => helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
                 );
             }
-    
         }
 
         await command.reply(helpEmbed);

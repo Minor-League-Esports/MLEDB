@@ -23,12 +23,16 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
-
-
     @Command("accounts :mleid")
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Get all linked tracker accounts for a player"
+        description: "Get all linked tracker accounts for a player",
+        documentation: {
+            verboseDescription: "Get all linked tracker accounts for a player",
+            args: {
+                mleid: "The MLEID of the player to gather tracker accounts for"
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
@@ -66,7 +70,13 @@ export abstract class PlayerAccountsCommand {
     @Command("addAccount")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Get all linked tracker accounts for a player"
+        description: "Add an account to your MLE profile",
+        documentation: {
+            verboseDescription: "Add a Steam/Xbox/PSN account to your Steam profile to be used for salary calculation",
+            args: {
+                // TODO Should this command have arguments? Looks like the parsing in the function uses message.content instead of commands, gross
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
@@ -155,7 +165,5 @@ export abstract class PlayerAccountsCommand {
             }
             return [CollectorHelperExitStatus.FAIL, "Timed out."];
         }));
-
-
     }
 }
