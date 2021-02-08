@@ -12,16 +12,18 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { League } from "../../../models/db/Enums/League";
+import { Unicode } from "../../../models/db/Enums/Unicode";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
 
-    @Command("help")
+    @Command("help :command")
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Help Menu"
+        description: "Help Menu",
+        verboseDescription: `Shows you all commands that you have access to with short descriptions. Use the ${Unicode.ARROW_LEFT} and ${Unicode.ARROW_RIGHT} arrows to progress through the pages.`
     })
     @Guard(
         RequestContextGuard,
@@ -30,13 +32,18 @@ export abstract class HelpCommand {
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {
         const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
-        const output: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
+        const availableCommands: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
+
+        if (command.args["command"]) {
+            this.helpVerbose(command, availableCommands);
+            return;
+        }
 
         // Split help commands into groups of PAGE_SIZE
         const PAGE_SIZE = 10;
         const paginated: HelpCommandInfo[][] = [];
-        for (let i = 0; i < output.length; i += PAGE_SIZE) {
-            paginated.push(output.slice(i, i+PAGE_SIZE));
+        for (let i = 0; i < availableCommands.length; i += PAGE_SIZE) {
+            paginated.push(availableCommands.slice(i, i+PAGE_SIZE));
         }
 
         // If in a DM, using pagination emojis won't work. So we just send all pages, each in a different embed.
@@ -133,5 +140,15 @@ export abstract class HelpCommand {
             ));
 
         return helpEmbed;
+    }
+
+    async helpVerbose(command: CommandMessage, availableCommands: HelpCommandInfo[]): Promise<void> {
+        const showHelpForName = command.args["command"];
+        const showHelpForCommand = availableCommands.find(c => c.command === showHelpForName);
+        if (!showHelpForCommand) {
+            await command.reply(`Sorry, I couldn't find the command ${showHelpForName}`);
+            return;
+        }
+        await command.reply(showHelpForCommand.command.toString());
     }
 }
