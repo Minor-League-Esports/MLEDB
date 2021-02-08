@@ -277,7 +277,15 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Assign a captain"
+        description: "Assign a captain",
+        documentation: {
+            verboseDescription: "Assigns a captain for a specific league to a team",
+            args: {
+                teamName: "The name of the team to assign the captain to. Case insensitive.",
+                league: "The name of the league to assign that captain to within the team (foundation, academy, champion, master, premier)",
+                mleid: "The MLEID of the player to make a captain"
+            }
+        }
     })
     @MLECommand()
     async assignCaptain(command: CommandMessage): Promise<void> {

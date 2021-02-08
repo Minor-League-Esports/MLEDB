@@ -23,8 +23,7 @@ export abstract class PlayerInfoCommand {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Returns Player Salary Card and Information. Identification can be an @ or an MLE ID",
-        verboseDescription: "Salary verbose description"
+        description: "Returns Player Salary Card and Information. Identification can be an @ or an MLE ID"
     })
     @MLECommand()
     async salary(command: CommandMessage): Promise<void> {
