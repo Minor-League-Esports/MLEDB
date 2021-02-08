@@ -38,6 +38,7 @@ export class ScrimSetupService implements IScrimSetupService {
             Unicode.CHECKMARK_GREEN,
             Unicode.CANCEL,
             Unicode.NUM_TWO,
+            Unicode.NUM_THREE,
             Unicode.NUM_FIVE,
             Unicode.NUM_SEVEN,
             Unicode.LETTER_ABCD,

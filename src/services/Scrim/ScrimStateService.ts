@@ -88,7 +88,8 @@ export class ScrimStateService implements IScrimStateService {
                 return await this.set(scrim, state);
             
             default:
-                await this.scrimManagerService.purgeScrim(scrim);
+                await this.scrimInternalService.setCancel(scrim, "Initialization error, cancelling scrim.");
+                return await this.set(scrim, ScrimState.CANCEL);
         }
     }
 
@@ -353,8 +354,10 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
+        // We only care about the scrim being empty if we're not hosted or collecting pings
         if (await this.scrimInternalService.isEmpty(scrim) &&
-            !scrim.isHosted) {
+            !scrim.isHosted &&
+            !scrim.collectPingsFrom) {
             await this.set(scrim, ScrimState.EMPTY);
             return;
         }
@@ -466,7 +469,7 @@ export class ScrimStateService implements IScrimStateService {
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
         const pingsMessage = await this.scrimInternalService.getPingsMessage(scrim);
         if (!pingsMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
+            await this.scrimInternalService.setCancel(scrim, "Could not locate the pings message.");
             return;
         }
         const confirmationMessage = await pingsMessage.channel.send(
@@ -504,6 +507,14 @@ export class ScrimStateService implements IScrimStateService {
                                 "You have joined this scrim."
                             ));
                     }));
+                }
+            }
+
+            // Otherwise, if the pinger was queued before we asked for pings, we need to add them back.
+            else if (scrim.pingerIsQueued) {
+                const player = await this.scrimInternalService.getCollectPingsFrom(scrim);
+                if (player) {
+                    await this.scrimInternalService.addPlayer(scrim, player);
                 }
             }
 

@@ -301,9 +301,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         // Stop if the pinger already has a team.
         // If the pinger is already queued, we want to remove them
         // so that all the following verifications count the potential new team properly.
+        // We remember that they were queued and add them back if necessary after the confirmation collector.
         const pingerPlayer = await this.playerService.getPlayerByDiscordId(message.author.id);
-        const pingerIsQueued = await this.scrimInternalService.isQueued(scrim, pingerPlayer);
-        if (pingerIsQueued) {
+        await this.scrimInternalService.setCollectPingsFromIsQueued(scrim, await this.scrimInternalService.isQueued(scrim, pingerPlayer));
+        if (scrim.pingerIsQueued) {
             if (await this.scrimInternalService.getTeamByPlayer(scrim, pingerPlayer)) { 
                 message.reply("You already have a team in this scrim. Please leave the queue before joining with a new team.")
                     .then(m => {
@@ -311,10 +312,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     });
                 return await this.cleanCollectPings(scrim, message);
             }
-            await this.scrimInternalService.removePlayer(
-                await this.scrimManagerService.getScrimBySnowflake(message.author.id),
-                pingerPlayer
-            );
+            await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
         }
 
         // If the scrim is not hosted, or if the pinger is not the host, add them to the potential players.
@@ -331,7 +329,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
         }
 
         // Stop if there are too few remaining spots.
@@ -342,7 +340,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 });
 
             // Since we failed to add players, we need to add the player back into the scrim.
-            if (pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
+            if (scrim.pingerIsQueued) {await this.scrimInternalService.addPlayer(scrim, pingerPlayer);}
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             return [CollectorHelperExitStatus.SUCCESS];
         }
@@ -353,7 +351,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
         }
 
         // Stop if anyone is not a player.
@@ -370,7 +368,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
         }
 
 
@@ -384,7 +382,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     .then(m => {
                         if (m.deletable) {m.delete({timeout: 5000});}
                     });
-                return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
+                return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
             }
         }
 
@@ -395,7 +393,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 .then(m => {
                     if (m.deletable) {m.delete({timeout: 5000});}
                 });
-            return await this.cleanCollectPings(scrim, message, pingerIsQueued, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, scrim.pingerIsQueued, pingerPlayer);
         }
 
         await this.scrimInternalService.setPingsMessage(scrim, message);

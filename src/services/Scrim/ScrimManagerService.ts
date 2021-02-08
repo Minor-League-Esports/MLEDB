@@ -119,7 +119,6 @@ export class ScrimManagerService implements IScrimManagerService {
     private getKeysFromScrim = (scrim: ScrimInternal): Array<string> => { 
         // Sets automatically filter out duplicates upon construction
         return [...new Set([
-            scrim.authorDiscordId,
             ...scrim.playerDiscordIds,
             ...scrim.messageIds
         ])];
@@ -170,8 +169,11 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal> => {
-        const serializedScrim = await this.redis.get(snowflake);
-        if (!serializedScrim) {throw new Error(`${snowflake} scrim not found.`);}
+        const serializedScrim =
+            await this.redis.get(this.getKey(snowflake)) ?? 
+            await this.redis.get(this.getMasterKey(snowflake));
+        if (!serializedScrim) {throw new Error(`Scrim Key ${snowflake} not found.`);}
+        
         const scrim = JSON.parse(serializedScrim) as ScrimInternal;
         return scrim;
     }

@@ -44,6 +44,7 @@ export class ScrimInternal {
     hasConfirmed: Array<Snowflake> = [];
     collectPingsFrom?: Snowflake;
     collectPingsAsTeam?: boolean;
+    pingerIsQueued?: boolean;
 
     scrimType: ScrimType = ScrimType.CASUAL;
     numGames = 5;
