@@ -163,7 +163,7 @@ export abstract class HelpCommand {
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
             .setTitle(`\`!${commandInfo.command}\` Help`)
-            .setDescription(commandInfo.documentation.verboseDescription)
+            .setDescription(commandInfo.documentation.verboseDescription ?? commandInfo.description)
             .addField("Usage", `\`!${commandInfo.command} ${commandInfo.arguments.map(arg => `[${arg}]`).join(" ")}\``)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         
