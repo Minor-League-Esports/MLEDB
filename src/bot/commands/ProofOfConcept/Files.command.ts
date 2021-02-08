@@ -42,7 +42,10 @@ export abstract class FilesCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Uploads a replay file, does not save it in the database"
+        description: "Upload replay files to the bot",
+        documentation: {
+            verboseDescription: "Uploads replay files to the bot; does not save them to the database"
+        }
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
