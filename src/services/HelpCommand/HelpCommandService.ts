@@ -19,10 +19,7 @@ export class HelpCommandService implements IHelpCommandService {
         helpCommandInfo.command = commandName;
         helpCommandInfo.arguments = args;
 
-        helpCommandInfo.documentation = {
-            verboseDescription: command.infos?.documentation?.verboseDescription.toString(),
-            args: command.infos?.documentation?.args
-        };
+        helpCommandInfo.documentation = command.infos?.documentation;
 
         return helpCommandInfo;
     }
