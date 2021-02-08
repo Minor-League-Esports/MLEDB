@@ -9,6 +9,7 @@ import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {ISeasonService} from "../Season/SeasonService";
+import { Unicode } from "../../models/db/Enums/Unicode";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -33,15 +34,23 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
         
     async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
-        const reactions = ["✅", "🚫", "2️⃣", "3️⃣", "5️⃣", "7️⃣", "🔠", "🤝"];
-        if (await this.seasonService.getCurrentSeason()) {reactions.push("💪");}
-        if (scrim.authorCanHost) {reactions.push("💳");}
+        const reactions = [
+            Unicode.CHECKMARK_GREEN,
+            Unicode.CANCEL,
+            Unicode.NUM_TWO,
+            Unicode.NUM_FIVE,
+            Unicode.NUM_SEVEN,
+            Unicode.LETTER_ABCD,
+            Unicode.HANDS_HANDSHAKE
+        ];
+        if (await this.seasonService.getCurrentSeason()) {reactions.push(Unicode.HANDS_MUSCLE);}
+        if (scrim.authorCanHost) {reactions.push(Unicode.CREDIT_CARD);}
 
         return reactions;
     }
 
     async getEmbedConfirmationReactions(): Promise<Array<string>> { 
-        return ["☑️"];
+        return [Unicode.CHECKMARK_BLUE];
     }
 
     async getEmbedTitle(): Promise<string> { 
@@ -50,28 +59,28 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedDescription(): Promise<string> {
         return `Set your queue preferences.
-                Press ✅ to complete. You will be asked for confirmation.
-                Press 🚫 to cancel.`;
+                Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
+                Press ${Unicode.CANCEL} to cancel.`;
     }
 
     async getEmbedFieldMode(): Promise<[string, string, boolean]> { 
         const title = "Game Mode";
-        const text = ["2️⃣ - Doubles", "3️⃣ - Standard"];
+        const text = [`${Unicode.NUM_TWO} - Doubles`, `${Unicode.NUM_THREE} - Standard`];
         return [title, text.join("\n"), true];
     }
 
     async getEmbedFieldNumGames(): Promise<[string, string, boolean]> {
         const title = "Game Count";
-        const text = ["5️⃣ - Best of 5", "7️⃣ - Best of 7"];
+        const text = [`${Unicode.NUM_FIVE} - Best of 5`, `${Unicode.NUM_SEVEN} - Best of 7`];
         return [title, text.join("\n"), true];
     }
 
     async getEmbedFieldScrimType(): Promise<[string, string]> {
         const title = "Scrim Type";
         const text = [
-            "🔠 `Round Robin` - Play with different combos.",
-            "🤝 `Casual     ` - Play without league requirements or Elo.",
-            "💪 `Competitive` - Play competitively, solo or with a team."
+            `${Unicode.LETTER_ABCD} \`Round Robin\` - Play with different combos.`,
+            `${Unicode.HANDS_HANDSHAKE} \`Casual     \` - Play without league requirements or Elo.`,
+            `${Unicode.HANDS_MUSCLE} \`Competitive\` - Play competitively, solo or with a team.`
         ];
         // Done this way to make ^that line up correctly here
         if (!(await this.seasonService.getCurrentSeason())) {text.pop();}
@@ -81,7 +90,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
         return [
-            "2️⃣ - Doubles",
+            `${Unicode.NUM_TWO} - Doubles`,
             "Play 2s",
             true
         ];
@@ -89,7 +98,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldStandard(): Promise<[string, string, boolean]> {
         return [
-            "3️⃣ - Standard",
+            `${Unicode.NUM_THREE} - Standard`,
             "Play 3s",
             true
         ];
@@ -97,7 +106,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldBo5(): Promise<[string, string, boolean]> {
         return [
-            "5️⃣ - Best of 5",
+            `${Unicode.NUM_FIVE}`,
             "Create a Best of 5 Scrim",
             true
         ];
@@ -105,7 +114,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldBo7(): Promise<[string, string, boolean]> {
         return [
-            "7️⃣ - Best of 7",
+            `${Unicode.NUM_SEVEN}`,
             "Create a Best of 7 Scrim",
             true
         ];
@@ -113,7 +122,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldCasual(): Promise<[string, string, boolean]> {
         return [
-            "🤝 - Casual",
+            `${Unicode.HANDS_HANDSHAKE}`,
             "This will not impact Elo or eligibility, and have no league requirements.",
             true
         ];
@@ -121,7 +130,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldCompetitive(): Promise<[string, string, boolean]> {
         return [
-            "💪 - Competitive",
+            `${Unicode.HANDS_MUSCLE}`,
             "Play a competitive best-of series, solo or with a team.",
             true
         ];
@@ -129,7 +138,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldRoundRobin(): Promise<[string, string, boolean]> {
         return [
-            "🔠 - Round Robin",
+            `${Unicode.LETTER_ABCD}`,
             "Play games with different combinations of players.",
             true
         ];
@@ -137,7 +146,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getEmbedFieldCanHost(): Promise<[string, string]> { 
         return [
-            "💳 - Host A Scrim",
+            `${Unicode.CREDIT_CARD}`,
             "Host this scrim without playing in it. Useful for try outs."
         ];
     }
@@ -163,7 +172,7 @@ export class ScrimSetupService implements IScrimSetupService {
     async getEmbedFieldConfirmation(): Promise<[string, string]> { 
         return [
             "Are you sure?",
-            "Press ☑️ to complete.\nPress 🚫 to cancel."
+            `Press ${Unicode.CHECKMARK_BLUE} to complete.\nPress ${Unicode.CANCEL} to cancel.`
         ];
     }
 
@@ -186,20 +195,20 @@ export class ScrimSetupService implements IScrimSetupService {
         if (scrim.authorCanHost) {
             embed
                 .addField(...(await this.getEmbedFieldCanHost()))
-                .addField("\u200b", "\u200b");
+                .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE);
         }
 
         embed
             .addField(...(await this.getEmbedFieldDoubles()))
             .addField(...(await this.getEmbedFieldStandard()))
-            .addField("\u200b", "\u200b", true);
+            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
 
         if (scrim.scrimType === ScrimType.COMPETITIVE ||
             scrim.scrimType === ScrimType.CASUAL) {
             embed
                 .addField(...(await this.getEmbedFieldBo5()))
                 .addField(...(await this.getEmbedFieldBo7()))
-                .addField("\u200b", "\u200b", true);
+                .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
         }
 
         embed
@@ -211,7 +220,7 @@ export class ScrimSetupService implements IScrimSetupService {
         }
 
         embed
-            .addField("\u200b", "\u200b")
+            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE)
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPleaseNote()));
 

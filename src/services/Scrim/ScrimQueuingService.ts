@@ -8,6 +8,7 @@ import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IPlayerService} from "../Player/PlayerService";
+import { Unicode } from "../../models/db/Enums/Unicode";
 
 export interface IScrimQueuingService {
     setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
@@ -30,30 +31,30 @@ export class ScrimQueuingService implements IScrimQueuingService {
 
     async getQueuingEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            return ["✅", "🚫"];
+            return [Unicode.CHECKMARK_GREEN, Unicode.CANCEL];
         }
-        return ["✅", "☑️", "🚫"];
+        return [Unicode.CHECKMARK_GREEN, Unicode.CHECKMARK_BLUE, Unicode.CANCEL];
     }
 
     async getConfirmPingsEmbedReactions(): Promise<Array<string>> {
-        return ["✅", "🚫"];
+        return [Unicode.CHECKMARK_GREEN, Unicode.CANCEL];
     }
 
     async getEmbedDescription(scrim: ScrimInternal): Promise<string> {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            return `To join this scrim, press ✅.
-            To leave this scrim, press 🚫.`;
+            return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
+            To leave this scrim, press ${Unicode.CANCEL}.`;
         }
 
-        return `To join this scrim, press ✅.
-            To join this scrim with teammates, press ☑️.
-            To leave this scrim, press 🚫.`;
+        return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
+            To join this scrim with teammates, press ${Unicode.CHECKMARK_BLUE}.
+            To leave this scrim, press ${Unicode.CANCEL}.`;
     }
 
     async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
         return `You have been added to a scrim by <@${(await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId}>.
-Press ✅ to confirm.
-Press 🚫 to cancel.`;
+Press ${Unicode.CHECKMARK_GREEN} to confirm.
+Press ${Unicode.CANCEL} to cancel.`;
     }
 
     async getEmbedFieldIsFull(): Promise<[string, string]> {

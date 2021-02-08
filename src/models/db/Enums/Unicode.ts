@@ -1,4 +1,5 @@
 export enum Unicode { 
+    ZERO_WIDTH_SPACE = "\u200b",
     CHECKMARK_GREEN = "✅",
     CHECKMARK_BLUE = "☑️",
     CANCEL = "🚫",
