@@ -155,7 +155,7 @@ export abstract class HelpCommand {
             return;
         }
         if (!commandInfo.documentation) {
-            await command.reply(commandInfo.description);
+            await command.reply(`\`!${commandInfo.command}\`: ${commandInfo.description}`);
             return;
         }
 
