@@ -161,6 +161,7 @@ export abstract class ScheduleMatchCommand {
     async schedule(command: CommandMessage): Promise<void> {
         const channelId = command.channel.id;
         const fixture = await this.findFixtureFromChannelId(channelId);
+        if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
 
         const parsedCommand = await this.parseCommandAndValidate(command, fixture);
         if (!parsedCommand) return;
@@ -314,6 +315,7 @@ export abstract class ScheduleMatchCommand {
     async scheduleApprove(command: CommandMessage): Promise<void> {
         const channelId = command.channel.id;
         const fixture = await this.findFixtureFromChannelId(channelId);
+        if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
 
         const parsedCommand = await this.parseCommandAndValidate(command, fixture);
         if (!parsedCommand) return;
