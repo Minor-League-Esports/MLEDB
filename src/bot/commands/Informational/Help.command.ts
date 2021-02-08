@@ -156,6 +156,7 @@ export abstract class HelpCommand {
             .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
             .setTitle(`${commandName} Help`)
             .setDescription(commandInfo.documentation.verboseDescription)
+            .addField("Usage", `\`!${commandInfo.command} ${commandInfo.arguments.map(arg => `[${arg}]`).join(" ")}\``)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         Object.keys(commandInfo.documentation.args).forEach(
             arg => helpEmbed.addField(arg, commandInfo.documentation.args[arg])
