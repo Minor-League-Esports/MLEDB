@@ -53,6 +53,9 @@ export class ScrimInternal {
 
     replayFilesCollected = 0;
     ballchasingResponses: Array<string> = [];
+    // TODO: These aren't unknown, they're something specific that is currently unknown
+    replaysRequested = 0;
+    replayDatas: Array<any> = [];
 
     teams: Array<Array<Snowflake>> = [];
 

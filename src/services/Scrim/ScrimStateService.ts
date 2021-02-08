@@ -191,6 +191,7 @@ export class ScrimStateService implements IScrimStateService {
                 break;
 
             // COLLECT_REPLAYS
+            // PULL_REPLAY_DATA
             // AWAIT_BALLCHASING
             // DONE
             case ScrimState.CHECK_REPLAYS:
@@ -212,6 +213,7 @@ export class ScrimStateService implements IScrimStateService {
                 await this.pullReplayData(scrim);
                 break;
 
+            // CHECK_REPLAYS
             // DONE
             case ScrimState.CONFIRM_REPLAYS:
                 await this.confirmReplays(scrim);
@@ -639,6 +641,7 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
+        // We've collected all the replays so we're waiting on ballchasing to reply.
         // Wait 10 seconds before looping back here.
         if (!await this.scrimInternalService.hasProcessedAllReplays(scrim)) {
             await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
@@ -672,8 +675,38 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         // If we got here then all the replays are processed and accounted for.
-        if (replayErrorMessage?.deletable) {replayErrorMessage.delete();}
+        // We need to get the data back from ballchasing now.
+        // TODO: This needs should do a similar loop to the previous one, 
+        // where we check to see if we have all the replays then re-loop until we do.
+        if (replayErrorMessage?.deletable) { replayErrorMessage.delete(); }
+        if (!await this.scrimInternalService.hasRequestedAllReplays(scrim)) { 
+            await this.set(scrim, ScrimState.PULL_REPLAY_DATA);
+        }
+
+        // We're still waiting on ballchasing so wait before checking if we need to keep waiting
+        // dawg
+        if (!(await this.scrimInternalService.hasProcessedAllReplays(scrim)) ||
+            !(await this.scrimInternalService.hasReceivedAllReplayDatas(scrim))) {
+            await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
+        }
+
+        // we did it
         await this.set(scrim, ScrimState.CONFIRM_REPLAYS);
+    }
+
+    /**
+     * Wait 10 seconds before checking if replays have processed and pulled yet.
+     * 
+     * TODO: Should players be allowed to re-queue once we get to this point? 
+     * How long it is until this step is complete depends on Ballchasing, not us.
+     * @param scrim 
+     */
+    private awaitBallchasing = async (scrim: ScrimInternal): Promise<void> => {
+        if (!(await this.scrimInternalService.hasProcessedAllReplays(scrim)) ||
+            !(await this.scrimInternalService.hasReceivedAllReplayDatas(scrim))) {
+            await new Promise(resolve => setTimeout(resolve, 10000));
+        }
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
     /**
@@ -703,39 +736,23 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Wait 10 seconds before checking if replays have processed yet.
-     * 
-     * TODO: Should players be allowed to requeue once we get to this point? 
-     * @param scrim 
-     */
-    private awaitBallchasing = async (scrim: ScrimInternal): Promise<void> => {
-        if (!(await this.scrimInternalService.hasProcessedAllReplays(scrim))) {
-            await new Promise(resolve => setTimeout(resolve, 10000));
-        }
-        await this.set(scrim, ScrimState.CHECK_REPLAYS);
-    }
-
-    /**
-     * TODO: Pull replay data and save it?
+     * Create a promise that resolves once we get the replay data 
+     * back from ballchasing, and that replay data is not pending.
+     * Do this for each replay, then wait 10 seconds before checking 
+     * to see if we have finished.
      * @param scrim 
      */
     private pullReplayData = async (scrim: ScrimInternal): Promise<void> => {
-        // const replays = await Promise.all(
-        //     (await this.scrimInternalService.getBallchasingResponses(scrim))
-        //         .map(e => this.ballchasingService.getReplayStats(e.id))
-        // );
-        // for (const replay of replays) { 
-        //     // ????
-        // }
-        await this.set(scrim, ScrimState.DONE);
+        await this.set(scrim, ScrimState.CONFIRM_REPLAYS);
     }
 
     /**
      * Perform internal verifications of replays, then ask for player verification.
+     * Finish the scrim if confirmed, otherwise delete the replays and re-collect them.
      * @param scrim 
      */
     private confirmReplays = async (scrim: ScrimInternal): Promise<void> => { 
-        await this.set(scrim, ScrimState.PULL_REPLAY_DATA);
+        await this.set(scrim, ScrimState.DONE);
     }
 
     /**

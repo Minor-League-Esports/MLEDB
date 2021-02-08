@@ -177,11 +177,23 @@ export interface IScrimInternalService {
 
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
+    hasRequestedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+
+    addReplaysRequested(scrim: ScrimInternal, count: number): Promise<boolean>;
+
+    hasProcessedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+
     pushBallchasingResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
 
     getBallchasingResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
 
-    hasProcessedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+    hasReceivedAllReplayDatas(scrim: ScrimInternal): Promise<boolean>;
+
+    // TODO: These aren't unknown, they're something specific that is currently unknown
+    pushReplayDatas(scrim: ScrimInternal, responses: Array<unknown>): Promise<boolean>;
+
+    // TODO: These aren't unknown, they're something specific that is currently unknown
+    getReplayDatas(scrim: ScrimInternal): Promise<Array<unknown>>;
 
     hasCollectedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
@@ -530,14 +542,32 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
     }
 
+    hasReceivedAllReplayDatas = async (scrim: ScrimInternal): Promise<boolean> => {
+        return scrim.replayFilesCollected === scrim.replayDatas.length;
+    }
+    hasRequestedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
+        return scrim.replaysRequested === scrim.ballchasingResponses.length;
+    }
+    addReplaysRequested = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
+        scrim.replaysRequested += count;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    pushReplayDatas = async (scrim: ScrimInternal, datas: Array<unknown>): Promise<boolean> => {
+        scrim.replayDatas.push(...(datas.map(e => JSON.stringify(e))));
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getReplayDatas = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
+        return scrim.replayDatas.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
+    }
+
     hasProcessedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         return scrim.replayFilesCollected === scrim.ballchasingResponses.length;
     }
-    pushBallchasingResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => { 
+    pushBallchasingResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
         scrim.ballchasingResponses.push(...(responses.map(e => JSON.stringify(e))));
         return await this.scrimManagerService.saveScrim(scrim);
     }
-    getBallchasingResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => { 
+    getBallchasingResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
         return scrim.ballchasingResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
     }
 
