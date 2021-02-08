@@ -143,12 +143,13 @@ export abstract class HelpCommand {
     }
 
     async helpVerbose(command: CommandMessage, availableCommands: HelpCommandInfo[]): Promise<void> {
-        const showHelpForName = command.args["command"];
-        const showHelpForCommand = availableCommands.find(c => c.command === showHelpForName);
-        if (!showHelpForCommand) {
-            await command.reply(`Sorry, I couldn't find the command ${showHelpForName}`);
+        const commandName = command.args["command"];
+        const commandInfo = availableCommands.find(c => c.command === commandName);
+        console.log(commandInfo);
+        if (!commandInfo) {
+            await command.reply(`Sorry, I couldn't find the command ${commandName}`);
             return;
         }
-        await command.reply(showHelpForCommand.command.toString());
+        await command.reply(commandInfo.verboseDescription.toString());
     }
 }

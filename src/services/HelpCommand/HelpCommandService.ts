@@ -15,9 +15,11 @@ export class HelpCommandService implements IHelpCommandService {
         helpCommandInfo.prefix = command.prefix.toString();
         helpCommandInfo.authTier = command.infos?.authTier || AuthenticationTier.ADMIN;
         helpCommandInfo.description = command.infos.description?.toString() || "Ping Riz to add a description here";
+        helpCommandInfo.verboseDescription = command.infos.verboseDescription?.toString();
         const [commandName, ...args] = command.commandName.toString().split(" :");
         helpCommandInfo.command = commandName;
         helpCommandInfo.arguments = args;
+        console.log(`${helpCommandInfo.command}: ${helpCommandInfo.verboseDescription}`);
 
         return helpCommandInfo;
     }

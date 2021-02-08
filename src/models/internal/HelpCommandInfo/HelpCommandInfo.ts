@@ -5,5 +5,6 @@ export class HelpCommandInfo {
     command: string;
     arguments: string[];
     description: string;
+    verboseDescription: string;
     authTier: AuthenticationTier;
 }
