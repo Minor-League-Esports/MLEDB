@@ -41,7 +41,7 @@ export abstract class ReplayUploadCommand {
     @MLECommand()
 
     async uploadReplay(command: CommandMessage): Promise<void> {
-        //ask for league, take in that league like below
+        //ask for league, take in that league
         await command.reply("What league are you submitting replays for?");
         const collector = new MultiMessageCollectorHelper(command);
         let response = "";
@@ -66,10 +66,8 @@ export abstract class ReplayUploadCommand {
                 try {//if this is an existing fixture
 
                     const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
-                    console.debug(fixture);
-                    console.debug(fixture.series);
-                    const series = fixture.series.getItems().find(s => s.league === league); //this is the part that needs to be fixed
-                    console.log(series);
+                    const series = fixture.series.getItems().find(s => s.league === league);
+
                     if (series) {
                         replays.forEach(r => r.series = series);
                         this.orm.em.persistAndFlush(replays);
@@ -78,9 +76,9 @@ export abstract class ReplayUploadCommand {
                         await command.reply(`You do not have a ${JSON.stringify(league)} please try again.`);
                         return;
                     }
-                } catch (e) { //if this is a scrim
+                } catch (e) {
                     console.log(e);
-                    await command.reply("This is a scrim.");
+                    await command.reply("This is not a scheduling channel.");
 
                 }
             }

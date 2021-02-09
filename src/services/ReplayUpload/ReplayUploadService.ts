@@ -42,13 +42,11 @@ export class ReplayUploadService implements IReplayUploadService {
                     await message.reply("Please wait for uploads to finalize");
                     const uploadDatas = await Promise.all(uploadDataPromises);
                     const replayPromises =  await Promise.all(uploadDatas.map(async m=> {
-                        //await message.reply(`Replay URL: ${m.ballchasing.location}`);
-                        console.log("potato");
                         const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
                         return await this.ballchasingService.mapReplayStats(rawStats);
                     }));
                     seriesReplays = seriesReplays.concat(replayPromises);
-                    return [CollectorHelperExitStatus.SUCCESS, "The next step in the process gets called here!"];
+                    return [CollectorHelperExitStatus.SUCCESS, "Finalizing Replays..."];
                 }
 
                 if (message.attachments.size) {
