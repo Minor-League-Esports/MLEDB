@@ -5,9 +5,12 @@ import {PlayerStatsCoreEventSubscriber} from "./PlayerStatsCore/PlayerStatsCore.
 import {PlayerStatsCore} from "./PlayerStatsCore/PlayerStatsCore.type";
 import {SeriesEventSubscriber} from "./Series/Series.eventSubscriber";
 import {Series} from "./Series/Series.type";
+import {PlayerAccount} from "./PlayerAccount/PlayerAccount.type";
+import {PlayerAccountEventSubscriber} from "./PlayerAccount/PlayerAccount.eventSubscriber";
 
 export const Subscribers: EventSubscriber[] = [
     PlayerSubscriber as EventSubscriber<Player>,
     PlayerStatsCoreEventSubscriber as EventSubscriber<PlayerStatsCore>,
-    SeriesEventSubscriber as EventSubscriber<Series>
+    SeriesEventSubscriber as EventSubscriber<Series>,
+    PlayerAccountEventSubscriber as EventSubscriber<PlayerAccount>
 ];
