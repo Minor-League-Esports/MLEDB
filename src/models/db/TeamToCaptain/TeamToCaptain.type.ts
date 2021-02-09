@@ -24,7 +24,7 @@ export class TeamToCaptain {
     id: number;
 
     @Field(() => Player, {nullable: true})
-    @OneToOne(() => Player)
+    @OneToOne( {entity: () => Player, nullable: true})
     player: Player;
 
     @Field(() => Team)

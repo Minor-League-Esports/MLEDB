@@ -7,28 +7,221 @@ import {NotFoundError} from "@mikro-orm/core";
 import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Message} from "discord.js";
+import {Message, MessageAttachment, MessageEmbed, MessageReaction, User} from "discord.js";
 import * as superagent from "superagent";
 import {
     CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput, SingleMessageCollectorHelper,
+    CollectorHelperFunctionOutput,
+    CollectorType,
+    MultiMessageCollectorHelper,
 } from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../../../models/db/Enums/Platform";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {League} from "../../../models/db/Enums/League";
+import {IBrandingService} from "../../../services/Branding/BrandingService";
+import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
+import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
+import {IPlatformService} from "../../../services/Platform/PlatformService";
+import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 
 export abstract class PlayerAccountsCommand {
+    @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
+    @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
+    @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
+    async reportWithReplay(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
+        // eslint-disable-next-line no-async-promise-executor
+        return new Promise<PlayerAccountInput>(async (resolve) => {
+            const author = await this.playerService.getPlayerByDiscordId(command.author.id);
 
+            embed.spliceFields(0, embed.fields.length)
+                .setDescription("Please upload a replay on the account you are reporting.\nThis utility will time out in 2 minutes.");
+
+            const collector = new MultiMessageCollectorHelper(command);
+            let uploadResult: ReplayFileUploadDatas;
+            await embedMessage.edit(embed);
+
+            collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                if (message.attachments.size) {
+                    const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
+                    const attachment: MessageAttachment = message.attachments.array()[0];
+                    const isReplay = attachment.name?.endsWith(".replay");
+                    if (!isReplay) {
+                        if (message.deletable) {
+                            await message.delete();
+                        }
+                        await embedMessage.edit(embed.setDescription("That does not appear to be a valid replay file."));
+                        return [CollectorHelperExitStatus.FAIL];
+                    }
+                    if (attachment && attachment.name) {
+                        await message.react("✅");
+                        uploadResult = await this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size);
+                        if (message.deletable) {
+                            await message.delete();
+                        }
+                        if (uploadResult.ballchasing.location) {
+                            await embedMessage.edit(embed.setDescription("Thank you, please wait while I process this replay."));
+                            return [CollectorHelperExitStatus.SUCCESS];
+                        } else {
+                            await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                            return [CollectorHelperExitStatus.DIE];
+                        }
+                    }
+                } else {
+                    await embedMessage.edit(embed.setDescription("Please attach a replay."));
+                    return [CollectorHelperExitStatus.FAIL];
+                }
+                await embedMessage.edit(embed.setDescription("***yeet***"));
+                return [CollectorHelperExitStatus.DIE];
+            }, {
+                collectorTarget: embedMessage,
+                timeout: 120000
+            }).finally(
+                async () => {
+                    // if we were successful
+                    if (uploadResult) {
+                        const results: any = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
+                        if (results && results.hasOwnProperty("blue")
+                            && results.hasOwnProperty("orange")) {
+                            const players: any[] = [];
+                            // Trusting the api quite a bit here...
+                            players.push(...results.blue.players);
+                            players.push(...results.orange.players);
+                            embed.setDescription("I found these players in that replay, please respond with the number next to your name, or cancel if none of these are correct.");
+                            players.forEach((player: any, i: number) => embed.addField(player.name ?? "Unknown Account", `**${i}**`));
+                            collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                                if (message.content.match(/^[\d]+$/)) {
+                                    const index = Number.parseInt(message.content);
+                                    await message.delete();
+                                    if (players.length <= index) {
+                                        return [CollectorHelperExitStatus.WAIT, "That number doesn't seem to be on the list, please try again"];
+                                    } else {
+                                        const player = players[index];
+                                        if (player.name === undefined) {
+                                            return [CollectorHelperExitStatus.FAIL, "You cannot select an account that does not have a valid name."];
+                                        }
+                                        if (player.fov < 110) {
+                                            embed.setFooter("You should consider turning up your FOV...");
+                                        } else if (player.car_name !== "Breakout") {
+                                            embed.setFooter("You should consider trying the Breakout! Pandas will draft you right away!");
+                                        } else if (results.team_size === "4") {
+                                            embed.setFooter("Imagine playing chaos...");
+                                        }
+
+                                        const playerAccount = new PlayerAccountInput();
+                                        playerAccount.platform = this.platformService.resolvePlatform(player.id.platform);
+                                        playerAccount.player = author.id;
+                                        playerAccount.platformId = player.id.id;
+                                        resolve(playerAccount);
+                                        return [CollectorHelperExitStatus.SUCCESS];
+                                    }
+                                } else {
+                                    return [CollectorHelperExitStatus.WAIT, "I'm sorry, I couldn't understand that, please try again."];
+                                }
+                            });
+                            await embedMessage.edit(embed);
+                            // Clear this 'finally'
+                            collector.finally(() => {});
+                            // Go around again.
+                            collector.start();
+                        } else {
+                            await this.dls.warn(results, "Error reporting an account");
+                            await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                            return [CollectorHelperExitStatus.DIE];
+                        }
+                    }
+                }
+            );
+            collector.start();
+        });
+    }
+
+    async reportWithTracker(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
+        // eslint-disable-next-line no-async-promise-executor
+        return new Promise<PlayerAccountInput>(async (resolve) => {
+            await embedMessage.edit(embed.setDescription("\"Please reply with the tracker url for your new account. (Times out in 1 minute)\""));
+            const collector = new MultiMessageCollectorHelper(command);
+            collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                let content: string;
+                const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL];
+                try {
+                    const urlContent = new URL(message.content);
+                    if (urlContent.hostname !== "rocketleague.tracker.network") {
+                        return INVALID_LINK_TUPLE;
+                    }
+                    const pathContent = urlContent.pathname.split("/");
+                    if (pathContent[0] !== "" || pathContent[1] !== "rocket-league" || pathContent[2] !== "profile"
+                        || (pathContent.length === 6 && pathContent[5] !== "overview")
+                        || pathContent.length > 6
+                    ) {
+                        return INVALID_LINK_TUPLE;
+                    }
+                    content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
+                } catch (e) {
+                    await embedMessage.edit(embed.setDescription("That does not appear to be a valid rocket league tracker link, please try again"));
+                    await message.delete();
+                    return INVALID_LINK_TUPLE;
+                }
+
+                // Validate Link Uniqueness
+                const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
+                if (trackerExists) {
+                    await embedMessage.edit(embed.setDescription("That tracker link has already been claimed!"));
+                    await message.delete();
+                    return [CollectorHelperExitStatus.DIE];
+                }
+
+                // Validate Link Validity
+                // This is probably bad
+                const response = await superagent.get(content).catch(() => {
+                    return {notFound: true};
+                });
+                if (response.notFound) {
+                    await embedMessage.edit(embed.setDescription("That does not appear to be a valid rocket league tracker link, please try again"));
+                    await message.delete();
+                    return INVALID_LINK_TUPLE;
+                }
+
+                await message.delete();
+                const account = new PlayerAccountInput();
+                const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                switch (content.split("/")[5]) {
+                    case "steam":
+                        account.platform = Platform.STEAM;
+                        break;
+                    case "xbl":
+                        account.platform = Platform.XBOX;
+                        break;
+                    case "psn":
+                        account.platform = Platform.PS4;
+                        break;
+                    default:
+                        await embedMessage.edit(embed.setDescription("Could not auto-detect platform, please try again, and message League Ops if this continues."));
+                        return [CollectorHelperExitStatus.DIE];
+                }
+                account.player = player.id;
+                account.tracker = content;
+                resolve(account);
+                return [CollectorHelperExitStatus.SUCCESS];
+            }, {
+                timeout: 60000
+            });
+            collector.start();
+        });
+
+    }
 
     @Command("accounts :mleid")
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Get all linked tracker accounts for a player",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        description: "Get all linked tracker accounts for a player",
     })
     @Guard(
         RequestContextGuard,
@@ -65,8 +258,8 @@ export abstract class PlayerAccountsCommand {
 
     @Command("addAccount")
     @Infos({
-        authTier:AuthenticationTier.PLAYER,
-        description:"Get all linked tracker accounts for a player",
+        authTier: AuthenticationTier.PLAYER,
+        description: "Report a new account to League Operations",
     })
     @Guard(
         RequestContextGuard,
@@ -74,88 +267,88 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
-        await command.reply("Please reply with the tracker url for your new account. (Times out in 10 seconds)");
-        const collector = command.channel.createMessageCollector((message: Message): boolean => message.author.id === command.author.id, {time: 10000});
+        // TODO: Convert to use global emoji enum from #140
+        const emojis = {
+            ONE: "1️⃣",
+            TWO: "2️⃣",
+            CONFIRM: "✅",
+            CANCEL: "❌"
+        };
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
+            .setTitle("Account Reporting Utility")
+            .setDescription("Are you reporting with a `tracker` or a `replay`?")
+            .addField("Tracker", emojis.ONE, true)
+            .addField("Replay", emojis.TWO, true);
 
-        collector.on("collect", SingleMessageCollectorHelper({
-            collector,
-            initiator: command
-        }, undefined, async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-            // TODO: Better sanitization of URLs to prevent canonically identical URLs from being applied to multiple accounts
-            let content: string;
-            const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL, "That does not appear to be a valid rocket league tracker link"];
-            try {
-                const urlContent = new URL(message.content);
-                if(urlContent.hostname !== "rocketleague.tracker.network") {
-                    return INVALID_LINK_TUPLE;
+        const embedMessage = await command.reply(embed);
+        await embedMessage.react(emojis.ONE);
+        await embedMessage.react(emojis.TWO);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            let account: PlayerAccountInput;
+            switch (reaction.emoji.name) {
+                case emojis.TWO: {
+                    await embedMessage.reactions.removeAll();
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    account = await this.reportWithReplay(command, embed, embedMessage);
+                    break;
                 }
-                const pathContent = urlContent.pathname.split("/");
-                if(pathContent[0] !== "" || pathContent[1] !== "rocket-league" || pathContent[2] !== "profile"
-                    || (pathContent.length === 6 && pathContent[5] !== "overview")
-                    || pathContent.length > 6
-                ) {
-                    return INVALID_LINK_TUPLE;
+                case emojis.ONE: {
+                    await embedMessage.reactions.removeAll();
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    account = await this.reportWithTracker(command, embed, embedMessage);
+                    break;
                 }
-
-                content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
-
-            } catch (e) {
-                await command.reply("");
-                return INVALID_LINK_TUPLE;
+                default: {
+                    return [CollectorHelperExitStatus.FAIL];
+                }
             }
+            await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+            await embedMessage.reactions.removeAll();
+            await embedMessage.edit(
+                embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
+Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${emojis.CONFIRM}, if you want to cancel, react with ${emojis.CANCEL}`)
+                    .addField("I am sure", emojis.CONFIRM)
+                    .addField("I am not sure", emojis.CANCEL)
+            );
+            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === emojis.CONFIRM || reaction.emoji.name === emojis.CANCEL);
+            embedMessage.react("✅").then(()=>{embedMessage.react("❌");});
 
-            // Validate Link Uniqueness
-            const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
-            if (trackerExists) {
-                return [CollectorHelperExitStatus.FAIL, "That tracker link has already been claimed!"];
-            }
-
-            // Validate Link Validity
-            // This is probably bad
-            const response = await superagent.get(content).catch(() => {
-                return {notFound: true};
-            });
-            if (response.notFound) {
-                return [CollectorHelperExitStatus.FAIL, "That tracker link appears to be invalid!"];
-            }
-
-            // At this point, we have a valid url, that is not taken already, so we can need to get confirmation from the player that they know it cannot be removed.
-            const confirmationMessage = await message.reply("Adding a new account is permanent, and it cannot be removed. \nPlease be sure you are the sole owner of this account before adding it. If you are sure, react with ✅, if you want to cancel, react with ❌");
-            await confirmationMessage.react("✅");
-            await confirmationMessage.react("❌");
-            const confirmation = (await confirmationMessage.awaitReactions((reaction, user) => (reaction === "✅" || "❌") && user.id === command.author.id, {
-                max: 1,
-                time: 60000,
-                errors: ["time"]
-            })).first();
-            if (confirmation) {
-                if (confirmation.emoji.name === "✅") {
-                    const account = new PlayerAccountInput();
-                    const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-                    switch (content.split("/")[5]) {
-                        case "steam":
-                            account.platform = Platform.STEAM;
-                            break;
-                        case "xbl":
-                            account.platform = Platform.XBOX;
-                            break;
-                        case "psn":
-                            account.platform = Platform.PS4;
-                            break;
-                        default:
-                            return [CollectorHelperExitStatus.FAIL, "Could not auto-detect platform, please try again, and message League Ops if this continues."];
+            collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                await embedMessage.reactions.removeAll();
+                await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                if (reaction.emoji.name === "✅") {
+                    await embedMessage.reactions.removeAll();
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    try {
+                        await this.playerAccountService.createPlayerAccount(account);
+                        await embedMessage.edit(embed.setDescription("Thank you!\nAccount added! You can run `!accounts me` to confirm.").spliceFields(0, embed.fields.length));
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    } catch (e) {
+                        await this.dls.warn(e);
+                        embed.setDescription("I'm sorry, that account appears to be registered to another player.")
+                            .spliceFields(0, embed.fields.length);
+                        await embedMessage.edit(embed);
+                        return [CollectorHelperExitStatus.DIE];
                     }
-                    account.player = player.id;
-                    account.tracker = content;
-                    await this.playerAccountService.createPlayerAccount(account);
-                    await message.reply("Account added! You can run `!accounts me` to confirm.");
-                    return [CollectorHelperExitStatus.SUCCESS];
+                } else {
+                    await embedMessage.edit(embed.setDescription("Cancelled"));
+                    return [CollectorHelperExitStatus.DIE];
                 }
-                return [CollectorHelperExitStatus.FAIL, "Canceled."];
-            }
-            return [CollectorHelperExitStatus.FAIL, "Timed out."];
-        }));
+            }, {
+                filter: reactionFilterFunction,
+                timeout: 60000,
+                collectorTarget: embedMessage,
+                collectorType: CollectorType.REACTION
+            });
 
-
+            return [CollectorHelperExitStatus.SUCCESS];
+        }, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: embedMessage,
+            filter: (arg0: MessageReaction, user: User) => Object.values(emojis).includes(arg0.emoji.name) && user.id === command.author.id
+        })
+            .start();
     }
 }
