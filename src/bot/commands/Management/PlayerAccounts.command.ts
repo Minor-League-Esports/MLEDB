@@ -222,6 +222,12 @@ export abstract class PlayerAccountsCommand {
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Get all linked tracker accounts for a player",
+        documentation: {
+            verboseDescription: "Get all linked tracker accounts for a player",
+            args: {
+                mleid: "The MLEID of the player to gather tracker accounts for"
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
@@ -260,6 +266,12 @@ export abstract class PlayerAccountsCommand {
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Report a new account to League Operations",
+        documentation: {
+            verboseDescription: "Report a Steam/Xbox/PSN account to League Operations to be used for salary calculation",
+            args: {
+                // TODO Should this command have arguments? Looks like the parsing in the function uses message.content instead of commands, gross
+            }
+        }
     })
     @Guard(
         RequestContextGuard,

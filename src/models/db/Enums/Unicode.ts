@@ -14,5 +14,8 @@ export enum Unicode {
     LETTER_ABCD = "🔠",
     HANDS_HANDSHAKE = "🤝",
     HANDS_MUSCLE = "💪",
-    CREDIT_CARD = "💳"
+    CREDIT_CARD = "💳",
+    ARROW_LEFT = "⬅️",
+    ARROW_RIGHT = "➡️",
+    BLANK = "\u200b"
 }
