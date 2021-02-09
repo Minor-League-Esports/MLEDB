@@ -4,6 +4,7 @@ import {TYPES} from "../types";
 import {Redis} from "ioredis";
 import {Snowflake} from "discord.js";
 import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
+import { ScrimState } from "../../models/internal/Scrim/ScrimState";
 
 class PasswordGenerator {
     private availablePasswords: Array<number>;
@@ -202,6 +203,10 @@ export class ScrimManagerService implements IScrimManagerService {
      */
     isQueued = async (snowflake: Snowflake): Promise<boolean> => {
         return Boolean(await this.redis.exists(this.getKey(snowflake)));
+    }
+
+    getState = async (snowflake: Snowflake): Promise<ScrimState> => { 
+        return (await this.getScrimBySnowflake(snowflake)).state;
     }
 
     getUniquePassword = async (): Promise<string> => {

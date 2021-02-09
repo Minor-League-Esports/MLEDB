@@ -740,6 +740,9 @@ export class ScrimStateService implements IScrimStateService {
      * back from ballchasing, and that replay data is not pending.
      * Do this for each replay, then wait 10 seconds before checking 
      * to see if we have finished.
+     * 
+     * Very similar to the collect replays step, except no user
+     * input is needed here so it's done without a collector.
      * @param scrim 
      */
     private pullReplayData = async (scrim: ScrimInternal): Promise<void> => {
