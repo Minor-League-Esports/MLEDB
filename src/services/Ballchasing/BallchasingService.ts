@@ -45,11 +45,36 @@ export class BallchasingService implements IBallchasingService {
 
     private ballchasingMapLookup: Map<string, _Map> = new Map(
         [
-            ["ballchasing_map_code", _Map.AQUADOME],
-            ["ballchasing_map_code", _Map.BECKWITH_PARK],
-            ["ballchasing_map_code", _Map.BECKWITH_PARK_MIDNIGHT],
-            ["ballchasing_map_code", _Map.BECKWITH_PARK_STORMY], //TODO: This shit. They're Map Codes.
-
+            ["underwater_p", _Map.AQUADOME],
+            ["park_p", _Map.BECKWITH_PARK],
+            ["park_night_p", _Map.BECKWITH_PARK_MIDNIGHT],
+            ["park_rainy_p", _Map.BECKWITH_PARK_STORMY],
+            ["cs_p", _Map.CHAMPIONS_FIELD],
+            ["cs_day_p", _Map.CHAMPIONS_FIELD_DAY],
+            ["stadium_p", _Map.DFH_STADIUM],
+            ["stadium_day_p", _Map.DFH_STADIUM_DAY],
+            ["stadium_winter_p", _Map.DFH_STADIUM_SNOWY],
+            ["stadium_foggy_p", _Map.DFH_STADIUM_STORMY],
+            ["farm_p", _Map.FARMSTEAD],
+            ["farm_night_p", _Map.FARMSTEAD_NIGHT],
+            ["eurostadium_p", _Map.MANNFIELD],
+            ["eurostadium_night_p", _Map.MANNFIELD_NIGHT],
+            ["eurostadium_snownight_p", _Map.MANNFIELD_SNOWY],
+            ["eurostadium_rainy_p", _Map.MANNFIELD_STORMY],
+            ["neotokyo_standard_p", _Map.NEO_TOKYO],
+            ["beach_p", _Map.SALTY_SHORES],
+            ["beach_night_p", _Map.SALTY_SHORES_NIGHT],
+            ["arc_p", _Map.STARBASE_ARC],
+            ["chn_stadium_p", _Map.FORBIDDEN_TEMPLE],
+            ["trainstation_p", _Map.URBAN_CENTRAL],
+            ["trainstation_dawn_p", _Map.URBAN_CENTRAL_DAWN],
+            ["trainstation_night_p", _Map.URBAN_CENTRAL_NIGHT],
+            ["utopiastadium_p", _Map.UTOPIA_COLISEUM],
+            ["utopiastadium_dusk_p", _Map.UTOPIA_COLISEUM_DUSK],
+            ["utopiastadium_snow_p", _Map.UTOPIA_COLISEUM_SNOWY],
+            ["wasteland_s_p", _Map.WASTELAND],
+            ["wasteland_night_s_p", _Map.WASTELAND_NIGHT],
+            ["cs_hw_p", _Map.RIVALS_ARENA]
         ]);
     private platformLookup: Map<string, Platform> = new Map(
         [
@@ -153,7 +178,7 @@ export class BallchasingService implements IBallchasingService {
 
     async mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
         const seriesReplay = new SeriesReplay();
-        seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN; //TODO: MAP CODES BAYBEE
+        seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN;
         seriesReplay.matchGuid = rawStats.rocket_league_id;
         seriesReplay.ballchasingId = rawStats.id;
         seriesReplay.duration = rawStats.duration;
@@ -182,7 +207,7 @@ export class BallchasingService implements IBallchasingService {
 
         const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
             const playerCoreStats = new PlayerStatsCore();
-            const playerStatistics = new PlayerStats();//TODO: Same thing as we did to Series Replay
+            const playerStatistics = new PlayerStats();
             //player core stats.
             playerCoreStats.color = color;
             try {
