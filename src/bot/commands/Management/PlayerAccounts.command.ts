@@ -95,7 +95,7 @@ export abstract class PlayerAccountsCommand {
                             players.push(...results.blue.players);
                             players.push(...results.orange.players);
                             embed.setDescription("I found these players in that replay, please respond with the number next to your name, or cancel if none of these are correct.");
-                            players.forEach((player: any, i: number) => embed.addField(player.name ?? "Unknown Account", `**${i}**`, Boolean(i % 3)));
+                            players.forEach((player: any, i: number) => embed.addField(player.name ?? "Unknown Account", `**${i}**`));
                             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                                 if (message.content.match(/^[\d]+$/)) {
                                     const index = Number.parseInt(message.content);
@@ -146,7 +146,7 @@ export abstract class PlayerAccountsCommand {
     async reportWithTracker(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
         // eslint-disable-next-line no-async-promise-executor
         return new Promise<PlayerAccountInput>(async (resolve) => {
-            await embedMessage.edit(embed.setDescription("\"Please reply with the tracker url for your new account. (Times out in 10 seconds)\""));
+            await embedMessage.edit(embed.setDescription("\"Please reply with the tracker url for your new account. (Times out in 1 minute)\""));
             const collector = new MultiMessageCollectorHelper(command);
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                 let content: string;
@@ -210,6 +210,8 @@ export abstract class PlayerAccountsCommand {
                 account.tracker = content;
                 resolve(account);
                 return [CollectorHelperExitStatus.SUCCESS];
+            }, {
+                timeout: 60000
             });
             collector.start();
         });
@@ -265,6 +267,7 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
+        // TODO: Convert to use global emoji enum from #140
         const emojis = {
             ONE: "1️⃣",
             TWO: "2️⃣",
@@ -309,9 +312,8 @@ Please be sure you are the sole owner of this account before adding it. If you a
                     .addField("I am sure", emojis.CONFIRM)
                     .addField("I am not sure", emojis.CANCEL)
             );
-            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && reaction.emoji.name === emojis.CONFIRM || reaction.emoji.name === emojis.CANCEL;
-            await embedMessage.react("✅");
-            await embedMessage.react("❌");
+            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === emojis.CONFIRM || reaction.emoji.name === emojis.CANCEL);
+            embedMessage.react("✅").then(()=>{embedMessage.react("❌");});
 
             collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
                 await embedMessage.reactions.removeAll();

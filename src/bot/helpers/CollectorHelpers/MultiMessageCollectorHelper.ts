@@ -1,4 +1,12 @@
-import {DMChannel, Message, MessageCollector, NewsChannel, ReactionCollector, TextChannel} from "discord.js";
+import {
+    DMChannel,
+    Message,
+    MessageCollector,
+    MessageReaction,
+    NewsChannel,
+    ReactionCollector,
+    TextChannel, User
+} from "discord.js";
 import {
     CollectorFunctionArgs,
     CollectorFunctionInputArgs,
@@ -18,8 +26,8 @@ export class MultiMessageCollectorHelper {
     private readonly authorId: string;
     defaultFilterFunctions = {
         [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
-        [CollectorType.REACTION]: (): boolean => {
-            return true;
+        [CollectorType.REACTION]: (reaction: MessageReaction, user: User): boolean => {
+            return !user.bot;
         }
     }
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
