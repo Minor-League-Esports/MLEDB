@@ -17,6 +17,7 @@ import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
 import invariant from "ts-invariant";
 import error = invariant.error;
+import {ITeamService} from "../Team/TeamService";
 
 
 export interface IBallchasingService {
@@ -38,6 +39,7 @@ export interface BallchasingUploadResponse {
 @injectable()
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @inject(TYPES.TeamService) teamService : ITeamService;
     apiKey: string;
     lastRequest: number;
 
@@ -149,7 +151,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
 
-    mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
+    async mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
         const seriesReplay = new SeriesReplay();
         seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN; //TODO: MAP CODES BAYBEE
         seriesReplay.matchGuid = rawStats.rocket_league_id;
@@ -157,8 +159,7 @@ export class BallchasingService implements IBallchasingService {
         seriesReplay.duration = rawStats.duration;
         seriesReplay.overtime = rawStats.overtime;
         seriesReplay.overtimeSeconds = rawStats.overtime_seconds ?? 0;
-        //TODO: Winning Team
-        //TODO: Winning Color
+
         seriesReplay.played = rawStats.date;
 
         const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
@@ -174,6 +175,10 @@ export class BallchasingService implements IBallchasingService {
         ParseTeam(rawStats.blue, Color.BLUE);
         ParseTeam(rawStats.orange, Color.ORANGE);
 
+        const teams = seriesReplay.teamStats.getItems();
+
+        seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
+        seriesReplay.winningTeam = await this.teamService.getTeamByName("Sharks"); //TODO: Winning Team
 
         const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
             const playerCoreStats = new PlayerStatsCore();

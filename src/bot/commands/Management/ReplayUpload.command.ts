@@ -12,7 +12,6 @@ import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {IReplayUploadService} from "../../../services/ReplayUpload/ReplayUploadService";
 import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
 import {MikroORM} from "@mikro-orm/core";
-import {inject} from "inversify";
 import {ILeagueService} from "../../../services/League/LeagueService";
 import {
     CollectorHelperExitStatus,
@@ -31,7 +30,7 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
     @lazyInject(TYPES.ReplayUploadService) replayUploadService: IReplayUploadService
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
-    @inject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.ORM) orm: MikroORM;
 
     @Command("replays")
     @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
@@ -45,39 +44,42 @@ export abstract class ReplayUploadCommand {
         //ask for league, take in that league like below
         await command.reply("What league are you submitting replays for?");
         const collector = new MultiMessageCollectorHelper(command);
-        let messages = "";
+        let response = "";
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
 
             if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
-                messages = message.content;
+                response = message.content;
                 return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${message.content}`];
             } else {
                 return [CollectorHelperExitStatus.FAIL, "Please enter a valid league"];
             }
-        });
+        },{});
         collector.finally(async () => {
-            const league = this.leagueService.resolveLeague(messages);
+            const league = this.leagueService.resolveLeague(response);
 
             const replays: SeriesReplay[] = await this.replayUploadService.upload(command);
-            console.log(replays.keys());
 
             if (replays.length == 0) {
                 await command.reply("No replays submitted. Shutting down the process. Please try again.");
             } else {
 
                 try {//if this is an existing fixture
-                    console.log(await this.fixtureService.getFixtureByChannelID(command.channel.id));
+
                     const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
+                    console.debug(fixture);
+                    console.debug(fixture.series);
                     const series = fixture.series.getItems().find(s => s.league === league); //this is the part that needs to be fixed
+                    console.log(series);
                     if (series) {
                         replays.forEach(r => r.series = series);
                         this.orm.em.persistAndFlush(replays);
-                        command.reply("We did it bois. Get fucked.");
+                        await command.reply("We did it bois Poingo Champions.");
                     } else {
                         await command.reply(`You do not have a ${JSON.stringify(league)} please try again.`);
                         return;
                     }
                 } catch (e) { //if this is a scrim
+                    console.log(e);
                     await command.reply("This is a scrim.");
 
                 }

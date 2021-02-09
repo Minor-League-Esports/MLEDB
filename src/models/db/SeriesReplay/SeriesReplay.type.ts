@@ -64,7 +64,7 @@ export class SeriesReplay {
     @Field(() => Team, {nullable: true})
     winningTeam: Team;
 
-    @Enum()
+    @Enum(()=> Color)
     @Field(() => Color)
     winningColor: Color;
 

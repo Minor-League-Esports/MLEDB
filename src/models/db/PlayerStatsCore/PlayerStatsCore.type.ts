@@ -28,7 +28,7 @@ export class PlayerStatsCore {
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @Enum()
+    @Enum(()=>Color)
     @Field(() => Color)
     color: Color;
 
