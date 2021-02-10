@@ -20,7 +20,6 @@ export interface IScrimCollectorService {
     /**
      * Collect reactions in DMs and create a scrim accordingly.
      * SUCCESS on any setting change.
-     * WAIT if the scrim isn't found (which should never happen).
      * @param reaction 
      * @param user 
      */
