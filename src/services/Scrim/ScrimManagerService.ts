@@ -52,6 +52,8 @@ export interface IScrimManagerService {
 
     /**
      * Get a scrim by any one of its snowflakes.
+     * Throws an error if no scrim is found, 
+     * be sure to use .isQueued() before using this if you aren't sure you'll get a scrim.
      * @param snowflake 
      */
     getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal>;
