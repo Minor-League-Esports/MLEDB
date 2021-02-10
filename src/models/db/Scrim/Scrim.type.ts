@@ -1,8 +1,8 @@
 import {Field, ObjectType} from "type-graphql";
 import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
-import {Mode} from "../Enums/Mode";
 import {Player} from "../Player/Player.type";
+import {ScrimType} from "../../internal/Scrim/ScrimType";
 
 @Entity()
 @ObjectType()
@@ -21,13 +21,17 @@ export class Scrim {
     @Field(()=>Number)
     id: number;
 
-    @Enum()
-    @Field(()=>Mode)
-    mode: Mode;
-
-    // TODO: Add Scrim Type here i.e. Casual, Comp, RR
-
     @ManyToOne(() => Player)
-    @Field(()=>Player)
+    @Field(() => Player)
     author: Player;
+
+    @Enum(()=>ScrimType)
+    @Field(() => ScrimType)
+    type: ScrimType;
+
+    /**
+     * TODO:
+     * Generate a Series object
+     * Attach a scrimId instead of fixtureId
+     */
 }
