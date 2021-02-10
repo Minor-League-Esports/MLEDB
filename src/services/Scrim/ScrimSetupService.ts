@@ -14,8 +14,6 @@ import { Unicode } from "../../models/db/Enums/Unicode";
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getSetupEmbedCompact(scrim: ScrimInternal): Promise<MessageEmbed>;
-
     prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
 
     getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -89,62 +87,6 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text.join("\n")];
     }
 
-    private async getEmbedFieldDoubles(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.NUM_TWO} - Doubles`,
-            "Play 2s",
-            true
-        ];
-    }
-
-    private async getEmbedFieldStandard(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.NUM_THREE} - Standard`,
-            "Play 3s",
-            true
-        ];
-    }
-
-    private async getEmbedFieldBo5(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.NUM_FIVE}`,
-            "Create a Best of 5 Scrim",
-            true
-        ];
-    }
-
-    private async getEmbedFieldBo7(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.NUM_SEVEN}`,
-            "Create a Best of 7 Scrim",
-            true
-        ];
-    }
-
-    private async getEmbedFieldCasual(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.HANDS_HANDSHAKE}`,
-            "This will not impact Elo or eligibility, and have no league requirements.",
-            true
-        ];
-    }
-
-    private async getEmbedFieldCompetitive(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.HANDS_MUSCLE}`,
-            "Play a competitive best-of series, solo or with a team.",
-            true
-        ];
-    }
-
-    private async getEmbedFieldRoundRobin(): Promise<[string, string, boolean]> {
-        return [
-            `${Unicode.LETTER_ABCD}`,
-            "Play games with different combinations of players.",
-            true
-        ];
-    }
-
     private async getEmbedFieldCanHost(): Promise<[string, string]> { 
         return [
             `${Unicode.CREDIT_CARD} - Host a Scrim`,
@@ -185,50 +127,6 @@ export class ScrimSetupService implements IScrimSetupService {
     }
 
     async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
-            .setTitle(await this.getEmbedTitle())
-            .setDescription(await this.getEmbedDescription());
-
-        if (scrim.authorCanHost) {
-            embed
-                .addField(...(await this.getEmbedFieldCanHost()))
-                .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE);
-        }
-
-        embed
-            .addField(...(await this.getEmbedFieldDoubles()))
-            .addField(...(await this.getEmbedFieldStandard()))
-            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
-
-        if (scrim.scrimType === ScrimType.COMPETITIVE ||
-            scrim.scrimType === ScrimType.CASUAL) {
-            embed
-                .addField(...(await this.getEmbedFieldBo5()))
-                .addField(...(await this.getEmbedFieldBo7()))
-                .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
-        }
-
-        embed
-            .addField(...(await this.getEmbedFieldRoundRobin()))
-            .addField(...(await this.getEmbedFieldCasual()));
-
-        if (await this.seasonService.getCurrentSeason()) {
-            embed.addField(...(await this.getEmbedFieldCompetitive()));
-        }
-
-        embed
-            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE)
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
-            .addField(...(await this.getEmbedFieldPleaseNote()));
-
-        return embed;
-    }
-
-    async getSetupEmbedCompact(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
