@@ -34,7 +34,7 @@ export abstract class StartScrimCommand {
     async queue(command: CommandMessage): Promise<void> {
         if (command.deletable) {command.delete();}
 
-        const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
             const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
             await command.author.send(
