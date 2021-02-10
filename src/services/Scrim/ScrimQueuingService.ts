@@ -80,7 +80,7 @@ Press ${Unicode.CANCEL} to cancel.`;
         return [
             "Host",
             `\`Name    :\` ${player.name}
-            \`Team    :\` ${player.team.name}`,
+             \`Team    :\` ${player.team.name}`,
             true
         ];
     }
