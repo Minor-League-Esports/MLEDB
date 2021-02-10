@@ -155,10 +155,11 @@ export class ScrimPendingService implements IScrimPendingService {
 
         if (!scrim.lobbyPass) {
             embed.addField(...(await this.getEmbedFieldRequestPass()));
-            return embed;
+        }
+        else { 
+            embed.addField(...(await this.getEmbedFieldConfirmation()));
         }
         
-        embed.addField(...(await this.getEmbedFieldConfirmation()));
         return embed;
     }
 
