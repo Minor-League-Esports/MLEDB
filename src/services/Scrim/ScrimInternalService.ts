@@ -167,9 +167,19 @@ export interface IScrimInternalService {
 
     setNumGames(scrim: ScrimInternal, number: number): Promise<boolean>;
 
+    /**
+     * ScrimType can't be changed if the mode is set to SOLO.
+     * @param scrim 
+     * @param scrimType 
+     */
     setTypeIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
 
-    setMode(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
+    /**
+     * Mode can't be SOLO if the ScrimType is not casual.
+     * @param scrim 
+     * @param mode 
+     */
+    setModeIfLegal(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
 
     setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
 
@@ -544,14 +554,17 @@ export class ScrimInternalService implements IScrimInternalService {
             !(await this.seasonService.getCurrentSeason())) {
             return false;
         }
+        if (scrim.mode === Mode.SOLO) {return false;}
 
         scrim.isDirty = true;
         scrim.scrimType = scrimType;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setMode = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => { 
+    setModeIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => { 
         if (scrim.mode === mode) {return false;}
+        if (mode === Mode.SOLO &&
+            scrim.scrimType !== ScrimType.CASUAL) {return false;}
         scrim.isDirty = true;
         scrim.mode = mode;
         return await this.scrimManagerService.saveScrim(scrim);

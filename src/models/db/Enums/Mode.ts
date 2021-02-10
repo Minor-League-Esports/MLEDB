@@ -1,7 +1,6 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
 export enum Mode {
-    // TODO: Remove the SOLOS option once testing is complete
     SOLO,
     DOUBLES,
     STANDARD
@@ -9,7 +8,6 @@ export enum Mode {
 
 export function modeToString(mode: Mode): string {
     switch (mode) {
-        // TODO: Remove the SOLOS option once testing is complete
         case Mode.SOLO:
             return "solos";
             
@@ -27,7 +25,6 @@ export function modeToString(mode: Mode): string {
 
 export function modeToInt(mode: Mode): number { 
     switch (mode) { 
-        // TODO: Remove the SOLOS option once testing is complete
         case Mode.SOLO:
             return 1;
 

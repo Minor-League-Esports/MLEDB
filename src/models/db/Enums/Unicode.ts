@@ -3,6 +3,7 @@ export enum Unicode {
     CHECKMARK_GREEN = "✅",
     CHECKMARK_BLUE = "☑️",
     CANCEL = "🚫",
+    NUM_ONE = "1️⃣",
     NUM_TWO = "2️⃣",
     NUM_THREE = "3️⃣",
     NUM_FIVE = "5️⃣",

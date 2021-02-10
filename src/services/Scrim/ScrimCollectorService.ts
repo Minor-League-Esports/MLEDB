@@ -157,6 +157,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
             case Unicode.LETTER_P: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
                 break;
+
+            case `${Unicode.NUM_ONE}`:
+                await this.scrimInternalService.setModeIfLegal(scrim, Mode.SOLO);
+                break;
         }
 
         return [CollectorHelperExitStatus.SUCCESS];
