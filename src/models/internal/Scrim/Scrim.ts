@@ -64,8 +64,8 @@ export class ScrimInternal {
     replayDatas: Array<any> = [];
 
     
-    teams: Array<Array<Snowflake>> = []; // only used for competitive
-    gameOrder: Array<[Array<string>, Array<string>]> = []; // game num, team1, team2
+    teams: Array<Array<Snowflake>> = []; // used for not round-robin
+    gameOrder: Array<[Array<string>, Array<string>]> = []; // used for round robin
 
     lobbyName: string;
     lobbyPass: string;

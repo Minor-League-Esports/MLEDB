@@ -57,7 +57,7 @@ export abstract class StartScrimCommand {
     @Command("killscrimbydiscordid :id")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.LO)
+        AuthenticationGuard(AuthenticationTier.PLAYER) // TODO: this needs to be LO
     )
     @Infos({
         authTier: AuthenticationTier.LO,
