@@ -30,8 +30,10 @@ export class ScrimInternal {
         if (settings) {
             if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
             if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {this.numGames = settings.numGames;}
-            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {this.scrimType = settings.scrimType;}
-            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.isHosted = settings.isHosted;}
+            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) { this.scrimType = settings.scrimType; }
+            // we only want to apply this setting if hosting is allowed
+            // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
+            if (Object.prototype.hasOwnProperty.call(settings, "mode") && this.authorCanHost) {this.isHosted = settings.isHosted;}
         }
     }
 
