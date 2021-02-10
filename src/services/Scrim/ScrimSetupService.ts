@@ -35,23 +35,23 @@ export class ScrimSetupService implements IScrimSetupService {
         
     private async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         const reactions = [
-            Unicode.CHECKMARK_GREEN,
-            Unicode.CANCEL,
-            Unicode.NUM_TWO,
-            Unicode.NUM_THREE,
-            Unicode.NUM_FIVE,
-            Unicode.NUM_SEVEN,
-            Unicode.LETTER_ABCD,
-            Unicode.HANDS_HANDSHAKE
+            `${Unicode.CHECKMARK_GREEN}`,
+            `${Unicode.CANCEL}`,
+            `${Unicode.NUM_TWO}`,
+            `${Unicode.NUM_THREE}`,
+            `${Unicode.NUM_FIVE}`,
+            `${Unicode.NUM_SEVEN}`,
+            `${Unicode.LETTER_ABCD}`,
+            `${Unicode.HANDS_HANDSHAKE}`
         ];
-        if (await this.seasonService.getCurrentSeason()) {reactions.push(Unicode.HANDS_MUSCLE);}
-        if (scrim.authorCanHost) {reactions.push(Unicode.CREDIT_CARD);}
+        if (await this.seasonService.getCurrentSeason()) {reactions.push(`${Unicode.HANDS_MUSCLE}`);}
+        if (scrim.authorCanHost) {reactions.push(`${Unicode.CREDIT_CARD}`);}
 
         return reactions;
     }
 
     private async getEmbedConfirmationReactions(): Promise<Array<string>> { 
-        return [Unicode.CHECKMARK_BLUE];
+        return [`${Unicode.CHECKMARK_BLUE}`];
     }
 
     private async getEmbedTitle(): Promise<string> { 
@@ -147,7 +147,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     private async getEmbedFieldCanHost(): Promise<[string, string]> { 
         return [
-            `${Unicode.CREDIT_CARD}`,
+            `${Unicode.CREDIT_CARD} - Host a Scrim`,
             "Host this scrim without playing in it. Useful for try outs."
         ];
     }

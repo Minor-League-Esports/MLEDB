@@ -14,7 +14,7 @@ import {League} from "../../models/db/Enums/League";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
-import { Unicode } from "../../models/db/Enums/Unicode";
+import {Unicode} from "../../models/db/Enums/Unicode";
 
 export interface IScrimCollectorService {
     /**
@@ -95,66 +95,66 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
-            case Unicode.CHECKMARK_GREEN: 
+            case `${Unicode.CHECKMARK_GREEN}`: 
                 await this.scrimInternalService.setCollectConfirmationFrom(
                     scrim,
                     [await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)]
                 );
                 break;
 
-            case Unicode.CANCEL: 
+            case `${Unicode.CANCEL}`: 
                 await this.scrimInternalService.setCancel(scrim, "You have cancelled this scrim initialization.");
                 break;
 
-            case Unicode.NUM_TWO: 
-                await this.scrimInternalService.setMode(scrim, Mode.DOUBLES);
+            case `${Unicode.NUM_TWO}`: 
+                await this.scrimInternalService.setModeIfLegal(scrim, Mode.DOUBLES);
                 break;
 
-            case Unicode.NUM_THREE: 
-                await this.scrimInternalService.setMode(scrim, Mode.STANDARD);
+            case `${Unicode.NUM_THREE}`: 
+                await this.scrimInternalService.setModeIfLegal(scrim, Mode.STANDARD);
                 break;
 
-            case Unicode.NUM_FIVE: 
+            case `${Unicode.NUM_FIVE}`: 
                 await this.scrimInternalService.setNumGames(scrim, 5);
                 break;
 
-            case Unicode.NUM_SEVEN: 
+            case `${Unicode.NUM_SEVEN}`: 
                 await this.scrimInternalService.setNumGames(scrim, 7);
                 break;
 
-            case Unicode.HANDS_HANDSHAKE: 
+            case `${Unicode.HANDS_HANDSHAKE}`: 
                 await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.CASUAL);
                 break;
 
-            case Unicode.HANDS_MUSCLE: 
+            case `${Unicode.HANDS_MUSCLE}`: 
                 await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.COMPETITIVE);
                 break;
 
-            case Unicode.LETTER_ABCD: 
+            case `${Unicode.LETTER_ABCD}`: 
                 await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.ROUND_ROBIN);
                 break;
 
-            case Unicode.CREDIT_CARD: 
+            case `${Unicode.CREDIT_CARD}`: 
                 await this.scrimInternalService.setIsHostedIfLegal(scrim, !scrim.isHosted);
                 break;
 
-            case Unicode.LETTER_F: 
+            case `${Unicode.LETTER_F}`: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.FOUNDATION);
                 break;
 
-            case Unicode.LETTER_A: 
+            case `${Unicode.LETTER_A}`: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.ACADEMY);
                 break;
 
-            case Unicode.LETTER_C: 
+            case `${Unicode.LETTER_C}`: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.CHAMPION);
                 break;
 
-            case Unicode.LETTER_M: 
+            case `${Unicode.LETTER_M}`: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.MASTER);
                 break;
 
-            case Unicode.LETTER_P: 
+            case `${Unicode.LETTER_P}`: 
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
                 break;
 
@@ -173,12 +173,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
-            case Unicode.CHECKMARK_BLUE: {
+            case `${Unicode.CHECKMARK_BLUE}`:  {
                 await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 return [CollectorHelperExitStatus.SUCCESS];
             }
 
-            case Unicode.CANCEL:
+            case `${Unicode.CANCEL}`: 
                 await this.scrimInternalService.setCancel(scrim, "You have cancelled this scrim initialization.");
                 return [CollectorHelperExitStatus.SUCCESS];
         }
@@ -197,7 +197,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         const player = await this.playerService.getPlayerByDiscordId(user.id);
         switch (reaction.emoji.name) {
             // Solo-queue
-            case Unicode.CHECKMARK_GREEN: {
+            case `${Unicode.CHECKMARK_GREEN}`:  {
                 if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
                     await this.scrimInternalService.setCollectPingsFrom(scrim, player, false);
                     break;
@@ -221,7 +221,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             }
                 
             // Team-queue
-            case Unicode.CHECKMARK_BLUE: {
+            case `${Unicode.CHECKMARK_BLUE}`:  {
                 if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
                     await this.scrimInternalService.setCollectPingsFrom(scrim, player);
                     break;
@@ -251,7 +251,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             }
 
             // Leave queue
-            case Unicode.CANCEL: {
+            case `${Unicode.CANCEL}`:  {
                 if (scrim.isHosted && scrim.authorDiscordId === player.discordId) { 
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have closed this scrim."));
                     await this.scrimInternalService.setCancel(scrim, "This scrim has been closed by the host.");
@@ -412,10 +412,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         switch (reaction.emoji.name) {
             // If we exit out of this without all the confirmations, none go through.
             // So success on cancel is what we want.
-            case Unicode.CANCEL:
+            case `${Unicode.CANCEL}`: 
                 return [CollectorHelperExitStatus.SUCCESS];
-            
-            case Unicode.CHECKMARK_GREEN: {
+
+            case `${Unicode.CHECKMARK_GREEN}`:  {
                 await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
                 if (!scrim.collectConfirmationFrom.length) {
                     return [CollectorHelperExitStatus.SUCCESS];
@@ -491,7 +491,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
         // Otherwise, tell them how many replays we got.
-        if (message.attachments.size === 1) {message.react(Unicode.CHECKMARK_GREEN);}
+        if (message.attachments.size === 1) {message.react(`${Unicode.CHECKMARK_GREEN}`);}
         else {
             reply = message.reply(
                 await this.scrimQueuingService.getGenericEmbed(
