@@ -158,7 +158,8 @@ export class ScrimPendingService implements IScrimPendingService {
             return embed;
         }
         
-        return embed.addField(...(await this.getEmbedFieldConfirmation()));
+        embed.addField(...(await this.getEmbedFieldConfirmation()));
+        return embed;
     }
 
     async getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed> {
