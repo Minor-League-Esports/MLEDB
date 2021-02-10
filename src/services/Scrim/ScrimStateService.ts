@@ -236,7 +236,7 @@ export class ScrimStateService implements IScrimStateService {
         let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) { 
             setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
-                ?.send(await this.scrimSetupService.getSetupEmbedCompact(scrim)) as Message;
+                ?.send(await this.scrimSetupService.getSetupEmbed(scrim)) as Message;
             await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
         }
         this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
@@ -268,7 +268,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             return;
         }
-        if (scrim.isDirty) {await setupMessage.edit(await this.scrimSetupService.getSetupEmbedCompact(scrim));}
+        if (scrim.isDirty) {await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));}
         await this.scrimInternalService.clean(scrim);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
