@@ -33,7 +33,9 @@ export class ScrimQueuingService implements IScrimQueuingService {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             return [Unicode.CHECKMARK_GREEN, Unicode.CANCEL];
         }
-        return [Unicode.CHECKMARK_GREEN, Unicode.CHECKMARK_BLUE, Unicode.CANCEL];
+        else { 
+            return [Unicode.CHECKMARK_GREEN, Unicode.CHECKMARK_BLUE, Unicode.CANCEL];
+        }
     }
 
     private async getConfirmPingsEmbedReactions(): Promise<Array<string>> {
