@@ -1,4 +1,4 @@
-import {Command, CommandMessage} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -9,6 +9,9 @@ import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
 import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
 import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -19,6 +22,14 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("q")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "Open a thread to set up a new scrim and enter the queue.",
+    })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
         if (command.deletable) {command.delete();}
@@ -43,11 +54,32 @@ export abstract class StartScrimCommand {
         await this.scrimStateService.start(scrim);
     }
 
-    // TODO: delete this, it's for testing
-    @Command("killscrims")
+    @Command("killscrimbydiscordid :id")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Kill a scrim by discordId. Not recommended unless the results of this scrim don't matter.",
+    })
     @MLECommand()
     async killScrims(command: CommandMessage): Promise<void> {
         if (command.deletable) {command.delete();}
-        await this.scrimManagerService.purgeAllScrims();
+        if (!command.args["id"]) { 
+            command.reply("You must provide a discordId.")
+                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+        }
+
+        const scrim = this.scrimManagerService.getScrimBySnowflake(command.args["id"]);
+        if (!scrim) {
+            command.reply("Scrim could not be found.")
+                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+        }
+
+        if (await this.scrimManagerService.purgeScrim(command.args["id"])) {
+            command.reply("Scrim successfully purged.")
+                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+        }
     }
 }
