@@ -68,9 +68,9 @@ Press ${Unicode.CANCEL} to cancel.`;
         return [
             "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-            \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
-            \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
+             \`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
+             \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
         ];
     }
