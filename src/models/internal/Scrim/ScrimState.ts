@@ -1,8 +1,11 @@
+// TODO: Probably want to go back to using strings here
+// I was trying to do some fucky stuff with allowing re-queues if your state is above a certain value
+// Hasn't worked out yet
 export enum ScrimState {
     GO_TO_COLLECT_SETTINGS = 100,
-    CHECK_SETTINGS = 100,
-    COLLECT_SETTINGS = 110,
-    CONFIRM_SETTINGS = 120,
+    CHECK_SETTINGS = 110,
+    COLLECT_SETTINGS = 120,
+    CONFIRM_SETTINGS = 130,
     GO_TO_COLLECT_PLAYERS = 200,
     CHECK_PLAYERS = 210,
     COLLECT_PLAYERS = 220,
