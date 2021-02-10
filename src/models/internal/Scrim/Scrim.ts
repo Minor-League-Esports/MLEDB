@@ -18,14 +18,12 @@ export class ScrimInternal {
         this.playerDiscordIds = [player.discordId];
         this.lastReactor = player.discordId;
 
-        // TODO: pls to halp do smart
-        this.authorCanHost = [
-            player.team.franchiseManager,
-            player.team.generalManager,
-            player.team.standardAssistantGeneralManager,
-            player.team.doublesAssistantGeneralManager,
-            ...player.team.captains
-        ].includes(player);
+        // TODO: Captains? Not sure how to get them synchronously
+        this.authorCanHost =
+            player === player.team.franchiseManager ||
+            player === player.team.generalManager ||
+            player === player.team.doublesAssistantGeneralManager ||
+            player === player.team.standardAssistantGeneralManager;
         
         if (settings) {
             if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
