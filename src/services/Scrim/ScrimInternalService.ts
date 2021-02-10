@@ -114,8 +114,6 @@ export interface IScrimInternalService {
 
     removePlayers(scrim: ScrimInternal, players: Array<Player>): Promise<boolean>;
 
-    isTeamLegal(scrim: ScrimInternal, players: Array<Player>): Promise<boolean>;
-
     /**
      * It's impossible for more than 2 teams to separately queue into 1 scrim, and this checks for that.
      * @param scrim 
@@ -390,19 +388,15 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    isTeamLegal = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
-        if (scrim.teams.length > 2 ||
-            players.length > modeToInt(scrim.mode)) {
+    addPlayersAsTeamIfLegal = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
+        if (scrim.teams.length > 2 || // there's no way to legally fit 3 distinct teams into a single scrim
+            players.length > modeToInt(scrim.mode) || // too many players on the team
+            (players.length + scrim.playerDiscordIds.length) > (modeToInt(scrim.mode) * 2)) { // not enough spaces left
             return false;
         }
-        return true;
-    }
-
-    addPlayersAsTeamIfLegal = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => { 
-        if (!await this.isTeamLegal(scrim, players)) {return false;}
 
         scrim.teams.push(players.map(p => p.discordId));
-        return await this.addPlayers(scrim, players);
+        return await this.addPlayers(scrim, players); // this will save the scrim and return the bool we need
     }
 
     getTeamByPlayer = async (scrim: ScrimInternal, player: Player): Promise<Array<Player> | undefined> => {
