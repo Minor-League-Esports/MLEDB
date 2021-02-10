@@ -45,10 +45,11 @@ export class ScrimQueuingService implements IScrimQueuingService {
             return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
             To leave this scrim, press ${Unicode.CANCEL}.`;
         }
-
-        return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
+        else { 
+            return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
             To join this scrim with teammates, press ${Unicode.CHECKMARK_BLUE}.
             To leave this scrim, press ${Unicode.CANCEL}.`;
+        }
     }
 
     private async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
