@@ -30,8 +30,8 @@ export class ScrimPendingService implements IScrimPendingService {
         return [
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-            \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
+             \`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
         ];
     }
 
