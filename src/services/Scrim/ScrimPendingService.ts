@@ -70,7 +70,7 @@ export class ScrimPendingService implements IScrimPendingService {
         return [
             "Lobby Information",
             `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**
-            \`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`
+             \`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`
         ];
     }
 
