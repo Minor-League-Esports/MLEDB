@@ -19,9 +19,13 @@ export class ScrimInternal {
         this.lastReactor = player.discordId;
 
         // TODO: pls to halp do smart
-        this.authorCanHost =
-            [player.team.franchiseManager, player.team.generalManager, ...player.team.captains]
-                .includes(player);
+        this.authorCanHost = [
+            player.team.franchiseManager,
+            player.team.generalManager,
+            player.team.standardAssistantGeneralManager,
+            player.team.doublesAssistantGeneralManager,
+            ...player.team.captains
+        ].includes(player);
         
         if (settings) {
             if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
@@ -57,7 +61,9 @@ export class ScrimInternal {
     replaysRequested = 0;
     replayDatas: Array<any> = [];
 
-    teams: Array<Array<Snowflake>> = [];
+    
+    teams: Array<Array<Snowflake>> = []; // only used for competitive
+    gameOrder: Array<[Array<string>, Array<string>]> = []; // game num, team1, team2
 
     lobbyName: string;
     lobbyPass: string;

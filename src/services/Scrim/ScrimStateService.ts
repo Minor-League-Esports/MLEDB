@@ -523,7 +523,8 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     private full = async (scrim: ScrimInternal): Promise<void> => {
-        await this.scrimInternalService.generateTeams(scrim);        
+        await this.scrimInternalService.generateTeams(scrim);
+        await this.scrimInternalService.generateGameOrder(scrim);
         await this.set(scrim, ScrimState.GO_TO_COLLECT_LOBBY_INFO);
     }
 

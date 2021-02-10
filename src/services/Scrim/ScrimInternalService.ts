@@ -144,6 +144,8 @@ export interface IScrimInternalService {
 
     generateTeams(scrim: ScrimInternal): Promise<boolean>;
 
+    generateGameOrder(scrim: ScrimInternal): Promise<boolean>;
+
     /**
      * Teams are kept as an array of up to two arrays. Blue = arr[0]
      * @param scrim 
@@ -447,17 +449,53 @@ export class ScrimInternalService implements IScrimInternalService {
                     }
                 }
                 scrim.teams = [team1, team2];
-                return await this.scrimManagerService.saveScrim(scrim);
-            }
-            
-            // Randomize the list of players and split them into two teams.
-            case ScrimType.ROUND_ROBIN: {
-                await this.shufflePlayers(scrim);
-                scrim.teams[0] = scrim.playerDiscordIds.slice(0, modeToInt(scrim.mode));
-                scrim.teams[1] = scrim.playerDiscordIds.slice(modeToInt(scrim.mode));
                 break;
             }
         }
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    generateGameOrder = async (scrim: ScrimInternal): Promise<boolean> => { 
+        // If we're doing a round robin scrim, we need a game order
+        // They don't have to be played / uploaded in order, but they do have to play every provided combination
+        await this.shufflePlayers(scrim);
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            switch (scrim.mode) {
+                case Mode.DOUBLES: { 
+                    // TODO: halp
+                    scrim.gameOrder.push(
+                        [[scrim.playerDiscordIds[0], scrim.playerDiscordIds[1]], [scrim.playerDiscordIds[2], scrim.playerDiscordIds[3]]]
+                    );
+                    scrim.gameOrder.push(
+                        [[scrim.playerDiscordIds[0], scrim.playerDiscordIds[2]], [scrim.playerDiscordIds[1], scrim.playerDiscordIds[3]]]
+                    );
+                    scrim.gameOrder.push(
+                        [[scrim.playerDiscordIds[0], scrim.playerDiscordIds[3]], [scrim.playerDiscordIds[2], scrim.playerDiscordIds[1]]]
+                    );
+                    break;
+                }
+                    
+                case Mode.STANDARD: {
+                    // first game is easy
+                    scrim.gameOrder.push([
+                        [scrim.playerDiscordIds[0], scrim.playerDiscordIds[1], scrim.playerDiscordIds[2]],
+                        [scrim.playerDiscordIds[3], scrim.playerDiscordIds[4], scrim.playerDiscordIds[5]]
+                    ]);
+                    
+                    // Next 3 games are randomly picked from 3 separate potential combinations
+                    // Stats team requested it work like this to give us the best possible array of matchups
+                    const indicies = [[0, 1], [0, 2], [2, 3]]; // teams are always these pairs with 1 random from the last 3 players in the list
+                    while (indicies.length) {
+                        const teamIndicies = indicies.shift() as Array<number>;
+                        const team1 = [...teamIndicies.map(e => scrim.playerDiscordIds[e]), scrim.playerDiscordIds[Math.floor(Math.random() * 3) + 3]];
+                        const team2 = scrim.playerDiscordIds.filter(e => !team1.includes(e));
+                        scrim.gameOrder.push([team1, team2]);
+                    }
+                    break;
+                }
+            }
+        }
+
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

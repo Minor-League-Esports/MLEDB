@@ -2,7 +2,7 @@ import {MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
@@ -59,6 +59,13 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
+    private async getEmbedFieldGameOrder(scrim: ScrimInternal): Promise<[string, string]> { 
+        return [
+            "Game Order",
+            `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}`
+        ];
+    }
+
     private async getEmbedFieldLobbyInfo(scrim: ScrimInternal): Promise<[string, string]> {
         return [
             "Lobby Information",
@@ -109,6 +116,16 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
+    private async getLobbyInfoDescription(scrim: ScrimInternal): Promise<string> { 
+        switch (scrim.scrimType) { 
+            case ScrimType.CASUAL:
+                return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
+            
+            default:
+                return `When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`;
+        }
+    }
+
     async getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
             .setTitle("Waiting for lobby info...")
@@ -145,24 +162,33 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setTitle("Please join the lobby now.")
-            .setDescription(`When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`)
+            .setTitle("Your queue is almost complete!")
+            .setDescription(await this.getLobbyInfoDescription(scrim))
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPlayers(scrim)))
-            .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
-            .addField(...(await this.getEmbedFieldTeamOrange(scrim)))
             .addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
+        
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            embed.addField(...(await this.getEmbedFieldGameOrder(scrim)));
+        }
+        else { 
+            embed
+                .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
+                .addField(...(await this.getEmbedFieldTeamOrange(scrim)));
+        }
         
         if (playerId === scrim.authorDiscordId) {
             embed.addField(...(await this.getEmbedFieldLobbyCreator()));
             return embed;
         }
+        else { 
+            embed.addField(...(await this.getEmbedFieldAwaitingLobby()));
+        }
 
-        embed.addField(...(await this.getEmbedFieldAwaitingLobby()));
         return embed;
     }
 
