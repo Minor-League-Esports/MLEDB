@@ -1,6 +1,7 @@
 import {MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
+import { Unicode } from "../../models/db/Enums/Unicode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
@@ -98,14 +99,14 @@ export class ScrimPendingService implements IScrimPendingService {
     private async getEmbedFieldRequestName(): Promise<[string, string]> {
         return [
             "Please enter the **name** of the lobby...",
-            "\u200b"
+            Unicode.ZERO_WIDTH_SPACE
         ];
     }
 
     private async getEmbedFieldRequestPass(): Promise<[string, string]> {
         return [
             "Please enter the **password** of the lobby...",
-            "\u200b"
+            Unicode.ZERO_WIDTH_SPACE
         ];
     }
 
@@ -145,7 +146,7 @@ export class ScrimPendingService implements IScrimPendingService {
             .setTimestamp()
             .addField(...(await this.getEmbedFieldLobbyInfo(scrim)))
             .addField(...(await this.getEmbedFieldLobbyInstructions()))
-            .addField("\u200b", "\u200b");
+            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE);
         
         if (!scrim.lobbyName) { 
             embed.addField(...(await this.getEmbedFieldRequestName()));
