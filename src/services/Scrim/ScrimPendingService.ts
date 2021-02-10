@@ -128,7 +128,7 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setTitle("Waiting for lobby info...")
+            .setTitle("Waiting for lobby name and password from scrim creator...")
             .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.")
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
