@@ -92,7 +92,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
             case `${Unicode.CHECKMARK_GREEN}`: 
@@ -170,7 +169,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
             case `${Unicode.CHECKMARK_BLUE}`:  {
@@ -190,7 +188,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         await this.scrimInternalService.setLastReactor(scrim, user.id);
 
@@ -303,7 +300,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         await this.scrimInternalService.setLastReactor(scrim, message.author.id);
 
@@ -407,7 +403,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
 
         const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         switch (reaction.emoji.name) {
             // If we exit out of this without all the confirmations, none go through.
@@ -431,7 +426,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (message.deletable) {message.delete();}
         
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         // If there's no lobby name, we just got the lobby name.
         // Set it, edit the embed, return.
@@ -464,7 +458,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     collectReplays = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-        if (!scrim) {return [CollectorHelperExitStatus.WAIT];}
 
         // Stop if there are too many files or no files.
         if (!message.attachments.size) {return [CollectorHelperExitStatus.WAIT];}
