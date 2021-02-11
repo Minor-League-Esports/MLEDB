@@ -40,7 +40,7 @@ function BallchasingApiStatsDemoFactory(input: unknown): BallchasingApiStatsDemo
 
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Stats Demo Factory");
     }
 }
 
@@ -59,7 +59,7 @@ function BallchasingApiPlayerIdFactory(input: unknown): BallchasingApiPlayerId {
 
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Player ID Factory");
     }
 }
 
@@ -129,7 +129,7 @@ function BallchasingApiPlayerStatsBoostFactory(input: unknown): BallchasingApiPl
 
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Player Stats Boost Factory");
     }
 }
 
@@ -178,7 +178,7 @@ function BallchasingApiPlayerStatsMovementFactory(input: unknown): BallchasingAp
         return output as BallchasingApiPlayerStatsMovement;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Player Stats Movement Factory");
     }
 }
 
@@ -244,7 +244,7 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
         return output as BallchasingApiPlayerStatsPositioning;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Player Stats Positioning Factory");
     }
 }
 
@@ -268,7 +268,7 @@ function BallchasingApiPlayerStatsFactory(input: unknown): BallchasingApiPlayerS
 
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Player Stats Factory");
     }
 }
 
@@ -302,13 +302,13 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
 
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid Input!");
+        throw new Error("Issue located in Ballchasing Api Player Factory");
     }
 
 }
 
 function BallchasingApiPlayerCameraFactory(input: unknown): BallchasingApiPlayerCamera {
-    if (!input) throw new Error("Invalid input!");
+    if (!input) throw new Error("Issue located in Ballchasing Api Player Camera Factory");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
@@ -331,7 +331,7 @@ function BallchasingApiPlayerCameraFactory(input: unknown): BallchasingApiPlayer
         return output as BallchasingApiPlayerCamera;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Player Camera Factory");
     }
 }
 
@@ -361,7 +361,8 @@ function BallchasingApiPlayerStatsCoreFactory(input: unknown): BallchasingApiPla
 
         return output as BallchasingApiPlayerStatsCore;
     } else {
-        throw new Error("Invalid Input!");
+        console.debug(Object.keys(data));
+        throw new Error("Issue located in Ballchasing Api Player Stats Core Factory");
     }
 }
 
@@ -380,7 +381,8 @@ function BallchasingApiTeamBallStatsFactory(input: unknown): BallchasingApiTeamB
 
         return output as BallchasingApiTeamBallStats;
     } else {
-        throw new Error("Invalid Input!");
+        console.debug(Object.keys(data));
+        throw new Error("Issue located in Ballchasing Api Team Ball Stats Factory");
     }
 }
 
@@ -407,7 +409,8 @@ function BallchasingApiTeamCoreStatsFactory(input: unknown): BallchasingApiTeamC
 
         return output as BallchasingApiTeamCoreStats;
     } else {
-        throw new Error("Invalid Input!");
+        console.debug(Object.keys(data));
+        throw new Error("Issue located in Ballchasing Api Team Core Stats Factory");
     }
 }
 
@@ -463,7 +466,7 @@ function BallchasingApiTeamBoostStatsFactory(input: unknown): BallchasingApiTeam
         return output as BallchasingApiTeamBoostStats;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Boost Stats Factory");
     }
 }
 
@@ -493,7 +496,7 @@ function BallchasingApiTeamMovementStatsFactory(input: unknown): BallchasingApiT
         return output as BallchasingApiTeamMovementStats;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Movement Stats Factory");
     }
 }
 
@@ -521,7 +524,7 @@ function BallchasingApiTeamPositionStatsFactory(input: unknown): BallchasingApiT
         return output as BallchasingApiTeamPositionStats;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Position Stats Factory");
     }
 }
 
@@ -547,7 +550,7 @@ function BallchasingApiTeamStatsFactory(input: unknown): BallchasingApiTeamStats
         return output as BallchasingApiTeamStats;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Stats Factory");
     }
 
 }
@@ -570,7 +573,7 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
         return output as BallchasingApiTeam;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Factory");
     }
 }
 
@@ -594,7 +597,7 @@ function BallchasingApiUploaderFactory(input: unknown): BallchasingApiUploader {
         return output as BallchasingApiUploader;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Uploader Factory");
     }
 }
 
@@ -613,7 +616,7 @@ function BallchasingApiGroupFactory(input: unknown): BallchasingApiGroup {
         return output as BallchasingApiGroup;
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Team Group Factory");
     }
 }
 
@@ -677,7 +680,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.orange = BallchasingApiTeamFactory(data.orange);
     } else {
         console.debug(Object.keys(data));
-        throw new Error("Invalid input!");
+        throw new Error("Issue located in Ballchasing Api Response Factory");
     }
 
     return data as BallchasingApiResponse;

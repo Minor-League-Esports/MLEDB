@@ -33,15 +33,15 @@ export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>> {
+    async getAllPlayerAccounts(populate= false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, {}, { populate });
     }
 
-    async getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>> {
+    async getPlayerAccounts(q: PlayerAccountQuery, populate= false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, Object.assign(q), { populate });
     }
 
-    async getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount> {
+    async getPlayerAccountById(id: number, populate= false): Promise<PlayerAccount> {
         return this.orm.em.findOneOrFail(PlayerAccount, { id }, { populate });
     }
 
@@ -78,7 +78,7 @@ export class PlayerAccountService implements IPlayerAccountService {
         return playerAccount;
     }
 
-    async getPlayerAccountByPlatformId(platformId: string, populate?: boolean): Promise<PlayerAccount> {
+    async getPlayerAccountByPlatformId(platformId: string, populate= false): Promise<PlayerAccount> {
         return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
     }
 }

@@ -116,7 +116,6 @@ export class BallchasingService implements IBallchasingService {
 
 
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
-        //TODO:Remove the below internal rate limit, remove at Production
         if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }

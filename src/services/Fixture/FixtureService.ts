@@ -24,16 +24,16 @@ export interface IFixtureService {
 export class FixtureService implements IFixtureService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllFixtures(populate?: boolean): Promise<Array<Fixture>> {
+    async getAllFixtures(populate = false): Promise<Array<Fixture>> {
         return this.orm.em.find(Fixture, {}, {populate});
     }
 
-    async getFixtureById(id: number, populate?: boolean): Promise<Fixture> {
+    async getFixtureById(id: number, populate= false): Promise<Fixture> {
         return this.orm.em.findOneOrFail(Fixture, {id}, {populate});
 
     }
 
-    async getFixtures(query: FixtureQuery, populate?: boolean): Promise<Array<Fixture>> {
+    async getFixtures(query: FixtureQuery, populate= false): Promise<Array<Fixture>> {
         return this.orm.em.find(Fixture, <any>query, {populate});
     }
 
@@ -50,7 +50,7 @@ export class FixtureService implements IFixtureService {
         return fixture;
     }
 
-    getFixtureByChannelID(channelId: string, populate?: boolean): Promise<Fixture> {
+    async getFixtureByChannelID(channelId: string, populate= false): Promise<Fixture> {
         return this.orm.em.findOneOrFail(Fixture, {channelId}, {populate});
     }
 }

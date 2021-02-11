@@ -41,5 +41,4 @@ export class Fixture {
     @OneToMany(() => Series, s => s.fixture)
     @Field(() => [Series])
     series = new Collection<Series>(this);
-
 }

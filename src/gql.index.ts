@@ -43,7 +43,6 @@ class MLEGQLServer {
             console.log("Development mode detected...");
             console.log("Attempting to update dev database schema to match local definition");
             await schemaGenerator.updateSchema(false, true);
-
         } else {
             console.log("Production mode...");
             console.log("SQL Update Script:");
