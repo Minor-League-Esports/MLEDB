@@ -1,4 +1,4 @@
-import {MessageEmbed, Snowflake} from "discord.js";
+import {Message, MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import { Unicode } from "../../models/db/Enums/Unicode";
@@ -18,6 +18,10 @@ export interface IScrimPendingService {
     getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed>;
 
     getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
+
+    getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
+
+    setupReplayConfirmationEmbed(message: Message): Promise<void>;
 }
 
 @injectable()
@@ -26,6 +30,10 @@ export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
+
+    private async getReplayConfirmationEmbedReactions(): Promise<Array<string>> {
+        return [`${Unicode.CHECKMARK_GREEN}`, `${Unicode.CANCEL}`];
+    }
 
     private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string]> {
         return [
@@ -207,5 +215,35 @@ export class ScrimPendingService implements IScrimPendingService {
             .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
             .addField(...(await this.getEmbedFieldTeamOrange(scrim)));
         return embed;
+    }
+
+    async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> { 
+        const embed = new MessageEmbed()
+            .setColor(await this.brandingService.getColorByLeague(scrim.league))
+            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setFooter(await this.brandingService.getRandomFooter())
+            .setTimestamp();
+        
+        if (scrim.replayDatas) {
+            /**
+             * We need to display enough data for the players to verify the replays were correct. 
+             * 
+             * Win / Loss per player
+             * MVPR per player
+             * Scoreline for each game
+             */
+        }
+        else {
+            embed.addField("No replay data found.", "This hasn't been implemented yet.");
+        }
+        
+        return embed;
+    }
+
+    async setupReplayConfirmationEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.getReplayConfirmationEmbedReactions()) {
+            await message.react(reaction);
+        }
+        return;
     }
 }

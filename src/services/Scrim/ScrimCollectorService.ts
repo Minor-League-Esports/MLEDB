@@ -74,6 +74,14 @@ export interface IScrimCollectorService {
      * @param message 
      */
     collectReplays(message: Message): Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Collect confirmation from any scrim player or host.
+     * SUCCESS on any reaction.
+     * @param reaction 
+     * @param user 
+     */
+    confirmReplays(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
 }
 
 @injectable()
@@ -508,5 +516,28 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return await this.scrimInternalService.hasCollectedAllReplays(scrim)
             ? [CollectorHelperExitStatus.SUCCESS]
             : [CollectorHelperExitStatus.WAIT];
+    }
+
+    confirmReplays = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        if (reaction.message.channel.type !== "dm") {await reaction.users.remove(user.id);}
+
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
+
+        switch (reaction.emoji.name) {
+            // If we exit out of this without all the confirmations, none go through.
+            // So success on cancel is what we want.
+            case `${Unicode.CANCEL}`:
+                return [CollectorHelperExitStatus.SUCCESS];
+
+            case `${Unicode.CHECKMARK_GREEN}`: {
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                if (!scrim.collectConfirmationFrom.length) {
+                    return [CollectorHelperExitStatus.SUCCESS];
+                }
+                // fall-through
+            }
+        }
+
+        return [CollectorHelperExitStatus.WAIT];
     }
 }
