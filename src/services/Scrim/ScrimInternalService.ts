@@ -466,7 +466,7 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             switch (scrim.mode) {
                 case Mode.DOUBLES: { 
-                    // TODO: halp
+                    // There's probably a better way to write this, but at the end of the day this gets the job done.
                     scrim.gameOrder.push(
                         [[scrim.playerDiscordIds[0], scrim.playerDiscordIds[1]], [scrim.playerDiscordIds[2], scrim.playerDiscordIds[3]]]
                     );

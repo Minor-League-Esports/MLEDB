@@ -8,7 +8,7 @@ import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IPlayerService} from "../Player/PlayerService";
-import { Unicode } from "../../models/db/Enums/Unicode";
+import {Unicode} from "../../models/db/Enums/Unicode";
 
 export interface IScrimQueuingService {
     setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
@@ -42,18 +42,6 @@ export class ScrimQueuingService implements IScrimQueuingService {
         return [`${Unicode.CHECKMARK_GREEN}`, `${Unicode.CANCEL}`];
     }
 
-    private async getEmbedDescription(scrim: ScrimInternal): Promise<string> {
-        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
-            To leave this scrim, press ${Unicode.CANCEL}.`;
-        }
-        else { 
-            return `To join this scrim, press ${Unicode.CHECKMARK_GREEN}.
-            To join this scrim with teammates, press ${Unicode.CHECKMARK_BLUE}.
-            To leave this scrim, press ${Unicode.CANCEL}.`;
-        }
-    }
-
     private async getEmbedConfirmPingsDescription(scrim: ScrimInternal): Promise<string> {
         return `You have been added to a scrim by <@${(await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId}>.
 Press ${Unicode.CHECKMARK_GREEN} to confirm.
@@ -75,6 +63,22 @@ Press ${Unicode.CANCEL} to cancel.`;
         ];
     }
 
+    private async getEmbedFieldReactionDescriptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
+        const title = Unicode.ZERO_WIDTH_SPACE;
+        let text;
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            text = `Press ${Unicode.CHECKMARK_GREEN} to join this scrim.
+            Press ${Unicode.CANCEL} to leave this scrim.`;
+        }
+        else {
+            text = `Press ${Unicode.CHECKMARK_GREEN} to join this scrim.
+            Press ${Unicode.CHECKMARK_BLUE} to join with a team.
+            Press ${Unicode.CANCEL} to leave this scrim.`;
+        }
+
+        return [title, text, true];
+    }
+
     private async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> { 
         const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
         return [
@@ -85,7 +89,29 @@ Press ${Unicode.CANCEL} to cancel.`;
         ];
     }
 
+    private async getEmbedFieldHelpInfo(scrim: ScrimInternal): Promise<[string, string]> { 
+        const title = Unicode.ZERO_WIDTH_SPACE;
+        let text;
+        switch (scrim.scrimType) {
+            case ScrimType.COMPETITIVE:
+            case ScrimType.ROUND_ROBIN:
+                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by ${this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
+                break;
+
+            case ScrimType.CASUAL:
+                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by anyone | Replays not required`;
+                break;
+            
+            default:
+                text = Unicode.ZERO_WIDTH_SPACE;
+                break;
+        }
+
+        return [title, text];
+    }
+
     async setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
+        // stop reacting if they confirm
         for (const reaction of await this.getQueuingEmbedReactions(scrim)) {
             await message.react(reaction);
         }
@@ -105,8 +131,8 @@ Press ${Unicode.CANCEL} to cancel.`;
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
-            .setDescription(await this.getEmbedDescription(scrim))
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
+            .addField(...(await this.getEmbedFieldReactionDescriptions(scrim)));
 
         if (scrim.isHosted) {
             embed.addField(...(await this.getEmbedFieldHost(scrim)));
@@ -114,6 +140,9 @@ Press ${Unicode.CANCEL} to cancel.`;
 
         if (await this.scrimInternalService.isFull(scrim)) {
             embed.addField(...(await this.getEmbedFieldIsFull()));
+        }
+        else { 
+            embed.addField(...(await this.getEmbedFieldHelpInfo(scrim)));
         }
 
         return embed;

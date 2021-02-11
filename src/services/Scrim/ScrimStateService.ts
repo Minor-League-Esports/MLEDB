@@ -310,8 +310,14 @@ export class ScrimStateService implements IScrimStateService {
         });
         collector.finally(async () => {
             const scrim = await this.scrimManagerService.getScrimBySnowflake(setupMessage.id);
-            await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.GO_TO_COLLECT_PLAYERS);
+            if (scrim.hasConfirmed.length) {
+                await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
+                await this.set(scrim, ScrimState.GO_TO_COLLECT_PLAYERS);
+            }
+            else { 
+                await this.scrimInternalService.setCancel(scrim, "Your confirmation has timed out, setup cancelled.");
+                await this.set(scrim, ScrimState.CANCEL);
+            }
         });
         collector.start();
     }
