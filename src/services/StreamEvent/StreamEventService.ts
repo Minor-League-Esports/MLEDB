@@ -1,16 +1,16 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 import {StreamEvent} from "../../models/db/StreamEvent/StreamEvent.type";
 import {StreamEventInput, StreamEventQuery} from "../../models/db/StreamEvent/StreamEvent.inputs";
 
 
 export interface IStreamEventService {
-    getAllStreamEvent(populate?: boolean): Promise<Array<StreamEvent>>;
+    getAllStreamEvent(populate?: Populate<StreamEvent>): Promise<Array<StreamEvent>>;
 
-    getStreamEventById(id: number, populate?: boolean): Promise<StreamEvent>;
+    getStreamEventById(id: number, populate?: Populate<StreamEvent>): Promise<StreamEvent>;
 
-    getStreamEvent(query: StreamEventQuery, populate?: boolean): Promise<Array<StreamEvent>>;
+    getStreamEvent(query: StreamEventQuery, populate?: Populate<StreamEvent>): Promise<Array<StreamEvent>>;
 
     createStreamEvent(data: StreamEventInput): Promise<StreamEvent>;
 
@@ -21,15 +21,15 @@ export interface IStreamEventService {
 export class StreamEventService implements IStreamEventService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllStreamEvent(populate?: boolean): Promise<Array<StreamEvent>> {
+    async getAllStreamEvent(populate = false): Promise<Array<StreamEvent>> {
         return this.orm.em.find(StreamEvent, {}, {populate});
     }
 
-    async getStreamEventById(id: number, populate?: boolean): Promise<StreamEvent> {
+    async getStreamEventById(id: number, populate = false): Promise<StreamEvent> {
         return this.orm.em.findOneOrFail(StreamEvent, {id}, {populate});
     }
 
-    async getStreamEvent(query: StreamEventQuery, populate?: boolean): Promise<Array<StreamEvent>> {
+    async getStreamEvent(query: StreamEventQuery, populate = false): Promise<Array<StreamEvent>> {
         return this.orm.em.find(StreamEvent, <any>query, {populate});
     }
 

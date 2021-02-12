@@ -18,9 +18,15 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Assign a discord channel for a Channel Type", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        description: "Assign a channel type to a discord channel",
+        documentation: {
+            verboseDescription: `Assign a channel type to a discord channel (${Object.keys(ChannelType).join(", ")})`,
+            args: {
+                channelMention: "The channel to set the type on; use '#channel-name' when typing the channel",
+                channelType: "The channel type for the specified channel as a number (Soviet prefers magic numbers compared to more useful parsing)"
+            }
+        }
     })
     @MLECommand()
     async assignChannel(message: CommandMessage): Promise<void> {
@@ -50,9 +56,14 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Get channel Type for a specific channel", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        description: "Get the channel type for a channel",
+        documentation: {
+            verboseDescription: "Get the channel type for a channel",
+            args: {
+                channelMention: "The channel to get the type from; use '#channel-name' when typing the channel"
+            }
+        }
     })
     @MLECommand()
     async getChannelType(message: CommandMessage): Promise<void> {
@@ -90,9 +101,14 @@ export abstract class ChannelAssignmentCommands {
         AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN, //assign an authentication tier for command
-        description:"Clear channel type for a specific channel", //a short description of the command
-
+        authTier: AuthenticationTier.ADMIN,
+        description: "Remove the channel type from a channel",
+        documentation: {
+            verboseDescription: "Remove the channel type from a channel",
+            args: {
+                channelMention: "The channel to remove the type from; use '#channel-name' when typing the channel"
+            }
+        }
     })
     @MLECommand()
     async unassignChannel(message: CommandMessage): Promise<void> {

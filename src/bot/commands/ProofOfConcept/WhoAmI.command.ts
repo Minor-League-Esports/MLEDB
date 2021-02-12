@@ -8,6 +8,7 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 @injectable()
 export abstract class WhoAmICommand {
@@ -17,11 +18,15 @@ export abstract class WhoAmICommand {
     @Command("whoami")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        RateLimitGuard("whoami", 10),
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
     )
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"Returns MLEID for a user",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        description: "Returns your MLEID",
+        documentation: {
+            verboseDescription: "Returns your MLEID, useful for running other commands that require MLEIDs"
+        }
     })
     @MLECommand()
     async whoami(command: CommandMessage): Promise<void> {

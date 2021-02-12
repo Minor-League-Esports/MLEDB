@@ -106,9 +106,8 @@ export class BallchasingService implements IBallchasingService {
                 .set({
                     Authorization: this.apiKey
                 });
-        } catch (e) {
+        } finally {
             this.lastRequest = new Date().getTime();
-            throw e;
         }
         if (!response) {
             throw new Error("Response missing!");
@@ -155,7 +154,7 @@ export class BallchasingService implements IBallchasingService {
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
             console.log("Retrying...");
-            return this.getReplayStats(replayId, depth + 1);
+            return await this.getReplayStats(replayId, depth + 1);
         } else {
             return BallchasingApiResponseFactory(response.body);
         }

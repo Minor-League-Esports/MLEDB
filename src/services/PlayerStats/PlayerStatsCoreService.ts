@@ -2,15 +2,15 @@ import {inject, injectable} from "inversify";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "../../models/db/PlayerStatsCore/PlayerStatsCore.inputs";
 import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 
 
 export interface IPlayerStatsCoreService {
-    getAllPlayerStatsCore(populate?: boolean): Promise<Array<PlayerStatsCore>>;
+    getAllPlayerStatsCore(populate?: Populate<PlayerStatsCore>): Promise<Array<PlayerStatsCore>>;
 
-    getPlayerStatsCoreById(id: number, populate?: boolean): Promise<PlayerStatsCore>;
+    getPlayerStatsCoreById(id: number, populate?: Populate<PlayerStatsCore>): Promise<PlayerStatsCore>;
 
-    getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: boolean): Promise<Array<PlayerStatsCore>>;
+    getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: Populate<PlayerStatsCore>): Promise<Array<PlayerStatsCore>>;
 
     createPlayerStatsCore(data: PlayerStatsCoreInput): Promise<PlayerStatsCore>;
 
@@ -27,16 +27,16 @@ export class PlayerStatsCoreService implements IPlayerStatsCoreService {
         return stats.goals + (stats.assists * 0.75) + (stats.saves * 0.6) + (stats.shots / 3);
     }
 
-    async getAllPlayerStatsCore(populate?: boolean): Promise<Array<PlayerStatsCore>> {
+    async getAllPlayerStatsCore(populate = false): Promise<Array<PlayerStatsCore>> {
         return this.orm.em.find(PlayerStatsCore, {}, {populate});
     }
 
-    async getPlayerStatsCoreById(id: number, populate?: boolean): Promise<PlayerStatsCore> {
+    async getPlayerStatsCoreById(id: number, populate = false): Promise<PlayerStatsCore> {
         return this.orm.em.findOneOrFail(PlayerStatsCore, {id}, {populate});
 
     }
 
-    async getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: boolean): Promise<Array<PlayerStatsCore>> {
+    async getPlayerStatsCore(query: PlayerStatsCoreQuery, populate = false): Promise<Array<PlayerStatsCore>> {
         return this.orm.em.find(PlayerStatsCore, <any>query, {populate});
     }
 

@@ -1,4 +1,6 @@
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
+import {PlatformService, IPlatformService} from "./Platform/PlatformService";
+import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
 import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
 import {ScrimService, IScrimService} from "./Scrim/ScrimService";
@@ -56,6 +58,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
+    myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
     myContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogService);
     myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
