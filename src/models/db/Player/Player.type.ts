@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
+import {Collection, Entity, Enum, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
 import {PlayerInput} from "./Player.inputs";
 import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 import {Team} from "../Team/Team.type";
@@ -57,7 +57,7 @@ export abstract class PlayerCore {
     discordId: string;
 
     @Field(()=>ModePreference, {defaultValue: ModePreference.BOTH})
-    @Property({default: ModePreference.BOTH})
+    @Enum({items: ()=>ModePreference, default: ModePreference.BOTH})
     modePreference: ModePreference;
 
     @Field(() => Number)
