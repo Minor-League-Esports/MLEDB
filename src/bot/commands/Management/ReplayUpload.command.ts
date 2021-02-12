@@ -74,6 +74,7 @@ export abstract class ReplayUploadCommand {
                         await command.reply(`You do not have a ${JSON.stringify(league)} League please try again.`);
                         return;
                     }
+                    //TODO: await series.replays.loadItems(), then pass in series to reportCard, parse series for player stats
                 } catch (e) {
                     console.log(e);
                     await command.reply("This is not a scheduling channel.");

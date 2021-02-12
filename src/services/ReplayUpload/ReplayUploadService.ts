@@ -1,4 +1,4 @@
-import {inject,injectable} from "inversify";
+import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {IFileStorageService} from "../FileStorage/FileStorageService";
@@ -16,7 +16,7 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 
 
 export interface IReplayUploadService {
-    upload(command:CommandMessage):Promise<SeriesReplay[]>;
+    upload(command: CommandMessage): Promise<SeriesReplay[]>;
 }
 
 @injectable()
@@ -27,7 +27,7 @@ export class ReplayUploadService implements IReplayUploadService {
     @inject(TYPES.StreamService) streamService: IStreamService;
     @inject(TYPES.FixtureService) fixtureService: IFixtureService;
 
-    upload(command:CommandMessage): Promise<SeriesReplay[]> {
+    upload(command: CommandMessage): Promise<SeriesReplay[]> {
         return new Promise<SeriesReplay[]>(async (resolve) => {
             await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
             const collector = new MultiMessageCollectorHelper(command);
@@ -41,10 +41,11 @@ export class ReplayUploadService implements IReplayUploadService {
                     messages.forEach(m => m.delete());
                     await message.reply("Please wait for uploads to finalize");
                     const uploadDatas = await Promise.all(uploadDataPromises);
-                    const replayPromises =  await Promise.all(uploadDatas.map(async m=> {
+                    const replayPromises = [];
+                    for (const m of uploadDatas) {
                         const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
-                        return await this.ballchasingService.mapReplayStats(rawStats);
-                    }));
+                        replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats));
+                    }
                     seriesReplays = seriesReplays.concat(replayPromises);
                     return [CollectorHelperExitStatus.SUCCESS, "Finalizing Replays..."];
                 }
@@ -67,7 +68,7 @@ export class ReplayUploadService implements IReplayUploadService {
                     return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
                 }
             });
-            collector.finally(()=>{
+            collector.finally(() => {
                 resolve(seriesReplays);
             });
             collector.start();
