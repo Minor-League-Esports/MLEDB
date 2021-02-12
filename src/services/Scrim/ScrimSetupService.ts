@@ -10,6 +10,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {ISeasonService} from "../Season/SeasonService";
 import { Unicode } from "../../models/db/Enums/Unicode";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -128,8 +129,16 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setColor(await this.brandingService.getColorByLeague(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
+            .setThumbnail(await this.brandingService.getLeagueBadge(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle(await this.getEmbedTitle())
@@ -171,8 +180,16 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setColor(await this.brandingService.getColorByLeague(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
+            .setThumbnail(await this.brandingService.getLeagueBadge(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle("Setup complete.")

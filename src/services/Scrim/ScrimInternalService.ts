@@ -3,12 +3,14 @@ import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
+import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/internal/Scrim/ScrimType";
 import {BallchasingUploadResponse} from "../Ballchasing/BallchasingService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ISeasonService} from "../Season/SeasonService";
+import {ISeriesReplayService} from "../SeriesReplay/SeriesReplayService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 
@@ -187,23 +189,15 @@ export interface IScrimInternalService {
 
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
-    hasRequestedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+    pushReplayUploadResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
 
-    addReplaysRequested(scrim: ScrimInternal, count: number): Promise<boolean>;
+    getReplayUploadResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
 
-    hasProcessedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+    hasUploadedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
-    pushBallchasingResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
+    setSeriesReplays(scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean>;
 
-    getBallchasingResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
-
-    hasReceivedAllReplayDatas(scrim: ScrimInternal): Promise<boolean>;
-
-    // TODO: These aren't unknown, they're something specific that is currently unknown
-    pushReplayDatas(scrim: ScrimInternal, responses: Array<unknown>): Promise<boolean>;
-
-    // TODO: These aren't unknown, they're something specific that is currently unknown
-    getReplayDatas(scrim: ScrimInternal): Promise<Array<unknown>>;
+    getSeriesReplays(scrim: ScrimInternal, populate?: boolean): Promise<Array<SeriesReplay>>;
 
     hasCollectedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
@@ -226,15 +220,16 @@ export interface IScrimInternalService {
     /**
      * Allow players to requeue after replays are collected.
      * This way players can continue to queue if we're waiting on Ballchasing.
+     * TODO: Actually implement this. 
      * @param scrim 
      */
     isRequeueAllowed(scrim: ScrimInternal): Promise<boolean>;
 
-    /**
-     * These are all the messages we use to find scrims with snowflakes.
-     * In order to ensure we can re-build scrim collectors at will, we needed to save scrims 
-     * by every player and also every collection message.
-     */
+
+
+    // These are all the messages we use to find scrims with snowflakes.
+    // In order to ensure we can re-build scrim collectors at will, we needed to save scrims 
+    // by every player and also every collection message.
 
     setSetupMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
@@ -269,6 +264,7 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
 
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => { 
         if (scrim.state === state) {return false;}
@@ -590,57 +586,6 @@ export class ScrimInternalService implements IScrimInternalService {
         return modeToInt(scrim.mode) * 2;
     }
 
-    getSpotsRemaining = async (scrim: ScrimInternal): Promise<number> => {
-        return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
-    }
-
-    hasReceivedAllReplayDatas = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.replayFilesCollected === scrim.replayDatas.length;
-    }
-    hasRequestedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
-        return scrim.replaysRequested === scrim.ballchasingResponses.length;
-    }
-    addReplaysRequested = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
-        scrim.replaysRequested += count;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    pushReplayDatas = async (scrim: ScrimInternal, datas: Array<unknown>): Promise<boolean> => {
-        scrim.replayDatas.push(...(datas.map(e => JSON.stringify(e))));
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    getReplayDatas = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
-        return scrim.replayDatas.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
-    }
-
-    hasProcessedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.replayFilesCollected === scrim.ballchasingResponses.length;
-    }
-    pushBallchasingResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
-        scrim.ballchasingResponses.push(...(responses.map(e => JSON.stringify(e))));
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    getBallchasingResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
-        return scrim.ballchasingResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
-    }
-
-    hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
-        return scrim.replayFilesCollected === await this.getNumGames(scrim);
-    }
-    addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
-        scrim.replayFilesCollected += count;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    removeReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
-        scrim.replayFilesCollected -= count;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-
-    resetReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
-        scrim.ballchasingResponses = [];
-        scrim.replayFilesCollected = 0;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
         scrim.lobbyPass = await this.scrimManagerService.getUniquePassword();
@@ -654,6 +599,51 @@ export class ScrimInternalService implements IScrimInternalService {
 
     setLobbyPass = async (scrim: ScrimInternal, pass: string): Promise<boolean> => {
         scrim.lobbyPass = pass;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    getSpotsRemaining = async (scrim: ScrimInternal): Promise<number> => {
+        return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
+    }
+
+    hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        return scrim.replayFilesCollected === await this.getNumGames(scrim);
+    }
+    addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
+        scrim.replayFilesCollected += count;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    removeReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
+        scrim.replayFilesCollected -= count;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    pushReplayUploadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
+        scrim.replayUploadResponses.push(...(responses.map(e => JSON.stringify(e))));
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getReplayUploadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
+        return scrim.replayUploadResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
+    }
+    hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
+        return await this.getNumGames(scrim) === scrim.replayUploadResponses.length;
+    }
+    
+    setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => { 
+        scrim.replayIds = replays.map(e => e.id);
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getSeriesReplays = async (scrim: ScrimInternal, populate = false): Promise<Array<SeriesReplay>> => { 
+        return (await Promise.all([
+            ...scrim.replayIds.map(e => this.seriesReplayService.getSeriesReplayById(e, populate))
+        ])).sort((a, b) => a.played.getTime() - b.played.getTime());
+    }
+
+    resetReplays = async (scrim: ScrimInternal): Promise<boolean> => { 
+        scrim.replayUploadResponses = [];
+        scrim.replayDownloadResponses = [];
+        scrim.replayIds = [];
+        scrim.replayFilesCollected = 0;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

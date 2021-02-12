@@ -56,11 +56,9 @@ export class ScrimInternal {
     isHosted = false;
 
     replayFilesCollected = 0;
-    ballchasingResponses: Array<string> = [];
-    // TODO: These aren't unknown, they're something specific that is currently unknown
-    replaysRequested = 0;
-    replayDatas: Array<any> = [];
-
+    replayUploadResponses: Array<string> = [];
+    replayDownloadResponses: Array<any> = [];
+    replayIds: Array<number> = [];
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
     gameOrder: Array<[Array<string>, Array<string>]> = []; // used for round robin

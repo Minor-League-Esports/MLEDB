@@ -27,7 +27,7 @@ export interface IScrimPendingService {
 @injectable()
 export class ScrimPendingService implements IScrimPendingService { 
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
-    @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
+    @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 
@@ -40,14 +40,14 @@ export class ScrimPendingService implements IScrimPendingService {
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**`
+             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**`
         ];
     }
 
     private async getEmbedFieldPlayers(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Players",
-            (await this.scrimService.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
+            (await this.scrimInternalService.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
             true
         ];
     }
@@ -55,7 +55,7 @@ export class ScrimPendingService implements IScrimPendingService {
     private async getEmbedFieldTeamBlue(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Blue Team",
-            (await this.scrimService.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
+            (await this.scrimInternalService.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -63,7 +63,7 @@ export class ScrimPendingService implements IScrimPendingService {
     private async getEmbedFieldTeamOrange(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Orange Team",
-            (await this.scrimService.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
+            (await this.scrimInternalService.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
             true
         ];
     }
@@ -218,25 +218,37 @@ export class ScrimPendingService implements IScrimPendingService {
         return embed;
     }
 
-    async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> { 
+    async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const replays = await this.scrimInternalService.getSeriesReplays(scrim, true);
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp();
+
+        /**
+         * We need to display enough data for the players to verify the replays were correct.
+         *
+         * Win / Loss per player
+         * MVPR per player
+         * Scoreline for each game
+         */
         
-        if (scrim.replayDatas) {
-            /**
-             * We need to display enough data for the players to verify the replays were correct. 
-             * 
-             * Win / Loss per player
-             * MVPR per player
-             * Scoreline for each game
-             */
-        }
-        else {
-            embed.addField("No replay data found.", "This hasn't been implemented yet.");
-        }
+        /**
+         * This ends up looking like...
+         * 
+         * Game Results
+         * BLUE 3-2
+         * BLUE 4-2
+         * ORANGE 2-0
+         * BLUE 1-0
+         */
+        embed.addField(
+            "Game Results",
+            `${replays.map(e => { 
+                return `${e.winningColor} ${e.teamStats.getItems().map(t => t.goals).sort((a, b) => a - b).join("-")}`;
+            }).join("\n")}`
+        );
         
         return embed;
     }

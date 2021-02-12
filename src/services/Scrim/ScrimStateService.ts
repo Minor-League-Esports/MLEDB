@@ -650,7 +650,7 @@ export class ScrimStateService implements IScrimStateService {
 
         // We've collected all the replays so we're waiting on ballchasing to reply.
         // Wait 10 seconds before looping back here.
-        if (!await this.scrimInternalService.hasProcessedAllReplays(scrim)) {
+        if (!await this.scrimInternalService.hasUploadedAllReplays(scrim)) {
             await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
             return;
         }
@@ -658,7 +658,7 @@ export class ScrimStateService implements IScrimStateService {
         // If any replays are errored, we need to ask for new replays and restart.
         // Send a message to ping everyone in the scrim asking for replays, and go back to COLLECT_REPLAYS
         let replayErrorMessage = await this.scrimInternalService.getReplayErrorMessage(scrim);
-        const errors = (await this.scrimInternalService.getBallchasingResponses(scrim)).filter(e => e.error).length;
+        const errors = (await this.scrimInternalService.getReplayUploadResponses(scrim)).filter(e => e.error).length;
         if (errors) {
             const pendingMessage = await this.scrimInternalService.getQueueMessage(scrim);
             if (!pendingMessage) {
@@ -683,18 +683,12 @@ export class ScrimStateService implements IScrimStateService {
 
         // If we got here then all the replays are processed and accounted for.
         // We need to get the data back from ballchasing now.
-        // TODO: This needs should do a similar loop to the previous one, 
-        // where we check to see if we have all the replays then re-loop until we do.
+        // This step try...catches itself into going back to CHECK_REPLAYS, 
+        // so if it fails we'll end up right here again.
         if (replayErrorMessage?.deletable) { replayErrorMessage.delete(); }
-        if (!await this.scrimInternalService.hasRequestedAllReplays(scrim)) { 
+        if (!scrim.replayIds.length) { 
             await this.set(scrim, ScrimState.PULL_REPLAY_DATA);
-        }
-
-        // We're still waiting on ballchasing so wait before checking if we need to keep waiting
-        // dawg
-        if (!(await this.scrimInternalService.hasProcessedAllReplays(scrim)) ||
-            !(await this.scrimInternalService.hasReceivedAllReplayDatas(scrim))) {
-            await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
+            return;
         }
 
         // Ladies and gentlemen...
@@ -730,10 +724,7 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim 
      */
     private awaitBallchasing = async (scrim: ScrimInternal): Promise<void> => {
-        if (!(await this.scrimInternalService.hasProcessedAllReplays(scrim)) ||
-            !(await this.scrimInternalService.hasReceivedAllReplayDatas(scrim))) {
-            await new Promise(resolve => setTimeout(resolve, 10000));
-        }
+        await new Promise(resolve => setTimeout(resolve, 10000));
         await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
@@ -764,17 +755,23 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Create a promise that resolves once we get the replay data 
-     * back from ballchasing, and that replay data is not pending.
-     * Do this for each replay, then wait 10 seconds before checking 
-     * to see if we have finished.
-     * 
-     * Very similar to the collect replays step, except no user
-     * input is needed here so it's done without a collector.
+     * Try to download replays and save the data.
      * @param scrim 
      */
     private pullReplayData = async (scrim: ScrimInternal): Promise<void> => {
-        await this.set(scrim, ScrimState.CONFIRM_REPLAYS);
+        try {
+            const replayDownloads = await Promise.all([
+                ...(await this.scrimInternalService.getReplayUploadResponses(scrim)).map(e => this.ballchasingService.getReplayStats(e.id))
+            ]);
+            const seriesReplays = await Promise.all([
+                ...replayDownloads.map(e => this.ballchasingService.mapReplayStats(e))
+            ]);
+
+            await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
+        }
+        finally {
+            await this.set(scrim, ScrimState.CHECK_REPLAYS);
+        }
     }
 
     /**
@@ -815,6 +812,7 @@ export class ScrimStateService implements IScrimStateService {
      * Purge the scrim from redis.
      * 
      * If we have replay stuff to do:
+     * TODO: Generate a Scrim object for the database.
      * TODO: Post replay results somewhere, if available.
      * TODO: Save scrim results to a leaderboard of some kind.
      * TODO: Do scrim points calculations.

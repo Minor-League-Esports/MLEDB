@@ -9,6 +9,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimQueuingService {
     setupQueuingEmbed(scrim: ScrimInternal, message: Message): Promise<void>;
@@ -130,8 +131,16 @@ Press ${Unicode.CANCEL} to cancel.`;
 
     async getQueuingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setColor(await this.brandingService.getColorByLeague(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN 
+                    : scrim.league
+            ))
+            .setThumbnail(await this.brandingService.getLeagueBadge(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
@@ -153,8 +162,16 @@ Press ${Unicode.CANCEL} to cancel.`;
 
     async getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setColor(await this.brandingService.getColorByLeague(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
+            .setThumbnail(await this.brandingService.getLeagueBadge(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setDescription(await this.getEmbedConfirmPingsDescription(scrim))
@@ -165,8 +182,16 @@ Press ${Unicode.CANCEL} to cancel.`;
 
     async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> { 
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
+            .setColor(await this.brandingService.getColorByLeague(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
+            .setThumbnail(await this.brandingService.getLeagueBadge(
+                scrim.scrimType === ScrimType.CASUAL
+                    ? League.UNKNOWN
+                    : scrim.league
+            ))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .setTitle(`${reason}`);

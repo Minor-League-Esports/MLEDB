@@ -510,7 +510,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
 
                 const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-                await this.scrimInternalService.pushBallchasingResponses(scrim, uploadData.map(e => e.ballchasing));
+                await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
             });
         
         return await this.scrimInternalService.hasCollectedAllReplays(scrim)
