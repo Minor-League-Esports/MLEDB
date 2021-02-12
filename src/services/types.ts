@@ -37,6 +37,7 @@ export const TYPES = {
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
+    ReplayUploadService: Symbol.for("ReplayUploadService"),
     ScrimInteralService: Symbol.for("ScrimInternalService"),
     ScrimStateService: Symbol.for("ScrimStateService"),
     ScrimCollectorService: Symbol.for("ScrimCollectorService"),
@@ -51,5 +52,8 @@ export const TYPES = {
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
 };
+
+
+
 
 

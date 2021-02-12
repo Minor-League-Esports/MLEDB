@@ -52,7 +52,14 @@ export class TeamService implements ITeamService {
     }
 
     async getTeamByName(teamName: string, populate = false): Promise<Team> {
-        teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
+        switch (teamName.toUpperCase()){
+            case "FA":
+            case "RFA":
+                break;
+            default:
+                teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
+                break;
+        }
         return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
     }
 

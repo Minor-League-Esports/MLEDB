@@ -8,11 +8,13 @@ import {Color} from "../Enums/Color";
 @Entity()
 @ObjectType()
 export class TeamCoreStats {
-    constructor(input: TeamCoreStatsInput) {
+    constructor(input?: TeamCoreStatsInput) {
         /*
             Assign all values from your CreateTeamCoreStatsInput here
         */
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*

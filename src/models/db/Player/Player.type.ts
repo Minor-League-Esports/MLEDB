@@ -68,12 +68,14 @@ export abstract class PlayerCore {
 @ObjectType()
 @Unique({properties: ["name"]})
 export class Player extends PlayerCore {
-    constructor(input: PlayerInput) {
+    constructor(input?: PlayerInput) {
         /*
             Assign all values from your CreatePlayerInput here
         */
         super();
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*

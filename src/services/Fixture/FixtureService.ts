@@ -15,6 +15,9 @@ export interface IFixtureService {
     createFixture(data: FixtureInput): Promise<Fixture>;
 
     updateFixture(data: FixtureInput, id: number): Promise<Fixture>;
+
+    getFixtureByChannelID(channelId: string, populate?: boolean): Promise<Fixture>;
+
 }
 
 @injectable()
@@ -45,5 +48,9 @@ export class FixtureService implements IFixtureService {
         fixture = Object.assign(fixture, data);
         await this.orm.em.persistAndFlush([fixture]);
         return fixture;
+    }
+
+    async getFixtureByChannelID(channelId: string, populate= false): Promise<Fixture> {
+        return this.orm.em.findOneOrFail(Fixture, {channelId}, {populate});
     }
 }
