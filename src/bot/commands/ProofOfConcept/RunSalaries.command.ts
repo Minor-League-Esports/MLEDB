@@ -18,7 +18,10 @@ export abstract class RunSalariesCommand {
     )
     @Infos({
         authTier: AuthenticationTier.LO,
-        description: "Run salaries.",
+        description: "Initiate full league salary checking",
+        documentation: {
+            verboseDescription: "Initiate full league salary checking; will run in the background"
+        }
     })
     @MLECommand()
     async runsalaries(command: CommandMessage): Promise<void> {

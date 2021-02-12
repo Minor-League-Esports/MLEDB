@@ -117,6 +117,13 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Assign a Franchise Manager",
+        documentation: {
+            verboseDescription: "Assign a Franchise Manager (FM) to a team",
+            args: {
+                teamName: "The team to assign an FM to",
+                mleid: "The MLEID of the new FM"
+            }
+        }
     })
     @MLECommand()
     async assignFM(command: CommandMessage): Promise<void> {
@@ -147,7 +154,12 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Remove a Franchise Manager",
-
+        documentation: {
+            verboseDescription: "Remove a Franchise Manager (FM) from a team",
+            args: {
+                teamName: "The team from which to remove the current FM"
+            }
+        }
     })
     @MLECommand()
     async removeFM(command: CommandMessage): Promise<void> {
@@ -185,6 +197,13 @@ export abstract class FranchiseCommand {
         authTier:AuthenticationTier.LO,
         description:"Assign a General Manager",
 
+        documentation: {
+            verboseDescription: "Assign a General Manager (GM) to a team",
+            args: {
+                teamName: "The team to assign a GM to",
+                mleid: "The MLEID of the new GM"
+            }
+        }
     })
     @MLECommand()
     async assignGM(command: CommandMessage): Promise<void> {
@@ -218,7 +237,12 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Remove a General Manager",
-
+        documentation: {
+            verboseDescription: "Remove a General Manager (GM) from a team",
+            args: {
+                teamName: "The team from which to remove the GM",
+            }
+        }
     })
     @MLECommand()
     async removeGM(command: CommandMessage): Promise<void> {
@@ -255,7 +279,14 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Assign an Assistant General Manager",
-
+        documentation: {
+            verboseDescription: "Assign an Assistant General Manager (AGM) to a team",
+            args: {
+                teamName: "The team to assign an AGM to",
+                mode: "The mode (Doubles/Standard) the new AGM is responsible for",
+                mleid: "The MLEID of the new AGM"
+            }
+        }
     })
     @MLECommand()
     async assignAGM(command: CommandMessage): Promise<void> {
@@ -291,7 +322,13 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO, 
         description:"Remove an Assistant General Manager", 
-
+        documentation: {
+            verboseDescription: "Remove an Assistant General Manager (AGM) from a team",
+            args: {
+                teamName: "The team from which to remove an AGM",
+                mode: "The mode (Doubles/Standard) of the AGM to remove"
+            }
+        }
     })
     @MLECommand()
     async removeAGM(command: CommandMessage): Promise<void> {
@@ -332,7 +369,14 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Assign a captain",
-
+        documentation: {
+            verboseDescription: "Assign a Captain to a team",
+            args: {
+                teamName: "The team to assign a Captain to",
+                league: "The league the new Captain is responsible for",
+                mleid: "The MLEID of the new Captain"
+            }
+        }
     })
     @MLECommand()
     async assignCaptain(command: CommandMessage): Promise<void> {
@@ -375,7 +419,13 @@ export abstract class FranchiseCommand {
     @Infos({
         authTier:AuthenticationTier.LO,
         description:"Remove a captain",
-
+        documentation: {
+            verboseDescription: "Remove a Captain from a team",
+            args: {
+                teamName: "The team from which to remove a Captain",
+                league: "The league of the Captain to remove",
+            }
+        }
     })
     @MLECommand()
     async removeCaptain(command: CommandMessage): Promise<void> {

@@ -27,6 +27,7 @@ export class TeamToCaptain {
     @OneToOne({entity: () => Player, nullable: true})
     player?: Player | undefined;
 
+
     @Field(() => Team)
     @ManyToOne(() => Team)
     team: Team;
