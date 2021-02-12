@@ -97,7 +97,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
     myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
 
-
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
@@ -111,4 +110,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
+
 
