@@ -76,7 +76,7 @@ export class BallchasingService implements IBallchasingService {
 
     }
 
-    async getReplayStats(replayId: string, depth = 0): Promise<Response> {
+    async getReplayStats(replayId: string, depth = 0): Promise<any> {
         if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
@@ -102,7 +102,7 @@ export class BallchasingService implements IBallchasingService {
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
             console.log("Retrying...");
-            return this.getReplayStats(replayId, depth + 1);
+            return await this.getReplayStats(replayId, depth + 1);
         } else {
             return response.body;
         }

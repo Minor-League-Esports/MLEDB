@@ -1,7 +1,7 @@
 import {Message, MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
-import { Unicode } from "../../models/db/Enums/Unicode";
+import {Unicode} from "../../models/db/Enums/Unicode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";

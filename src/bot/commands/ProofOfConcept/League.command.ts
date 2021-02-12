@@ -17,8 +17,11 @@ export abstract class LeagueCommand {
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER,
-        description:"No one really knows. Don't worry about it.",
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        description: "No one really knows. Don't worry about it.",
+        documentation: {
+            verboseDescription: "Soviet sucks"
+        }
     })
     @MLECommand()
     async resolveLeague(command: CommandMessage): Promise<void> {
