@@ -585,7 +585,7 @@ export class ScrimStateService implements IScrimStateService {
                 ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
         }
 
-        await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
     /**

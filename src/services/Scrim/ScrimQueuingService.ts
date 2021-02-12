@@ -94,6 +94,9 @@ Press ${Unicode.CANCEL} to cancel.`;
         let text;
         switch (scrim.scrimType) {
             case ScrimType.COMPETITIVE:
+                text = `${scrimTypeToString(scrim.scrimType)} (Best Of series) | Joinable by ${this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
+                break;
+            
             case ScrimType.ROUND_ROBIN:
                 text = `${scrimTypeToString(scrim.scrimType)} | Joinable by ${this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
                 break;

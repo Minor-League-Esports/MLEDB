@@ -180,8 +180,7 @@ export class ScrimPendingService implements IScrimPendingService {
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
-            .addField(...(await this.getEmbedFieldPlayers(scrim)))
-            .addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
+            .addField(...(await this.getEmbedFieldPlayers(scrim)));
         
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             embed.addField(...(await this.getEmbedFieldGameOrder(scrim)));
@@ -191,6 +190,8 @@ export class ScrimPendingService implements IScrimPendingService {
                 .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
                 .addField(...(await this.getEmbedFieldTeamOrange(scrim)));
         }
+
+        embed.addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
         
         if (playerId === scrim.authorDiscordId) {
             embed.addField(...(await this.getEmbedFieldLobbyCreator()));
