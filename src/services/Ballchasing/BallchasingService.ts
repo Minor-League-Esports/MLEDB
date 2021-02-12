@@ -16,8 +16,9 @@ import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
 import invariant from "ts-invariant";
-import error = invariant.error;
 import {ITeamService} from "../Team/TeamService";
+import {RateLimit} from "./RateLimit";
+import error = invariant.error;
 
 
 export interface IBallchasingService {
@@ -36,12 +37,15 @@ export interface BallchasingUploadResponse {
     error?: string,
 }
 
+const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
+
 @injectable()
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
-    @inject(TYPES.TeamService) teamService : ITeamService;
+    @inject(TYPES.TeamService) teamService: ITeamService;
     apiKey: string;
     lastRequest: number;
+
 
     private ballchasingMapLookup: Map<string, _Map> = new Map(
         [
@@ -94,10 +98,8 @@ export class BallchasingService implements IBallchasingService {
         this.apiKey = key;
     }
 
+    @RateLimit(rateLimitDuration)
     async ping(): Promise<Response> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-        }
         let response: Response | undefined = undefined;
         try {
             response = await superagent.get("https://ballchasing.com/api")
@@ -114,24 +116,16 @@ export class BallchasingService implements IBallchasingService {
         return response;
     }
 
-
+    @RateLimit(rateLimitDuration)
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest > (new Date().getTime() + 500)) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-        }
-        let response: Response | undefined = undefined;
-        try {
-            response = await superagent
-                .post("https://ballchasing.com/api/v2/upload")
-                .attach("file", file, {contentType: "binary/octet-stream", filename})
-                .type("multipart/form-data")
-                .set("Authorization", this.apiKey)
-                .ok(res => res.status === 409 || res.status === 201);
-        } catch (e) {
-            this.lastRequest = new Date().getTime();
-            throw e;
-        }
-        this.lastRequest = new Date().getTime();
+        const response: Response | undefined = await superagent
+            .post("https://ballchasing.com/api/v2/upload")
+            .attach("file", file, {contentType: "binary/octet-stream", filename})
+            .type("multipart/form-data")
+            .set("Authorization", this.apiKey)
+            .ok(res => res.status === 409 || res.status === 201);
+
+
         if (!response) {
             throw new Error("Response missing!");
         }
@@ -143,23 +137,15 @@ export class BallchasingService implements IBallchasingService {
 
     }
 
+    @RateLimit(rateLimitDuration)
     async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
-        if (process.env.NODE_ENV !== "production" && this.lastRequest < (new Date().getTime() + 500)) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-        }
         if (depth > 3) {
             throw new Error("Replay took too long to process");
         }
-        console.log(replayId);
-        let response: Response | undefined = undefined;
-        try {
-            response = await superagent
-                .get(`https://ballchasing.com/api/replays/${replayId}`)
-                .set("Authorization", this.apiKey);
-        } catch (e) {
-            this.lastRequest = new Date().getTime();
-            throw e;
-        }
+
+        const response: Response | undefined = await superagent
+            .get(`https://ballchasing.com/api/replays/${replayId}`)
+            .set("Authorization", this.apiKey);
         if (!response) {
             throw new Error("Response missing!");
         }
