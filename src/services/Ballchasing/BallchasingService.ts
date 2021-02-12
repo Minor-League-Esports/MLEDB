@@ -189,7 +189,7 @@ export class BallchasingService implements IBallchasingService {
         const teams = seriesReplay.teamStats.getItems();
 
         seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
-        seriesReplay.winningTeam = await this.teamService.getTeamByName("Sharks"); //TODO: Winning Team
+        seriesReplay.winningTeam = await this.teamService.getTeamByName("FA"); //TODO: Winning Team Properly
 
         const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
             const playerCoreStats = new PlayerStatsCore();
