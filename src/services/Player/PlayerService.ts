@@ -7,18 +7,19 @@ import {PubSubEngine} from "graphql-subscriptions";
 import {Platform} from "../../models/db/Enums/Platform";
 import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
+import {Populate} from "@mikro-orm/core/typings";
 
 
 export interface IPlayerService {
-    getPlayerByMLEID(mleid: number, populate?: boolean): Promise<Player>;
+    getPlayerByMLEID(mleid: number, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayerByDiscordId(discordId: string, populate?: boolean): Promise<Player>;
+    getPlayerByDiscordId(discordId: string, populate?: Populate<Player>): Promise<Player>;
 
     getPlayerById(id: number): Promise<Player>;
 
-    getPlayerById(id: number, populate?: boolean): Promise<Player>;
+    getPlayerById(id: number, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>>;
+    getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
 
     createPlayer(data: PlayerInput): Promise<Player>;
 
@@ -38,11 +39,11 @@ export interface IPlayerService {
 export class PlayerService implements IPlayerService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getPlayerById(id: number, populate?: boolean): Promise<Player> {
+    async getPlayerById(id: number, populate = false): Promise<Player> {
         return this.orm.em.findOneOrFail(Player, {id}, {populate});
     }
 
-    async getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>> {
+    async getPlayers(q: PlayerQuery, populate = false): Promise<Array<Player>> {
         return this.orm.em.find(Player, Object.assign(q), {populate});
     }
 
