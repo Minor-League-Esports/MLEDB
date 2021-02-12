@@ -224,6 +224,13 @@ export interface IScrimInternalService {
     setLobbyPass(scrim: ScrimInternal, pass: string): Promise<boolean>;
 
     /**
+     * Allow players to requeue after replays are collected.
+     * This way players can continue to queue if we're waiting on Ballchasing.
+     * @param scrim 
+     */
+    isRequeueAllowed(scrim: ScrimInternal): Promise<boolean>;
+
+    /**
      * These are all the messages we use to find scrims with snowflakes.
      * In order to ensure we can re-build scrim collectors at will, we needed to save scrims 
      * by every player and also every collection message.
@@ -648,6 +655,18 @@ export class ScrimInternalService implements IScrimInternalService {
     setLobbyPass = async (scrim: ScrimInternal, pass: string): Promise<boolean> => {
         scrim.lobbyPass = pass;
         return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    isRequeueAllowed = async (scrim: ScrimInternal): Promise<boolean> => { 
+        const legalStates = [
+            ScrimState.CHECK_REPLAYS,
+            ScrimState.AWAIT_BALLCHASING,
+            ScrimState.PULL_REPLAY_DATA,
+            ScrimState.CONFIRM_REPLAYS,
+            ScrimState.DONE,
+            ScrimState.CANCEL
+        ];
+        return legalStates.includes(scrim.state);
     }
 
     setSetupMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
