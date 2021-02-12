@@ -15,8 +15,6 @@ export interface IPlayerService {
 
     getPlayerByDiscordId(discordId: string, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayerById(id: number): Promise<Player>;
-
     getPlayerById(id: number, populate?: Populate<Player>): Promise<Player>;
 
     getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
