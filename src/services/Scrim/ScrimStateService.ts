@@ -185,14 +185,15 @@ export class ScrimStateService implements IScrimStateService {
                 await this.checkLobbyInfo(scrim);
                 break;
 
-            // CHECK_REPLAYS
+            // CHECK_LOBBY_INFO
             case ScrimState.COLLECT_LOBBY_INFO:
                 await this.collectLobbyInfo(scrim);
                 break;
 
             // COLLECT_REPLAYS
-            // PULL_REPLAY_DATA
             // AWAIT_BALLCHASING
+            // PULL_REPLAY_DATA
+            // CONFIRM_REPLAYS
             // DONE
             case ScrimState.CHECK_REPLAYS:
                 await this.checkReplays(scrim);
@@ -214,7 +215,6 @@ export class ScrimStateService implements IScrimStateService {
                 break;
 
             // CHECK_REPLAYS
-            // DONE
             case ScrimState.CONFIRM_REPLAYS:
                 await this.confirmReplays(scrim);
                 break;
@@ -609,7 +609,7 @@ export class ScrimStateService implements IScrimStateService {
         collector.finally(async () => {
             await this.set(
                 await this.scrimManagerService.getScrimBySnowflake(lobbyMessage.id),
-                ScrimState.CHECK_REPLAYS
+                ScrimState.CHECK_LOBBY_INFO
             );
         });
         collector.start();
@@ -776,7 +776,10 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Perform internal verifications of replays, then ask for player verification.
-     * Finish the scrim if confirmed, otherwise delete the replays and re-collect them.
+     * Go back into the CHECK_REPLAYS loop once finished.
+     * 
+     * TODO: Add internal verifications to ensure all the correct team matchups are there, 
+     * and that the time stamps at least *partially* make sense.
      * @param scrim 
      */
     private confirmReplays = async (scrim: ScrimInternal): Promise<void> => {
