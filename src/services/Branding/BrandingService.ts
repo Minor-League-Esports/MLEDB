@@ -1,5 +1,6 @@
 import {injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
+import { Role } from "../../models/db/Enums/Role";
 
 export interface LeagueMetaInfo {
     color:string;
@@ -107,19 +108,18 @@ export class BrandingService implements IBrandingService {
     }
 
     async roleSyntax(input: string): Promise<string> {
-        if(input === "FA"){
-            return "Free Agent";
-        }
-        else if(input === "WW"){
-            return "Waiver Wire";
-        }
-        else if(input === "NONE"){
-            return "None";
-        }
-        else {
+        // Get the string values of the Role enum
+        const values: string[] = Object.keys(Role).map(key => Role[key as keyof typeof Role]);
+        if(values.includes(input)){
+            if(input === "NONE"){
+                return "None";
+            }
             const role = await this.toProperCase(input.slice(0,input.length-1));
             const letter = input.slice(input.length-1);
             return `${role} ${letter}`;
+        } else {
+            // this should never happen
+            return this.toProperCase(input);
         }
     }
 
