@@ -1,4 +1,4 @@
-import {Client, Discord, Once} from "@typeit/discord";
+import {Client, Discord, On, Once} from "@typeit/discord";
 import * as Path from "path";
 import {fileExtension} from "../constants";
 import {BaseBot} from "./BaseBot";
@@ -6,6 +6,7 @@ import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
 import {Guild, GuildMember, MessageReaction, Role, TextChannel, User} from "discord.js";
 import {DiscordLogService} from "../services/DiscordLog/DiscordLogService";
+import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 
 @Discord("!", {
     import: [
@@ -17,10 +18,18 @@ import {DiscordLogService} from "../services/DiscordLog/DiscordLogService";
 })
 export abstract class BetaBot extends BaseBot{
     @lazyInject(TYPES.DiscordClient) client: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService
+    @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService;
+    @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+
     protected constructor() {
         super();
         console.log("Instantiating bot!");
+    }
+
+    @On("ready")
+    async onReady(): Promise<void> {
+        console.log("Running onReady...");
+        await this.scrimStateService.onReady();
     }
 
     @Once("ready")
