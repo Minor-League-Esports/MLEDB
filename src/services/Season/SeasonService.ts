@@ -2,16 +2,16 @@ import {inject, injectable} from "inversify";
 import {Season} from "../../models/db/Season/Season.type";
 import {SeasonInput, SeasonQuery} from "../../models/db/Season/Season.inputs";
 import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 
 
 
 export interface ISeasonService {
-    getAllSeason(populate?: boolean): Promise<Array<Season>>;
+    getAllSeason(populate?: Populate<Season>): Promise<Array<Season>>;
 
-    getSeasonByNumber(seasonNumber: number, populate?: boolean): Promise<Season>;
+    getSeasonByNumber(seasonNumber: number, populate?: Populate<Season>): Promise<Season>;
 
-    getSeasons(query: SeasonQuery, populate?: boolean): Promise<Array<Season>>;
+    getSeasons(query: SeasonQuery, populate?: Populate<Season>): Promise<Array<Season>>;
 
     createSeason(data: SeasonInput): Promise<Season>;
 
@@ -24,15 +24,15 @@ export interface ISeasonService {
 export class SeasonService implements ISeasonService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllSeason(populate?: boolean): Promise<Array<Season>> {
+    async getAllSeason(populate = false): Promise<Array<Season>> {
         return this.orm.em.find(Season, {}, {populate});
     }
 
-    async getSeasonByNumber(seasonNumber: number, populate?: boolean): Promise<Season> {
+    async getSeasonByNumber(seasonNumber: number, populate = false): Promise<Season> {
         return this.orm.em.findOneOrFail(Season, {seasonNumber}, {populate});
     }
 
-    async getSeasons(query: SeasonQuery, populate?: boolean): Promise<Array<Season>> {
+    async getSeasons(query: SeasonQuery, populate = false): Promise<Array<Season>> {
         return this.orm.em.find(Season, <any>query, {populate});
     }
 

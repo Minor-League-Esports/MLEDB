@@ -9,11 +9,13 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 @Entity()
 @ObjectType()
 export class PlayerStats {
-    constructor(input: PlayerStatsInput) {
+    constructor(input?: PlayerStatsInput) {
         /*
             Assign all values from your CreatePlayerStatsInput here
         */
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*
@@ -319,5 +321,78 @@ export class PlayerStats {
     @Property()
     @Field(() => Number)
     demosTaken: number;
+
+    //movement stats
+    @Property()
+    @Field(() => Number)
+    avg_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    total_distance: number;
+
+    @Property()
+    @Field(() => Number)
+    time_supersonic_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    time_boost_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    time_slow_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    time_ground: number;
+
+    @Property()
+    @Field(() => Number)
+    time_low_air: number
+
+    @Property()
+    @Field(() => Number)
+    time_high_air: number;
+
+    @Property()
+    @Field(() => Number)
+    time_powerslide: number;
+
+    @Property()
+    @Field(() => Number)
+    count_powerslide: number;
+
+    @Property()
+    @Field(() => Number)
+    avg_powerslide_duration: number;
+
+    @Property()
+    @Field(() => Number)
+    avg_speed_percentage: number;
+
+    @Property()
+    @Field(() => Number)
+    percent_slow_speed: number
+
+    @Property()
+    @Field(() => Number)
+    percent_boost_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    percent_supersonic_speed: number;
+
+    @Property()
+    @Field(() => Number)
+    percent_ground: number;
+
+    @Property()
+    @Field(() => Number)
+    percent_low_air: number;
+
+    @Property()
+    @Field(() => Number)
+    percent_high_air: number;
 
 }

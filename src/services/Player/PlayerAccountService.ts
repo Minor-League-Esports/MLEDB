@@ -2,28 +2,30 @@ import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type"
 import { IPlayerService } from "./PlayerService";
 import { inject, injectable } from "inversify";
 import { TYPES } from "../types";
-import { MikroORM } from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 import { PlayerAccountInput, PlayerAccountQuery } from "../../models/db/PlayerAccount/PlayerAccount.inputs";
 import { Platform } from "../../models/db/Enums/Platform";
 
 export interface IPlayerAccountService {
-    getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount>;
+    getPlayerAccountById(id: number, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
 
-    getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>>;
+    getAllPlayerAccounts(populate?: Populate<PlayerAccount>): Promise<Array<PlayerAccount>>;
 
     getPlayerAccountsByMLEID(mleid: number): Promise<Array<PlayerAccount>>;
 
     getPlayerAccountsByDiscordId(discordId: string): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountsByPlatform(platform: Platform, populate?: boolean): Promise<Array<PlayerAccount>>;
+    getPlayerAccountsByPlatform(platform: Platform, populate?: Populate<PlayerAccount>): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountByTrackerLink(trackerLink: string, populate?: boolean): Promise<PlayerAccount>;
+    getPlayerAccountByTrackerLink(trackerLink: string, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
 
     createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
 
     updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>;
 
-    getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>>;
+    getPlayerAccounts(q: PlayerAccountQuery, populate?: Populate<PlayerAccount>): Promise<Array<PlayerAccount>>;
+
+    getPlayerAccountByPlatformId(platformId: string, populate?: boolean): Promise<PlayerAccount>;
 }
 
 @injectable()
@@ -31,15 +33,15 @@ export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllPlayerAccounts(populate?: boolean): Promise<Array<PlayerAccount>> {
+    async getAllPlayerAccounts(populate = false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, {}, { populate });
     }
 
-    async getPlayerAccounts(q: PlayerAccountQuery, populate?: boolean): Promise<Array<PlayerAccount>> {
+    async getPlayerAccounts(q: PlayerAccountQuery, populate = false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, Object.assign(q), { populate });
     }
 
-    async getPlayerAccountById(id: number, populate?: boolean): Promise<PlayerAccount> {
+    async getPlayerAccountById(id: number, populate = false): Promise<PlayerAccount> {
         return this.orm.em.findOneOrFail(PlayerAccount, { id }, { populate });
     }
 
@@ -74,5 +76,9 @@ export class PlayerAccountService implements IPlayerAccountService {
         playerAccount = Object.assign(playerAccount, input);
         await this.orm.em.persistAndFlush([playerAccount]);
         return playerAccount;
+    }
+
+    async getPlayerAccountByPlatformId(platformId: string, populate= false): Promise<PlayerAccount> {
+        return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
     }
 }

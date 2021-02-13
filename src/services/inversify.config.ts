@@ -1,3 +1,5 @@
+import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
+import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
@@ -57,6 +59,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
     myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
     myContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogService);
@@ -65,7 +68,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
     myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
     myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);
-
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
@@ -73,6 +75,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
+    myContainer.bind<ITransactionNotificationService>(TYPES.TransactionNotificationService).to(TransactionNotificationService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
@@ -93,7 +96,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
     myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
-
+    myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -108,5 +111,3 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
-
-myContainer.bind<ITransactionNotificationService>(TYPES.TransactionNotificationService).to(TransactionNotificationService);

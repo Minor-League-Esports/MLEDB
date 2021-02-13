@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    PlatformService: Symbol.for("PlatformService"),
     RateLimitService: Symbol.for("RateLimitService"),
     DiscordHelperService: Symbol.for("DiscordHelperService"),
     DiscordLogService: Symbol.for("DiscordLogService"),
@@ -35,10 +36,12 @@ export const TYPES = {
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
+    ReplayUploadService: Symbol.for("ReplayUploadService"),
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
 };
+
 

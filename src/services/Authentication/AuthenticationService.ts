@@ -7,6 +7,7 @@ import {Player} from "../../models/db/Player/Player.type";
 import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {ITeamService} from "../Team/TeamService";
 import {Client} from "@typeit/discord";
+import {MikroORM} from "@mikro-orm/core";
 
 
 export interface IAuthenticationService {
@@ -23,10 +24,11 @@ export interface IAuthenticationService {
 export class AuthenticationService implements IAuthenticationService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
+    @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.DiscordClient) client: Client;
 
     async getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier> {
-        const player: Player = await this.playerService.getPlayerByDiscordId(id, false);
+        const player: Player = await this.playerService.getPlayerByDiscordId(id, ["team"]);
         return this.getPermissionLevelByPlayer(player);
     }
     async getPermissionLevelByPlayer(player: Player): Promise<AuthenticationTier> {

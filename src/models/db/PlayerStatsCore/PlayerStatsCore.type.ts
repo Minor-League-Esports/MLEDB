@@ -8,11 +8,13 @@ import {Color} from "../Enums/Color";
 @Entity()
 @ObjectType()
 export class PlayerStatsCore {
-    constructor(input: PlayerStatsCoreInput) {
+    constructor(input?: PlayerStatsCoreInput) {
         /*
             Assign all values from your CreatePlayerStatsCoreInput here
         */
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*
@@ -26,7 +28,7 @@ export class PlayerStatsCore {
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @Enum()
+    @Enum(()=>Color)
     @Field(() => Color)
     color: Color;
 

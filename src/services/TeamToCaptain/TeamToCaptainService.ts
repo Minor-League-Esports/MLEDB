@@ -2,18 +2,18 @@ import {inject, injectable} from "inversify";
 import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 import { League } from "../../models/db/Enums/League";
 
 
 export interface ITeamToCaptainService {
-    getAllTeamToCaptains(populate?: boolean): Promise<Array<TeamToCaptain>>;
+    getAllTeamToCaptains(populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>;
 
-    getTeamToCaptainById(id: number, populate?: boolean): Promise<TeamToCaptain>;
+    getTeamToCaptainById(id: number, populate?: Populate<TeamToCaptain>): Promise<TeamToCaptain>;
 
-    getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: boolean): Promise<TeamToCaptain>;
+    getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: Populate<TeamToCaptain>): Promise<TeamToCaptain>;
 
-    getTeamToCaptains(query: TeamToCaptainQuery, populate?: boolean): Promise<Array<TeamToCaptain>>;
+    getTeamToCaptains(query: TeamToCaptainQuery, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>;
 
     createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain>;
 
@@ -24,19 +24,19 @@ export interface ITeamToCaptainService {
 export class TeamToCaptainService implements ITeamToCaptainService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllTeamToCaptains(populate?: boolean): Promise<Array<TeamToCaptain>> {
+    async getAllTeamToCaptains(populate = false): Promise<Array<TeamToCaptain>> {
         return this.orm.em.find(TeamToCaptain, {}, { populate });
     }
 
-    async getTeamToCaptainById(id: number, populate?: boolean): Promise<TeamToCaptain> {
+    async getTeamToCaptainById(id: number, populate = false): Promise<TeamToCaptain> {
         return this.orm.em.findOneOrFail(TeamToCaptain, { id }, { populate });
     }
 
-    async getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: boolean): Promise<TeamToCaptain> {
+    async getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate = false): Promise<TeamToCaptain> {
         return this.orm.em.findOne(TeamToCaptain, <any>{ team: teamName, league }, { populate });
     }
 
-    async getTeamToCaptains(query: TeamToCaptainQuery, populate?: boolean): Promise<Array<TeamToCaptain>> {
+    async getTeamToCaptains(query: TeamToCaptainQuery, populate = false): Promise<Array<TeamToCaptain>> {
         return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 
