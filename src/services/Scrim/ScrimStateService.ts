@@ -15,6 +15,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {Player} from "../../models/db/Player/Player.type";
 import {ScrimType} from "../../models/internal/Scrim/ScrimType";
 import {IBallchasingService} from "../Ballchasing/BallchasingService";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimStateService {
     /**
@@ -42,7 +43,7 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.DiscordClient) discordClient: Client;
-
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     onReady = async (): Promise<void> => {
         console.log("Initializing scrims...");
 
@@ -835,27 +836,27 @@ export class ScrimStateService implements IScrimStateService {
         try {
             messages.push(await this.scrimInternalService.getSetupMessage(scrim));
         } catch (e) {
-            console.log(e);
+            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
         try {
             messages.push(await this.scrimInternalService.getQueueMessage(scrim));
         } catch (e) {
-            console.log(e);
+            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
         try {
             messages.push(await this.scrimInternalService.getPendingMessage(scrim));
         } catch (e) {
-            console.log(e);
+            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
         try {
             messages.push(await this.scrimInternalService.getLobbyMessage(scrim));
         } catch (e) {
-            console.log(e);
+            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
         try {
             messages.push(await this.scrimInternalService.getReplayErrorMessage(scrim));
         } catch (e) {
-            console.log(e);
+            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
 
         messages.forEach(m => {

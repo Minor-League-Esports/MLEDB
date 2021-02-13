@@ -13,6 +13,7 @@ import {ISeasonService} from "../Season/SeasonService";
 import {ISeriesReplayService} from "../SeriesReplay/SeriesReplayService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 /**
  * Any function that saves the scrim in redis will return a boolean indicating if the save was successful.
@@ -234,6 +235,7 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
         if (scrim.state === state) {
@@ -264,7 +266,8 @@ export class ScrimInternalService implements IScrimInternalService {
                 return await Promise.all(
                     scrim.collectConfirmationFrom.map(e => this.playerService.getPlayerByDiscordId(e))
                 );
-            } catch {
+            } catch (e) {
+                await this.dls.reportException(e, "Failed to getCollectConfirmationFrom");
                 return;
             }
         }
@@ -304,7 +307,8 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.collectPingsFrom) {
             try {
                 return await this.playerService.getPlayerByDiscordId(scrim.collectPingsFrom);
-            } catch {
+            } catch (e){
+                await this.dls.reportException(e, "Failed to getCollectPingsFrom");
                 return;
             }
         }
@@ -655,7 +659,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.setupMessageChannelId) as DMChannel;
         try {
             return await channel?.messages.fetch(scrim.setupMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getSetupMessage");
             return undefined;
         }
     }
@@ -670,7 +675,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.queueMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.queueMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getQueueMessage");
             return undefined;
         }
     }
@@ -688,7 +694,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.pingsMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.pingsMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getPingsMessage");
             return undefined;
         }
     }
@@ -709,7 +716,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.lobbyMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.lobbyMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getLobbyMessage");
             return undefined;
         }
     }
@@ -724,7 +732,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.pendingMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.pendingMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getPendingMessage");
             return undefined;
         }
     }
@@ -739,7 +748,8 @@ export class ScrimInternalService implements IScrimInternalService {
         const channel = this.discordClient.channels.cache.get(scrim.replayErrorMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.replayErrorMessageId);
-        } catch {
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getReplayErrorMessage");
             return undefined;
         }
     }

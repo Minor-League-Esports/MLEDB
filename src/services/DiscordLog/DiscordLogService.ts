@@ -9,6 +9,7 @@ export interface IDiscordLogService {
     warn(msg: string, title?: string): Promise<void>
     log(msg: string, title?: string): Promise<void>
     error(msg: string, title?: string): Promise<void>
+    reportException(e: Error, title: string): Promise<void>
 }
 
 @injectable()
@@ -50,5 +51,9 @@ export class DiscordLogService implements IDiscordLogService {
             timestamp: new Date()
         }});
         await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+    }
+
+    reportException(e: Error, title: string): Promise<void> {
+        return this.warn(`${e.message}\n${e.stack}`, title);
     }
 }

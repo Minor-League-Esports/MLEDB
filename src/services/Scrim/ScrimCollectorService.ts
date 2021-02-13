@@ -15,6 +15,7 @@ import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimCollectorService {
     /**
@@ -81,6 +82,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
@@ -362,13 +364,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
             players = await Promise.all(
                 playerDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
             );
-        } catch {
+        } catch (e) {
             message.reply("You pinged somebody who is not a player or Free Agent.")
                 .then(m => {
                     if (m.deletable) {
                         m.delete({timeout: 5000});
                     }
                 });
+            await this.dls.reportException(e, "Invalid ping detected while trying to queue with team!");
             return await this.cleanCollectPings(scrim, message, pingerPlayer);
         }
 
