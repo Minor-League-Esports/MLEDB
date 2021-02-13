@@ -274,6 +274,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     collectConfirmation = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         if (!scrim.collectConfirmationFrom.includes(player.discordId)) {
+            await this.dls.debug(`${player.discordId}`,"DEBUG: collectConfirmation | Could not find this discordId in the collectConfirmationFrom list");
             return false;
         }
         scrim.collectConfirmationFrom = scrim.collectConfirmationFrom.filter(e => e !== player.discordId);

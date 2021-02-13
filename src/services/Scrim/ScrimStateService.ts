@@ -44,6 +44,7 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+
     onReady = async (): Promise<void> => {
         console.log("Initializing scrims...");
 
@@ -274,7 +275,7 @@ export class ScrimStateService implements IScrimStateService {
         await this.scrimInternalService.clean(scrim);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
-        collector.add(this.scrimCollectorService.collectScrimSettings, {
+        collector.add(this.scrimCollectorService.collectScrimSettings(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 900000, // 15 minutes
             filter: (reaction: MessageReaction, user: User) => !user.bot
@@ -304,13 +305,12 @@ export class ScrimStateService implements IScrimStateService {
         this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
-        collector.add(this.scrimCollectorService.confirmScrimSettings, {
+        collector.add(this.scrimCollectorService.confirmScrimSettings(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 300000, // 5 minutes
             filter: (reaction: MessageReaction, user: User) => !user.bot && scrim.collectConfirmationFrom.includes(user.id)
         });
         collector.finally(async () => {
-            const scrim = await this.scrimManagerService.getScrimBySnowflake(setupMessage.id);
             if (scrim.hasConfirmed.length) {
                 await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
                 await this.set(scrim, ScrimState.GO_TO_COLLECT_PLAYERS);
@@ -356,6 +356,17 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim
      */
     private checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
+        // Get confirmation if we already have the pings,
+        // otherwise get the pings.
+        //
+        // getCollectConfirmationFrom clears both of these fields when it's done.
+        if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
+            await this.scrimInternalService.getCollectConfirmationFrom(scrim)
+                ? await this.set(scrim, ScrimState.CONFIRM_PINGS)
+                : await this.set(scrim, ScrimState.COLLECT_PINGS);
+            return;
+        }
+
         if (await this.scrimInternalService.isFull(scrim)) {
             await this.set(scrim, ScrimState.FULL);
             return;
@@ -365,17 +376,6 @@ export class ScrimStateService implements IScrimStateService {
         if (await this.scrimInternalService.isEmpty(scrim) &&
             !scrim.isHosted) {
             await this.set(scrim, ScrimState.EMPTY);
-            return;
-        }
-
-        // Get confirmation if we already have the pings,
-        // otherwise get the pings.
-        //
-        // getCollectConfirmationFrom clears both of these fields when it's done.
-        if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
-            await this.scrimInternalService.getCollectConfirmationFrom(scrim)
-                ? await this.set(scrim, ScrimState.CONFIRM_PINGS)
-                : await this.set(scrim, ScrimState.COLLECT_PINGS);
             return;
         }
 
@@ -411,7 +411,7 @@ export class ScrimStateService implements IScrimStateService {
         await this.scrimInternalService.clearLastReactor(scrim);
 
         const collector = new MultiMessageCollectorHelper(queueMessage);
-        collector.add(this.scrimCollectorService.collectPlayer, {
+        collector.add(this.scrimCollectorService.collectPlayer(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 3600000, // 60 minutes
             filter: (reaction: MessageReaction, user: User) => !user.bot
@@ -480,27 +480,29 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the pings message.");
             return;
         }
+        
         const confirmationMessage = await pingsMessage.channel.send(
             await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
         );
         this.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
         const collectFrom = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
 
+
         const collector = new MultiMessageCollectorHelper(pingsMessage);
-        collector.add(this.scrimCollectorService.confirmPings, {
+        collector.add(this.scrimCollectorService.confirmPings(scrim), {
             collectorType: CollectorType.REACTION,
             collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
             filter: (reaction: MessageReaction, user: User) => collectFrom.map(e => e.discordId).includes(user.id)
         });
         collector.finally(async () => {
-            const scrim = await this.scrimManagerService.getScrimBySnowflake(pingsMessage.id);
-
             // If everyone confirmed, add the players to the queue.
             if (!scrim.collectConfirmationFrom.length) {
                 const players = await Promise.all(
                     scrim.hasConfirmed.map(e => this.playerService.getPlayerByDiscordId(e))
                 );
+                await this.dls.debug(`\`\`\`${players.map(p => p.name).join("\n")}\`\`\``,"DEBUG: Adding players to scrim");
+
                 const added = scrim.collectPingsAsTeam
                     ? await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players)
                     : await this.scrimInternalService.addPlayers(scrim, players);
@@ -607,7 +609,7 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         const collector = new MultiMessageCollectorHelper(lobbyMessage);
-        collector.add(this.scrimCollectorService.collectLobbyInfo, {
+        collector.add(this.scrimCollectorService.collectLobbyInfo(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => m.author.id === scrim.authorDiscordId,
             timeout: 30000 // 30 seconds
@@ -747,7 +749,7 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         const collector = new MultiMessageCollectorHelper(pendingMessage);
-        collector.add(this.scrimCollectorService.collectReplays, {
+        collector.add(this.scrimCollectorService.collectReplays(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
             timeout: 7200000 // TODO: 2 hours, might need to be fine-tuned to how long each scrim is
@@ -804,7 +806,7 @@ export class ScrimStateService implements IScrimStateService {
         this.scrimPendingService.setupReplayConfirmationEmbed(pendingMessage);
 
         const collector = new MultiMessageCollectorHelper(pendingMessage);
-        collector.add(this.scrimCollectorService.confirmReplays, {
+        collector.add(this.scrimCollectorService.confirmReplays(scrim), {
             collectorType: CollectorType.REACTION,
             filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
             timeout: 3600000 // 1 hour

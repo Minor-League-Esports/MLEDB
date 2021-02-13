@@ -10,6 +10,7 @@ export interface IDiscordLogService {
     log(msg: string, title?: string): Promise<void>
     error(msg: string, title?: string): Promise<void>
     reportException(e: Error, title: string): Promise<void>
+    debug(msg: string, title?: string): Promise<void>
 }
 
 @injectable()
@@ -17,7 +18,8 @@ export class DiscordLogService implements IDiscordLogService {
     @inject(TYPES.DiscordClient) client: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
-    
+    _debug: boolean = process.env.DEBUG === "true";
+
     async log(msg: string, title = ""): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -55,5 +57,13 @@ export class DiscordLogService implements IDiscordLogService {
 
     reportException(e: Error, title: string): Promise<void> {
         return this.warn(`${e.message}\n${e.stack}`, title);
+    }
+
+    debug(msg: string, title?: string): Promise<void> {
+        if(this._debug) {
+            return this.log(msg,title);
+        } else {
+            return Promise.resolve();
+        }
     }
 }
