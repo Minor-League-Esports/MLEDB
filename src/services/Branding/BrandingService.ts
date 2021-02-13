@@ -113,6 +113,9 @@ export class BrandingService implements IBrandingService {
         else if(input === "WW"){
             return "Waiver Wire";
         }
+        else if(input === "NONE"){
+            return "None";
+        }
         else {
             const role = await this.toProperCase(input.slice(0,input.length-1));
             const letter = input.slice(input.length-1);
