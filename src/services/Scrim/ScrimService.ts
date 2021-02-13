@@ -20,7 +20,7 @@ export interface IScrimService {
 @injectable()
 export class ScrimService implements IScrimService {
     @inject(TYPES.ORM) orm: MikroORM;
-    
+
     async getAllScrim(populate = false): Promise<Array<Scrim>> {
         return this.orm.em.find(Scrim, {}, {populate});
     }

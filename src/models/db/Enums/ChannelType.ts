@@ -9,6 +9,10 @@ export enum ChannelType{
     // i.e. #looking-for-game
     GENERAL,
     DEBUG,
+    // Scrim Channel Types
+    // Used for queuing / signing up / reporting
+    SCRIM_UPDATES,
+    SCRIM_REPORTS,
 }
 
 @InputType()

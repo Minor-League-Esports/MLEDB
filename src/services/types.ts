@@ -14,6 +14,7 @@ export const TYPES = {
     TeamToCaptainService: Symbol.for("TeamToCaptainService"),
     TeamManagementService: Symbol.for("TeamManagementService"),
     ChannelMapService: Symbol.for("ChannelMapService"),
+    GuidService: Symbol.for("GuidService"),
     FileStorageService: Symbol.for("FileStorageService"),
     TransactionService: Symbol.for("TransactionService"),
     SalaryCapService: Symbol.for("SalaryCapService"),
@@ -37,6 +38,14 @@ export const TYPES = {
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
     ReplayUploadService: Symbol.for("ReplayUploadService"),
+    ScrimInteralService: Symbol.for("ScrimInternalService"),
+    ScrimStateService: Symbol.for("ScrimStateService"),
+    ScrimCollectorService: Symbol.for("ScrimCollectorService"),
+    ScrimSetupService: Symbol.for("ScrimSetupService"),
+    ScrimChannelService: Symbol.for("ScrimChannelService"),
+    ScrimQueuingService: Symbol.for("ScrimQueuingService"),
+    ScrimManagerService: Symbol.for("ScrimManagerService"),
+    ScrimPendingService: Symbol.for("ScrimPendingService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

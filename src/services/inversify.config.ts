@@ -43,7 +43,15 @@ import {IPlayerService, PlayerService} from "./Player/PlayerService";
 import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
 import {ITeamService, TeamService} from "./Team/TeamService";
 import {ILeagueService, LeagueService} from "./League/LeagueService";
-import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
+import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheckService";
+import {IScrimInternalService, ScrimInternalService} from "./Scrim/ScrimInternalService";
+import {IScrimStateService, ScrimStateService} from "./Scrim/ScrimStateService";
+import {IScrimSetupService, ScrimSetupService} from "./Scrim/ScrimSetupService";
+import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
+import {IScrimQueuingService, ScrimQueuingService} from "./Scrim/ScrimQueuingService";
+import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
+import {IScrimPendingService, ScrimPendingService} from "./Scrim/ScrimPendingService";
+import {IScrimCollectorService, ScrimCollectorService} from "./Scrim/ScrimCollectorService";
 
 
 let initialized = false;
@@ -67,7 +75,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
     myContainer.bind<IStreamService>(TYPES.StreamService).to(StreamService);
     myContainer.bind<IBallchasingService>(TYPES.BallchasingService).to(BallchasingService);
-
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
@@ -94,6 +101,14 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISeriesService>(TYPES.SeriesService).to(SeriesService);
     myContainer.bind<IPsyonixService>(TYPES.PsyonixService).to(PsyonixService);
     myContainer.bind<ISalaryCheckService>(TYPES.SalaryCheckService).to(SalaryCheckService);
+    myContainer.bind<IScrimInternalService>(TYPES.ScrimInteralService).to(ScrimInternalService);
+    myContainer.bind<IScrimStateService>(TYPES.ScrimStateService).to(ScrimStateService);
+    myContainer.bind<IScrimCollectorService>(TYPES.ScrimCollectorService).to(ScrimCollectorService);
+    myContainer.bind<IScrimSetupService>(TYPES.ScrimSetupService).to(ScrimSetupService);
+    myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
+    myContainer.bind<IScrimQueuingService>(TYPES.ScrimQueuingService).to(ScrimQueuingService);
+    myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
+    myContainer.bind<IScrimPendingService>(TYPES.ScrimPendingService).to(ScrimPendingService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
     myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
 
