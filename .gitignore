@@ -8,5 +8,5 @@ node_modules/
 *.bak
 
 docker-compose.override.yml
-
+docker-compose.override.beta.yml
 .vscode/

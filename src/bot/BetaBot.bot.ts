@@ -1,0 +1,44 @@
+import {Client, Discord, Once} from "@typeit/discord";
+import * as Path from "path";
+import {fileExtension} from "../constants";
+import {BaseBot} from "./BaseBot";
+import {lazyInject} from "../services/inversify.config";
+import {TYPES} from "../services/types";
+import {Guild, GuildMember, MessageReaction, Role, TextChannel, User} from "discord.js";
+import {DiscordLogService} from "../services/DiscordLog/DiscordLogService";
+
+@Discord("!", {
+    import: [
+        Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`)
+    ]
+})
+export abstract class BetaBot extends BaseBot{
+    @lazyInject(TYPES.DiscordClient) client: Client;
+    @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService
+    protected constructor() {
+        super();
+        console.log("Instantiating bot!");
+    }
+
+    @Once("ready")
+    async PrepareToGiveBetaRole(): Promise<void> {
+        const betaServer = this.client.guilds.resolve("808031593339420682") as Guild;
+        const helpChannel = betaServer.channels.resolve("808102275515547670") as TextChannel;
+        const helpMessage = (await helpChannel.messages.fetch({limit: 1})).array()[0];
+        const testerRole = betaServer.roles.cache.find(r => r.name === "Beta Tester") as Role;
+        await helpMessage.react("✅");
+
+        const filterFunction = (messageReaction: MessageReaction) => messageReaction.emoji.name === "✅";
+        const collector = helpMessage.createReactionCollector(filterFunction);
+        collector.on("collect", async (reaction: MessageReaction, user: User) => {
+            const member = await betaServer.members.fetch(user) as GuildMember;
+            await member.roles.add(testerRole);
+            await reaction.users.remove(user);
+        });
+
+    }
+}
+
