@@ -1,3 +1,4 @@
+import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
@@ -111,6 +112,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimPendingService>(TYPES.ScrimPendingService).to(ScrimPendingService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
     myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
+    myContainer.bind<IReportCardsService>(TYPES.ReportCardsService).to(ReportCardsService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -125,5 +127,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
+
 
 

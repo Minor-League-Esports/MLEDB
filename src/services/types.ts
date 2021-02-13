@@ -46,12 +46,14 @@ export const TYPES = {
     ScrimQueuingService: Symbol.for("ScrimQueuingService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
     ScrimPendingService: Symbol.for("ScrimPendingService"),
+    ReportCardsService: Symbol.for("ReportCardsService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
 };
+
 
 
 
