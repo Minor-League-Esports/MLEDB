@@ -9,8 +9,8 @@ import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {ISeasonService} from "../Season/SeasonService";
-import { Unicode } from "../../models/db/Enums/Unicode";
-import {League} from "../../models/db/Enums/League";
+import {Unicode} from "../../models/db/Enums/Unicode";
+import {IScrimQueuingService} from "./ScrimQueuingService";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -31,7 +31,57 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimInteralService) scrimService: IScrimInternalService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
-        
+    @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
+        for (const reaction of await this.getEmbedReactions(scrim)) {
+            await message.react(reaction);
+        }
+        return;
+    }
+
+    async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim))
+            .setTitle(await this.getEmbedTitle())
+            .setDescription(await this.getEmbedDescription());
+
+        if (scrim.authorCanHost) {
+            embed.addField(...(await this.getEmbedFieldCanHost()));
+        }
+
+        embed.addField(...(await this.getEmbedFieldMode()));
+
+        if (scrim.scrimType === ScrimType.COMPETITIVE ||
+            scrim.scrimType === ScrimType.CASUAL) {
+            embed.addField(...(await this.getEmbedFieldNumGames()));
+        }
+
+        embed.addField(...(await this.getEmbedFieldScrimType()))
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
+            .addField(...(await this.getEmbedFieldPleaseNote()));
+
+        return embed;
+    }
+
+    async prepareConfirmationEmbed(message: Message): Promise<void> {
+        for (const reaction of await this.getEmbedConfirmationReactions()) {
+            await message.react(reaction);
+        }
+        return;
+    }
+
+    async getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        const embed = await this.getSetupEmbed(scrim);
+        embed.addField(...(await this.getEmbedFieldConfirmation()));
+        return embed;
+    }
+
+    async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
+        return (await this.scrimQueuingService.getBaseEmbed(scrim))
+            .setTitle("Setup complete.")
+            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel()}.`)
+            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+    }
+
     private async getEmbedReactions(scrim: ScrimInternal): Promise<Array<string>> {
         const reactions = [
             `${Unicode.CHECKMARK_GREEN}`,
@@ -43,17 +93,21 @@ export class ScrimSetupService implements IScrimSetupService {
             `${Unicode.LETTER_ABCD}`,
             `${Unicode.HANDS_HANDSHAKE}`
         ];
-        if (await this.seasonService.getCurrentSeason()) {reactions.push(`${Unicode.HANDS_MUSCLE}`);}
-        if (scrim.authorCanHost) {reactions.push(`${Unicode.CREDIT_CARD}`);}
+        if (await this.seasonService.getCurrentSeason()) {
+            reactions.push(`${Unicode.HANDS_MUSCLE}`);
+        }
+        if (scrim.authorCanHost) {
+            reactions.push(`${Unicode.CREDIT_CARD}`);
+        }
 
         return reactions;
     }
 
-    private async getEmbedConfirmationReactions(): Promise<Array<string>> { 
+    private async getEmbedConfirmationReactions(): Promise<Array<string>> {
         return [`${Unicode.CHECKMARK_BLUE}`];
     }
 
-    private async getEmbedTitle(): Promise<string> { 
+    private async getEmbedTitle(): Promise<string> {
         return "MLE Scrim Setup";
     }
 
@@ -63,7 +117,7 @@ export class ScrimSetupService implements IScrimSetupService {
                 Press ${Unicode.CANCEL} to cancel.`;
     }
 
-    private async getEmbedFieldMode(): Promise<[string, string, boolean]> { 
+    private async getEmbedFieldMode(): Promise<[string, string, boolean]> {
         const title = "Game Mode";
         const text = [`${Unicode.NUM_TWO} - Doubles`, `${Unicode.NUM_THREE} - Standard`];
         return [title, text.join("\n"), true];
@@ -83,12 +137,14 @@ export class ScrimSetupService implements IScrimSetupService {
             `${Unicode.HANDS_MUSCLE} \`Competitive\` - Play competitively, solo or with a team.`
         ];
         // Done this way to make ^that line up correctly here
-        if (!(await this.seasonService.getCurrentSeason())) {text.pop();}
+        if (!(await this.seasonService.getCurrentSeason())) {
+            text.pop();
+        }
 
         return [title, text.join("\n")];
     }
 
-    private async getEmbedFieldCanHost(): Promise<[string, string]> { 
+    private async getEmbedFieldCanHost(): Promise<[string, string]> {
         return [
             `${Unicode.CREDIT_CARD} - Host a Scrim`,
             "Host this scrim without playing in it. Useful for try outs."
@@ -105,7 +161,7 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text, true];
     }
 
-    private async getEmbedFieldPleaseNote(): Promise<[string, string, true]> { 
+    private async getEmbedFieldPleaseNote(): Promise<[string, string, true]> {
         return [
             "Please Note",
             "Bots cannot remove DM reactions, so you must un-press then re-press buttons.",
@@ -113,88 +169,10 @@ export class ScrimSetupService implements IScrimSetupService {
         ];
     }
 
-    private async getEmbedFieldConfirmation(): Promise<[string, string]> { 
+    private async getEmbedFieldConfirmation(): Promise<[string, string]> {
         return [
             "Are you sure?",
             `Press ${Unicode.CHECKMARK_BLUE} to complete.\nPress ${Unicode.CANCEL} to cancel.`
         ];
-    }
-
-    async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedReactions(scrim)) {
-            await message.react(reaction);
-        }
-        return;
-    }
-
-    async getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(
-                scrim.scrimType === ScrimType.CASUAL
-                    ? League.UNKNOWN
-                    : scrim.league
-            ))
-            .setThumbnail(await this.brandingService.getLeagueBadge(
-                scrim.scrimType === ScrimType.CASUAL
-                    ? League.UNKNOWN
-                    : scrim.league
-            ))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
-            .setTitle(await this.getEmbedTitle())
-            .setDescription(await this.getEmbedDescription());
-
-        if (scrim.authorCanHost) {
-            embed.addField(...(await this.getEmbedFieldCanHost()));
-        }
-
-        embed.addField(...(await this.getEmbedFieldMode()));
-            
-        if (scrim.scrimType === ScrimType.COMPETITIVE ||
-            scrim.scrimType === ScrimType.CASUAL) {
-            embed.addField(...(await this.getEmbedFieldNumGames()));
-        }
-
-        embed
-            .addField(...(await this.getEmbedFieldScrimType()))
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
-            .addField(...(await this.getEmbedFieldPleaseNote()));
-
-        embed;
-
-        return embed;
-    }
-
-    async prepareConfirmationEmbed(message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedConfirmationReactions()) {
-            await message.react(reaction);
-        }
-        return;
-    }
-
-    async getConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> { 
-        const embed = await this.getSetupEmbed(scrim);
-        embed.addField(...(await this.getEmbedFieldConfirmation()));
-        return embed;
-    }
-
-    async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(
-                scrim.scrimType === ScrimType.CASUAL
-                    ? League.UNKNOWN
-                    : scrim.league
-            ))
-            .setThumbnail(await this.brandingService.getLeagueBadge(
-                scrim.scrimType === ScrimType.CASUAL
-                    ? League.UNKNOWN
-                    : scrim.league
-            ))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
-            .setTitle("Setup complete.")
-            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel()}.`)
-            .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
-        return embed;
     }
 }
