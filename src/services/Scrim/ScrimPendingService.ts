@@ -2,6 +2,8 @@ import {Message, MessageEmbed, Snowflake} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {Player} from "../../models/db/Player/Player.type";
+import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
@@ -9,6 +11,39 @@ import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
+
+class SeriesPlayerRecord { 
+    constructor(player: Player, replays: Array<SeriesReplay>) { 
+        this.player = player;
+        for (const replay of replays) {
+            for (const player of replay.playerCoreStats.getItems()) {
+                if (player.player.discordId !== this.player.discordId) { continue; }
+                this.goals += player.goals;
+                this.assists += player.assists;
+                this.saves += player.saves;
+                this.shots += player.shots;
+
+                this.games++;
+                player.color === replay.winningColor
+                    ? this.wins++
+                    : this.losses++;
+            }
+        }
+    }
+
+    player: Player;
+
+    goals = 0;
+    assists = 0;
+    saves = 0;
+    shots = 0;
+
+    games = 0;
+    wins = 0;
+    losses = 0;
+
+    mvpr = () => {return ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toPrecision(3).padStart(6, " ");}
+}
 
 export interface IScrimPendingService {
     getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -226,13 +261,13 @@ export class ScrimPendingService implements IScrimPendingService {
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp();
 
-        /**
-         * We need to display enough data for the players to verify the replays were correct.
-         *
-         * Win / Loss per player
-         * MVPR per player
-         * Scoreline for each game
-         */
+        const playerRecords: Array<SeriesPlayerRecord> = (await this.scrimInternalService.getPlayers(scrim))
+            .map(e => new SeriesPlayerRecord(e, replays))
+            .sort((a, b) => {
+                return b.wins !== a.wins
+                    ? b.wins - a.wins
+                    : Number(b.mvpr()) - Number(a.mvpr());
+            });
         
         /**
          * This ends up looking like...
@@ -240,14 +275,30 @@ export class ScrimPendingService implements IScrimPendingService {
          * Game Results
          * BLUE 3-2
          * BLUE 4-2
-         * ORANGE 2-0
-         * BLUE 1-0
+         * BLUE 1-0 (OT: 14s)
          */
         embed.addField(
             "Game Results",
             `${replays.map(e => { 
-                return `${e.winningColor} ${e.teamStats.getItems().map(t => t.goals).sort((a, b) => a - b).join("-")}`;
-            }).join("\n")}`
+                return `${e.winningColor} ${e.teamStats.getItems().map(t => t.goals).sort((a, b) => a - b).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
+            }).join("\n")}`,
+            true
+        );
+
+        /**
+         * This ends up looking like...
+         * 
+         * `(3-0) 42.069` Riz
+         * `(1-2)  6.969` Peytoneli
+         * `(1-2)  5.696` Adi
+         * `(1-2)  4.969` SovietShark
+         * 
+         * man you guys suck lol
+         */
+        embed.addField(
+            "Player Results",
+            `${playerRecords.map(e => `\`(${e.wins}-${e.losses}) ${e.mvpr()}\` ${e.player.name}`).join("\n")}`,
+            true
         );
         
         return embed;
