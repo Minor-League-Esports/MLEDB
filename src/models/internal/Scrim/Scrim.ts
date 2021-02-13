@@ -8,6 +8,7 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
 import {ScrimSettings} from "./ScrimSettings";
+import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -58,7 +59,7 @@ export class ScrimInternal {
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];
     replayDownloadResponses: Array<any> = [];
-    replayIds: Array<number> = [];
+    seriesReplays: Array<SeriesReplay> = [];
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
     gameOrder: Array<[Array<string>, Array<string>]> = []; // used for round robin

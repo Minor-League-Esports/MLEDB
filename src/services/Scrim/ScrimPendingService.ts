@@ -150,7 +150,7 @@ export class ScrimPendingService implements IScrimPendingService {
     }
 
     async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const replays = await this.scrimInternalService.getSeriesReplays(scrim, true);
+        const replays = await this.scrimInternalService.getSeriesReplays(scrim);
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))

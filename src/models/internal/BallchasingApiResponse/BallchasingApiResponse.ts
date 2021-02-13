@@ -240,7 +240,7 @@ export interface BallchasingApiGroup {
 export interface BallchasingApiResponse {
     id: string;
     link: string;
-    created: Date;
+    created: string;
     uploader: BallchasingApiUploader;
     status: string;
     rocket_league_id: string;
@@ -261,7 +261,7 @@ export interface BallchasingApiResponse {
     overtime_seconds : number;
 
     season: number;
-    date: Date;
+    date: string;
     visibility: string;
 
     groups?: BallchasingApiGroup[];

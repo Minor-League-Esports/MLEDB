@@ -432,7 +432,26 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.WAIT];
     }
 
-    confirmReplays = this.confirmPings
+    confirmReplays = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        await this.dls.debug(`${reaction.emoji.name} | ${user.username}`, "DEBUG: confirmPings");
+        if (reaction.message.channel.type !== "dm") {
+            await reaction.users.remove(user.id);
+        }
+
+        switch (reaction.emoji.name) {
+            // If we exit out of this without all the confirmations, none go through.
+            // So success on cancel is what we want.
+            case `${Unicode.CANCEL}`:
+                return [CollectorHelperExitStatus.SUCCESS];
+
+            case `${Unicode.CHECKMARK_GREEN}`: {
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                return [CollectorHelperExitStatus.SUCCESS];
+            }
+        }
+
+        return [CollectorHelperExitStatus.WAIT];
+    }
 
     collectLobbyInfo = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         if (message.deletable) {
@@ -470,11 +489,17 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     collectReplays = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         // Stop if there are too many files or no files.
+        await this.dls.debug(`
+Previously uploaded responses:
+\`\`\`
+${JSON.stringify(scrim.replayUploadResponses, null, 2)}
+\`\`\`
+Expected Number of Responses: \`${scrim.replayFilesCollected}\`
+`, "DEBUG: Collecting replays...");
         if (!message.attachments.size) {
             return [CollectorHelperExitStatus.WAIT];
         }
-        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) <
-            message.attachments.size) {
+        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) < message.attachments.size) {
             message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
                 .then(m => {
                     if (m.deletable) {
@@ -498,7 +523,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
-        let reply: Promise<Message>;
+        let reply: Promise<Message> | undefined = undefined;
 
         // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
         // Otherwise, tell them how many replays we got.
@@ -514,22 +539,23 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         // After we get the replay data back, save it to the scrim.
         // This is delayed beyond this collector closing, and gets checked in the state loop.
-        Promise.all(uploadDataPromises)
-            .then(async uploadData => {
-                if (message.deletable) {
-                    message.delete();
-                }
-                if (reply) {
-                    reply.then(m => {
-                        if (m.deletable) {
-                            m.delete({timeout: 1000});
-                        }
-                    });
-                }
+        try {
+            const uploadData = await Promise.all(uploadDataPromises);
+            if (message.deletable) {
+                message.delete();
+            }
+            if (reply) {
+                reply.then(m => {
+                    if (m.deletable) {
+                        m.delete({timeout: 1000});
+                    }
+                });
+            }
 
-                const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-                await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
-            });
+            await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
+        } catch (error) {
+            await this.dls.debug(`\`\`\`${error.message}\n${error.stack}\`\`\``, "Ballchasing API Error");
+        }
 
         return await this.scrimInternalService.hasCollectedAllReplays(scrim)
             ? [CollectorHelperExitStatus.SUCCESS]

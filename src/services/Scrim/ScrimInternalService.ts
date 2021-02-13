@@ -170,7 +170,7 @@ export interface IScrimInternalService {
 
     setSeriesReplays(scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean>;
 
-    getSeriesReplays(scrim: ScrimInternal, populate?: boolean): Promise<Array<SeriesReplay>>;
+    getSeriesReplays(scrim: ScrimInternal): Promise<Array<SeriesReplay>>;
 
     hasCollectedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
@@ -274,7 +274,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     collectConfirmation = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         if (!scrim.collectConfirmationFrom.includes(player.discordId)) {
-            await this.dls.debug(`${player.discordId}`,"DEBUG: collectConfirmation | Could not find this discordId in the collectConfirmationFrom list");
+            await this.dls.debug(`${player.discordId}`, "DEBUG: collectConfirmation | Could not find this discordId in the collectConfirmationFrom list");
             return false;
         }
         scrim.collectConfirmationFrom = scrim.collectConfirmationFrom.filter(e => e !== player.discordId);
@@ -308,7 +308,7 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.collectPingsFrom) {
             try {
                 return await this.playerService.getPlayerByDiscordId(scrim.collectPingsFrom);
-            } catch (e){
+            } catch (e) {
                 await this.dls.reportException(e, "Failed to getCollectPingsFrom");
                 return;
             }
@@ -468,7 +468,7 @@ export class ScrimInternalService implements IScrimInternalService {
 
                     // Next 3 games are randomly picked from 3 separate potential combinations
                     // Stats team requested it work like this to give us the best possible array of matchups
-                    const indicies = [[0, 1], [0, 2], [2, 3]]; // teams are always these pairs with 1 random from the last 3 players in the list
+                    const indicies = [[0, 1], [0, 2], [1, 2]]; // teams are always these pairs with 1 random from the last 3 players in the list
                     while (indicies.length) {
                         const teamIndicies = indicies.shift() as Array<number>;
                         const team1 = [...teamIndicies.map(e => scrim.playerDiscordIds[e]), scrim.playerDiscordIds[Math.floor(Math.random() * 3) + 3]];
@@ -610,30 +610,38 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     pushReplayUploadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
-        scrim.replayUploadResponses.push(...(responses.map(e => JSON.stringify(e))));
+        scrim.replayUploadResponses.push(...responses.map(e => JSON.stringify(e)));
+        await this.dls.debug(`New Replays
+\`\`\`${JSON.stringify(responses, null, 2)}\`\`\`
+All Replays
+\`\`\`${JSON.stringify(scrim.replayUploadResponses, null, 2)}\`\`\``, "Adding replays to scrim!");
         return await this.scrimManagerService.saveScrim(scrim);
     }
+
     getReplayUploadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
         return scrim.replayUploadResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
     }
     hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return await this.getNumGames(scrim) === scrim.replayUploadResponses.length;
+        const numGames = await this.getNumGames(scrim);
+        await this.dls.debug(`Number of Games expected: ${numGames}
+Number of Games Actual: ${scrim.numGames}
+Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG: hasUploadedAllReplays");
+        return numGames === scrim.replayUploadResponses.length;
     }
 
     setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => {
-        scrim.replayIds = replays.map(e => e.id);
+        scrim.seriesReplays = replays;
         return await this.scrimManagerService.saveScrim(scrim);
     }
-    getSeriesReplays = async (scrim: ScrimInternal, populate = false): Promise<Array<SeriesReplay>> => {
-        return (await Promise.all([
-            ...scrim.replayIds.map(e => this.seriesReplayService.getSeriesReplayById(e, populate))
-        ])).sort((a, b) => a.played.getTime() - b.played.getTime());
+    getSeriesReplays = async (scrim: ScrimInternal): Promise<Array<SeriesReplay>> => {
+        return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
     }
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        await this.dls.debug("","DEBUG: Resetting scrim!");
         scrim.replayUploadResponses = [];
         scrim.replayDownloadResponses = [];
-        scrim.replayIds = [];
+        scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
         return await this.scrimManagerService.saveScrim(scrim);
     }
