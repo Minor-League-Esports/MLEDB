@@ -450,7 +450,7 @@ export class ScrimStateService implements IScrimStateService {
             });
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
-        collector.add(this.scrimCollectorService.collectPings, {
+        collector.add(this.scrimCollectorService.collectPings(scrim), {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
             filter: (m: Message) => m.author.id === pingedUserId,
@@ -458,10 +458,10 @@ export class ScrimStateService implements IScrimStateService {
         });
         collector.finally(async () => {
             if (pingsMessage.deletable) {
-                pingsMessage.delete();
+                await pingsMessage.delete();
             }
             await this.set(
-                await this.scrimManagerService.getScrimBySnowflake(scrim.authorDiscordId),
+                scrim,
                 ScrimState.CHECK_PLAYERS
             );
         });

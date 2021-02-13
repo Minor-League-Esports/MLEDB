@@ -42,7 +42,7 @@ export interface IScrimCollectorService {
      * Collect pings from a potential player.
      * SUCCESS unless we fail to find a scrim, in which case we WAIT.
      */
-    collectPings(message: Message): Promise<CollectorHelperFunctionOutput>;
+    collectPings(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect reactions from anyone who was pinged to join a scrim.
@@ -278,9 +278,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-
+    collectPings = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         await this.scrimInternalService.setLastReactor(scrim, message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.

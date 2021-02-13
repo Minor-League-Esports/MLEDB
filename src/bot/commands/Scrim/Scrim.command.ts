@@ -33,7 +33,7 @@ export abstract class StartScrimCommand {
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
         if (command.deletable) {
-            command.delete();
+            await command.delete();
         }
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
