@@ -32,7 +32,9 @@ export abstract class StartScrimCommand {
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
-        if (command.deletable) {command.delete();}
+        if (command.deletable) {
+            command.delete();
+        }
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
@@ -65,21 +67,35 @@ export abstract class StartScrimCommand {
     })
     @MLECommand()
     async killScrims(command: CommandMessage): Promise<void> {
-        if (command.deletable) {command.delete();}
-        if (!command.args["id"]) { 
+        if (command.deletable) {
+            command.delete();
+        }
+        if (!command.args["id"]) {
             command.reply("You must provide a discordId.")
-                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+                .then(m => {
+                    if (m.deletable) {
+                        m.delete({timeout: 5000});
+                    }
+                });
         }
 
         const scrim = this.scrimManagerService.getScrimBySnowflake(command.args["id"]);
         if (!scrim) {
             command.reply("Scrim could not be found.")
-                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+                .then(m => {
+                    if (m.deletable) {
+                        m.delete({timeout: 5000});
+                    }
+                });
         }
 
         if (await this.scrimManagerService.purgeScrim(command.args["id"])) {
             command.reply("Scrim successfully purged.")
-                .then(m => {if (m.deletable) {m.delete({timeout: 5000});} });
+                .then(m => {
+                    if (m.deletable) {
+                        m.delete({timeout: 5000});
+                    }
+                });
         }
     }
 }

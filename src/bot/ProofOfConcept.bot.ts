@@ -28,4 +28,3 @@ export abstract class ProofOfConceptBot extends BaseBot{
         console.log("Instantiating bot!");
     }
 }
-

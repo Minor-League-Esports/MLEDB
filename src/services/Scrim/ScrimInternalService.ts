@@ -653,7 +653,11 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getSetupMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.setupMessageChannelId) as DMChannel;
-        return channel?.messages.fetch(scrim.setupMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.setupMessageId);
+        } catch {
+            return undefined;
+        }
     }
 
     setQueueMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
@@ -664,7 +668,11 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getQueueMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.queueMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.queueMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.queueMessageId);
+        } catch {
+            return undefined;
+        }
     }
 
     setPingsMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
@@ -678,7 +686,11 @@ export class ScrimInternalService implements IScrimInternalService {
             return;
         }
         const channel = this.discordClient.channels.cache.get(scrim.pingsMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.pingsMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.pingsMessageId);
+        } catch {
+            return undefined;
+        }
     }
     clearPingsMessage = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.messageIds = scrim.messageIds.filter(e => e !== scrim.pingsMessageId);
@@ -695,7 +707,11 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getLobbyMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.lobbyMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.lobbyMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.lobbyMessageId);
+        } catch {
+            return undefined;
+        }
     }
 
     setPendingMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
@@ -706,7 +722,11 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getPendingMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.pendingMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.pendingMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.pendingMessageId);
+        } catch {
+            return undefined;
+        }
     }
 
     setReplayErrorMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
@@ -717,6 +737,10 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getReplayErrorMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.replayErrorMessageChannelId) as TextChannel;
-        return channel?.messages.fetch(scrim.replayErrorMessageId);
+        try {
+            return await channel?.messages.fetch(scrim.replayErrorMessageId);
+        } catch {
+            return undefined;
+        }
     }
 }

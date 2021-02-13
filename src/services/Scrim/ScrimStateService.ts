@@ -48,8 +48,12 @@ export class ScrimStateService implements IScrimStateService {
 
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
-            console.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
-            this.start(scrim, scrim.state);
+            try {
+                console.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
+                await this.start(scrim, scrim.state);
+            } catch (e) {
+                console.error("An error has occured while attempting to start a scrim recovered from Redis", e);
+            }
         }
 
         scrims.length
@@ -228,7 +232,7 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * Send the setup message and save it to the scrim.
      * Add reactions without awaiting so that users will be able to add reactions at will.
-*/
+     */
     private goToCollectSettings = async (scrim: ScrimInternal): Promise<void> => {
         let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
@@ -244,7 +248,7 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * If the user has selected submit, go to confirmation.
      * Otherwise, loop back to collect another reaction.
-*/
+     */
     private checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         if (scrim.collectConfirmationFrom.length) {
             await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
@@ -256,7 +260,7 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
-*/
+     */
     private collectSettings = async (scrim: ScrimInternal): Promise<void> => {
         const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
@@ -286,7 +290,7 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * If the user does anything except confirm here, the collector is killed and the scrim will die.
      * As such, .finally() sends us to player collection.
-*/
+     */
     private confirmSettings = async (scrim: ScrimInternal): Promise<void> => {
         const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
@@ -321,7 +325,7 @@ export class ScrimStateService implements IScrimStateService {
      * Send the scrim queuing embed, on which players may react to join the scrim.
      * Add reactions without awaiting so that users will be able to add reactions at will.
      * Save the scrim settings for next time this player queues.
-*/
+     */
     private goToCollectPlayers = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.setCreatedTime(scrim);
         if (scrim.isHosted) {
@@ -826,13 +830,34 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim
      */
     private done = async (scrim: ScrimInternal): Promise<void> => {
-        const messages = await Promise.all([
-            this.scrimInternalService.getSetupMessage(scrim),
-            this.scrimInternalService.getQueueMessage(scrim),
-            this.scrimInternalService.getPendingMessage(scrim),
-            this.scrimInternalService.getLobbyMessage(scrim),
-            this.scrimInternalService.getReplayErrorMessage(scrim)
-        ]);
+        const messages = [];
+
+        try {
+            messages.push(await this.scrimInternalService.getSetupMessage(scrim));
+        } catch (e) {
+            console.log(e);
+        }
+        try {
+            messages.push(await this.scrimInternalService.getQueueMessage(scrim));
+        } catch (e) {
+            console.log(e);
+        }
+        try {
+            messages.push(await this.scrimInternalService.getPendingMessage(scrim));
+        } catch (e) {
+            console.log(e);
+        }
+        try {
+            messages.push(await this.scrimInternalService.getLobbyMessage(scrim));
+        } catch (e) {
+            console.log(e);
+        }
+        try {
+            messages.push(await this.scrimInternalService.getReplayErrorMessage(scrim));
+        } catch (e) {
+            console.log(e);
+        }
+
         messages.forEach(m => {
             if (m?.deletable) {
                 m.delete();

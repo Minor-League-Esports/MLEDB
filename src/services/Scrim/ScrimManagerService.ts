@@ -144,8 +144,8 @@ export class ScrimManagerService implements IScrimManagerService {
     getAllScrims = async (): Promise<Array<ScrimInternal>> => {
         return new Promise((resolve) => {
             const stream = this.redis.scanStream({match: this.getMasterKey("*")});
+            const scrims: Array<ScrimInternal> = [];
             stream.on("data", async (keys) => {
-                const scrims: Array<ScrimInternal> = [];
                 if (keys.length) {
                     for (const masterKey of keys) {
                         const serializedScrim = await this.redis.get(masterKey);
@@ -155,6 +155,8 @@ export class ScrimManagerService implements IScrimManagerService {
                         }
                     }
                 }
+            });
+            stream.on("end", () => {
                 resolve(scrims);
             });
         });
