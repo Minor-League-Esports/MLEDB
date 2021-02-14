@@ -42,7 +42,7 @@ class SeriesPlayerRecord {
         }
     }
 
-    mvpr = () => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toPrecision(3).padStart(6, " ");
+    mvpr = () => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
 }
 
 export interface IScrimPendingService {

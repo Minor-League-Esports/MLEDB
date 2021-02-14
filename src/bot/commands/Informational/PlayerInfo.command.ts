@@ -100,7 +100,7 @@ export abstract class PlayerInfoCommand {
             .addField("MLE Name", player.name, true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.toProperCase(player.team.name), true)
-            .addField("Salary", player.salary, true)
+            .addField("Salary", player.salary.toFixed(1), true)
             .addField("Peak MMR", player.peakMMR, true)
             .addField("Role", await this.brandingService.roleSyntax(player.role), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
@@ -109,4 +109,5 @@ export abstract class PlayerInfoCommand {
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
     }
+
 }
