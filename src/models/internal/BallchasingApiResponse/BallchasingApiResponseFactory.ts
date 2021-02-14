@@ -633,8 +633,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         && data.hasOwnProperty("rocket_league_id")
         && data.hasOwnProperty("title")
         //&& data.hasOwnProperty("recorder")
-        && data.hasOwnProperty("map_code")
-        && data.hasOwnProperty("map_name")
+        // && data.hasOwnProperty("map_code")
+        // && data.hasOwnProperty("map_name")
         && data.hasOwnProperty("match_type")
         && data.hasOwnProperty("team_size")
         && data.hasOwnProperty("playlist_id")
@@ -655,8 +655,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.rocket_league_id = data.rocket_league_id.toString();
         output.title = data.title.toString();
         output.recorder = data.recorder?.toString();
-        output.map_code = data.map_code.toString();
-        output.map_name = data.map_name.toString();
+        output.map_code = data.map_code?.toString();
+        output.map_name = data.map_name?.toString();
         output.match_type = data.match_type.toString();
         output.team_size = Number.parseInt(data.team_size.toString());
         output.playlist_id = data.playlist_id.toString();
