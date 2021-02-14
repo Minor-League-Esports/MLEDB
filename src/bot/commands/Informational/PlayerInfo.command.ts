@@ -97,12 +97,11 @@ export abstract class PlayerInfoCommand {
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card`)
-            .addField("MLE Name", player.name, true)
+            .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.toProperCase(player.team.name), true)
             .addField("Salary", player.salary, true)
             .addField("Peak MMR", player.peakMMR, true)
-            .addField("MLEID", player.mleid,true)
             .addField("Role", await this.brandingService.roleSyntax(player.role), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
             //TODO: See if Player MMR is required and if so include here
