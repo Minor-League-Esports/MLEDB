@@ -73,7 +73,8 @@ export class BrandingService implements IBrandingService {
         "Ping Maple if you see this",
         "There is one horse in one horse",
         "Healthcare is a human right",
-        "gg"
+        "gg",
+        "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu"
     ]
     constructor() {
         this.leagueMeta =

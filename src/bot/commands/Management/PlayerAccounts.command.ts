@@ -220,7 +220,7 @@ export abstract class PlayerAccountsCommand {
 
     @Command("accounts :mleid")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.PLAYER,
         description: "Get all linked tracker accounts for a player",
         documentation: {
             verboseDescription: "Get all linked tracker accounts for a player",
@@ -231,7 +231,7 @@ export abstract class PlayerAccountsCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage): Promise<void> {

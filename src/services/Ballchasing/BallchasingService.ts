@@ -129,7 +129,7 @@ export class BallchasingService implements IBallchasingService {
             throw new Error("Response missing!");
         }
 
-        if (process.env.NODE_ENV !== "production" && response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
+        if (response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
             return response.body as BallchasingUploadResponse;
         else
             throw new Error("Malformed response from ballchasing API service");
@@ -161,7 +161,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
 
-    async mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay> {
+    mapReplayStats = async (rawStats: BallchasingApiResponse): Promise<SeriesReplay> => {
         const seriesReplay = new SeriesReplay();
         seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN;
         seriesReplay.matchGuid = rawStats.rocket_league_id;
@@ -170,7 +170,7 @@ export class BallchasingService implements IBallchasingService {
         seriesReplay.overtime = rawStats.overtime;
         seriesReplay.overtimeSeconds = rawStats.overtime_seconds ?? 0;
 
-        seriesReplay.played = rawStats.date;
+        seriesReplay.played = new Date(rawStats.date);
 
         const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
             const aTeamCoreStats = new TeamCoreStats();
@@ -320,5 +320,5 @@ export class BallchasingService implements IBallchasingService {
 
 
         return Promise.resolve(seriesReplay);
-    }
+    };
 }

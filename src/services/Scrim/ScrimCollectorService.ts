@@ -15,39 +15,40 @@ import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimCollectorService {
     /**
      * Collect reactions in DMs and create a scrim accordingly.
      * SUCCESS on any setting change.
      */
-    collectScrimSettings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
+    collectScrimSettings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Add a confirmation step to lessen accidental scrim channel spam.
      * SUCCESS if the creator confirms.
      * FAIL otherwise.
      */
-    confirmScrimSettings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
+    confirmScrimSettings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect a single potential player and verify they're legal to join the scrim.
      * SUCCESS if someone joins, leaves, or needs to ping teammates.
      * WAIT otherwise.
      */
-    collectPlayer(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
+    collectPlayer(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect pings from a potential player.
      * SUCCESS unless we fail to find a scrim, in which case we WAIT.
      */
-    collectPings(message: Message): Promise<CollectorHelperFunctionOutput>;
+    collectPings(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect reactions from anyone who was pinged to join a scrim.
      * SUCCESS if anyone cancels, otherwise WAIT.
      */
-    confirmPings(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
+    confirmPings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect lobby info from the scrim author.
@@ -55,20 +56,20 @@ export interface IScrimCollectorService {
      * WAIT until we have all three.
      * FAIL if the creator cancels.
      */
-    collectLobbyInfo(message: Message): Promise<CollectorHelperFunctionOutput>;
+    collectLobbyInfo(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect replays from anyone in the scrim.
      * SUCCESS once we have a replay for every game in the scrim.
      * WAIT otherwise.
      */
-    collectReplays(message: Message): Promise<CollectorHelperFunctionOutput>;
+    collectReplays(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect confirmation from any scrim player or host.
      * SUCCESS on any reaction.
      */
-    confirmReplays(reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput>;
+    confirmReplays(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 }
 
 @injectable()
@@ -81,13 +82,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordClient) discordClient: Client;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
-    collectScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+    collectScrimSettings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
             await reaction.users.remove(user.id);
         }
 
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
 
         switch (reaction.emoji.name) {
             case `${Unicode.CHECKMARK_GREEN}`:
@@ -161,12 +162,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    confirmScrimSettings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+    confirmScrimSettings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
             await reaction.users.remove(user.id);
         }
-
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
 
         switch (reaction.emoji.name) {
             case `${Unicode.CHECKMARK_BLUE}`: {
@@ -182,12 +181,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.WAIT];
     }
 
-    collectPlayer = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+    collectPlayer = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
             await reaction.users.remove(user.id);
         }
-
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
 
         await this.scrimInternalService.setLastReactor(scrim, user.id);
 
@@ -276,9 +273,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
-    collectPings = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-
+    collectPings = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         await this.scrimInternalService.setLastReactor(scrim, message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
@@ -312,16 +307,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
         }
-
-        // If the scrim is not hosted, or if the pinger is not the host, add them to the potential players.
-        if (!scrim.isHosted || pingerPlayer.discordId !== scrim.authorDiscordId) {
-            playerDiscordIds.push(message.author.id);
-        }
+        const pingerWillPlay = !(scrim.isHosted && pingerPlayer.discordId === scrim.authorDiscordId);
 
         // Stop if anyone is already queued.
-        const isQueued = await Promise.all([
-            ...(playerDiscordIds.map(async id => this.scrimManagerService.isQueued(id)))
-        ]);
+        const isQueued = await Promise.all(
+            playerDiscordIds.map(async id => this.scrimManagerService.isQueued(id))
+        );
         if (isQueued.some(e => e)) {
             message.reply("You pinged somebody who is already queued in a scrim.")
                 .then(m => {
@@ -329,7 +320,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         m.delete({timeout: 5000});
                     }
                 });
-            return await this.cleanCollectPings(scrim, message, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
         // Stop if there are too few remaining spots.
@@ -340,18 +331,18 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         m.delete({timeout: 5000});
                     }
                 });
-            return await this.cleanCollectPings(scrim, message, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
         // Stop if the players are being added as a team, and one team can't hold all the players.
-        if (scrim.collectPingsAsTeam && playerDiscordIds.length > modeToInt(scrim.mode)) {
+        if (scrim.collectPingsAsTeam && (pingerWillPlay ? playerDiscordIds.length + 1 : playerDiscordIds.length) > modeToInt(scrim.mode)) {
             message.reply(`You pinged too many teammates for ${modeToString(scrim.mode)}.`)
                 .then(m => {
                     if (m.deletable) {
                         m.delete({timeout: 5000});
                     }
                 });
-            return await this.cleanCollectPings(scrim, message, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
         // Stop if anyone is not a player.
@@ -362,14 +353,15 @@ export class ScrimCollectorService implements IScrimCollectorService {
             players = await Promise.all(
                 playerDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
             );
-        } catch {
+        } catch (e) {
             message.reply("You pinged somebody who is not a player or Free Agent.")
                 .then(m => {
                     if (m.deletable) {
                         m.delete({timeout: 5000});
                     }
                 });
-            return await this.cleanCollectPings(scrim, message, pingerPlayer);
+            await this.dls.reportException(e, "Invalid ping detected while trying to queue with team!");
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
 
@@ -385,7 +377,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                             m.delete({timeout: 5000});
                         }
                     });
-                return await this.cleanCollectPings(scrim, message, pingerPlayer);
+                return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
             }
         }
 
@@ -398,18 +390,28 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         m.delete({timeout: 5000});
                     }
                 });
-            return await this.cleanCollectPings(scrim, message, pingerPlayer);
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
-        return await this.cleanCollectPings(scrim, message, pingerPlayer);
+        /*
+            If the scrim is hosted, and the pinger is the author, they cannot play, so we do not add them anywhere
+            Otherwise, the author should be included, but does not need confirmation, as they implicitly confirm
+                by initiating this process.
+        */
+        if (pingerWillPlay) {
+            await this.dls.debug(`${pingerPlayer.name}`,"DEBUG: Adding pinger player to hasConfirmed");
+            scrim.hasConfirmed.push(pingerPlayer.discordId);
+            await this.scrimManagerService.saveScrim(scrim);
+        }
+
+        return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
     }
 
-    confirmPings = async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+    confirmPings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        await this.dls.debug(`${reaction.emoji.name} | ${user.username}`, "DEBUG: confirmPings");
         if (reaction.message.channel.type !== "dm") {
             await reaction.users.remove(user.id);
         }
-
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(reaction.message.id);
 
         switch (reaction.emoji.name) {
             // If we exit out of this without all the confirmations, none go through.
@@ -422,6 +424,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 if (!scrim.collectConfirmationFrom.length) {
                     return [CollectorHelperExitStatus.SUCCESS];
                 }
+                await this.dls.debug("Fell through", "DEBUG: confirmPings");
                 // fall-through
             }
         }
@@ -429,12 +432,31 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.WAIT];
     }
 
-    collectLobbyInfo = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+    confirmReplays = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        await this.dls.debug(`${reaction.emoji.name} | ${user.username}`, "DEBUG: confirmPings");
+        if (reaction.message.channel.type !== "dm") {
+            await reaction.users.remove(user.id);
+        }
+
+        switch (reaction.emoji.name) {
+            // If we exit out of this without all the confirmations, none go through.
+            // So success on cancel is what we want.
+            case `${Unicode.CANCEL}`:
+                return [CollectorHelperExitStatus.SUCCESS];
+
+            case `${Unicode.CHECKMARK_GREEN}`: {
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
+                return [CollectorHelperExitStatus.SUCCESS];
+            }
+        }
+
+        return [CollectorHelperExitStatus.WAIT];
+    }
+
+    collectLobbyInfo = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         if (message.deletable) {
             message.delete();
         }
-
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
 
         // If there's no lobby name, we just got the lobby name.
         // Set it, edit the embed, return.
@@ -465,15 +487,19 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.FAIL];
     }
 
-    collectReplays = async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-
+    collectReplays = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
         // Stop if there are too many files or no files.
+        await this.dls.debug(`
+Previously uploaded responses:
+\`\`\`
+${JSON.stringify(scrim.replayUploadResponses, null, 2)}
+\`\`\`
+Expected Number of Responses: \`${scrim.replayFilesCollected}\`
+`, "DEBUG: Collecting replays...");
         if (!message.attachments.size) {
             return [CollectorHelperExitStatus.WAIT];
         }
-        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) <
-            message.attachments.size) {
+        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) < message.attachments.size) {
             message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
                 .then(m => {
                     if (m.deletable) {
@@ -497,7 +523,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
-        let reply: Promise<Message>;
+        let reply: Promise<Message> | undefined = undefined;
 
         // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
         // Otherwise, tell them how many replays we got.
@@ -513,42 +539,48 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         // After we get the replay data back, save it to the scrim.
         // This is delayed beyond this collector closing, and gets checked in the state loop.
-        Promise.all(uploadDataPromises)
-            .then(async uploadData => {
-                if (message.deletable) {
-                    message.delete();
-                }
-                if (reply) {
-                    reply.then(m => {
-                        if (m.deletable) {
-                            m.delete({timeout: 1000});
-                        }
-                    });
-                }
+        try {
+            const uploadData = await Promise.all(uploadDataPromises);
+            if (message.deletable) {
+                message.delete();
+            }
+            if (reply) {
+                reply.then(m => {
+                    if (m.deletable) {
+                        m.delete({timeout: 1000});
+                    }
+                });
+            }
 
-                const scrim = await this.scrimManagerService.getScrimBySnowflake(message.author.id);
-                await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
-            });
+            await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
+        } catch (error) {
+            await this.dls.debug(`\`\`\`${error.message}\n${error.stack}\`\`\``, "Ballchasing API Error");
+        }
 
         return await this.scrimInternalService.hasCollectedAllReplays(scrim)
             ? [CollectorHelperExitStatus.SUCCESS]
             : [CollectorHelperExitStatus.WAIT];
     }
 
-    confirmReplays = this.confirmPings
-
     /**
      * If we need to collect confirmation, set our pings message.
      * Otherwise, add the player back to the scrim if needed and clean up.
      */
-    private cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerPlayer?: Player): Promise<CollectorHelperFunctionOutput> => {
+    private cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerPlayer?: Player, pingerIsQueued?: boolean): Promise<CollectorHelperFunctionOutput> => {
+        await this.dls.debug(`${pingerPlayer?.name ?? "No Pinger Player"}\n${pingerIsQueued ?? "No Pinger Player"}
+Collect Confirmation From
+\`\`\`${JSON.stringify(scrim.collectConfirmationFrom, null, 2)}\`\`\`
+Currently Queued Players
+\`\`\`${JSON.stringify(scrim.playerDiscordIds, null, 2)}\`\`\`
+Currently have confirmation from
+\`\`\`${JSON.stringify(scrim.hasConfirmed, null, 2)}\`\`\``, "DEBUG: cleanCollectPings");
         if (await this.scrimInternalService.getCollectConfirmationFrom(scrim)) {
             await this.scrimInternalService.setPingsMessage(scrim, message);
         } else {
             if (message.deletable) {
                 message.delete();
             }
-            if (pingerPlayer && await this.scrimInternalService.isQueued(scrim, pingerPlayer)) {
+            if (pingerPlayer && pingerIsQueued) {
                 await this.scrimInternalService.addPlayer(scrim, pingerPlayer);
             }
             await this.scrimInternalService.clearCollectPingsFrom(scrim);

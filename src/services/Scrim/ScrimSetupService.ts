@@ -11,6 +11,7 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {ISeasonService} from "../Season/SeasonService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IScrimQueuingService} from "./ScrimQueuingService";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -32,9 +33,15 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+
     async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
         for (const reaction of await this.getEmbedReactions(scrim)) {
-            await message.react(reaction);
+            try {
+                await message.react(reaction);
+            } catch (e) {
+                await this.dls.reportException((e as Error),"Error encountered while attempting to prepareConfirmationEmbed");
+            }
         }
         return;
     }
@@ -64,7 +71,11 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async prepareConfirmationEmbed(message: Message): Promise<void> {
         for (const reaction of await this.getEmbedConfirmationReactions()) {
-            await message.react(reaction);
+            try {
+                await message.react(reaction);
+            } catch (e) {
+                await this.dls.reportException((e as Error), "Error encountered while attempting to prepareConfirmationEmbed");
+            }
         }
         return;
     }

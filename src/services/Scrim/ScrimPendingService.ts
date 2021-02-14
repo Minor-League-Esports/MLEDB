@@ -132,20 +132,25 @@ export class ScrimPendingService implements IScrimPendingService {
     }
 
     async getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        return new MessageEmbed()
+        const output = new MessageEmbed()
             .setTitle("Awaiting results...")
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
             .setFooter(await this.brandingService.getRandomFooter())
             .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
-            .addField(...(await this.getEmbedFieldPlayers(scrim)))
-            .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
-            .addField(...(await this.getEmbedFieldTeamOrange(scrim)));
+            .addField(...(await this.getEmbedFieldPlayers(scrim)));
+        if(scrim.scrimType !== ScrimType.ROUND_ROBIN) {
+            return output
+                .addField(...(await this.getEmbedFieldTeamBlue(scrim)))
+                .addField(...(await this.getEmbedFieldTeamOrange(scrim)));
+        } else {
+            return output;
+        }
     }
 
     async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const replays = await this.scrimInternalService.getSeriesReplays(scrim, true);
+        const replays = await this.scrimInternalService.getSeriesReplays(scrim);
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(scrim.league))
             .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))

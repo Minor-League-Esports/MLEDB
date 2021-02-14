@@ -96,6 +96,7 @@ export class TeamService implements ITeamService {
     }
 
     async getCaptains(team: Team): Promise<Array<Player>> {
+        if(!team.captains) return [];
         if (team.captains.isInitialized(true)) {
             return team.captains.getItems().map(ttc => ttc.player);
         } else {
