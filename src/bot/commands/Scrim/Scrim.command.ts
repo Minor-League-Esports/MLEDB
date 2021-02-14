@@ -12,6 +12,7 @@ import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorServ
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -24,7 +25,8 @@ export abstract class StartScrimCommand {
     @Command("q")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("queueScrim", 30)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,

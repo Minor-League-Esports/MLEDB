@@ -12,6 +12,7 @@ import {IAuthenticationService} from "../../../services/Authentication/Authentic
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -24,7 +25,8 @@ export abstract class PlayerInfoCommand {
     @Command("salary")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("salary", 10)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
@@ -99,7 +101,7 @@ export abstract class PlayerInfoCommand {
             .setTitle(`${player.name}'s Salary Card`)
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
-            .addField("Team", await this.brandingService.toProperCase(player.team.name), true)
+            .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
             .addField("Peak MMR", player.peakMMR, true)
             .addField("Role", await this.brandingService.roleSyntax(player.role), true)

@@ -24,6 +24,7 @@ import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/Repla
 import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
 import {IPlatformService} from "../../../services/Platform/PlatformService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -80,7 +81,7 @@ export abstract class PlayerAccountsCommand {
                 return [CollectorHelperExitStatus.DIE];
             }, {
                 collectorTarget: embedMessage,
-                timeout: 120000
+                timeout: 120
             }).finally(
                 async () => {
                     // if we were successful
@@ -228,7 +229,8 @@ export abstract class PlayerAccountsCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("accountLookup", 10)
     )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage): Promise<void> {
@@ -285,7 +287,8 @@ export abstract class PlayerAccountsCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("addAccount", 30)
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {

@@ -19,6 +19,7 @@ export interface IBrandingService {
     getLeagueBadge(leagueName: League): Promise <string>;
     getRandomFooter(): Promise<string>;
     toProperCase(input:string): Promise<string>;
+    teamSyntax(input:string): Promise<string>;
     roleSyntax(input:string): Promise<string>;
 }
 
@@ -106,6 +107,17 @@ export class BrandingService implements IBrandingService {
 
     async getRandomFooter(): Promise<string> {
         return (this.footer)[Math.floor(Math.random()*this.footer.length)];
+    }
+
+    async teamSyntax(input: string): Promise<string> {
+        if(input == "WW"){
+            return "Wavier Wire";
+        }
+        if(input == "FA"){
+            return "Free Agent";
+        } else {
+            return this.toProperCase(input);
+        }
     }
 
     async roleSyntax(input: string): Promise<string> {
