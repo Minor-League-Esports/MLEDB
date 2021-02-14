@@ -30,7 +30,7 @@ export abstract class PlayerInfoCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Shows your salary card and basic information",
         documentation: {
-            verboseDescription: "Shows your salary information including MLE Name, League, Team, Salary, Peak MMR, and Team Role"
+            verboseDescription: "Shows your salary information including MLE Name, League, Team, Salary, Peak MMR, MLEID, and Team Role"
         }
     })
     @MLECommand()
@@ -97,7 +97,7 @@ export abstract class PlayerInfoCommand {
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card`)
-            .addField("MLE Name", player.name, true)
+            .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.toProperCase(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
