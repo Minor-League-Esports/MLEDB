@@ -15,7 +15,7 @@ export interface IDiscordReportCardService {
 export class DiscordReportCardService implements IDiscordReportCardService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     async getReportCard(replays: SeriesReplay[]): Promise<MessageEmbed> {
-        console.log(replays.length);
+        console.log(replays.length); //TODO:remove
         const reportCard = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN));
         return reportCard;
