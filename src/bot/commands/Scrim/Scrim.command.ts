@@ -12,6 +12,7 @@ import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorServ
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -24,7 +25,8 @@ export abstract class StartScrimCommand {
     @Command("q")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("queueScrim", 30)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
@@ -54,48 +56,5 @@ export abstract class StartScrimCommand {
             await this.scrimManagerService.getScrimSettings(player.discordId)
         );
         await this.scrimStateService.start(scrim);
-    }
-
-    @Command("killscrimbydiscordid :id")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.LO) // TODO: this needs to be LO
-    )
-    @Infos({
-        authTier: AuthenticationTier.LO,
-        description: "Kill a scrim by discordId. Not recommended unless the results of this scrim don't matter.",
-    })
-    @MLECommand()
-    async killScrims(command: CommandMessage): Promise<void> {
-        if (command.deletable) {
-            command.delete();
-        }
-        if (!command.args["id"]) {
-            command.reply("You must provide a discordId.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
-
-        const scrim = this.scrimManagerService.getScrimBySnowflake(command.args["id"]);
-        if (!scrim) {
-            command.reply("Scrim could not be found.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
-
-        if (await this.scrimManagerService.purgeScrim(command.args["id"])) {
-            command.reply("Scrim successfully purged.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
     }
 }

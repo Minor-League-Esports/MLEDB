@@ -202,8 +202,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     return [CollectorHelperExitStatus.WAIT];
                 }
 
-                if (scrim.scrimType !== ScrimType.CASUAL &&
-                    player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
+                if (!(await this.scrimInternalService.isLeagueAllowedToJoin(scrim, player))) {
                     await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
                     return [CollectorHelperExitStatus.WAIT];
                 }
@@ -234,7 +233,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         return [CollectorHelperExitStatus.WAIT];
                     }
 
-                    if (player.league !== (await this.scrimInternalService.getAuthor(scrim)).league) {
+                    if (!(await this.scrimInternalService.isLeagueAllowedToJoin(scrim, player))) {
                         await user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
                         return [CollectorHelperExitStatus.WAIT];
                     }
@@ -366,19 +365,17 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
 
         // Stop if someone is in the wrong league and this isn't casual.
-        if (scrim.scrimType !== ScrimType.CASUAL) {
-            const isWrongLeague = await Promise.all([
-                ...(players.map(e => e.league !== scrim.league))
-            ]);
-            if (isWrongLeague.some(e => e)) {
-                message.reply("You pinged somebody who is in the wrong league.")
-                    .then(m => {
-                        if (m.deletable) {
-                            m.delete({timeout: 5000});
-                        }
-                    });
-                return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
-            }
+        const isCorrectLeague = await Promise.all(
+            players.map(e => this.scrimInternalService.isLeagueAllowedToJoin(scrim, e))
+        );
+        if (isCorrectLeague.some(e => !e)) {
+            message.reply("You pinged somebody who is in the wrong league.")
+                .then(m => {
+                    if (m.deletable) {
+                        m.delete({ timeout: 5000 });
+                    }
+                });
+            return await this.cleanCollectPings(scrim, message, pingerPlayer, pingerIsQueued);
         }
 
         // If something weird happens, tell the pinger

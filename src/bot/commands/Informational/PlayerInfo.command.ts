@@ -12,6 +12,7 @@ import {IAuthenticationService} from "../../../services/Authentication/Authentic
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -24,13 +25,14 @@ export abstract class PlayerInfoCommand {
     @Command("salary")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("salary", 10)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Shows your salary card and basic information",
         documentation: {
-            verboseDescription: "Shows your salary information including MLE Name, League, Team, Salary, Peak MMR, and Team Role"
+            verboseDescription: "Shows your salary information including MLE Name, League, Team, Salary, Peak MMR, MLEID, and Team Role"
         }
     })
     @MLECommand()
@@ -97,10 +99,10 @@ export abstract class PlayerInfoCommand {
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card`)
-            .addField("MLE Name", player.name, true)
+            .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
-            .addField("Salary", player.salary, true)
+            .addField("Salary", player.salary.toFixed(1), true)
             .addField("Peak MMR", player.peakMMR, true)
             .addField("Role", await this.brandingService.roleSyntax(player.role), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
@@ -109,4 +111,5 @@ export abstract class PlayerInfoCommand {
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
     }
+
 }
