@@ -99,7 +99,7 @@ export abstract class PlayerInfoCommand {
             .setTitle(`${player.name}'s Salary Card`)
             .addField("MLE Name", player.name, true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
-            .addField("Team", await this.brandingService.toProperCase(player.team.name), true)
+            .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary, true)
             .addField("Peak MMR", player.peakMMR, true)
             .addField("Role", await this.brandingService.roleSyntax(player.role), true)
