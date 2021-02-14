@@ -13,6 +13,7 @@ import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunc
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { League } from "../../../models/db/Enums/League";
 import { Unicode } from "../../../models/db/Enums/Unicode";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -32,7 +33,8 @@ export abstract class HelpCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("help", 1000)
     )
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {

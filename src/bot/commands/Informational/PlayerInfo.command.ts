@@ -12,6 +12,7 @@ import {IAuthenticationService} from "../../../services/Authentication/Authentic
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -24,7 +25,8 @@ export abstract class PlayerInfoCommand {
     @Command("salary")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER)
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("salary", 10000)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
