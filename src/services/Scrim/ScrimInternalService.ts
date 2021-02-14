@@ -89,6 +89,11 @@ export interface IScrimInternalService {
     getPlayers(scrim: ScrimInternal): Promise<Array<Player>>;
 
     /**
+     * Return true if casual, otherwise ensure all leagues match.
+     */
+    isLeagueAllowedToJoin(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    /**
      * Returns true if the player is queued in the provided scrim.
      */
     isQueued(scrim: ScrimInternal, player: Player): Promise<boolean>;
@@ -340,6 +345,11 @@ export class ScrimInternalService implements IScrimInternalService {
         return await Promise.all(
             scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))
         );
+    }
+
+    isLeagueAllowedToJoin = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
+        if (scrim.scrimType === ScrimType.CASUAL) {return true;}
+        else {return player.league === (await this.getAuthor(scrim)).league;}
     }
 
     addPlayer = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
