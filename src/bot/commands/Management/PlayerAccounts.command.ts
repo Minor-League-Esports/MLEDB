@@ -4,8 +4,6 @@ import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {NotFoundError} from "@mikro-orm/core";
-import {PlayerAccount} from "../../../models/db/PlayerAccount/PlayerAccount.type";
-import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Message, MessageAttachment, MessageEmbed, MessageReaction, User} from "discord.js";
 import * as superagent from "superagent";
@@ -218,15 +216,12 @@ export abstract class PlayerAccountsCommand {
 
     }
 
-    @Command("accounts :mleid")
+    @Command("accounts")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Get all linked tracker accounts for a player",
+        description: "Get all linked tracker accounts for yourself",
         documentation: {
-            verboseDescription: "Get all linked tracker accounts for a player",
-            args: {
-                mleid: "The MLEID of the player to gather tracker accounts for"
-            }
+            verboseDescription: "Get all linked tracker accounts for yourself",
         }
     })
     @Guard(
@@ -235,27 +230,43 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage): Promise<void> {
-        if (!command.args["mleid"]) {
-            await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
-            return;
-        }
 
-        const mleid = command.args["mleid"];
-        try {
-            let accounts: PlayerAccount[];
-            let player: Player;
-            if (mleid === "me") {
-                accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
-                player = await this.playerService.getPlayerByDiscordId(command.author.id);
-            } else {
-                accounts = await this.playerAccountService.getPlayerAccountsByMLEID(mleid);
-                player = await this.playerService.getPlayerByMLEID(mleid, true);
-            }
+        //TODO: below is the implemetaion for a parameter. Use for ticket #166.
+
+        // if (!command.args["mleid"]) {
+        //     await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
+        //     return;
+        // }
+
+        // const mleid = command.args["mleid"];
+        // try {
+        //     let accounts: PlayerAccount[];
+        //     let player: Player;
+        //     if (mleid === "me") {
+        //         accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
+        //         player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        //     } else {
+        //         accounts = await this.playerAccountService.getPlayerAccountsByMLEID(mleid);
+        //         player = await this.playerService.getPlayerByMLEID(mleid, true);
+        //     }
+        //     await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker} | ${a.platformId}`).join("\n")}`);
+        // } catch (_e) {
+        //     const e: Error = _e;
+        //     if (e instanceof NotFoundError) {
+        //         await command.reply("Invalid MLEID given, did you type it correctly?");
+        //         return;
+        //     }
+        //     throw e;
+        // }
+        try{
+            const accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
+            const player = await this.playerService.getPlayerByDiscordId(command.author.id);
             await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker} | ${a.platformId}`).join("\n")}`);
-        } catch (_e) {
+        }catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
+                await command.reply("You have not been located in our Player Database." +
+                    " Verify that you have been a Free Agent at one point before trying this command again");
                 return;
             }
             throw e;
