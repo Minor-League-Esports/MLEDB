@@ -216,7 +216,9 @@ export abstract class PlayerAccountsCommand {
 
     }
 
-    @Command("accounts")
+    //TODO: below is the implemetaion for a parameter. Use for ticket #166.
+    // @Command("accounts :mleid")
+    @Command ("accounts")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Get all linked tracker accounts for yourself",
@@ -230,14 +232,11 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage): Promise<void> {
-
-        //TODO: below is the implemetaion for a parameter. Use for ticket #166.
-
         // if (!command.args["mleid"]) {
         //     await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
         //     return;
         // }
-
+        //
         // const mleid = command.args["mleid"];
         // try {
         //     let accounts: PlayerAccount[];
@@ -249,7 +248,7 @@ export abstract class PlayerAccountsCommand {
         //         accounts = await this.playerAccountService.getPlayerAccountsByMLEID(mleid);
         //         player = await this.playerService.getPlayerByMLEID(mleid, true);
         //     }
-        //     await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker} | ${a.platformId}`).join("\n")}`);
+        //     await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker.split(" ").join("%20")} | ${a.platformId}`).join("\n")}`);
         // } catch (_e) {
         //     const e: Error = _e;
         //     if (e instanceof NotFoundError) {
@@ -261,7 +260,7 @@ export abstract class PlayerAccountsCommand {
         try{
             const accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
             const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-            await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker} | ${a.platformId}`).join("\n")}`);
+            await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker.split(" ").join("%20")} | ${a.platformId}`).join("\n")}`);
         }catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {
