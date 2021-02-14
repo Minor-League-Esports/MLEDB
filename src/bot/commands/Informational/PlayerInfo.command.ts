@@ -26,7 +26,7 @@ export abstract class PlayerInfoCommand {
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("salary", 10000)
+        RateLimitGuard("salary", 10)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,

@@ -26,7 +26,7 @@ export abstract class StartScrimCommand {
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("queueScrim", 30000)
+        RateLimitGuard("queueScrim", 30)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,

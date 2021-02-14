@@ -34,7 +34,7 @@ export abstract class HelpCommand {
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("help", 1000)
+        RateLimitGuard("help", 1)
     )
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {
