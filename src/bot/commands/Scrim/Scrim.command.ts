@@ -55,47 +55,4 @@ export abstract class StartScrimCommand {
         );
         await this.scrimStateService.start(scrim);
     }
-
-    @Command("killscrimbydiscordid :id")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.LO) // TODO: this needs to be LO
-    )
-    @Infos({
-        authTier: AuthenticationTier.LO,
-        description: "Kill a scrim by discordId. Not recommended unless the results of this scrim don't matter.",
-    })
-    @MLECommand()
-    async killScrims(command: CommandMessage): Promise<void> {
-        if (command.deletable) {
-            command.delete();
-        }
-        if (!command.args["id"]) {
-            command.reply("You must provide a discordId.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
-
-        const scrim = this.scrimManagerService.getScrimBySnowflake(command.args["id"]);
-        if (!scrim) {
-            command.reply("Scrim could not be found.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
-
-        if (await this.scrimManagerService.purgeScrim(command.args["id"])) {
-            command.reply("Scrim successfully purged.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-        }
-    }
 }
