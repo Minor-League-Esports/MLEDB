@@ -10,6 +10,7 @@ import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
+import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimSetupService} from "./ScrimSetupService";
 
 class SeriesPlayerRecord {
@@ -64,24 +65,17 @@ export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
+    @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
 
     async getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        return new MessageEmbed()
+        return (await this.scrimQueuingService.getBaseEmbed(scrim))
             .setTitle("Waiting for lobby name and password from scrim creator...")
-            .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.")
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp();
+            .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.");
     }
 
     async getLobbyCollectionEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
+        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim))
             .addField(...(await this.getEmbedFieldLobbyInfo(scrim)))
             .addField(...(await this.getEmbedFieldLobbyInstructions()))
             .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE);
@@ -101,13 +95,9 @@ export class ScrimPendingService implements IScrimPendingService {
     }
 
     async getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed> {
-        const embed = new MessageEmbed()
+        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim))
             .setTitle("Your queue is almost complete!")
             .setDescription(await this.getLobbyInfoDescription(scrim))
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPlayers(scrim)));
 
@@ -132,12 +122,8 @@ export class ScrimPendingService implements IScrimPendingService {
     }
 
     async getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const output = new MessageEmbed()
+        const output = (await this.scrimQueuingService.getBaseEmbed(scrim))
             .setTitle("Awaiting results...")
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp()
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPlayers(scrim)));
         if(scrim.scrimType !== ScrimType.ROUND_ROBIN) {
@@ -151,11 +137,7 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const replays = await this.scrimInternalService.getSeriesReplays(scrim);
-        const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(scrim.league))
-            .setThumbnail(await this.brandingService.getLeagueBadge(scrim.league))
-            .setFooter(await this.brandingService.getRandomFooter())
-            .setTimestamp();
+        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim));
 
         const playerRecords: Array<SeriesPlayerRecord> = (await this.scrimInternalService.getPlayers(scrim))
             .map(e => new SeriesPlayerRecord(e, replays))
