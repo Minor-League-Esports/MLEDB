@@ -215,7 +215,7 @@ export interface BallchasingApiTeamStats {
 
 export interface BallchasingApiTeam {
     color: string;
-    name: string;
+    name?: string;
     players: BallchasingApiPlayer[];
     stats: BallchasingApiTeamStats;
 }
