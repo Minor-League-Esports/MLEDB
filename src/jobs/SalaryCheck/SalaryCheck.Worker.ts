@@ -17,7 +17,7 @@ class SalaryCheck implements ISalaryCheck {
     }
 }
 
-// TODO: talk with Soviet about Worker / Queue refactoring
+// TODO: talk with Soviet about BaseWorker / Queue refactoring
 async function run() {
     const s = new SalaryCheck();
     s.run();
