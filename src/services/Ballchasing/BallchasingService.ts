@@ -175,6 +175,7 @@ export class BallchasingService implements IBallchasingService {
         const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
             const aTeamCoreStats = new TeamCoreStats();
             aTeamCoreStats.color = color;
+            //TODO: HANDLE TEAM BY LOOKING THE THING UP IT IS STORED IN rawData.name
             aTeamCoreStats.goals = rawData.stats.core.goals;
             aTeamCoreStats.goals_against = rawData.stats.core.goals_against;
             aTeamCoreStats.possession_time = rawData.stats.ball.possession_time;
