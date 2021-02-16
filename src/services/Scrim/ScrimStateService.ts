@@ -53,7 +53,7 @@ export interface IScrimStateService {
     
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
     
-    pullReplayData: (scrim: ScrimInternal) => Promise<void>;
+    pullReplays: (scrim: ScrimInternal) => Promise<void>;
     
     confirmReplays: (scrim: ScrimInternal) => Promise<void>;
     
@@ -117,7 +117,7 @@ export class ScrimStateService implements IScrimStateService {
 
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
-            case ScrimState.PULL_REPLAY_DATA:
+            case ScrimState.PULL_REPLAYS:
                 return await this.set(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.DONE:
@@ -153,7 +153,7 @@ export class ScrimStateService implements IScrimStateService {
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
             // I promise the 4:20 thing was a coincidence. 
             case ScrimState.CHECK_REPLAYS:
-            case ScrimState.PULL_REPLAY_DATA:
+            case ScrimState.PULL_REPLAYS:
                 return {
                     attempts: 10,
                     backoff: {
@@ -562,7 +562,8 @@ export class ScrimStateService implements IScrimStateService {
      * TODO: Diagnose precisely which replays are needed? Would be big brain to get done.
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
-        // If these are uneven then we somehow lost a Ballchasing response, which is an issue.
+        // If we have no upload responses, but we've collected replays, 
+        // then something went wrong retrieving the uploads.
         if (!scrim.replayUploadResponses.length && scrim.replayFilesCollected) {
             await this.scrimInternalService.setCancel(scrim, "Error uploading replays.");
             await this.scrimManagerService.saveScrim(scrim);
@@ -625,7 +626,7 @@ export class ScrimStateService implements IScrimStateService {
             replayErrorMessage.delete();
         }
         if (!scrim.seriesReplays.length) {
-            await this.set(scrim, ScrimState.PULL_REPLAY_DATA);
+            await this.set(scrim, ScrimState.PULL_REPLAYS);
             return;
         }
 
@@ -684,7 +685,7 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * Try to download replays and save the data.
      */
-    pullReplayData = async (scrim: ScrimInternal): Promise<void> => {
+    pullReplays = async (scrim: ScrimInternal): Promise<void> => {
         try {
             const seriesReplays = await Promise.all(
                 (await this.scrimInternalService.getReplayUploadResponses(scrim))
@@ -698,6 +699,9 @@ export class ScrimStateService implements IScrimStateService {
             await this.set(scrim, ScrimState.CHECK_REPLAYS);
         } catch (e) {
             throw new Error("Replays not available from Ballchasing yet.");
+        }
+        catch { 
+            throw new Error("Failed to download or parse replays.");
         }
     }
 

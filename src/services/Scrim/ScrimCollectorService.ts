@@ -535,7 +535,6 @@ Expected Number of Responses: \`${scrim.replayFilesCollected}\`
         }
 
         // After we get the replay data back, save it to the scrim.
-        // This is delayed beyond this collector closing, and gets checked in the state loop.
         try {
             const uploadData = await Promise.all(uploadDataPromises);
             if (message.deletable) {
