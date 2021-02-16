@@ -659,7 +659,6 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
     isRequeueAllowed = async (scrim: ScrimInternal): Promise<boolean> => {
         const legalStates = [
             ScrimState.CHECK_REPLAYS,
-            ScrimState.AWAIT_BALLCHASING,
             ScrimState.PULL_REPLAY_DATA,
             ScrimState.CONFIRM_REPLAYS,
             ScrimState.DONE,

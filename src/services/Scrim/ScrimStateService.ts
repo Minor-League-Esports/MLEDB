@@ -18,13 +18,14 @@ import {IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Mode} from "../../models/db/Enums/Mode";
 import {ScheduledQueue} from "../../jobs/helpers";
+import {JobsOptions} from "bullmq";
 
 export interface IScrimStateService {
     onReady: () => Promise<void>;
 
     start: (scrim: ScrimInternal, state?: ScrimState) => Promise<void>;
 
-    set: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
+    newJob: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
 
     checkSettings: (scrim: ScrimInternal) => Promise<void>;
 
@@ -49,8 +50,6 @@ export interface IScrimStateService {
     collectLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
 
     checkReplays: (scrim: ScrimInternal) => Promise<void>;
-
-    awaitBallchasing: (scrim: ScrimInternal) => Promise<void>;
     
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
     
@@ -104,35 +103,34 @@ export class ScrimStateService implements IScrimStateService {
     start = async (scrim: ScrimInternal, state = ScrimState.COLLECT_SETTINGS): Promise<void> => {
         switch (state) {
             case ScrimState.COLLECT_SETTINGS:
-                return await this.set(scrim, ScrimState.CHECK_SETTINGS);
+                return await this.newJob(scrim, ScrimState.CHECK_SETTINGS);
 
             case ScrimState.COLLECT_PLAYERS:
             case ScrimState.COLLECT_PINGS:
             case ScrimState.FULL:
             case ScrimState.EMPTY:
                 await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
-                return await this.set(scrim, ScrimState.CHECK_PLAYERS);
+                return await this.newJob(scrim, ScrimState.CHECK_PLAYERS);
 
             case ScrimState.COLLECT_LOBBY_INFO:
-                return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
+                return await this.newJob(scrim, ScrimState.CHECK_LOBBY_INFO);
 
             case ScrimState.COLLECT_REPLAYS:
-            case ScrimState.AWAIT_BALLCHASING:
             case ScrimState.CONFIRM_REPLAYS:
             case ScrimState.PULL_REPLAY_DATA:
-                return await this.set(scrim, ScrimState.CHECK_REPLAYS);
+                return await this.newJob(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.DONE:
             case ScrimState.CANCEL:
-                return await this.set(scrim, state);
+                return await this.newJob(scrim, state);
 
             default:
                 await this.scrimInternalService.setCancel(scrim, "Initialization error, cancelling scrim.");
-                return await this.set(scrim, ScrimState.CANCEL);
+                return await this.newJob(scrim, ScrimState.CANCEL);
         }
     }
 
-    set = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
+    newJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
         // If something somewhere set a cancel reason, 
         // inform every player of the reason,
         // then force the ScrimState to be DONE.
@@ -146,7 +144,27 @@ export class ScrimStateService implements IScrimStateService {
 
         await this.scrimInternalService.setState(scrim, state);
         await this.scrimQueuePromise;
-        this.scrimQueue.queue.add(state, scrim);
+        this.scrimQueue.queue.add(state, scrim, this.getJobsOpts(state));
+    }
+
+    getJobsOpts = (state: ScrimState): JobsOptions => { 
+        switch (state) {
+            // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
+            // It's rather long because it's not uncommon for Ballchasing to have some downtime.
+            // I promise the 4:20 thing was a coincidence. 
+            case ScrimState.CHECK_REPLAYS:
+            case ScrimState.PULL_REPLAY_DATA:
+                return {
+                    attempts: 10,
+                    backoff: {
+                        type: "exponential",
+                        delay: 30000
+                    }
+                };
+            
+            default:
+                return {};
+        }
     }
 
     /**
@@ -163,11 +181,11 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         if (scrim.collectConfirmationFrom.length) {
-            await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
+            await this.newJob(scrim, ScrimState.CONFIRM_SETTINGS);
             return;
         }
 
-        await this.set(scrim, ScrimState.COLLECT_SETTINGS);
+        await this.newJob(scrim, ScrimState.COLLECT_SETTINGS);
     }
 
     /**
@@ -181,8 +199,8 @@ export class ScrimStateService implements IScrimStateService {
         }
         if (scrim.isDirty) {
             await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
+            await this.scrimInternalService.clean(scrim);
         }
-        await this.scrimInternalService.clean(scrim);
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.scrimCollectorService.collectScrimSettings(scrim), {
@@ -200,8 +218,7 @@ export class ScrimStateService implements IScrimStateService {
                 }
             }
 
-
-            await this.set(
+            await this.newJob(
                 scrim,
                 ScrimState.CHECK_SETTINGS
             );
@@ -247,10 +264,10 @@ export class ScrimStateService implements IScrimStateService {
 
                 await this.scrimManagerService.saveScrimSettings(scrim);
 
-                await this.set(scrim, ScrimState.CHECK_PLAYERS);
+                await this.newJob(scrim, ScrimState.CHECK_PLAYERS);
             } else {
                 await this.scrimInternalService.setCancel(scrim, "Your confirmation has timed out, setup cancelled.");
-                await this.set(scrim, ScrimState.CANCEL);
+                await this.newJob(scrim, ScrimState.CANCEL);
             }
         });
         collector.start();
@@ -276,15 +293,15 @@ export class ScrimStateService implements IScrimStateService {
         // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
             await this.scrimInternalService.getCollectConfirmationFrom(scrim)
-                ? await this.set(scrim, ScrimState.CONFIRM_PINGS)
-                : await this.set(scrim, ScrimState.COLLECT_PINGS);
+                ? await this.newJob(scrim, ScrimState.CONFIRM_PINGS)
+                : await this.newJob(scrim, ScrimState.COLLECT_PINGS);
             return;
         }
 
         if (await this.scrimInternalService.isFull(scrim)) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            await this.set(scrim, ScrimState.FULL);
+            await this.newJob(scrim, ScrimState.FULL);
 
             return;
         }
@@ -292,7 +309,7 @@ export class ScrimStateService implements IScrimStateService {
         // We only care about the scrim being empty if there's no host
         if (await this.scrimInternalService.isEmpty(scrim) &&
             !scrim.isHosted) {
-            await this.set(scrim, ScrimState.EMPTY);
+            await this.newJob(scrim, ScrimState.EMPTY);
             return;
         }
 
@@ -301,12 +318,12 @@ export class ScrimStateService implements IScrimStateService {
         // If lastReactor is not set when we reach this, that means the
         // COLLECT_PLAYERS collector timed out, and we want to cancel
         if (scrim.lastReactor) {
-            await this.set(scrim, ScrimState.COLLECT_PLAYERS);
+            await this.newJob(scrim, ScrimState.COLLECT_PLAYERS);
             return;
         }
 
         await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to timing out.");
-        await this.set(scrim, ScrimState.CANCEL);
+        await this.newJob(scrim, ScrimState.CANCEL);
     }
 
     /**
@@ -334,7 +351,7 @@ export class ScrimStateService implements IScrimStateService {
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
-            await this.set(
+            await this.newJob(
                 await this.scrimManagerService.getScrimBySnowflake(queueMessage.id),
                 ScrimState.CHECK_PLAYERS
             );
@@ -377,7 +394,7 @@ export class ScrimStateService implements IScrimStateService {
             if (pingsMessage.deletable) {
                 await pingsMessage.delete();
             }
-            await this.set(
+            await this.newJob(
                 scrim,
                 ScrimState.CHECK_PLAYERS
             );
@@ -447,7 +464,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.clearPingsMessage(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.CHECK_PLAYERS);
+            await this.newJob(scrim, ScrimState.CHECK_PLAYERS);
         });
         collector.start();
     }
@@ -455,12 +472,12 @@ export class ScrimStateService implements IScrimStateService {
     full = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.generateTeams(scrim);
         await this.scrimInternalService.generateGameOrder(scrim);
-        await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
+        await this.newJob(scrim, ScrimState.CHECK_LOBBY_INFO);
     }
 
     empty = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to being empty.");
-        await this.set(scrim, ScrimState.CANCEL);
+        await this.newJob(scrim, ScrimState.CANCEL);
     }
 
     /**
@@ -495,7 +512,7 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         if (!scrim.lobbyName || !scrim.lobbyPass) {
-            await this.set(scrim, ScrimState.COLLECT_LOBBY_INFO);
+            await this.newJob(scrim, ScrimState.COLLECT_LOBBY_INFO);
             return;
         }
 
@@ -506,7 +523,14 @@ export class ScrimStateService implements IScrimStateService {
                 ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
         }
 
-        await this.set(scrim, ScrimState.CHECK_REPLAYS);
+        // If this is casual then we don't care about replays
+        // Otherwise we care about replays
+        if (scrim.scrimType === ScrimType.CASUAL) {
+            await this.newJob(scrim, ScrimState.DONE);
+            return;
+        } else {
+            await this.newJob(scrim, ScrimState.CHECK_REPLAYS);
+        }
     }
 
     /**
@@ -528,7 +552,7 @@ export class ScrimStateService implements IScrimStateService {
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
-            await this.set(
+            await this.newJob(
                 await this.scrimManagerService.getScrimBySnowflake(lobbyMessage.id),
                 ScrimState.CHECK_LOBBY_INFO
             );
@@ -546,18 +570,14 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
-        // We don't care about casual replays to go to the end.
-        if (scrim.scrimType === ScrimType.CASUAL) {
-            await this.set(scrim, ScrimState.DONE);
-            return;
-        }
-
+        // If these are uneven then we somehow lost a Ballchasing response, which is an issue.
         if (!scrim.replayUploadResponses.length && scrim.replayFilesCollected) {
             await this.scrimInternalService.setCancel(scrim, "Error uploading replays.");
             await this.scrimManagerService.saveScrim(scrim);
-            await this.set(scrim, ScrimState.CANCEL);
+            await this.newJob(scrim, ScrimState.CANCEL);
             return;
         }
+
         // If there is no pending message, this is the first time we've looped through here, so send it.
         let pendingMessage = await this.scrimInternalService.getPendingMessage(scrim);
         if (!pendingMessage) {
@@ -568,16 +588,17 @@ export class ScrimStateService implements IScrimStateService {
 
         // Get replays if we don't have them yet.
         if (!await this.scrimInternalService.hasCollectedAllReplays(scrim)) {
-            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            await this.newJob(scrim, ScrimState.COLLECT_REPLAYS);
             return;
         }
 
         // We've collected all the replays so we're waiting on ballchasing to reply.
-        // Wait 10 seconds before looping back here.
+        // Throw an error because bullmq handles errors for us.
+        // The JobsOpts will force a retry of this state.
         if (!await this.scrimInternalService.hasUploadedAllReplays(scrim)) {
-            await this.set(scrim, ScrimState.AWAIT_BALLCHASING);
-            return;
+            throw new Error("Have not received all replay datas yet.");
         }
+
         // If any replays are errored, we need to ask for new replays and restart.
         // Send a message to ping everyone in the scrim asking for replays, and go back to COLLECT_REPLAYS
         let replayErrorMessage = await this.scrimInternalService.getReplayErrorMessage(scrim);
@@ -600,7 +621,7 @@ export class ScrimStateService implements IScrimStateService {
             }
 
             await this.scrimInternalService.resetReplays(scrim);
-            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            await this.newJob(scrim, ScrimState.COLLECT_REPLAYS);
             return;
         }
 
@@ -612,7 +633,7 @@ export class ScrimStateService implements IScrimStateService {
             replayErrorMessage.delete();
         }
         if (!scrim.seriesReplays.length) {
-            await this.set(scrim, ScrimState.PULL_REPLAY_DATA);
+            await this.newJob(scrim, ScrimState.PULL_REPLAY_DATA);
             return;
         }
 
@@ -624,35 +645,21 @@ export class ScrimStateService implements IScrimStateService {
                 scrim,
                 [...await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e)))]
             );
-            await this.set(scrim, ScrimState.CONFIRM_REPLAYS);
+            await this.newJob(scrim, ScrimState.CONFIRM_REPLAYS);
             return;
         }
+
         // If we're back here, that means somebody verified or cancelled.
         // If we got verified, then end it.
         // Otherwise, start the replay process over again.
         if (scrim.hasConfirmed.length) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.DONE);
+            await this.newJob(scrim, ScrimState.DONE);
             return;
         } else {
             await this.scrimInternalService.resetReplays(scrim);
-            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            await this.newJob(scrim, ScrimState.COLLECT_REPLAYS);
             return;
-        }
-    }
-
-    /**
-     * Wait 10 seconds before checking if replays have processed and pulled yet.
-     *
-     * TODO: Should players be allowed to re-queue once we get to this point?
-     * How long it is until this step is complete depends on Ballchasing, not us.
-     * @param scrim
-     */
-    awaitBallchasing = async (scrim: ScrimInternal): Promise<void> => {
-        await new Promise(resolve => setTimeout(resolve, 10000));
-        scrim = await this.scrimManagerService.getScrimBySnowflake(scrim.authorDiscordId);
-        if (scrim && scrim.state === ScrimState.AWAIT_BALLCHASING) {
-            await this.set(scrim, ScrimState.CHECK_REPLAYS);
         }
     }
 
@@ -675,7 +682,7 @@ export class ScrimStateService implements IScrimStateService {
             timeout: 7200000 // TODO: 2 hours, might need to be fine-tuned to how long each scrim is
         });
         collector.finally(async () => {
-            await this.set(
+            await this.newJob(
                 scrim,
                 ScrimState.CHECK_REPLAYS
             );
@@ -698,10 +705,9 @@ export class ScrimStateService implements IScrimStateService {
             await this.dls.debug(`Got the following SeriesReplay objects:\`\`\`${JSON.stringify(seriesReplays, null, 2)}\`\`\``, "DEBUG: pullReplayData");
 
             await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
+            await this.newJob(scrim, ScrimState.CHECK_REPLAYS);
         } catch (e) {
-            await this.dls.debug(`Encountered an error\n${e.message}\n\`\`\`${e.stack}\`\`\``, "DEBUG: pullReplayData");
-        } finally {
-            await this.set(scrim, ScrimState.CHECK_REPLAYS);
+            throw new Error("Replays not available from Ballchasing yet.");
         }
     }
 
@@ -737,7 +743,7 @@ export class ScrimStateService implements IScrimStateService {
             timeout: 3600000 // 1 hour
         });
         collector.finally(async () => {
-            await this.set(
+            await this.newJob(
                 scrim,
                 ScrimState.CHECK_REPLAYS
             );
