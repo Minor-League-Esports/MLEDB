@@ -275,7 +275,6 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Cycle through the collection of players until we are full or empty.
-     * @param scrim
      */
     checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
         // We need to prep the queue message if it doesn't exist
@@ -302,7 +301,6 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             await this.newJob(scrim, ScrimState.FULL);
-
             return;
         }
 
@@ -328,7 +326,6 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
-     * @param scrim
      */
     collectPlayers = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
@@ -363,7 +360,6 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * Ping the reactor asking for them to ping their teammates.
      * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
-     * @param scrim
      */
     collectPings = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
@@ -406,7 +402,6 @@ export class ScrimStateService implements IScrimStateService {
      * Open a collector for confirmations from every player pinged to join a scrim.
      * Collect every reaction, and check after each one to see if we can run .finally()
      * This is a single collector for every reaction because we can't be certain we don't receive rapid collections.
-     * @param scrim
      */
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
         const pingsMessage = await this.scrimInternalService.getPingsMessage(scrim);
@@ -485,7 +480,6 @@ export class ScrimStateService implements IScrimStateService {
      * Otherwise, prompt the host for lobby info and let the players know the lobby is being made.
      *
      * If the lobby info is set, send the DM out and go to collecting replays.
-     * @param scrim
      */
     checkLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
@@ -536,7 +530,6 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * Collect the name, pass, and confirmation with 1 collector.
      * If the player does anything except confirm here, the collector fails and the scrim is cancelled.
-     * @param scrim
      */
     collectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
         const lobbyMessage = await this.scrimInternalService.getLobbyMessage(scrim);
@@ -567,7 +560,6 @@ export class ScrimStateService implements IScrimStateService {
      *
      * If any replays are errored after processing, scrap our collection and ask for replays again.
      * TODO: Diagnose precisely which replays are needed? Would be big brain to get done.
-     * @param scrim
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
         // If these are uneven then we somehow lost a Ballchasing response, which is an issue.
@@ -665,7 +657,6 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * This is a single collector for all messages because we can't be certain we don't receive rapid collections.
-     * @param scrim
      */
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
         const pendingMessage = await this.scrimInternalService.getPendingMessage(scrim);
@@ -692,7 +683,6 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Try to download replays and save the data.
-     * @param scrim
      */
     pullReplayData = async (scrim: ScrimInternal): Promise<void> => {
         try {
@@ -717,7 +707,6 @@ export class ScrimStateService implements IScrimStateService {
      *
      * TODO: Add internal verifications to ensure all the correct team matchups are there,
      * and that the time stamps at least *partially* make sense.
-     * @param scrim
      */
     confirmReplays = async (scrim: ScrimInternal): Promise<void> => {
         let pendingMessage = await this.scrimInternalService.getPendingMessage(scrim);
@@ -761,7 +750,6 @@ export class ScrimStateService implements IScrimStateService {
      * TODO: Save scrim results to a leaderboard of some kind.
      * TODO: Do scrim points calculations.
      * TODO: Do elo calculations.
-     * @param scrim
      */
     done = async (scrim: ScrimInternal): Promise<void> => {
         const messages = [];
