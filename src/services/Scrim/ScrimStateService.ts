@@ -19,31 +19,51 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Mode} from "../../models/db/Enums/Mode";
 import {ScheduledQueue} from "../../jobs/helpers";
 
-
-
 export interface IScrimStateService {
     onReady: () => Promise<void>;
+
     start: (scrim: ScrimInternal, state?: ScrimState) => Promise<void>;
+
     set: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
+
     goToCollectSettings: (scrim: ScrimInternal) => Promise<void>;
+
     checkSettings: (scrim: ScrimInternal) => Promise<void>;
+
     collectSettings: (scrim: ScrimInternal) => Promise<void>;
+
     confirmSettings: (scrim: ScrimInternal) => Promise<void>;
+
     goToCollectPlayers: (scrim: ScrimInternal) => Promise<void>;
+
     checkPlayers: (scrim: ScrimInternal) => Promise<void>;
+
     collectPlayers: (scrim: ScrimInternal) => Promise<void>;
+    
     collectPings: (scrim: ScrimInternal) => Promise<void>;
+
     confirmPings: (scrim: ScrimInternal) => Promise<void>;
+
     full: (scrim: ScrimInternal) => Promise<void>;
+
     empty: (scrim: ScrimInternal) => Promise<void>;
+    
     goToCollectLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
+
     checkLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
+
     collectLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
+
     checkReplays: (scrim: ScrimInternal) => Promise<void>;
+
     awaitBallchasing: (scrim: ScrimInternal) => Promise<void>;
+    
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
+    
     pullReplayData: (scrim: ScrimInternal) => Promise<void>;
+    
     confirmReplays: (scrim: ScrimInternal) => Promise<void>;
+    
     done: (scrim: ScrimInternal) => Promise<void>;
 }
 
@@ -60,7 +80,6 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
-
 
     scrimQueue: ScheduledQueue;
     scrimQueuePromise: Promise<void>;
@@ -123,7 +142,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     set = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
-        // If something somewhere set a cancel reason,
+        // If something somewhere set a cancel reason, 
         // inform every player of the reason,
         // then force the ScrimState to be DONE.
         if (scrim.cancel) {
@@ -134,130 +153,7 @@ export class ScrimStateService implements IScrimStateService {
             state = ScrimState.DONE;
         }
 
-        // Each state's expected possible resulting states are commented above it
         await this.scrimInternalService.setState(scrim, state);
-        // switch (state) {
-        //
-        //     // CHECK_SETTINGS
-        //     case ScrimState.GO_TO_COLLECT_SETTINGS: {
-        //         await this.goToCollectSettings(scrim);
-        //         break;
-        //     }
-        //
-        //     // COLLECT_SETTINGS
-        //     // CONFIRM_SETTINGS
-        //     case ScrimState.CHECK_SETTINGS: {
-        //         await this.checkSettings(scrim);
-        //         break;
-        //     }
-        //
-        //     // CHECK_SETTINGS
-        //     case ScrimState.COLLECT_SETTINGS: {
-        //         await this.collectSettings(scrim);
-        //         break;
-        //     }
-        //
-        //     // GO_TO_COLLECT_PLAYERS
-        //     case ScrimState.CONFIRM_SETTINGS: {
-        //         await this.confirmSettings(scrim);
-        //         break;
-        //     }
-        //
-        //     // CHECK_PLAYERS
-        //     case ScrimState.GO_TO_COLLECT_PLAYERS:
-        //         await this.goToCollectPlayers(scrim);
-        //         break;
-        //
-        //     // COLLECT_PLAYERS
-        //     // COLLECT_PINGS
-        //     // CONFIRM_PINGS
-        //     // FULL
-        //     // EMPTY
-        //     // CANCELLED
-        //     case ScrimState.CHECK_PLAYERS:
-        //         await this.checkPlayers(scrim);
-        //         break;
-        //
-        //     // CHECK_PLAYERS
-        //     case ScrimState.COLLECT_PLAYERS:
-        //         await this.collectPlayers(scrim);
-        //         break;
-        //
-        //     // CHECK_PLAYERS
-        //     case ScrimState.COLLECT_PINGS:
-        //         await this.collectPings(scrim);
-        //         break;
-        //
-        //     // CHECK_PLAYERS
-        //     case ScrimState.CONFIRM_PINGS:
-        //         await this.confirmPings(scrim);
-        //         break;
-        //
-        //     // GO_TO_COLLECT_LOBBY_INFO
-        //     case ScrimState.FULL:
-        //         await this.full(scrim);
-        //         break;
-        //
-        //     // CANCEL
-        //     case ScrimState.EMPTY:
-        //         await this.empty(scrim);
-        //         break;
-        //
-        //     // CHECK_LOBBY_INFO
-        //     case ScrimState.GO_TO_COLLECT_LOBBY_INFO:
-        //         await this.goToCollectLobbyInfo(scrim);
-        //         break;
-        //
-        //     // COLLECT_LOBBY_INFO
-        //     // CHECK_REPLAYS
-        //     case ScrimState.CHECK_LOBBY_INFO:
-        //         await this.checkLobbyInfo(scrim);
-        //         break;
-        //
-        //     // CHECK_LOBBY_INFO
-        //     case ScrimState.COLLECT_LOBBY_INFO:
-        //         await this.collectLobbyInfo(scrim);
-        //         break;
-        //
-        //     // COLLECT_REPLAYS
-        //     // AWAIT_BALLCHASING
-        //     // PULL_REPLAY_DATA
-        //     // CONFIRM_REPLAYS
-        //     // DONE
-        //     case ScrimState.CHECK_REPLAYS:
-        //         await this.checkReplays(scrim);
-        //         break;
-        //
-        //     // CHECK_REPLAYS
-        //     case ScrimState.COLLECT_REPLAYS:
-        //         await this.collectReplays(scrim);
-        //         break;
-        //
-        //     // CHECK_REPLAYS
-        //     case ScrimState.AWAIT_BALLCHASING:
-        //         await this.awaitBallchasing(scrim);
-        //         break;
-        //
-        //     // CHECK_REPLAYS
-        //     case ScrimState.PULL_REPLAY_DATA:
-        //         await this.pullReplayData(scrim);
-        //         break;
-        //
-        //     // CHECK_REPLAYS
-        //     case ScrimState.CONFIRM_REPLAYS:
-        //         try {
-        //             await this.confirmReplays(scrim);
-        //         } catch (e) {
-        //             await this.dls.reportException(e, "CONFIRM_REPLAYS");
-        //         }
-        //         break;
-        //
-        //     // it dies here goodbye panCry
-        //     case ScrimState.DONE:
-        //     default:
-        //         await this.done(scrim);
-        //         break;
-        // }
         await this.scrimQueuePromise;
         this.scrimQueue.queue.add(state, scrim);
     }
