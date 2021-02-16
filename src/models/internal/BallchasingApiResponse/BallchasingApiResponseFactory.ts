@@ -561,12 +561,13 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
     const output: any = {};
 
     if (data.hasOwnProperty("color")
-        && data.hasOwnProperty("name")
-        && data.hasOwnProperty("players")
-        && Array.isArray(data.players)
-        && data.hasOwnProperty("stats")) {
+    && data.hasOwnProperty("name")
+    && data.hasOwnProperty("players")
+    && Array.isArray(data.players)
+    && data.hasOwnProperty("stats")) {
+
         output.color = data.color.toString();
-        output.name = data.color.toString();
+        output.name = data.name?.toString() ?? data.color.toString();
         output.players = data.players.map(BallchasingApiPlayerFactory);
         output.stats = BallchasingApiTeamStatsFactory(data.stats);
 
@@ -665,7 +666,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.overtime = data.overtime?.toString().toLowerCase() === "true";
         if (output.overtime) {
             output.overtime_seconds = Number.parseInt(data.overtime_seconds);
-        }else{
+        } else {
             output.overtime_seconds = 0;
         }
         output.season = Number.parseInt(data.season.toString());
