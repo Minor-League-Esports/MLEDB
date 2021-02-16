@@ -26,15 +26,11 @@ export interface IScrimStateService {
 
     set: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
 
-    goToCollectSettings: (scrim: ScrimInternal) => Promise<void>;
-
     checkSettings: (scrim: ScrimInternal) => Promise<void>;
 
     collectSettings: (scrim: ScrimInternal) => Promise<void>;
 
     confirmSettings: (scrim: ScrimInternal) => Promise<void>;
-
-    goToCollectPlayers: (scrim: ScrimInternal) => Promise<void>;
 
     checkPlayers: (scrim: ScrimInternal) => Promise<void>;
 
@@ -47,8 +43,6 @@ export interface IScrimStateService {
     full: (scrim: ScrimInternal) => Promise<void>;
 
     empty: (scrim: ScrimInternal) => Promise<void>;
-    
-    goToCollectLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
 
     checkLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
 
@@ -107,7 +101,7 @@ export class ScrimStateService implements IScrimStateService {
             : console.log("No scrims found.");
     }
 
-    start = async (scrim: ScrimInternal, state = ScrimState.GO_TO_COLLECT_SETTINGS): Promise<void> => {
+    start = async (scrim: ScrimInternal, state = ScrimState.COLLECT_SETTINGS): Promise<void> => {
         switch (state) {
             case ScrimState.COLLECT_SETTINGS:
                 return await this.set(scrim, ScrimState.CHECK_SETTINGS);
@@ -128,9 +122,6 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.PULL_REPLAY_DATA:
                 return await this.set(scrim, ScrimState.CHECK_REPLAYS);
 
-            case ScrimState.GO_TO_COLLECT_SETTINGS:
-            case ScrimState.GO_TO_COLLECT_PLAYERS:
-            case ScrimState.GO_TO_COLLECT_LOBBY_INFO:
             case ScrimState.DONE:
             case ScrimState.CANCEL:
                 return await this.set(scrim, state);
@@ -159,26 +150,18 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Send the setup message and save it to the scrim.
-     * Add reactions without awaiting so that users will be able to add reactions at will.
+     * If the user has selected submit, go to confirmation.
+     * Otherwise, loop back to collect another reaction.
      */
-    goToCollectSettings = async (scrim: ScrimInternal): Promise<void> => {
+    checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
             setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
                 ?.send(await this.scrimSetupService.getSetupEmbed(scrim)) as Message;
             await this.scrimInternalService.setSetupMessage(scrim, setupMessage);
+            this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
         }
-        this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
 
-        await this.set(scrim, ScrimState.CHECK_SETTINGS);
-    }
-
-    /**
-     * If the user has selected submit, go to confirmation.
-     * Otherwise, loop back to collect another reaction.
-     */
-    checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         if (scrim.collectConfirmationFrom.length) {
             await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
             return;
@@ -249,8 +232,22 @@ export class ScrimStateService implements IScrimStateService {
         });
         collector.finally(async () => {
             if (scrim.hasConfirmed.length) {
+                await this.scrimInternalService.setCreatedTime(scrim);
                 await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-                await this.set(scrim, ScrimState.GO_TO_COLLECT_PLAYERS);
+                
+                if (scrim.isHosted) {
+                    await this.scrimInternalService.removePlayer(
+                        scrim,
+                        await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
+                    );
+                }
+
+                (await this.scrimInternalService.getSetupMessage(scrim))
+                    ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
+
+                await this.scrimManagerService.saveScrimSettings(scrim);
+
+                await this.set(scrim, ScrimState.CHECK_PLAYERS);
             } else {
                 await this.scrimInternalService.setCancel(scrim, "Your confirmation has timed out, setup cancelled.");
                 await this.set(scrim, ScrimState.CANCEL);
@@ -260,41 +257,19 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Send the scrim queuing embed, on which players may react to join the scrim.
-     * Add reactions without awaiting so that users will be able to add reactions at will.
-     * Save the scrim settings for next time this player queues.
+     * Cycle through the collection of players until we are full or empty.
+     * @param scrim
      */
-    goToCollectPlayers = async (scrim: ScrimInternal): Promise<void> => {
-        await this.scrimInternalService.setCreatedTime(scrim);
-        await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-        scrim.hasConfirmed = [];
-        if (scrim.isHosted) {
-            await this.scrimInternalService.removePlayer(
-                scrim,
-                await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
-            );
-        }
-
+    checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
+        // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
             queueMessage = await (await this.scrimChannelService.getScrimChannel())
                 .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
             await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
+            this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
         }
-        this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
 
-        (await this.scrimInternalService.getSetupMessage(scrim))
-            ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
-
-        await this.scrimManagerService.saveScrimSettings(scrim);
-        await this.set(scrim, ScrimState.CHECK_PLAYERS);
-    }
-
-    /**
-     * Cycle through the collection of players until we are full or empty.
-     * @param scrim
-     */
-    checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
         // Get confirmation if we already have the pings,
         // otherwise get the pings.
         //
@@ -480,25 +455,12 @@ export class ScrimStateService implements IScrimStateService {
     full = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.generateTeams(scrim);
         await this.scrimInternalService.generateGameOrder(scrim);
-        await this.set(scrim, ScrimState.GO_TO_COLLECT_LOBBY_INFO);
+        await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
     }
 
     empty = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to being empty.");
         await this.set(scrim, ScrimState.CANCEL);
-    }
-
-    /**
-     * Clean up after the CHECK_PLAYERS loop
-     * @param scrim
-     */
-    goToCollectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
-        const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
-        if (queueMessage?.deletable) {
-            queueMessage.delete();
-        }
-
-        await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
     }
 
     /**
@@ -509,6 +471,11 @@ export class ScrimStateService implements IScrimStateService {
      * @param scrim
      */
     checkLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
+        const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
+        if (queueMessage?.deletable) {
+            queueMessage.delete();
+        }
+
         if (!scrim.isHosted) {
             await this.scrimInternalService.generateLobbyInfo(scrim);
         } else {
