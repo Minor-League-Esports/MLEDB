@@ -1,5 +1,5 @@
 import {Job} from "bullmq";
-import {Worker} from "../helpers/Worker";
+import {BaseWorker} from "../helpers/BaseWorker";
 import {Jobs} from "../helpers/Jobs";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
@@ -9,7 +9,7 @@ import {IPlayerService} from "../../services/Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import { IDiscordLogService } from "../../services/DiscordLog/DiscordLogService";
 
-class RFAWorker extends Worker {
+class RFAWorker extends BaseWorker {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
