@@ -561,7 +561,6 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
     const output: any = {};
 
     if (data.hasOwnProperty("color")
-    && data.hasOwnProperty("name")
     && data.hasOwnProperty("players")
     && Array.isArray(data.players)
     && data.hasOwnProperty("stats")) {
