@@ -184,6 +184,11 @@ export class ScrimStateService implements IScrimStateService {
             this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
         }
 
+        const collected = await this.scrimInternalService.getCollected(scrim);
+        if (collected.emoji || collected.user) { 
+            await this.scrimCollectorService.applyCollectSettings(scrim);
+        }
+
         if (scrim.collectConfirmationFrom.length) {
             await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
             return;
@@ -207,7 +212,7 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
-        collector.add(this.scrimCollectorService.collectScrimSettings(scrim), {
+        collector.add(this.scrimCollectorService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 900000, // 15 minutes
             filter: (reaction: MessageReaction, user: User) => !user.bot

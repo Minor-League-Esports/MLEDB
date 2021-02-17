@@ -22,7 +22,7 @@ export interface IScrimCollectorService {
      * Collect reactions in DMs and create a scrim accordingly.
      * SUCCESS on any setting change.
      */
-    collectScrimSettings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+    applyCollectSettings(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Add a confirmation step to lessen accidental scrim channel spam.
@@ -70,6 +70,8 @@ export interface IScrimCollectorService {
      * SUCCESS on any reaction.
      */
     confirmReplays(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+
+    collectReaction(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 }
 
 @injectable()
@@ -84,13 +86,22 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
-    collectScrimSettings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+    collectReaction = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
             await reaction.users.remove(user.id);
         }
 
+        await this.scrimInternalService.setCollected(scrim, reaction, user);
+        return [CollectorHelperExitStatus.SUCCESS];
+    }
 
-        switch (reaction.emoji.name) {
+    applyCollectSettings = async (scrim: ScrimInternal): Promise<boolean> => {
+        const collected = await this.scrimInternalService.getCollected(scrim);
+        if (!collected.emoji || !collected.user) {
+            return false;
+        }
+
+        switch (collected.emoji.name) {
             case `${Unicode.CHECKMARK_GREEN}`:
                 await this.scrimInternalService.setCollectConfirmationFrom(
                     scrim,
@@ -159,7 +170,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
         }
 
-        return [CollectorHelperExitStatus.SUCCESS];
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 
     confirmScrimSettings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
