@@ -697,10 +697,7 @@ export class ScrimStateService implements IScrimStateService {
 
             await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
             await this.set(scrim, ScrimState.CHECK_REPLAYS);
-        } catch (e) {
-            throw new Error("Replays not available from Ballchasing yet.");
-        }
-        catch { 
+        } catch {
             throw new Error("Failed to download or parse replays.");
         }
     }
