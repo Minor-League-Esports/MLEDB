@@ -13,7 +13,7 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Player} from "../../models/db/Player/Player.type";
-import {ScrimType} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Mode} from "../../models/db/Enums/Mode";
