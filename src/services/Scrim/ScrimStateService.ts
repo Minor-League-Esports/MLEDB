@@ -100,11 +100,13 @@ export class ScrimStateService implements IScrimStateService {
             : console.log("No scrims found.");
     }
 
-    start = async (scrim: ScrimInternal, state = ScrimState.COLLECT_SETTINGS): Promise<void> => {
+    start = async (scrim: ScrimInternal, state = ScrimState.CHECK_SETTINGS): Promise<void> => {
         switch (state) {
+            case ScrimState.CHECK_SETTINGS:
             case ScrimState.COLLECT_SETTINGS:
                 return await this.set(scrim, ScrimState.CHECK_SETTINGS);
 
+            case ScrimState.CHECK_PLAYERS:
             case ScrimState.COLLECT_PLAYERS:
             case ScrimState.COLLECT_PINGS:
             case ScrimState.FULL:
@@ -112,9 +114,11 @@ export class ScrimStateService implements IScrimStateService {
                 await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
                 return await this.set(scrim, ScrimState.CHECK_PLAYERS);
 
+            case ScrimState.CHECK_LOBBY_INFO:
             case ScrimState.COLLECT_LOBBY_INFO:
                 return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
 
+            case ScrimState.CHECK_REPLAYS:
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
             case ScrimState.PULL_REPLAYS:
