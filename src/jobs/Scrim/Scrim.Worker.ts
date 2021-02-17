@@ -6,6 +6,7 @@ import {IScrimStateService} from "../../services/Scrim/ScrimStateService";
 import {TYPES} from "../../services/types";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 
 function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFunction> {
     return new Map<ScrimState, CallableFunction> (
@@ -32,6 +33,7 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     ScrimStateMap: Map<ScrimState, CallableFunction>;
@@ -55,7 +57,21 @@ class ScrimWorker extends BaseWorker {
     jobType(): Jobs {
         return Jobs.SCRIMS;
     }
+
+    onFailed = async (job: Job) => {
+        // If the job is meant to retry more, do nothing
+        if (job.opts.attempts &&
+            job.opts.attempts !== job.attemptsMade) {
+            return;
+        }
+        
+        // TODO: We definitely should not be saying ScrimJob to literally any player.
+        await this.sis.setCancel(job.data, "ScrimJob error.");
+        await this.sss.set(job.data, ScrimState.DONE);
+    }
 }
 
 const _ScrimWorker = new ScrimWorker();
-export {_ScrimWorker as ScrimWorker};
+export { _ScrimWorker as ScrimWorker };
+
+_ScrimWorker.worker.on("failed", _ScrimWorker.onFailed);
