@@ -2,7 +2,7 @@ import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/db/Enums/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";

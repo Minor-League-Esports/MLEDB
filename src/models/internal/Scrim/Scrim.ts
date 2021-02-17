@@ -1,4 +1,4 @@
-import {ScrimType} from "./ScrimType";
+import {ScrimType} from "../../db/Enums/ScrimType";
 import {ScrimState} from "./ScrimState";
 import {Mode} from "../../db/Enums/Mode";
 import {Snowflake} from "discord.js";
