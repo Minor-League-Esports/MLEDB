@@ -225,6 +225,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimManagerService.saveScrimSettings(scrim);
 
             await this.set(scrim, ScrimState.CHECK_PLAYERS);
+            return;
         }
 
         // We need more settings.
@@ -258,10 +259,7 @@ export class ScrimStateService implements IScrimStateService {
                 }
             }
 
-            await this.set(
-                scrim,
-                ScrimState.CHECK_SETTINGS
-            );
+            await this.set(scrim, ScrimState.CHECK_SETTINGS);
         });
         collector.start();
     }
@@ -279,9 +277,22 @@ export class ScrimStateService implements IScrimStateService {
             this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
         }
 
-        // Get confirmation if we already have the pings,
-        // otherwise get the pings.
-        //
+        // Check if we have a collected reaction, and apply the relevant setting.
+        const collected = await this.scrimInternalService.getCollected(scrim);
+        if (collected.emoji || collected.user) {
+            await this.scrimCollectorService.applyCollectPlayer(scrim);
+        }
+        if (collected.message) { 
+            await this.scrimCollectorService.applyCollectPings(scrim);
+        }
+
+        // Update the queue message if necessary.
+        if (scrim.isDirty) {
+            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.scrimInternalService.clean(scrim);
+        }
+
+        // Get confirmation if we already have the pings, otherwise get the pings.
         // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
             await this.scrimInternalService.getCollectConfirmationFrom(scrim)
@@ -290,6 +301,7 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
+        // If we're full, move on.
         if (await this.scrimInternalService.isFull(scrim)) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
@@ -305,14 +317,16 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         // lastReactor gets set whenever someone joins or leaves,
-        // and gets deleted every time we enter the COLLECT_PLAYERS state
         // If lastReactor is not set when we reach this, that means the
         // COLLECT_PLAYERS collector timed out, and we want to cancel
         if (scrim.lastReactor) {
+            await this.scrimInternalService.clearLastReactor(scrim);
             await this.set(scrim, ScrimState.COLLECT_PLAYERS);
             return;
         }
 
+        // If we're here, that means the collector timed out and ran .finally()
+        // Since it timed out, we stop.
         await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to timing out.");
         await this.set(scrim, ScrimState.CANCEL);
     }
@@ -327,27 +341,16 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
-        if (scrim.isDirty) {
-            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
-            await this.scrimInternalService.clean(scrim);
-        }
-
-        await this.scrimInternalService.clearLastReactor(scrim);
-
         const collector = new MultiMessageCollectorHelper(queueMessage);
-        collector.add(this.scrimCollectorService.collectPlayer(scrim), {
+        collector.add(this.scrimCollectorService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 3600000, // 60 minutes
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
-            await this.set(
-                await this.scrimManagerService.getScrimBySnowflake(queueMessage.id),
-                ScrimState.CHECK_PLAYERS
-            );
+            await this.set(scrim,ScrimState.CHECK_PLAYERS);
         });
         collector.start();
-        return;
     }
 
     /**
@@ -361,10 +364,15 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
-        const pingedUserId = (await this.scrimInternalService.getCollectPingsFrom(scrim))?.discordId;
+        const pingedUser = await this.scrimInternalService.getCollectPingsFrom(scrim);
+        if (!pingedUser) {
+            await this.scrimInternalService.setCancel(scrim, "Could not locate pinged user.");
+            return;
+        }
+
         const pingsMessage = await queueMessage.channel
             .send({
-                content: `<@${pingedUserId}>`,
+                content: `<@${pingedUser.discordId}>`,
                 embed: await this.scrimQueuingService.getGenericEmbed(
                     scrim,
                     "Please send a single message, pinging every player you want to add to this scrim.",
@@ -373,20 +381,17 @@ export class ScrimStateService implements IScrimStateService {
             });
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
-        collector.add(this.scrimCollectorService.collectPings(scrim), {
+        collector.add(this.scrimCollectorService.collectMessage(scrim, false), {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
-            filter: (m: Message) => m.author.id === pingedUserId,
+            filter: (m: Message) => m.author.id === pingedUser.discordId,
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
             if (pingsMessage.deletable) {
-                await pingsMessage.delete();
+                pingsMessage.delete();
             }
-            await this.set(
-                scrim,
-                ScrimState.CHECK_PLAYERS
-            );
+            await this.set(scrim, ScrimState.CHECK_PLAYERS);
         });
         collector.start();
     }
