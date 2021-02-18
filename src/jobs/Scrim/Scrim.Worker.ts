@@ -13,7 +13,6 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
         [
             [ScrimState.CHECK_SETTINGS          , sss.checkSettings.bind(sss)],
             [ScrimState.COLLECT_SETTINGS        , sss.collectSettings.bind(sss)],
-            [ScrimState.CONFIRM_SETTINGS        , sss.confirmSettings.bind(sss)],
             [ScrimState.CHECK_PLAYERS           , sss.checkPlayers.bind(sss)],
             [ScrimState.COLLECT_PLAYERS         , sss.collectPlayers.bind(sss)],
             [ScrimState.COLLECT_PINGS           , sss.collectPings.bind(sss)],

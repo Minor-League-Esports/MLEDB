@@ -31,8 +31,6 @@ export interface IScrimStateService {
 
     collectSettings: (scrim: ScrimInternal) => Promise<void>;
 
-    confirmSettings: (scrim: ScrimInternal) => Promise<void>;
-
     checkPlayers: (scrim: ScrimInternal) => Promise<void>;
 
     collectPlayers: (scrim: ScrimInternal) => Promise<void>;
@@ -83,21 +81,21 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     onReady = async (): Promise<void> => {
-        console.log("Initializing scrims...");
+        this.dls.log("Initializing scrims...");
 
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
             try {
-                console.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
+                this.dls.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
                 await this.start(scrim, scrim.state);
             } catch (e) {
-                console.error("An error has occured while attempting to start a scrim recovered from Redis", e);
+                this.dls.error("An error has occured while attempting to start a scrim recovered from Redis", e);
             }
         }
 
         scrims.length
-            ? console.log("Finished initializing scrims.")
-            : console.log("No scrims found.");
+            ? this.dls.log("Finished initializing scrims.")
+            : this.dls.log("No scrims found.");
     }
 
     start = async (scrim: ScrimInternal, state = ScrimState.CHECK_SETTINGS): Promise<void> => {
@@ -111,6 +109,7 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_PINGS:
             case ScrimState.FULL:
             case ScrimState.EMPTY:
+                // We set this because it has to be set to something in order to not time out the collector
                 await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
                 return await this.set(scrim, ScrimState.CHECK_PLAYERS);
 
@@ -172,10 +171,12 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * If the user has selected submit, go to confirmation.
-     * Otherwise, loop back to collect another reaction.
+     * Send / update the setupMessage
+     * Apply new settings
+     * Go to confirmation
      */
     checkSettings = async (scrim: ScrimInternal): Promise<void> => {
+        // Send the settings message if we haven't already.
         let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
             setupMessage = await (this.discordClient.users.cache.get(scrim.authorDiscordId))
@@ -184,16 +185,50 @@ export class ScrimStateService implements IScrimStateService {
             this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
         }
 
+        // Check if we have a collected reaction, and apply the relevant setting.
         const collected = await this.scrimInternalService.getCollected(scrim);
         if (collected.emoji || collected.user) { 
             await this.scrimCollectorService.applyCollectSettings(scrim);
         }
 
-        if (scrim.collectConfirmationFrom.length) {
-            await this.set(scrim, ScrimState.CONFIRM_SETTINGS);
-            return;
+        // Update the settings message if necessary.
+        if (scrim.isDirty) {
+            await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
+            await this.scrimInternalService.clean(scrim);
         }
 
+        // This means the last collection was the "I'm Done" collection,
+        // So edit the embed to tell them how to confirm.
+        if (scrim.collectConfirmationFrom.length) {
+            await setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
+        }
+
+        // This means they have confirmed, so prepare to move on to collecting players.
+        if (scrim.hasConfirmed.length) { 
+            // Set the time and make sure we don't need confirmation
+            await this.scrimInternalService.setCreatedTime(scrim);
+            await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
+
+            // Hosted scrims mean the author is not a player
+            if (scrim.isHosted) {
+                await this.scrimInternalService.removePlayer(
+                    scrim,
+                    await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
+                );
+            }
+
+            // Don't send a new DM, just edit the one we've been using
+            (await this.scrimInternalService.getSetupMessage(scrim))
+                ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
+
+            // Save the current settings for next time the author queues
+            await this.scrimManagerService.saveScrimSettings(scrim);
+
+            await this.set(scrim, ScrimState.CHECK_PLAYERS);
+        }
+
+        // We need more settings.
+        // We make it here if we need confirmation, as well.
         await this.set(scrim, ScrimState.COLLECT_SETTINGS);
     }
 
@@ -205,10 +240,6 @@ export class ScrimStateService implements IScrimStateService {
         if (!setupMessage) {
             await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             return;
-        }
-        if (scrim.isDirty) {
-            await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
-            await this.scrimInternalService.clean(scrim);
         }
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
@@ -231,53 +262,6 @@ export class ScrimStateService implements IScrimStateService {
                 scrim,
                 ScrimState.CHECK_SETTINGS
             );
-        });
-        collector.start();
-    }
-
-    /**
-     * If the user does anything except confirm here, the collector is killed and the scrim will die.
-     * As such, .finally() sends us to player collection.
-     */
-    confirmSettings = async (scrim: ScrimInternal): Promise<void> => {
-        const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
-        if (!setupMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
-            return;
-        }
-        await setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
-
-        // not awaiting this because the reactions don't have to hold anything up
-        this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
-
-        const collector = new MultiMessageCollectorHelper(setupMessage);
-        collector.add(this.scrimCollectorService.confirmScrimSettings(scrim), {
-            collectorType: CollectorType.REACTION,
-            timeout: 300000, // 5 minutes
-            filter: (reaction: MessageReaction, user: User) => !user.bot && scrim.collectConfirmationFrom.includes(user.id)
-        });
-        collector.finally(async () => {
-            if (scrim.hasConfirmed.length) {
-                await this.scrimInternalService.setCreatedTime(scrim);
-                await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-                
-                if (scrim.isHosted) {
-                    await this.scrimInternalService.removePlayer(
-                        scrim,
-                        await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
-                    );
-                }
-
-                (await this.scrimInternalService.getSetupMessage(scrim))
-                    ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
-
-                await this.scrimManagerService.saveScrimSettings(scrim);
-
-                await this.set(scrim, ScrimState.CHECK_PLAYERS);
-            } else {
-                await this.scrimInternalService.setCancel(scrim, "Your confirmation has timed out, setup cancelled.");
-                await this.set(scrim, ScrimState.CANCEL);
-            }
         });
         collector.start();
     }

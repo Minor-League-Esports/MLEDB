@@ -18,18 +18,15 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimCollectorService {
+
+    collectReaction(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+
+    collectMessage(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
+    
     /**
-     * Collect reactions in DMs and create a scrim accordingly.
-     * SUCCESS on any setting change.
+     * Check the most recent collection for anything relevant, apply the setting, then clear the collection.
      */
     applyCollectSettings(scrim: ScrimInternal): Promise<boolean>;
-
-    /**
-     * Add a confirmation step to lessen accidental scrim channel spam.
-     * SUCCESS if the creator confirms.
-     * FAIL otherwise.
-     */
-    confirmScrimSettings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 
     /**
      * Collect a single potential player and verify they're legal to join the scrim.
@@ -70,8 +67,6 @@ export interface IScrimCollectorService {
      * SUCCESS on any reaction.
      */
     confirmReplays(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
-
-    collectReaction(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
 }
 
 @injectable()
@@ -88,10 +83,19 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     collectReaction = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
         if (reaction.message.channel.type !== "dm") {
-            await reaction.users.remove(user.id);
+            reaction.users.remove(user.id);
         }
 
         await this.scrimInternalService.setCollected(scrim, reaction, user);
+        return [CollectorHelperExitStatus.SUCCESS];
+    }
+
+    collectMessage = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+        if (message.deletable) {
+            message.delete();
+        }
+
+        await this.scrimInternalService.setCollected(scrim, undefined, undefined, message);
         return [CollectorHelperExitStatus.SUCCESS];
     }
 
@@ -101,16 +105,34 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return false;
         }
 
+        // TODO: This can probably be a map or something
+        // It's currently bad but it works so I haven't fixed it yet.
         switch (collected.emoji.name) {
-            case `${Unicode.CHECKMARK_GREEN}`:
+            case `${Unicode.CHECKMARK_GREEN}`: { 
+                const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
+                if (!setupMessage) {
+                    await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
+                    return false;
+                }
+                this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
                 await this.scrimInternalService.setCollectConfirmationFrom(
                     scrim,
                     [await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)]
                 );
                 break;
+            }
 
             case `${Unicode.CANCEL}`:
                 await this.scrimInternalService.setCancel(scrim, "You have cancelled this scrim initialization.");
+                break;
+
+            case `${Unicode.CHECKMARK_BLUE}`:
+                if (scrim.collectConfirmationFrom.length) {
+                    await this.scrimInternalService.collectConfirmation(
+                        scrim,
+                        await this.playerService.getPlayerByDiscordId(collected.user.id)
+                    );
+                }
                 break;
 
             case `${Unicode.NUM_TWO}`:
@@ -171,25 +193,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         return await this.scrimInternalService.clearCollected(scrim);
-    }
-
-    confirmScrimSettings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-        if (reaction.message.channel.type !== "dm") {
-            await reaction.users.remove(user.id);
-        }
-
-        switch (reaction.emoji.name) {
-            case `${Unicode.CHECKMARK_BLUE}`: {
-                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
-                return [CollectorHelperExitStatus.SUCCESS];
-            }
-
-            case `${Unicode.CANCEL}`:
-                await this.scrimInternalService.setCancel(scrim, "You have cancelled this scrim initialization.");
-                return [CollectorHelperExitStatus.SUCCESS];
-        }
-
-        return [CollectorHelperExitStatus.WAIT];
     }
 
     collectPlayer = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
