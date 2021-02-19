@@ -1,7 +1,7 @@
 import {ScrimType} from "../../db/Enums/ScrimType";
 import {ScrimState} from "./ScrimState";
 import {Mode} from "../../db/Enums/Mode";
-import {Snowflake} from "discord.js";
+import {Emoji, Snowflake} from "discord.js";
 import {inject} from "inversify";
 import {TYPES} from "../../../services/types";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -86,4 +86,9 @@ export class ScrimInternal {
 
     replayErrorMessageId: Snowflake;
     replayErrorMessageChannelId: Snowflake;
+
+    collectedReactionEmoji?: Emoji;
+    collectedUserId?: Snowflake;
+    collectedMessageId?: Snowflake;
+    collectedMessageChannelId?: Snowflake;
 }

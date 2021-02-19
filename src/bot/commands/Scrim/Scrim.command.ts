@@ -7,8 +7,6 @@ import {TYPES} from "../../../services/types";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
 import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
-import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
-import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
@@ -16,8 +14,6 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
-    @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
-    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;

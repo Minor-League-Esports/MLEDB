@@ -1,4 +1,4 @@
-import {Client, DMChannel, Message, Snowflake, TextChannel} from "discord.js";
+import {Client, DMChannel, Emoji, Message, MessageReaction, Snowflake, TextChannel, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
@@ -231,6 +231,12 @@ export interface IScrimInternalService {
     setReplayErrorMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getReplayErrorMessage(scrim: ScrimInternal): Promise<Message | undefined>;
+
+    getCollected(scrim: ScrimInternal): Promise<Collected>;
+
+    setCollected(scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean>;
+    
+    clearCollected(scrim: ScrimInternal): Promise<boolean>;
 }
 
 @injectable()
@@ -659,8 +665,7 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
     isRequeueAllowed = async (scrim: ScrimInternal): Promise<boolean> => {
         const legalStates = [
             ScrimState.CHECK_REPLAYS,
-            ScrimState.AWAIT_BALLCHASING,
-            ScrimState.PULL_REPLAY_DATA,
+            ScrimState.PULL_REPLAYS,
             ScrimState.CONFIRM_REPLAYS,
             ScrimState.DONE,
             ScrimState.CANCEL
@@ -772,4 +777,53 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
             return undefined;
         }
     }
+
+    getCollected = async (scrim: ScrimInternal): Promise<Collected> => {
+        const col = new Collected();
+        if (scrim.collectedReactionEmoji) {
+            col.emoji = scrim.collectedReactionEmoji;
+        }
+
+        if (scrim.collectedUserId) {
+            const user = this.discordClient.users.cache.get(scrim.collectedUserId);
+            if (user) {
+                col.user = user;
+            }
+        }
+
+        if (scrim.collectedMessageChannelId && scrim.collectedMessageId) {
+            const channel = this.discordClient.channels.cache.get(scrim.collectedMessageChannelId) as TextChannel;
+            col.message = await channel.messages.fetch(scrim.collectedMessageId);
+        }
+
+        return col;
+    }
+    setCollected = async (scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean> => {
+        if (reaction) {
+            scrim.collectedReactionEmoji = reaction.emoji;
+        }
+        if (user) {
+            scrim.collectedUserId = user.id;
+        }
+        if (message) {
+            scrim.collectedMessageId = message.id;
+            scrim.collectedMessageChannelId = message.channel.id;
+        }
+
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
+        delete scrim.collectedReactionEmoji;
+        delete scrim.collectedUserId;
+        delete scrim.collectedMessageId;
+        delete scrim.collectedMessageChannelId;
+
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+}
+
+export class Collected {
+    emoji: Emoji;
+    user: User;
+    message: Message;
 }
