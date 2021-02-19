@@ -17,7 +17,6 @@ class PasswordGenerator {
         this.availablePasswords = [...tempSet];
     }
 
-
     getPassword(scrimId: number): string {
         return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
     }

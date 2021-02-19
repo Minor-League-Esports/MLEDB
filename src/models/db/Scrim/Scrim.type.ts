@@ -2,7 +2,7 @@ import {Field, ObjectType} from "type-graphql";
 import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
 import {Player} from "../Player/Player.type";
-import {ScrimType} from "../../internal/Scrim/ScrimType";
+import {ScrimType} from "../Enums/ScrimType";
 
 @Entity()
 @ObjectType()
