@@ -13,7 +13,8 @@ import {IScrimStateService} from "../services/Scrim/ScrimStateService";
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
-        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`)
+        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`)
     ]
 })
 export abstract class BetaBot extends BaseBot{
