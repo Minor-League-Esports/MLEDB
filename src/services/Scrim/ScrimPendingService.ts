@@ -5,7 +5,7 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {Player} from "../../models/db/Player/Player.type";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/db/Enums/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";

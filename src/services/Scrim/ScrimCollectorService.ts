@@ -2,7 +2,7 @@ import {Client, Message, MessageReaction, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {CollectorHelperExitStatus, CollectorHelperFunctionOutput} from "../../bot/helpers/CollectorHelpers";
 import {Mode, modeToInt, modeToString} from "../../models/db/Enums/Mode";
-import {ScrimType} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {IPlayerService} from "../Player/PlayerService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
