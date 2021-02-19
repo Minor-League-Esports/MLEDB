@@ -50,6 +50,6 @@ export abstract class StartScrimCommand {
     @MLECommand()
     async lie(command: CommandMessage): Promise<void> {
         const lie = this.lies[Math.floor(Math.random() * this.lies.length)];
-        command.channel.send(lie);
+        await command.channel.send(lie);
     }
 }
