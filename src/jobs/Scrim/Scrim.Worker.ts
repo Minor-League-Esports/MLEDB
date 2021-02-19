@@ -43,14 +43,20 @@ class ScrimWorker extends BaseWorker {
     }
 
     readonly handler = async (job: Job): Promise<void> => {
-        const jobHandler = this.ScrimStateMap.get(job.name as ScrimState);
-        if(jobHandler) {
-            RequestContext.create(this.orm.em,async ()=> {
-                jobHandler(job.data);
+        return new Promise<void>((resolve, reject) => {
+            RequestContext.create(this.orm.em, async () => {
+                const jobHandler = this.ScrimStateMap.get(job.name as ScrimState);
+                if (jobHandler) {
+                    try {
+                        resolve(await jobHandler(job.data));
+                    } catch (e) {
+                        reject(e);
+                    }
+                } else {
+                    await this.dls.warn(`Scrim State: \`${job.name}\``, "Unknown Scrim State Encountered!");
+                }
             });
-        } else {
-            await this.dls.warn(`Scrim State: \`${job.name}\``,"Unknown Scrim State Encountered!");
-        }
+        });
     }
 
     jobType(): Jobs {
@@ -63,9 +69,11 @@ class ScrimWorker extends BaseWorker {
             job.opts.attempts !== job.attemptsMade) {
             return;
         }
+
+        await this.dls.error(job.failedReason, `Scrim failed at state ${job.data.state}`);
         
         // TODO: We definitely should not be saying ScrimJob to literally any player.
-        await this.sis.setCancel(job.data, "ScrimJob error.");
+        await this.sis.setCancel(job.data, "An error has been encountered while changing Scrim states. Scrim cancelled.");
         await this.sss.set(job.data, ScrimState.DONE);
     }
 }

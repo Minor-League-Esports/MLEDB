@@ -175,7 +175,7 @@ export class ScrimStateService implements IScrimStateService {
      * Apply new settings
      * Go to confirmation
      */
-    checkSettings = async (scrim: ScrimInternal): Promise<void> => {
+    checkSettings = async (scrim: ScrimInternal): Promise<void> => {        
         // Send the settings message if we haven't already.
         let setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
@@ -465,6 +465,7 @@ export class ScrimStateService implements IScrimStateService {
     full = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.generateTeams(scrim);
         await this.scrimInternalService.generateGameOrder(scrim);
+
         await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
     }
 
