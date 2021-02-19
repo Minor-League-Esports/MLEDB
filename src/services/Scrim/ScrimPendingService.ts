@@ -111,7 +111,7 @@ export class ScrimPendingService implements IScrimPendingService {
 
         embed.addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
 
-        if (playerId === scrim.authorDiscordId) {
+        if (playerId === scrim.hostDiscordId) {
             embed.addField(...(await this.getEmbedFieldLobbyCreator()));
             return embed;
         } else {
