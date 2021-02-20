@@ -1,10 +1,10 @@
-import {Client, DMChannel, Emoji, Message, MessageReaction, Snowflake, TextChannel, User} from "discord.js";
+import {Client, DMChannel, Message, MessageReaction, Snowflake, TextChannel, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {RawCollected, ScrimInternal} from "../../models/internal/Scrim/Scrim";
+import {Collected, RawCollected, ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {BallchasingUploadResponse} from "../Ballchasing/BallchasingService";
@@ -234,6 +234,10 @@ export interface IScrimInternalService {
     setPendingMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getPendingMessage(scrim: ScrimInternal): Promise<Message | undefined>;
+
+    setReplayMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
+
+    getReplayMessage(scrim: ScrimInternal): Promise<Message | undefined>;
 
     setReplayErrorMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
@@ -682,7 +686,6 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("","DEBUG: Resetting scrim!");
         scrim.replayUploadResponses = [];
-        scrim.replayDownloadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
         return await this.scrimManagerService.saveScrim(scrim);
@@ -788,6 +791,25 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         }
     }
 
+    setReplayMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
+        scrim.replayMessageId = message.channel.id;
+        scrim.replayMessageChannelId = message.id;
+        scrim.messageIds.push(message.id);
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getReplayMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
+        if (!scrim.replayMessageChannelId || !scrim.replayMessageId) {
+            return;
+        }
+        const channel = this.discordClient.channels.cache.get(scrim.replayMessageChannelId) as TextChannel;
+        try {
+            return await channel?.messages.fetch(scrim.replayMessageId);
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getReplayMessage");
+            return undefined;
+        }
+    }
+
     setReplayErrorMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
         scrim.replayErrorMessageId = message.channel.id;
         scrim.replayErrorMessageChannelId = message.id;
@@ -806,7 +828,7 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
 
     getCollected = async (scrim: ScrimInternal): Promise<Array<Collected>> => {
         return Promise.all(scrim.collected.map(async collected => { 
-            const col = new Collected();
+            const col = {} as Collected;
             if (collected.collectedReactionEmoji) {
                 col.emoji = collected.collectedReactionEmoji;
             }
@@ -824,28 +846,23 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         }));
     }
     pushCollected = async (scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean> => { 
-        const col = new Collected();
+        const col = {} as RawCollected;
         if (reaction) {
-            col.emoji = reaction.emoji;
+            col.collectedReactionEmoji = reaction.emoji;
         }
         if (user) {
-            col.user = user;
+            col.collectedUserId = user.id;
         }
         if (message) {
-            col.message = message;
+            col.collectedMessageId = message.id;
+            col.collectedMessageChannelId = message.channel.id;
         }
 
-        scrim.collected.push(new RawCollected(col));
+        scrim.collected.push(col);
         return await this.scrimManagerService.saveScrim(scrim);
     }
     clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.collected = [];
         return await this.scrimManagerService.saveScrim(scrim);
     }
-}
-
-export class Collected {
-    emoji?: Emoji;
-    user?: User;
-    message?: Message;
 }

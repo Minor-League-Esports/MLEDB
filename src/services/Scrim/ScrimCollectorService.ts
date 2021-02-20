@@ -603,6 +603,7 @@ Expected Number of Responses: \`${scrim.replayFilesCollected}\`
                 await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
             } catch (error) {
                 await this.dls.debug(`\`\`\`${error.message}\n${error.stack}\`\`\``, "Ballchasing API Error");
+                throw error;
             }
         }
 

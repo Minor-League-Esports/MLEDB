@@ -68,6 +68,7 @@ class ScrimWorker extends BaseWorker {
         // If the job is meant to retry more, do nothing
         if (job.opts.attempts &&
             job.opts.attempts !== job.attemptsMade) {
+            await this.dls.log(job.failedReason, `Scrim failed at state ${job.data.state}, retry attempt ${job.attemptsMade}`);
             return;
         }
 

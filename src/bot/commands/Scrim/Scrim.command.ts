@@ -12,9 +12,15 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
+import {CollectorType, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {Message} from "discord.js";
+import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
+import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
+    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
@@ -67,10 +73,6 @@ export abstract class StartScrimCommand {
     })
     @MLECommand()
     async queueReplays(command: CommandMessage): Promise<void> {
-        if (command.deletable) {
-            await command.delete();
-        }
-
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (!(await this.scrimManagerService.isQueued(player.discordId))) {
             const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
@@ -85,16 +87,51 @@ export abstract class StartScrimCommand {
         }
 
         const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
-        if (scrim.state !== ScrimState.AWAITING_REPLAYS) {
-            await command.author.send(
-                await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "Your scrim is not awaiting replays, you cannot submit replays."
-                )
-            );
-        }
+        switch (scrim.state) {
+            case ScrimState.AWAITING_REPLAYS:
+                break;
+            
+            case ScrimState.COLLECT_REPLAYS:
+            case ScrimState.CONFIRM_REPLAYS:
+                await command.author.send(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        "Somebody is already submitting replays for this your scrim."
+                    )
+                );
+                return;
 
-        // somehow get replays
-        this.scrimStateService.start(scrim, ScrimState.DONE);
+            case ScrimState.PULL_REPLAYS:
+                await command.author.send(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        "Replays for your scrim are currently being processed by Ballchasing."
+                    )
+                );
+                return;
+            
+            default:
+                await command.author.send(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        "Your scrim is not ready for replays yet."
+                    )
+                );
+                return;
+        }
+        
+        await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
+        await this.scrimInternalService.setReplayMessage(scrim, command);
+
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(this.scrimCollectorService.collectMessage(scrim), {
+            collectorType: CollectorType.MESSAGE,
+            filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
+            timeout: 30000 // 30 seconds
+        });
+        collector.finally(async () => {
+            await this.scrimStateService.set(scrim, ScrimState.CHECK_REPLAYS);
+        });
+        collector.start();
     }
 }

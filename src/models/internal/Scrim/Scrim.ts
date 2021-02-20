@@ -1,7 +1,7 @@
 import {ScrimType} from "../../db/Enums/ScrimType";
 import {ScrimState} from "./ScrimState";
 import {Mode} from "../../db/Enums/Mode";
-import {Emoji, Snowflake} from "discord.js";
+import {Emoji, Message, Snowflake, User} from "discord.js";
 import {inject} from "inversify";
 import {TYPES} from "../../../services/types";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -9,7 +9,6 @@ import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
 import {ScrimSettings} from "./ScrimSettings";
 import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
-import {Collected} from "../../../services/Scrim/ScrimInternalService";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -66,7 +65,6 @@ export class ScrimInternal {
 
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];
-    replayDownloadResponses: Array<any> = [];
     seriesReplays: Array<SeriesReplay> = [];
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
@@ -92,28 +90,24 @@ export class ScrimInternal {
     pendingMessageId: Snowflake;
     pendingMessageChannelId: Snowflake;
 
+    replayMessageId?: Snowflake;
+    replayMessageChannelId?: Snowflake;
+
     replayErrorMessageId: Snowflake;
     replayErrorMessageChannelId: Snowflake;
 
     collected: Array<RawCollected> = [];
 }
 
-export class RawCollected {
-    constructor(col: Collected) {
-        if (col.emoji) {
-            this.collectedReactionEmoji = col.emoji;
-        }
-        if (col.user) {
-            this.collectedUserId = col.user.id;
-        }
-        if (col.message) {
-            this.collectedMessageId = col.message.id;
-            this.collectedMessageChannelId = col.message.channel.id;
-        }
-    }
-
+export interface RawCollected {
     collectedReactionEmoji?: Emoji;
     collectedUserId?: Snowflake;
     collectedMessageId?: Snowflake;
     collectedMessageChannelId?: Snowflake;
+}
+
+export interface Collected {
+    emoji?: Emoji;
+    user?: User;
+    message?: Message;
 }
