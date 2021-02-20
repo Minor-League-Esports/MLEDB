@@ -61,11 +61,11 @@ export abstract class StartScrimCommand {
         await this.scrimStateService.start(scrim);
     }
 
-    @Command("qreplays")
+    @Command("qr")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("queueScrim", 30)
+        RateLimitGuard("queueReplays", 30)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
@@ -91,6 +91,7 @@ export abstract class StartScrimCommand {
             case ScrimState.AWAITING_REPLAYS:
                 break;
             
+            case ScrimState.CHECK_REPLAYS:
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
                 await command.author.send(
@@ -122,12 +123,14 @@ export abstract class StartScrimCommand {
         
         await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
         await this.scrimInternalService.setReplayMessage(scrim, command);
+        await this.scrimInternalService.setSubmitter(scrim, player);
 
         const collector = new MultiMessageCollectorHelper(command);
         collector.add(this.scrimCollectorService.collectMessage(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
-            timeout: 30000 // 30 seconds
+            timeout: 30000, // 30 seconds
+            max: scrim.numGames
         });
         collector.finally(async () => {
             await this.scrimStateService.set(scrim, ScrimState.CHECK_REPLAYS);

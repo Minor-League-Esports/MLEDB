@@ -65,18 +65,18 @@ class ScrimWorker extends BaseWorker {
     }
 
     onFailed = async (job: Job) => {
-        // If the job is meant to retry more, do nothing
-        if (job.opts.attempts &&
-            job.opts.attempts !== job.attemptsMade) {
-            await this.dls.log(job.failedReason, `Scrim failed at state ${job.data.state}, retry attempt ${job.attemptsMade}`);
-            return;
-        }
-        
         console.trace("!!! JOB FAILED !!!", job);
-        await this.dls.error(
+        await this.dls.log(
             job.stacktrace.join("\n"),
             `Scrim failed at state ${job.data.state}\n${job.failedReason}`
         );
+
+        // If the job is meant to retry more, do nothing
+        if (job.opts.attempts &&
+            job.opts.attempts !== job.attemptsMade) {
+            await this.dls.log("", `Retry attempt ${job.attemptsMade}`);
+            return;
+        }
         
         // TODO: We definitely should not be saying ScrimJob to literally any player.
         await this.sis.setCancel(job.data, "An error has been encountered while changing Scrim states. Scrim cancelled.");

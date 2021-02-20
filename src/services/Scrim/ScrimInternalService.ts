@@ -174,6 +174,12 @@ export interface IScrimInternalService {
 
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
+    setSubmitter(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    getSubmitter(scrim: ScrimInternal): Promise<Player | undefined>;
+
+    clearSubmitter(scrim: ScrimInternal): Promise<boolean>;
+
     pushReplayUploadResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
 
     getReplayUploadResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
@@ -570,10 +576,10 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.mode === mode) {
             return false;
         }
-        if (mode === Mode.SOLO &&
-            scrim.scrimType !== ScrimType.CASUAL) {
-            return false;
-        }
+        // if (mode === Mode.SOLO &&
+        //     scrim.scrimType !== ScrimType.CASUAL) {
+        //     return false;
+        // }
         scrim.isDirty = true;
         scrim.mode = mode;
         return await this.scrimManagerService.saveScrim(scrim);
@@ -643,6 +649,19 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
     }
 
+    setSubmitter = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
+        scrim.submitterDiscordId = player.discordId;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+    getSubmitter = async (scrim: ScrimInternal): Promise<Player | undefined> => {
+        if (!scrim.submitterDiscordId) {return;}
+        return await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId);
+    }
+    clearSubmitter = async (scrim: ScrimInternal): Promise<boolean> => {
+        delete scrim.submitterDiscordId;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         return scrim.replayFilesCollected === await this.getNumGames(scrim);
     }
@@ -684,10 +703,13 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
     }
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        await this.dls.debug("","DEBUG: Resetting scrim!");
+        await this.dls.warn("","DEBUG: Resetting scrim replays!");
         scrim.replayUploadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
+        delete scrim.replayMessageId;
+        delete scrim.replayMessageChannelId;
+        delete scrim.submitterDiscordId;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 

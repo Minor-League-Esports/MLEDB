@@ -1,4 +1,4 @@
-import {Client, Message, MessageReaction, User} from "discord.js";
+import {Client, Message, MessageReaction, Snowflake, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {CollectorType, MultiMessageCollectorHelper} from "../../bot/helpers/CollectorHelpers";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
@@ -621,9 +621,10 @@ export class ScrimStateService implements IScrimStateService {
         // We got him.
         if (!scrim.collectConfirmationFrom.length &&
             !scrim.hasConfirmed.length) {
+            const player = await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId as Snowflake);
             await this.scrimInternalService.setCollectConfirmationFrom(
                 scrim,
-                [...await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e)))]
+                [player]
             );
             await this.set(scrim, ScrimState.CONFIRM_REPLAYS);
             return;
@@ -638,7 +639,17 @@ export class ScrimStateService implements IScrimStateService {
             return;
         } else {
             await this.scrimInternalService.resetReplays(scrim);
-            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+            const replayMessage = await this.scrimInternalService.getReplayMessage(scrim);
+            if (replayMessage) {
+                replayMessage.channel
+                    .send(`${scrim.playerDiscordIds.map(e => `<@${e}>`).join(", ")}`, {
+                        embed: await this.scrimQueuingService.getGenericEmbed(
+                            scrim,
+                            "Replays for your scrim have been reset."
+                        )
+                    });
+            }
+            await this.set(scrim, ScrimState.CHECK_REPLAYS);
             return;
         }
     }
@@ -654,20 +665,34 @@ export class ScrimStateService implements IScrimStateService {
      * Try to download replays and save the data.
      */
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
-        try {
-            await this.dls.log(scrim.state, `${this.discordClient.users.cache.get(scrim.hostDiscordId) ?? ""}`);
-            const replayResponses = (await this.scrimInternalService.getReplayUploadResponses(scrim))
-                .map(e => this.ballchasingService.getReplayStats(e.id)
-                    .then(this.ballchasingService.mapReplayStats)
-                );
-            const seriesReplays = await Promise.all(replayResponses);
-            await this.dls.log(`Got the following SeriesReplay objects:\`\`\`${JSON.stringify(seriesReplays, null, 2)}\`\`\``, "DEBUG: pullReplayData");
+        await this.dls.log(`${this.discordClient.users.cache.get(scrim.hostDiscordId) ?? "user not found"}`, scrim.state);
+        const uploadResponses = await this.scrimInternalService.getReplayUploadResponses(scrim)
+            .catch(async e => { 
+                await this.dls.log(`${JSON.stringify(uploadResponses, null, 2)}`, `${scrim.state} - Failed to download or parse replays.`);
+                throw e;
+            });
+        await this.dls.log(`${JSON.stringify(uploadResponses, null, 2)}`);
 
-            await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
-            await this.set(scrim, ScrimState.CHECK_REPLAYS);
-        } catch {
-            throw new Error("Failed to download or parse replays.");
+        const downloads = [];
+        for (const upload of uploadResponses) {
+            downloads.push(await this.ballchasingService.getReplayStats(upload.id));
         }
+
+        const seriesReplays = await Promise.all(downloads.map(this.ballchasingService.mapReplayStats))
+            .catch(async e => {
+                await this.dls.log(`${JSON.stringify(uploadResponses, null, 2)}`, "Mapping replay stats");
+                throw e;
+            });
+        console.log(JSON.stringify(`Got the following SeriesReplay objects:\`\`\`${JSON.stringify(seriesReplays, null, 2)}\`\`\``, null, 2));
+
+        const player = await this.scrimInternalService.getSubmitter(scrim);
+        if (!player) {
+            const e = new Error("Submitter not found.");
+            throw e;
+        }
+        await this.scrimInternalService.setCollectConfirmationFrom(scrim, [player]);
+        await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
     /**
@@ -756,6 +781,15 @@ export class ScrimStateService implements IScrimStateService {
                 m.delete();
             }
         });
+
+        // Inform the players that the scrim is finished.
+        for (const playerDiscordId of scrim.playerDiscordIds) {
+            await this.discordClient.users.cache.get(playerDiscordId)
+                ?.send(await this.scrimQueuingService.getGenericEmbed(
+                    scrim,
+                    "Your scrim is complete."
+                ));
+        }
 
         await this.scrimManagerService.purgeScrim(scrim);
     }
