@@ -161,6 +161,13 @@ export interface IScrimInternalService {
 
     setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
 
+    setHost(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    /**
+     * We only need a new host if the current host is no longer on the player list, and the scrim is not hosted by the author.
+     */
+    setRandomHostIfNeeded(scrim: ScrimInternal): Promise<boolean>;
+
     setLeagueIfLegal(scrim: ScrimInternal, league: League): Promise<boolean>;
 
     getNumSpots(scrim: ScrimInternal): Promise<number>;
@@ -571,17 +578,38 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     setIsHostedIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => {
-        if (scrim.isHosted === bool ||
+        if (scrim.isHostedByAuthor === bool ||
             !scrim.authorCanHost) {
             return false;
         }
         scrim.isDirty = true;
-        scrim.isHosted = bool;
+        scrim.isHostedByAuthor = bool;
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
+    setHost = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
+        if (scrim.hostDiscordId === player.discordId) {
+            return false;
+        }
+        scrim.isDirty = true;
+        scrim.hostDiscordId = player.discordId;
+        return await this.scrimManagerService.saveScrim(scrim);
+    }
+
+    setRandomHostIfNeeded = async (scrim: ScrimInternal): Promise<boolean> => {
+        if (scrim.isHostedByAuthor ||
+            scrim.playerDiscordIds.includes(scrim.hostDiscordId)) { 
+            return false;
+        }
+
+        const randomPlayer = await this.playerService.getPlayerByDiscordId(
+            scrim.playerDiscordIds[Math.floor(Math.random() * scrim.playerDiscordIds.length)]
+        );
+        return await this.setHost(scrim, randomPlayer);
+    }
+
     setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => {
-        if (scrim.league !== league && !scrim.isHosted) {
+        if (scrim.league !== league && !scrim.isHostedByAuthor) {
             return false;
         }
         scrim.isDirty = true;
