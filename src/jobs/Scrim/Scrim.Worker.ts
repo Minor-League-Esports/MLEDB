@@ -25,7 +25,8 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
             [ScrimState.COLLECT_REPLAYS         , sss.collectReplays.bind(sss)],
             [ScrimState.PULL_REPLAYS            , sss.pullReplays.bind(sss)],
             [ScrimState.CONFIRM_REPLAYS         , sss.confirmReplays.bind(sss)],
-            [ScrimState.DONE                    , sss.done.bind(sss)]
+            [ScrimState.DONE                    , sss.done.bind(sss)],
+            [ScrimState.AWAITING_REPLAYS        , sss.awaitingReplays.bind(sss)]
         ]
     );
 }

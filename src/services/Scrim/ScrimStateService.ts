@@ -56,6 +56,8 @@ export interface IScrimStateService {
     confirmReplays: (scrim: ScrimInternal) => Promise<void>;
     
     done: (scrim: ScrimInternal) => Promise<void>;
+
+    awaitingReplays: (scrim: ScrimInternal) => Promise<void>;
 }
 
 @injectable()
@@ -125,6 +127,7 @@ export class ScrimStateService implements IScrimStateService {
 
             case ScrimState.DONE:
             case ScrimState.CANCEL:
+            case ScrimState.AWAITING_REPLAYS:
                 return await this.set(scrim, state);
 
             default:
@@ -296,7 +299,7 @@ export class ScrimStateService implements IScrimStateService {
                     break;
             }
         }
-        
+
         // Get confirmation if we already have the pings, otherwise get the pings.
         // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
@@ -455,7 +458,6 @@ export class ScrimStateService implements IScrimStateService {
     full = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimInternalService.generateTeams(scrim);
         await this.scrimInternalService.generateGameOrder(scrim);
-
         await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
     }
 
@@ -512,6 +514,10 @@ export class ScrimStateService implements IScrimStateService {
             await this.set(scrim, ScrimState.DONE);
             return;
         } else {
+            // Send a pending message
+            const pendingMessage = await (await this.scrimChannelService.getReportChannel())
+                .send(await this.scrimPendingService.getPendingEmbed(scrim));
+            await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
             await this.set(scrim, ScrimState.CHECK_REPLAYS);
         }
     }
@@ -560,19 +566,15 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
-        // If there is no pending message, this is the first time we've looped through here, so send it.
-        let pendingMessage = await this.scrimInternalService.getPendingMessage(scrim);
-        if (!pendingMessage) {
-            pendingMessage = await (await this.scrimChannelService.getReportChannel())
-                .send(await this.scrimPendingService.getPendingEmbed(scrim));
-            await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
-        }
-
         // Get replays if we don't have them yet.
-        if (!await this.scrimInternalService.hasCollectedAllReplays(scrim)) {
-            await this.set(scrim, ScrimState.COLLECT_REPLAYS);
+        const collected = await this.scrimInternalService.getCollected(scrim);
+        if (!collected.length) { 
+            await this.set(scrim, ScrimState.AWAITING_REPLAYS);
             return;
         }
+
+        // Upload the replays
+        await this.scrimCollectorService.applyCollectReplays(scrim);
 
         // We've collected all the replays so we're waiting on ballchasing to reply.
         // Throw an error because bullmq handles errors for us.
@@ -657,16 +659,13 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         const collector = new MultiMessageCollectorHelper(pendingMessage);
-        collector.add(this.scrimCollectorService.collectReplays(scrim), {
+        collector.add(this.scrimCollectorService.collectMessage(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
             timeout: 7200000 // TODO: 2 hours, might need to be fine-tuned to how long each scrim is
         });
         collector.finally(async () => {
-            await this.set(
-                scrim,
-                ScrimState.CHECK_REPLAYS
-            );
+            await this.set(scrim, ScrimState.CHECK_REPLAYS);
         });
         collector.start();
     }
@@ -777,5 +776,9 @@ export class ScrimStateService implements IScrimStateService {
         });
 
         await this.scrimManagerService.purgeScrim(scrim);
+    }
+
+    awaitingReplays = async (scrim: ScrimInternal): Promise<void> => { 
+        await this.scrimManagerService.saveScrim(scrim);
     }
 }

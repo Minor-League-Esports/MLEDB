@@ -60,7 +60,7 @@ export interface IScrimCollectorService {
      * SUCCESS once we have a replay for every game in the scrim.
      * WAIT otherwise.
      */
-    collectReplays(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
+    applyCollectReplays(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Collect confirmation from any scrim player or host.
@@ -526,78 +526,87 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return [CollectorHelperExitStatus.FAIL];
     }
 
-    collectReplays = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        // Stop if there are too many files or no files.
-        await this.dls.debug(`
+    applyCollectReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        const collected = (await this.scrimInternalService.getCollected(scrim));
+        if (!collected.length) {
+            return false;
+        }
+
+        for (const col of collected) { 
+            if (!col.message) { 
+                continue;
+            }
+
+            // Stop if there are too many files or no files.
+            await this.dls.debug(`
 Previously uploaded responses:
 \`\`\`
 ${JSON.stringify(scrim.replayUploadResponses, null, 2)}
 \`\`\`
 Expected Number of Responses: \`${scrim.replayFilesCollected}\`
 `, "DEBUG: Collecting replays...");
-        if (!message.attachments.size) {
-            return [CollectorHelperExitStatus.WAIT];
-        }
-        if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) < message.attachments.size) {
-            message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-            return [CollectorHelperExitStatus.WAIT];
-        }
-
-        const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
-        const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
-        for (const attachment of message.attachments.values()) {
-            if (!attachment?.name?.endsWith(".replay")) {
+            if (!col.message.attachments.size) {
                 continue;
             }
-            uploadDataPromises.push(
-                this.replayFileService.uploadReplayFile(
-                    attachment.url, directory, attachment.name, attachment.size
-                )
-            );
-        }
-
-        await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
-        let reply: Promise<Message> | undefined = undefined;
-
-        // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
-        // Otherwise, tell them how many replays we got.
-        if (message.attachments.size === 1) {
-            message.react(`${Unicode.CHECKMARK_GREEN}`);
-        } else {
-            reply = message.reply(
-                await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    `${uploadDataPromises.length} files are being uploaded and processed.\nThis message will be deleted after they are done.`
-                ));
-        }
-
-        // After we get the replay data back, save it to the scrim.
-        try {
-            const uploadData = await Promise.all(uploadDataPromises);
-            if (message.deletable) {
-                message.delete();
-            }
-            if (reply) {
-                reply.then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 1000});
-                    }
-                });
+            if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) < col.message.attachments.size) {
+                col.message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
+                    .then(m => {
+                        if (m.deletable) {
+                            m.delete({timeout: 5000});
+                        }
+                    });
+                continue;
             }
 
-            await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
-        } catch (error) {
-            await this.dls.debug(`\`\`\`${error.message}\n${error.stack}\`\`\``, "Ballchasing API Error");
+            const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
+            const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
+            for (const attachment of col.message.attachments.values()) {
+                if (!attachment?.name?.endsWith(".replay")) {
+                    continue;
+                }
+                uploadDataPromises.push(
+                    this.replayFileService.uploadReplayFile(
+                        attachment.url, directory, attachment.name, attachment.size
+                    )
+                );
+            }
+
+            await this.scrimInternalService.addReplaysCollected(scrim, uploadDataPromises.length);
+            let reply: Promise<Message> | undefined = undefined;
+
+            // If there's only 1 attachment, then we may have just been spammed messages, react instead of pinging.
+            // Otherwise, tell them how many replays we got.
+            if (col.message.attachments.size === 1) {
+                col.message.react(`${Unicode.CHECKMARK_GREEN}`);
+            } else {
+                reply = col.message.reply(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        `${uploadDataPromises.length} files are being uploaded and processed.\nThis message will be deleted after they are done.`
+                    ));
+            }
+
+            // After we get the replay data back, save it to the scrim.
+            try {
+                const uploadData = await Promise.all(uploadDataPromises);
+                if (col.message.deletable) {
+                    col.message.delete();
+                }
+                if (reply) {
+                    reply.then(m => {
+                        if (m.deletable) {
+                            m.delete({timeout: 1000});
+                        }
+                    });
+                }
+
+                await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
+            } catch (error) {
+                await this.dls.debug(`\`\`\`${error.message}\n${error.stack}\`\`\``, "Ballchasing API Error");
+            }
         }
 
-        return await this.scrimInternalService.hasCollectedAllReplays(scrim)
-            ? [CollectorHelperExitStatus.SUCCESS]
-            : [CollectorHelperExitStatus.WAIT];
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 
     /**
