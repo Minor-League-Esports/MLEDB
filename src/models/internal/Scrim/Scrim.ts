@@ -19,6 +19,11 @@ export class ScrimInternal {
         this.playerDiscordIds = [player.discordId];
         this.lastReactor = player.discordId;
 
+        // "Host" just means the person who will end up creating the lobby.
+        // It defaults to the author, and gets reset if the author leaves later.
+        // Probably needs a better name.
+        this.hostDiscordId = player.discordId;
+
         // TODO: Captains? Not sure how to get them synchronously
         this.authorCanHost =
             player === player.team.franchiseManager ||
@@ -32,7 +37,7 @@ export class ScrimInternal {
             if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) { this.scrimType = settings.scrimType; }
             // we only want to apply this setting if hosting is allowed
             // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
-            if (Object.prototype.hasOwnProperty.call(settings, "mode") && this.authorCanHost) {this.isHosted = settings.isHosted;}
+            if (Object.prototype.hasOwnProperty.call(settings, "mode") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
         }
     }
 
@@ -54,7 +59,8 @@ export class ScrimInternal {
     numGames = 5;
     mode: Mode = Mode.DOUBLES;
     authorCanHost: boolean;
-    isHosted = false;
+    isHostedByAuthor = false;
+    hostDiscordId: Snowflake;
 
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];

@@ -110,7 +110,7 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.FULL:
             case ScrimState.EMPTY:
                 // We set this because it has to be set to something in order to not time out the collector
-                await this.scrimInternalService.setLastReactor(scrim, scrim.authorDiscordId);
+                await this.scrimInternalService.setLastReactor(scrim, scrim.hostDiscordId);
                 return await this.set(scrim, ScrimState.CHECK_PLAYERS);
 
             case ScrimState.CHECK_LOBBY_INFO:
@@ -210,7 +210,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
 
             // Hosted scrims mean the author is not a player
-            if (scrim.isHosted) {
+            if (scrim.isHostedByAuthor) {
                 await this.scrimInternalService.removePlayer(
                     scrim,
                     await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
@@ -301,18 +301,21 @@ export class ScrimStateService implements IScrimStateService {
             return;
         }
 
+        // We only care about the scrim being empty if we're not hosted
+        if (!scrim.isHostedByAuthor &&
+            await this.scrimInternalService.isEmpty(scrim)) {
+            await this.set(scrim, ScrimState.EMPTY);
+            return;
+        }
+
+        // We need to reset the host if they left
+        await this.scrimInternalService.setRandomHostIfNeeded(scrim);
+
         // If we're full, move on.
         if (await this.scrimInternalService.isFull(scrim)) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
             await this.set(scrim, ScrimState.FULL);
-            return;
-        }
-
-        // We only care about the scrim being empty if there's no host
-        if (await this.scrimInternalService.isEmpty(scrim) &&
-            !scrim.isHosted) {
-            await this.set(scrim, ScrimState.EMPTY);
             return;
         }
 
@@ -486,13 +489,13 @@ export class ScrimStateService implements IScrimStateService {
             queueMessage.delete();
         }
 
-        if (!scrim.isHosted) {
+        if (!scrim.isHostedByAuthor) {
             await this.scrimInternalService.generateLobbyInfo(scrim);
         } else {
             // If this is the first loop, setup the lobby collection message 
             // and let the players know the lobby is being made.
             if (!(await this.scrimInternalService.getLobbyMessage(scrim))) {
-                const lobbyMessage = await this.discordClient.users.cache.get(scrim.authorDiscordId)
+                const lobbyMessage = await this.discordClient.users.cache.get(scrim.hostDiscordId)
                     ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(scrim)) as Message;
                 await this.scrimInternalService.setLobbyMessage(scrim, lobbyMessage);
 
@@ -540,7 +543,7 @@ export class ScrimStateService implements IScrimStateService {
         const collector = new MultiMessageCollectorHelper(lobbyMessage);
         collector.add(this.scrimCollectorService.collectLobbyInfo(scrim), {
             collectorType: CollectorType.MESSAGE,
-            filter: (m: Message) => m.author.id === scrim.authorDiscordId,
+            filter: (m: Message) => m.author.id === scrim.hostDiscordId,
             timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {

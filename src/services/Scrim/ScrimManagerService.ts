@@ -90,7 +90,7 @@ export class ScrimManagerService implements IScrimManagerService {
 
         const serializedScrim = JSON.stringify(scrim);
         await Promise.all([
-            this.redis.set(this.getMasterKey(scrim.authorDiscordId), serializedScrim),
+            this.redis.set(this.getMasterKey(scrim.hostDiscordId), serializedScrim),
             ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), serializedScrim))
         ]);
         return true;
@@ -100,7 +100,7 @@ export class ScrimManagerService implements IScrimManagerService {
         console.log(`!!! SCRIM PURGED: \n${JSON.stringify(scrim, null, 2)}`);
 
         await Promise.all([
-            this.redis.del(this.getMasterKey(scrim.authorDiscordId)),
+            this.redis.del(this.getMasterKey(scrim.hostDiscordId)),
             ...this.getKeysFromScrim(scrim).map(async e => this.redis.del(this.getKey(e)))
         ]);
         return true;
@@ -108,6 +108,9 @@ export class ScrimManagerService implements IScrimManagerService {
 
     purgeScrimBySnowflake = async (snowflake: Snowflake): Promise<boolean> => {
         if (this.redis.exists(this.getKey(snowflake))) {
+            return Boolean(await this.redis.del(this.getKey(snowflake)));
+        }
+        if (this.redis.exists(this.getMasterKey(snowflake))) {
             return Boolean(await this.redis.del(this.getKey(snowflake)));
         }
         return false;
@@ -179,7 +182,7 @@ export class ScrimManagerService implements IScrimManagerService {
     saveScrimSettings = async (scrim: ScrimInternal): Promise<boolean> => {
         const settings = new ScrimSettings(scrim);
         const serializedSettings = JSON.stringify(settings);
-        await this.redis.set(this.getSettingsKey(scrim.authorDiscordId), serializedSettings);
+        await this.redis.set(this.getSettingsKey(scrim.hostDiscordId), serializedSettings);
         return true;
     }
 

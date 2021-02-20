@@ -52,7 +52,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldReactionDescriptions(scrim)));
 
-        if (scrim.isHosted) {
+        if (scrim.isHostedByAuthor) {
             embed.addField(...(await this.getEmbedFieldHost(scrim)));
         }
 
@@ -147,7 +147,7 @@ Press ${Unicode.CANCEL} to cancel.`;
     }
 
     private async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> {
-        const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
+        const player = await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, true);
         return [
             "Host",
             `\`Name    :\` ${player.name}

@@ -117,7 +117,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
                 await this.scrimInternalService.setCollectConfirmationFrom(
                     scrim,
-                    [await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)]
+                    [await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId)]
                 );
                 break;
             }
@@ -164,7 +164,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case `${Unicode.CREDIT_CARD}`:
-                await this.scrimInternalService.setIsHostedIfLegal(scrim, !scrim.isHosted);
+                await this.scrimInternalService.setIsHostedIfLegal(scrim, !scrim.isHostedByAuthor);
                 break;
 
             case `${Unicode.LETTER_F}`:
@@ -206,7 +206,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         switch (collected.emoji.name) {
             // Solo-queue
             case `${Unicode.CHECKMARK_GREEN}`: {
-                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
+                if (scrim.isHostedByAuthor && scrim.hostDiscordId === player.discordId) {
                     await this.scrimInternalService.setCollectPingsFrom(scrim, player, false);
                     break;
                 }
@@ -229,7 +229,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             // Team-queue
             case `${Unicode.CHECKMARK_BLUE}`: {
-                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
+                if (scrim.isHostedByAuthor && scrim.hostDiscordId === player.discordId) {
                     await this.scrimInternalService.setCollectPingsFrom(scrim, player);
                     break;
                 }
@@ -259,7 +259,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             // Leave queue
             case `${Unicode.CANCEL}`: {
-                if (scrim.isHosted && scrim.authorDiscordId === player.discordId) {
+                if (scrim.isHostedByAuthor && scrim.hostDiscordId === player.discordId) {
                     await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You have closed this scrim."));
                     await this.scrimInternalService.setCancel(scrim, "This scrim has been closed by the host.");
                     break;
@@ -324,7 +324,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             await this.scrimInternalService.removePlayer(scrim, pingerPlayer);
         }
-        const pingerWillPlay = !(scrim.isHosted && pingerPlayer.discordId === scrim.authorDiscordId);
+        const pingerWillPlay = !(scrim.isHostedByAuthor && pingerPlayer.discordId === scrim.hostDiscordId);
 
         // Stop if anyone is already queued.
         const isQueued = await Promise.all(
