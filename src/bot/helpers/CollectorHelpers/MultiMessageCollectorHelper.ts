@@ -37,6 +37,7 @@ export class MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
+            max: 0,
             func,
             filter: (m: Message | MessageReaction, u?: User) => {
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -66,7 +67,7 @@ export class MultiMessageCollectorHelper {
                 switch (funcPair.collectorType) {
                     case CollectorType.MESSAGE:
                     default: {
-                        const messageCollector = target.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
+                        const messageCollector = target.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
                         messageCollector.on("collect", SingleMessageCollectorHelper({
                             collector: messageCollector,
                             initiator: this.initiator
@@ -75,7 +76,7 @@ export class MultiMessageCollectorHelper {
                         break;
                     }
                     case CollectorType.REACTION: {
-                        const reactionCollector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout});
+                        const reactionCollector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
                         reactionCollector.on("collect", ReactionCollectorHelper({
                             collector: reactionCollector,
                             initiator: this.initiator,
