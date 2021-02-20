@@ -186,9 +186,10 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         // Check if we have a collected reaction, and apply the relevant setting.
-        const collected = await this.scrimInternalService.getCollected(scrim);
-        if (collected.emoji || collected.user) { 
-            await this.scrimCollectorService.applyCollectSettings(scrim);
+        for (const col of await this.scrimInternalService.getCollected(scrim)) {
+            if (col.emoji && col.user) {
+                await this.scrimCollectorService.applyCollectSettings(scrim);
+            }
         }
 
         // Update the settings message if necessary.
@@ -247,6 +248,7 @@ export class ScrimStateService implements IScrimStateService {
         collector.add(this.scrimCollectorService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 900000, // 15 minutes
+            max: 1,
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
@@ -277,21 +279,24 @@ export class ScrimStateService implements IScrimStateService {
             this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
         }
 
-        // Check if we have a collected reaction, and apply the relevant setting.
+        // Check if we have any collections, and apply relevant settings.
         const collected = await this.scrimInternalService.getCollected(scrim);
-        if (collected.emoji || collected.user) {
-            await this.scrimCollectorService.applyCollectPlayer(scrim);
+        if (collected.length) { 
+            switch (scrim.lastState) { 
+                case ScrimState.CONFIRM_PINGS:
+                    await this.scrimCollectorService.applyConfirmPings(scrim);
+                    break;
+                
+                case ScrimState.COLLECT_PINGS:
+                    await this.scrimCollectorService.applyCollectPings(scrim);
+                    break;
+                
+                case ScrimState.COLLECT_PLAYERS:
+                    await this.scrimCollectorService.applyCollectPlayer(scrim);
+                    break;
+            }
         }
-        if (collected.message) { 
-            await this.scrimCollectorService.applyCollectPings(scrim);
-        }
-
-        // Update the queue message if necessary.
-        if (scrim.isDirty) {
-            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
-            await this.scrimInternalService.clean(scrim);
-        }
-
+        
         // Get confirmation if we already have the pings, otherwise get the pings.
         // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.scrimInternalService.getCollectPingsFrom(scrim)) {
@@ -299,6 +304,12 @@ export class ScrimStateService implements IScrimStateService {
                 ? await this.set(scrim, ScrimState.CONFIRM_PINGS)
                 : await this.set(scrim, ScrimState.COLLECT_PINGS);
             return;
+        }
+
+        // Update the queue message if necessary.
+        if (scrim.isDirty) {
+            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.scrimInternalService.clean(scrim);
         }
 
         // We only care about the scrim being empty if we're not hosted
@@ -309,6 +320,8 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         // We need to reset the host if they left
+        // We could also do this in the following if statement to save some checks,
+        // but I do it here because we don't know if other things case about having a working host.
         await this.scrimInternalService.setRandomHostIfNeeded(scrim);
 
         // If we're full, move on.
@@ -348,6 +361,7 @@ export class ScrimStateService implements IScrimStateService {
         collector.add(this.scrimCollectorService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 3600000, // 60 minutes
+            max: 1,
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
@@ -387,8 +401,9 @@ export class ScrimStateService implements IScrimStateService {
         collector.add(this.scrimCollectorService.collectMessage(scrim, false), {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
+            timeout: 30000, // 30 seconds
+            max: 1,
             filter: (m: Message) => m.author.id === pingedUser.discordId,
-            timeout: 30000 // 30 seconds
         });
         collector.finally(async () => {
             if (pingsMessage.deletable) {
@@ -417,49 +432,21 @@ export class ScrimStateService implements IScrimStateService {
         this.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
         const collectFrom = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
 
-
-        const collector = new MultiMessageCollectorHelper(pingsMessage);
-        collector.add(this.scrimCollectorService.confirmPings(scrim), {
+        const collector = new MultiMessageCollectorHelper(confirmationMessage);
+        collector.add(this.scrimCollectorService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
+            max: collectFrom.length,
             filter: (reaction: MessageReaction, user: User) => collectFrom.map(e => e.discordId).includes(user.id)
         });
         collector.finally(async () => {
-            // If everyone confirmed, add the players to the queue.
-            if (!scrim.collectConfirmationFrom.length) {
-                const players = await Promise.all(
-                    scrim.hasConfirmed.map(e => this.playerService.getPlayerByDiscordId(e))
-                );
-                await this.dls.debug(`\`\`\`${players.map(p => p.name).join("\n")}\`\`\``, "DEBUG: Adding players to scrim");
-
-                const added = scrim.collectPingsAsTeam
-                    ? await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players)
-                    : await this.scrimInternalService.addPlayers(scrim, players);
-
-                // TODO: this code is also called in the CollectorService. 
-                // Should find a better home for this so it isn't lost.
-                if (added) {
-                    await Promise.all(players.map(async e => {
-                        this.discordClient.users.cache.get(e.discordId)
-                            ?.send(await this.scrimQueuingService.getGenericEmbed(
-                                scrim,
-                                "You have joined this scrim."
-                            ));
-                    }));
-                }
-            }
-
-            // Clear out all our settings before going back into the queue loop.
             if (pingsMessage.deletable) {
                 pingsMessage.delete();
             }
             if (confirmationMessage.deletable) {
                 confirmationMessage.delete();
             }
-            await this.scrimInternalService.clearPingsMessage(scrim);
-            await this.scrimInternalService.clearCollectPingsFrom(scrim);
-            await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
             await this.set(scrim, ScrimState.CHECK_PLAYERS);
         });
         collector.start();

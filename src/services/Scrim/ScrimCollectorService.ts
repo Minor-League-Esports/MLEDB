@@ -45,7 +45,7 @@ export interface IScrimCollectorService {
      * Collect reactions from anyone who was pinged to join a scrim.
      * SUCCESS if anyone cancels, otherwise WAIT.
      */
-    confirmPings(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+    applyConfirmPings(scrim: ScrimInternal): Promise<boolean>;
 
     /**
      * Collect lobby info from the scrim author.
@@ -86,8 +86,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             reaction.users.remove(user.id);
         }
 
-        await this.scrimInternalService.setCollected(scrim, reaction, user);
-        return [CollectorHelperExitStatus.SUCCESS];
+        await this.scrimInternalService.pushCollected(scrim, reaction, user);
+        return [CollectorHelperExitStatus.WAIT];
     }
 
     collectMessage = (scrim: ScrimInternal, remove = true) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
@@ -95,12 +95,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
             message.delete();
         }
 
-        await this.scrimInternalService.setCollected(scrim, undefined, undefined, message);
-        return [CollectorHelperExitStatus.SUCCESS];
+        await this.scrimInternalService.pushCollected(scrim, undefined, undefined, message);
+        return [CollectorHelperExitStatus.WAIT];
     }
 
     applyCollectSettings = async (scrim: ScrimInternal): Promise<boolean> => {
-        const collected = await this.scrimInternalService.getCollected(scrim);
+        const collected = (await this.scrimInternalService.getCollected(scrim))[0];
         if (!collected.emoji || !collected.user) {
             return false;
         }
@@ -196,7 +196,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     applyCollectPlayer = async (scrim: ScrimInternal): Promise<boolean> => {
-        const collected = await this.scrimInternalService.getCollected(scrim);
+        const collected = (await this.scrimInternalService.getCollected(scrim))[0];
         if (!collected.emoji || !collected.user) {
             return false;
         }
@@ -287,7 +287,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     applyCollectPings = async (scrim: ScrimInternal): Promise<boolean> => {
-        const collected = await this.scrimInternalService.getCollected(scrim);
+        const collected = (await this.scrimInternalService.getCollected(scrim))[0];
         if (!collected.message) {
             return false;
         }
@@ -422,29 +422,53 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
     }
 
-    confirmPings = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-        await this.dls.debug(`${reaction.emoji.name} | ${user.username}`, "DEBUG: confirmPings");
-        if (reaction.message.channel.type !== "dm") {
-            await reaction.users.remove(user.id);
+    applyConfirmPings = async (scrim: ScrimInternal): Promise<boolean> => {
+        const collected = (await this.scrimInternalService.getCollected(scrim));
+        if (!collected.length) {
+            return false;
         }
 
-        switch (reaction.emoji.name) {
-            // If we exit out of this without all the confirmations, none go through.
-            // So success on cancel is what we want.
-            case `${Unicode.CANCEL}`:
-                return [CollectorHelperExitStatus.SUCCESS];
-
-            case `${Unicode.CHECKMARK_GREEN}`: {
-                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
-                if (!scrim.collectConfirmationFrom.length) {
-                    return [CollectorHelperExitStatus.SUCCESS];
-                }
-                await this.dls.debug("Fell through", "DEBUG: confirmPings");
-                // fall-through
+        // For each reaction collection, confirm it in the scrim
+        for (const col of collected) { 
+            if (!col.emoji || !col.user) { 
+                continue;
+            }
+            await this.dls.debug(`${col.emoji.name} | ${col.user.username}`, "DEBUG: confirmPings");
+            if (col.emoji.name === `${Unicode.CHECKMARK_GREEN}`) {
+                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(col.user.id));
             }
         }
 
-        return [CollectorHelperExitStatus.WAIT];
+        // If everyone confirmed, add the players to the queue.
+        if (!scrim.collectConfirmationFrom.length) {
+            const players = await Promise.all(
+                scrim.hasConfirmed.map(e => this.playerService.getPlayerByDiscordId(e))
+            );
+            await this.dls.debug(`\`\`\`${players.map(p => p.name).join("\n")}\`\`\``, "DEBUG: Adding players to scrim");
+
+            const added = scrim.collectPingsAsTeam
+                ? await this.scrimInternalService.addPlayersAsTeamIfLegal(scrim, players)
+                : await this.scrimInternalService.addPlayers(scrim, players);
+
+            // TODO: this code is also called in the elsewhere. 
+            // Should find a better home for this so it isn't lost.
+            if (added) {
+                await Promise.all(players.map(async e => {
+                    this.discordClient.users.cache.get(e.discordId)
+                        ?.send(await this.scrimQueuingService.getGenericEmbed(
+                            scrim,
+                            "You have joined this scrim."
+                        ));
+                }));
+            }
+        }
+
+        // Clear out all our settings before going back into the queue loop.
+        await this.scrimInternalService.clearPingsMessage(scrim);
+        await this.scrimInternalService.clearCollectPingsFrom(scrim);
+        await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
+
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 
     confirmReplays = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {

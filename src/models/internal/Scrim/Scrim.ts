@@ -9,6 +9,7 @@ import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
 import {ScrimSettings} from "./ScrimSettings";
 import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
+import {Collected} from "../../../services/Scrim/ScrimInternalService";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -43,6 +44,7 @@ export class ScrimInternal {
 
     isDirty = false;
     state: ScrimState;
+    lastState: ScrimState;
     cancel: string;
     createdTime: string;
 
@@ -92,6 +94,23 @@ export class ScrimInternal {
 
     replayErrorMessageId: Snowflake;
     replayErrorMessageChannelId: Snowflake;
+
+    collected: Array<RawCollected> = [];
+}
+
+export class RawCollected {
+    constructor(col: Collected) {
+        if (col.emoji) {
+            this.collectedReactionEmoji = col.emoji;
+        }
+        if (col.user) {
+            this.collectedUserId = col.user.id;
+        }
+        if (col.message) {
+            this.collectedMessageId = col.message.id;
+            this.collectedMessageChannelId = col.message.channel.id;
+        }
+    }
 
     collectedReactionEmoji?: Emoji;
     collectedUserId?: Snowflake;
