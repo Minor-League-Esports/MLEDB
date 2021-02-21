@@ -1,4 +1,4 @@
-import {Job} from "bullmq";
+import {BackoffOptions, Job} from "bullmq";
 import {BaseWorker, Jobs} from "../helpers";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {lazyInject} from "../../services/inversify.config";
@@ -7,6 +7,7 @@ import {TYPES} from "../../services/types";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
+import {Client} from "discord.js";
 
 function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFunction> {
     return new Map<ScrimState, CallableFunction> (
@@ -32,6 +33,7 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     ScrimStateMap: Map<ScrimState, CallableFunction>;
@@ -64,20 +66,32 @@ class ScrimWorker extends BaseWorker {
 
     onFailed = async (job: Job) => {
         console.trace("!!! JOB FAILED !!!", job);
-        await this.dls.log(
-            job.stacktrace.join("\n"),
+        await this.dls.warn(
+            `\n\`\`\`${job.stacktrace.join("\n")}\n\`\`\``,
             `Scrim failed at state ${job.data.state}\n${job.failedReason}`
         );
 
         // If the job is meant to retry more, do nothing
         if (job.opts.attempts &&
             job.opts.attempts !== job.attemptsMade) {
-            await this.dls.log("", `Retry attempt ${job.attemptsMade}`);
+            const user = await this.discordClient.users.fetch(job.data.submitterDiscordId || "");
+            const retryTime = (((job.opts.backoff as BackoffOptions)?.delay as number) * job.attemptsMade) / 1000;
+            await this.dls.warn(`${user ?? "User not found"} Retrying in ${retryTime} seconds...`, `${job.data.state ?? "state not found"} Retry attempts made: ${job.attemptsMade}`);
             return;
         }
-        
-        // TODO: We definitely should not be saying ScrimJob to literally any player.
-        await this.sis.setCancel(job.data, "An error has been encountered while changing Scrim states. Scrim cancelled.");
+
+        let cancelReason: string;
+        switch (job.data.lastState) { 
+            case ScrimState.PULL_REPLAYS:
+                cancelReason = "An error occurred while download replay data.";
+                break;
+            
+            default:
+                cancelReason = "An error occurred while changing Scrim states.";
+                break;
+        }
+
+        await this.sis.setCancel(job.data, {title: cancelReason, desc: job.failedReason});
         await this.sss.set(job.data, ScrimState.DONE);
     }
 }

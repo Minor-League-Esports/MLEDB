@@ -4,7 +4,7 @@ import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {Collected, RawCollected, ScrimInternal} from "../../models/internal/Scrim/Scrim";
+import {CancelOpts, Collected, RawCollected, ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {BallchasingUploadResponse} from "../Ballchasing/BallchasingService";
@@ -33,7 +33,7 @@ export interface IScrimInternalService {
      * Set a cancel reason.
      * Any state change will check this field and force-quit the scrim if it exists.
      */
-    setCancel(scrim: ScrimInternal, reason: string): Promise<boolean>;
+    setCancel(scrim: ScrimInternal, reason: string | CancelOpts): Promise<boolean>;
 
     /**
      * Used to confirm a couple of steps in the scrim funnel.
@@ -152,7 +152,7 @@ export interface IScrimInternalService {
     /**
      * ScrimType can't be changed if the mode is set to SOLO.
      */
-    setTypeIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
+    setTypeAndGameNumIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
 
     /**
      * Mode can't be SOLO if the ScrimType is not casual.
@@ -551,7 +551,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.scrimManagerService.saveScrim(scrim);
     }
 
-    setTypeIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
+    setTypeAndGameNumIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
         if (scrim.scrimType === scrimType) {
             return false;
         }
@@ -565,7 +565,18 @@ export class ScrimInternalService implements IScrimInternalService {
 
         scrim.isDirty = true;
         scrim.scrimType = scrimType;
-        return await this.scrimManagerService.saveScrim(scrim);
+        if (scrim.scrimType !== ScrimType.ROUND_ROBIN ||
+            ![Mode.DOUBLES, Mode.STANDARD].includes(scrim.mode)) {
+            return await this.scrimManagerService.saveScrim(scrim);
+        }
+        else { 
+            if (scrim.mode === Mode.DOUBLES) {
+                return await this.setNumGames(scrim, 3);
+            }
+            else  {
+                return await this.setNumGames(scrim, 4);
+            }
+        }
     }
 
     setModeIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
@@ -695,11 +706,16 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         return await this.scrimManagerService.saveScrim(scrim);
     }
     getSeriesReplays = async (scrim: ScrimInternal): Promise<Array<SeriesReplay>> => {
-        return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
+        try {
+            return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
+        }
+        catch { 
+            return scrim.seriesReplays;
+        }
     }
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        await this.dls.warn("","DEBUG: Resetting scrim replays!");
+        await this.dls.log("DEBUG: Resetting scrim replays!", scrim.state);
         scrim.replayUploadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;

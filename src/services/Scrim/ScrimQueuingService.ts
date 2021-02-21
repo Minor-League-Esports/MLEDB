@@ -20,7 +20,7 @@ export interface IScrimQueuingService {
 
     getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: GenericEmbedSettings | boolean): Promise<MessageEmbed>;
 
     getBaseEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
@@ -87,12 +87,26 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .setTimestamp();
     }
 
-    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> {
-        const embed = (await this.getBaseEmbed(scrim))
-            .setTitle(`${reason}`);
+    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings: GenericEmbedSettings | boolean = true): Promise<MessageEmbed> {
+        const embed = (await this.getBaseEmbed(scrim));
 
-        if (settings) {
-            embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+        if (typeof settings === "boolean") {
+            if (settings) {
+                embed.setTitle(reason);
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
+        }
+        else {
+            if (settings.includeSettings) {
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
+            if (settings.title) {
+                embed.setTitle(settings.title);
+                embed.setDescription(reason);
+            }
+            else { 
+                embed.setTitle(reason);
+            }
         }
 
         return embed;
@@ -179,4 +193,9 @@ Press ${Unicode.CANCEL} to cancel.`;
 
         return [title, text];
     }
+}
+
+export abstract class GenericEmbedSettings {
+    title?: string;
+    includeSettings?: boolean = true;
 }

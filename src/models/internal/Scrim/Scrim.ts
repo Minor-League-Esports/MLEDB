@@ -44,7 +44,7 @@ export class ScrimInternal {
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
-    cancel: string;
+    cancel: string | CancelOpts;
     createdTime: string;
 
     league: League;
@@ -97,15 +97,21 @@ export class ScrimInternal {
     collected: Array<RawCollected> = [];
 }
 
-export interface RawCollected {
+export abstract class RawCollected {
     collectedReactionEmoji?: Emoji;
     collectedUserId?: Snowflake;
     collectedMessageId?: Snowflake;
     collectedMessageChannelId?: Snowflake;
 }
 
-export interface Collected {
+export abstract class Collected {
     emoji?: Emoji;
     user?: User;
     message?: Message;
+}
+
+export abstract class CancelOpts { 
+    title?: string;
+    includeSettings?: boolean = true;
+    desc: string;
 }

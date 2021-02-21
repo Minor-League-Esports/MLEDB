@@ -58,7 +58,7 @@ export interface IScrimCollectorService {
      * Collect confirmation from any scrim player or host.
      * SUCCESS on any reaction.
      */
-    confirmReplays(scrim: ScrimInternal): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+    applyConfirmReplays(scrim: ScrimInternal): Promise<boolean>;
 }
 
 @injectable()
@@ -127,12 +127,24 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 break;
 
-            case `${Unicode.NUM_TWO}`:
+            case `${Unicode.PERSON_ONE}`:
+                await this.scrimInternalService.setModeIfLegal(scrim, Mode.SOLO);
+                break;
+
+            case `${Unicode.PERSON_TWO}`:
                 await this.scrimInternalService.setModeIfLegal(scrim, Mode.DOUBLES);
                 break;
 
-            case `${Unicode.NUM_THREE}`:
+            case `${Unicode.PERSON_THREE}`:
                 await this.scrimInternalService.setModeIfLegal(scrim, Mode.STANDARD);
+                break;
+
+            case `${Unicode.NUM_ONE}`:
+                await this.scrimInternalService.setNumGames(scrim, 1);
+                break;
+
+            case `${Unicode.NUM_THREE}`:
+                await this.scrimInternalService.setNumGames(scrim, 3);
                 break;
 
             case `${Unicode.NUM_FIVE}`:
@@ -144,15 +156,15 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case `${Unicode.HANDS_HANDSHAKE}`:
-                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.CASUAL);
+                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.CASUAL);
                 break;
 
             case `${Unicode.HANDS_MUSCLE}`:
-                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.COMPETITIVE);
+                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.COMPETITIVE);
                 break;
 
             case `${Unicode.LETTER_ABCD}`:
-                await this.scrimInternalService.setTypeIfLegal(scrim, ScrimType.ROUND_ROBIN);
+                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.ROUND_ROBIN);
                 break;
 
             case `${Unicode.CREDIT_CARD}`:
@@ -177,10 +189,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
             case `${Unicode.LETTER_P}`:
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
-                break;
-
-            case `${Unicode.NUM_ONE}`:
-                await this.scrimInternalService.setModeIfLegal(scrim, Mode.SOLO);
                 break;
         }
 
@@ -463,25 +471,17 @@ export class ScrimCollectorService implements IScrimCollectorService {
         return await this.scrimInternalService.clearCollected(scrim);
     }
 
-    confirmReplays = (scrim: ScrimInternal) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-        await this.dls.debug(`${reaction.emoji.name} | ${user.username}`, "DEBUG: confirmPings");
-        if (reaction.message.channel.type !== "dm") {
-            await reaction.users.remove(user.id);
+    applyConfirmReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        const collected = (await this.scrimInternalService.getCollected(scrim))[0];
+        if (!collected || !collected.emoji || !collected.user) {
+            return false;
+        }
+        if (collected.emoji.name === `${Unicode.CHECKMARK_GREEN}`) {
+            await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(collected.user.id));
         }
 
-        switch (reaction.emoji.name) {
-            // If we exit out of this without all the confirmations, none go through.
-            // So success on cancel is what we want.
-            case `${Unicode.CANCEL}`:
-                return [CollectorHelperExitStatus.SUCCESS];
-
-            case `${Unicode.CHECKMARK_GREEN}`: {
-                await this.scrimInternalService.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(user.id));
-                return [CollectorHelperExitStatus.SUCCESS];
-            }
-        }
-
-        return [CollectorHelperExitStatus.WAIT];
+        await this.scrimInternalService.setLastReactor(scrim, collected.user.id);
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 
     applyCollectReplays = async (scrim: ScrimInternal): Promise<boolean> => {

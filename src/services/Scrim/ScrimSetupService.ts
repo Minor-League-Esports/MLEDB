@@ -97,8 +97,8 @@ export class ScrimSetupService implements IScrimSetupService {
         const reactions = [
             `${Unicode.CHECKMARK_GREEN}`,
             `${Unicode.CANCEL}`,
-            `${Unicode.NUM_TWO}`,
-            `${Unicode.NUM_THREE}`,
+            `${Unicode.PERSON_TWO}`,
+            `${Unicode.PERSON_THREE}`,
             `${Unicode.NUM_FIVE}`,
             `${Unicode.NUM_SEVEN}`,
             `${Unicode.LETTER_ABCD}`,
@@ -130,7 +130,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     private async getEmbedFieldMode(): Promise<[string, string, boolean]> {
         const title = "Game Mode";
-        const text = [`${Unicode.NUM_TWO} - Doubles`, `${Unicode.NUM_THREE} - Standard`];
+        const text = [`${Unicode.PERSON_TWO} - Doubles`, `${Unicode.PERSON_THREE} - Standard`];
         return [title, text.join("\n"), true];
     }
 

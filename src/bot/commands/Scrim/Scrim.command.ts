@@ -120,15 +120,26 @@ export abstract class StartScrimCommand {
                 );
                 return;
         }
-        
-        await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
-        await this.scrimInternalService.setReplayMessage(scrim, command);
+
+        const replayMessage = await command.author.send(
+            await this.scrimQueuingService.getGenericEmbed(
+                scrim,
+                "Please post your replays, I will react to them when upload them."
+            )
+        );
+        if (command.deletable) {
+            await command.delete();
+        }
+
+        await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
         await this.scrimInternalService.setSubmitter(scrim, player);
 
-        const collector = new MultiMessageCollectorHelper(command);
+        await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
+
+        const collector = new MultiMessageCollectorHelper(replayMessage);
         collector.add(this.scrimCollectorService.collectMessage(scrim), {
             collectorType: CollectorType.MESSAGE,
-            filter: (m: Message) => scrim.playerDiscordIds.includes(m.author.id),
+            filter: (m: Message) => m.author.id === player.discordId && m.attachments.size > 0,
             timeout: 30000, // 30 seconds
             max: scrim.numGames
         });
