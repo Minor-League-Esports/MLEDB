@@ -233,10 +233,6 @@ export interface IScrimInternalService {
 
     clearPingsMessage(scrim: ScrimInternal): Promise<boolean>;
 
-    setLobbyMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
-
-    getLobbyMessage(scrim: ScrimInternal): Promise<Message | undefined>;
-
     setPendingMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getPendingMessage(scrim: ScrimInternal): Promise<Message | undefined>;
@@ -779,22 +775,6 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         delete scrim.pingsMessageId;
         delete scrim.pingsMessageChannelId;
         return await this.scrimManagerService.saveScrim(scrim);
-    }
-
-    setLobbyMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
-        scrim.lobbyMessageChannelId = message.channel.id;
-        scrim.lobbyMessageId = message.id;
-        scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    getLobbyMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
-        const channel = this.discordClient.channels.cache.get(scrim.lobbyMessageChannelId) as TextChannel;
-        try {
-            return await channel?.messages.fetch(scrim.lobbyMessageId);
-        } catch (e) {
-            await this.dls.reportException(e, "Failed to getLobbyMessage");
-            return undefined;
-        }
     }
 
     setPendingMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {

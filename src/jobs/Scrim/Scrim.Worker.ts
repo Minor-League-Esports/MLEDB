@@ -19,8 +19,6 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
             [ScrimState.CONFIRM_PINGS           , sss.confirmPings.bind(sss)],
             [ScrimState.FULL                    , sss.full.bind(sss)],
             [ScrimState.EMPTY                   , sss.empty.bind(sss)],
-            [ScrimState.CHECK_LOBBY_INFO        , sss.checkLobbyInfo.bind(sss)],
-            [ScrimState.COLLECT_LOBBY_INFO      , sss.collectLobbyInfo.bind(sss)],
             [ScrimState.CHECK_REPLAYS           , sss.checkReplays.bind(sss)],
             [ScrimState.COLLECT_REPLAYS         , sss.collectReplays.bind(sss)],
             [ScrimState.PULL_REPLAYS            , sss.pullReplays.bind(sss)],

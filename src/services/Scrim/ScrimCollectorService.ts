@@ -48,14 +48,6 @@ export interface IScrimCollectorService {
     applyConfirmPings(scrim: ScrimInternal): Promise<boolean>;
 
     /**
-     * Collect lobby info from the scrim author.
-     * SUCCESS once we have a name, pass, and confirmation.
-     * WAIT until we have all three.
-     * FAIL if the creator cancels.
-     */
-    collectLobbyInfo(scrim: ScrimInternal): (message: Message) => Promise<CollectorHelperFunctionOutput>;
-
-    /**
      * Collect replays from anyone in the scrim.
      * SUCCESS once we have a replay for every game in the scrim.
      * WAIT otherwise.
@@ -490,40 +482,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         return [CollectorHelperExitStatus.WAIT];
-    }
-
-    collectLobbyInfo = (scrim: ScrimInternal) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-        if (message.deletable) {
-            message.delete();
-        }
-
-        // If there's no lobby name, we just got the lobby name.
-        // Set it, edit the embed, return.
-        if (!scrim.lobbyName) {
-            await this.scrimInternalService.setLobbyName(scrim, message.content);
-            await (await this.scrimInternalService.getLobbyMessage(scrim))
-                ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
-            return [CollectorHelperExitStatus.WAIT];
-        }
-
-
-        // If there's no lobby pass, we just got the lobby pass.
-        // Set it, edit the embed, return.
-        if (!scrim.lobbyPass) {
-            await this.scrimInternalService.setLobbyPass(scrim, message.content);
-            await (await this.scrimInternalService.getLobbyMessage(scrim))
-                ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
-            return [CollectorHelperExitStatus.WAIT];
-        }
-
-        // If we have the name and pass, this is the confirmation we asked for.
-        // Edit the embed one last time with teams and game rotation.
-        await (await this.scrimInternalService.getLobbyMessage(scrim))
-            ?.edit(await this.scrimPendingService.getLobbyCollectionEmbed(scrim));
-        if (["yes", "ye", "y"].includes(message.content)) {
-            return [CollectorHelperExitStatus.SUCCESS];
-        }
-        return [CollectorHelperExitStatus.FAIL];
     }
 
     applyCollectReplays = async (scrim: ScrimInternal): Promise<boolean> => {

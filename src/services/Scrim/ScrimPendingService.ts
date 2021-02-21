@@ -47,10 +47,6 @@ class SeriesPlayerRecord {
 }
 
 export interface IScrimPendingService {
-    getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
-
-    getLobbyCollectionEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
-
     getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed>;
 
     getPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -67,32 +63,6 @@ export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
-
-    async getLobbyPendingEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        return (await this.scrimQueuingService.getBaseEmbed(scrim))
-            .setTitle("Waiting for lobby name and password from scrim creator...")
-            .setDescription("Somebody is setting up the lobby, you will be DMed the info shortly.");
-    }
-
-    async getLobbyCollectionEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
-        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim))
-            .addField(...(await this.getEmbedFieldLobbyInfo(scrim)))
-            .addField(...(await this.getEmbedFieldLobbyInstructions()))
-            .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE);
-
-        if (!scrim.lobbyName) {
-            embed.addField(...(await this.getEmbedFieldRequestName()));
-            return embed;
-        }
-
-        if (!scrim.lobbyPass) {
-            embed.addField(...(await this.getEmbedFieldRequestPass()));
-        } else {
-            embed.addField(...(await this.getEmbedFieldConfirmation()));
-        }
-
-        return embed;
-    }
 
     async getLobbyInfoEmbed(scrim: ScrimInternal, playerId: Snowflake): Promise<MessageEmbed> {
         const embed = (await this.scrimQueuingService.getBaseEmbed(scrim))

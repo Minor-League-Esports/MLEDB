@@ -43,10 +43,6 @@ export interface IScrimStateService {
 
     empty: (scrim: ScrimInternal) => Promise<void>;
 
-    checkLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
-
-    collectLobbyInfo: (scrim: ScrimInternal) => Promise<void>;
-
     checkReplays: (scrim: ScrimInternal) => Promise<void>;
     
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
@@ -114,10 +110,6 @@ export class ScrimStateService implements IScrimStateService {
                 // We set this because it has to be set to something in order to not time out the collector
                 await this.scrimInternalService.setLastReactor(scrim, scrim.hostDiscordId);
                 return await this.set(scrim, ScrimState.CHECK_PLAYERS);
-
-            case ScrimState.CHECK_LOBBY_INFO:
-            case ScrimState.COLLECT_LOBBY_INFO:
-                return await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
 
             case ScrimState.CHECK_REPLAYS:
             case ScrimState.AWAITING_REPLAYS:
@@ -456,53 +448,19 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     full = async (scrim: ScrimInternal): Promise<void> => {
-        await this.scrimInternalService.generateTeams(scrim);
-        await this.scrimInternalService.generateGameOrder(scrim);
-        await this.set(scrim, ScrimState.CHECK_LOBBY_INFO);
-    }
-
-    empty = async (scrim: ScrimInternal): Promise<void> => {
-        await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to being empty.");
-        await this.set(scrim, ScrimState.CANCEL);
-    }
-
-    /**
-     * If the scrim has no host, generate lobby info.
-     * Otherwise, prompt the host for lobby info and let the players know the lobby is being made.
-     *
-     * If the lobby info is set, send the DM out and go to collecting replays.
-     */
-    checkLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
+        // Delete the player collection message
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (queueMessage?.deletable) {
             queueMessage.delete();
         }
 
-        if (!scrim.isHostedByAuthor) {
-            await this.scrimInternalService.generateLobbyInfo(scrim);
-        } else {
-            // If this is the first loop, setup the lobby collection message 
-            // and let the players know the lobby is being made.
-            if (!(await this.scrimInternalService.getLobbyMessage(scrim))) {
-                const lobbyMessage = await this.discordClient.users.cache.get(scrim.hostDiscordId)
-                    ?.send(await this.scrimPendingService.getLobbyCollectionEmbed(scrim)) as Message;
-                await this.scrimInternalService.setLobbyMessage(scrim, lobbyMessage);
-
-                // Inform the players that the lobby is being created.
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    await this.discordClient.users.cache.get(playerDiscordId)
-                        ?.send(await this.scrimPendingService.getLobbyPendingEmbed(scrim));
-                }
-            }
-        }
-
-        if (!scrim.lobbyName || !scrim.lobbyPass) {
-            await this.set(scrim, ScrimState.COLLECT_LOBBY_INFO);
-            return;
-        }
+        // Generate teams and game order
+        await this.scrimInternalService.generateTeams(scrim);
+        await this.scrimInternalService.generateGameOrder(scrim);
 
         // send every player the lobby info DM
         // the embed getter parses who gets the "lobby creator" field
+        await this.scrimInternalService.generateLobbyInfo(scrim);
         for (const playerDiscordId of scrim.playerDiscordIds) {
             await this.discordClient.users.cache.get(playerDiscordId)
                 ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
@@ -512,9 +470,7 @@ export class ScrimStateService implements IScrimStateService {
         // Otherwise we care about replays
         if (scrim.scrimType === ScrimType.CASUAL) {
             await this.set(scrim, ScrimState.DONE);
-            return;
         } else {
-            // Send a pending message
             const pendingMessage = await (await this.scrimChannelService.getReportChannel())
                 .send(await this.scrimPendingService.getPendingEmbed(scrim));
             await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
@@ -522,30 +478,9 @@ export class ScrimStateService implements IScrimStateService {
         }
     }
 
-    /**
-     * Collect the name, pass, and confirmation with 1 collector.
-     * If the player does anything except confirm here, the collector fails and the scrim is cancelled.
-     */
-    collectLobbyInfo = async (scrim: ScrimInternal): Promise<void> => {
-        const lobbyMessage = await this.scrimInternalService.getLobbyMessage(scrim);
-        if (!lobbyMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the lobby info message.");
-            return;
-        }
-
-        const collector = new MultiMessageCollectorHelper(lobbyMessage);
-        collector.add(this.scrimCollectorService.collectLobbyInfo(scrim), {
-            collectorType: CollectorType.MESSAGE,
-            filter: (m: Message) => m.author.id === scrim.hostDiscordId,
-            timeout: 30000 // 30 seconds
-        });
-        collector.finally(async () => {
-            await this.set(
-                await this.scrimManagerService.getScrimBySnowflake(lobbyMessage.id),
-                ScrimState.CHECK_LOBBY_INFO
-            );
-        });
-        collector.start();
+    empty = async (scrim: ScrimInternal): Promise<void> => {
+        await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to being empty.");
+        await this.set(scrim, ScrimState.CANCEL);
     }
 
     /**
@@ -757,11 +692,6 @@ export class ScrimStateService implements IScrimStateService {
         }
         try {
             messages.push(await this.scrimInternalService.getPendingMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-        try {
-            messages.push(await this.scrimInternalService.getLobbyMessage(scrim));
         } catch (e) {
             await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
         }
