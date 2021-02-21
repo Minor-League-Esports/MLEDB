@@ -22,6 +22,7 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 @ObjectType()
 export class <%= Name %> extends BaseEntity {
     constructor(input: <%= Name %>Input){
+    super();
         /*
             Assign all values from your Create<%= Name %>Input here
         */
