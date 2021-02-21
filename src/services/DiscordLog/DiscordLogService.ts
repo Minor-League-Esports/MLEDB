@@ -26,8 +26,8 @@ export class DiscordLogService implements IDiscordLogService {
         // Using old embed format to get around child process version differences.
         await fallbackChannel.send({embed: {
             color: "GREY",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `${msg.substring(0, 2048)}`,
             timestamp: new Date() // new Date() creates a new object with the current date and time
         }});
     }
@@ -37,8 +37,8 @@ export class DiscordLogService implements IDiscordLogService {
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
             color: "YELLOW",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `${msg.substring(0,2048)}`,
             timestamp: new Date()
         }});
     }
@@ -48,8 +48,8 @@ export class DiscordLogService implements IDiscordLogService {
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
             color: "RED",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `${msg.substring(0, 2048)}`,
             timestamp: new Date()
         }});
         await fallbackChannel.send("<@&774811862607986698> fix this ^^");
