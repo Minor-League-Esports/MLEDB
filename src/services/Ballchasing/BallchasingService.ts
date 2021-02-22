@@ -186,6 +186,15 @@ export class BallchasingService implements IBallchasingService {
         seriesReplay.teamStats.add(await ParseTeam(rawStats.blue, Color.BLUE));
         seriesReplay.teamStats.add(await ParseTeam(rawStats.orange, Color.ORANGE));
 
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log(JSON.stringify(seriesReplay.teamStats, null, 2));
+
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+
         const teams = seriesReplay.teamStats.getItems();
 
         seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
@@ -332,9 +341,14 @@ export class BallchasingService implements IBallchasingService {
         // rawStats.orange.players.forEach(p => ParsePlayer(p, Color.ORANGE));
 
 
-
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
         console.log(JSON.stringify(seriesReplay.playerCoreStats,null,2));
 
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
+        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
 
         return Promise.resolve(seriesReplay);
     };

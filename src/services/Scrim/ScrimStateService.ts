@@ -505,6 +505,15 @@ export class ScrimStateService implements IScrimStateService {
      * TODO: Diagnose precisely which replays are needed? Would be big brain to get done.
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
+
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+        console.log(scrim.seriesReplays);
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+        console.log("|||||||||||||||||||||||||||||||||||||||||");
+
         // If nothing is collected and we don't have replays, we're waiting for someone to run the command.
         const collected = await this.scrimInternalService.getCollected(scrim);
         if (!collected.length && 
@@ -598,6 +607,8 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Try to download replays and save the data.
+     * 
+     * TODO: Deserialization of seriesReplay? 
      */
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
         const user = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "user not found"}`;
@@ -632,9 +643,28 @@ export class ScrimStateService implements IScrimStateService {
             await this.dls.warn(`${user} Failed to map replay stats: \n\`\`\`${JSON.stringify(bcUploadResponse, null, 2)}\n\`\`\``, scrim.state);
             throw e;
         }
-        
+
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+
+        console.log(seriesReplays[0].teamStats);
+        console.log(JSON.stringify(seriesReplays[0].teamStats));
+
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
         await this.scrimInternalService.setCollectConfirmationFrom(scrim, [player]);
         await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
+
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log(JSON.stringify(seriesReplays));
+
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
+        console.log("~~~~~~~~!!!!!!!!!!!!~~~~~~~~~~~~~~~");
         await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
