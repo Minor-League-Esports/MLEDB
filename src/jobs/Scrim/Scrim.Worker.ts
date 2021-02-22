@@ -69,8 +69,12 @@ class ScrimWorker extends BaseWorker {
             job.opts.attempts !== job.attemptsMade) {
             return;
         }
-
-        await this.dls.error(job.failedReason, `Scrim failed at state ${job.data.state}`);
+        
+        console.trace("!!! JOB FAILED !!!", job);
+        await this.dls.error(
+            job.stacktrace.join("\n"),
+            `Scrim failed at state ${job.data.state}\n${job.failedReason}`
+        );
         
         // TODO: We definitely should not be saying ScrimJob to literally any player.
         await this.sis.setCancel(job.data, "An error has been encountered while changing Scrim states. Scrim cancelled.");
