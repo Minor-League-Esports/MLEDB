@@ -33,7 +33,7 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to set up a new scrim and enter the queue.",
+        description: "Open a thread to set up a new scrim and enter the queue."
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
@@ -43,7 +43,10 @@ export abstract class StartScrimCommand {
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
-            const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
+            await this.scrimStateService.scrimQueuePromise;
+            const jobId = await this.scrimManagerService.getScrimJobIdBySnowflake(player.discordId);
+            const job = await this.scrimStateService.scrimQueue.queue.getJob(jobId);
+            const scrim = job?.data;
             await command.author.send(
                 await this.scrimQueuingService.getGenericEmbed(
                     scrim,
@@ -75,7 +78,10 @@ export abstract class StartScrimCommand {
     async queueReplays(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (!(await this.scrimManagerService.isQueued(player.discordId))) {
-            const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
+            await this.scrimStateService.scrimQueuePromise;
+            const jobId = await this.scrimManagerService.getScrimJobIdBySnowflake(player.discordId);
+            const job = await this.scrimStateService.scrimQueue.queue.getJob(jobId);
+            const scrim = job?.data;
             await command.author.send(
                 await this.scrimQueuingService.getGenericEmbed(
                     scrim,
@@ -86,7 +92,10 @@ export abstract class StartScrimCommand {
             return;
         }
 
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(command.author.id);
+        await this.scrimStateService.scrimQueuePromise;
+        const jobId = await this.scrimManagerService.getScrimJobIdBySnowflake(player.discordId);
+        const job = await this.scrimStateService.scrimQueue.queue.getJob(jobId);
+        const scrim = job?.data;
         switch (scrim.state) {
             case ScrimState.AWAITING_REPLAYS:
                 break;
@@ -147,5 +156,53 @@ export abstract class StartScrimCommand {
             await this.scrimStateService.set(scrim, ScrimState.CHECK_REPLAYS);
         });
         collector.start();
+    }
+
+    @Command("qReset")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Purge a specific scrim, by pinged user.",
+    })
+    @MLECommand()
+    async queueReset(command: CommandMessage): Promise<void> {
+        const member = command.mentions.members?.first();
+        if (!member) { 
+            await command.reply("You must ping someone.");
+            return;
+        }
+        const player = await this.playerService.getPlayerByDiscordId(member.id, true);
+        if (!player) { 
+            await command.reply("Player not found.");
+            return;
+        }
+        if (!(await this.scrimManagerService.isQueued(player.discordId))) {
+            await command.reply("Player not queued.");
+            return;
+        }
+
+        await this.scrimStateService.scrimQueuePromise;
+
+        console.log("||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||");
+        console.log(await this.scrimStateService.scrimQueue.queue.getJobs(this.scrimStateService.scrimQueue.jobType));
+
+        console.log("||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||");
+        
+        const jobId = await this.scrimManagerService.getScrimJobIdBySnowflake(player.discordId);
+        const job = await this.scrimStateService.scrimQueue.queue.getJob(jobId);
+        if (job) {
+            await job.moveToFailed(new Error("A developer cancelled this scrim."), job.id as string);
+            await command.channel.send(await this.scrimQueuingService.getGenericEmbed(job.data, "You have purged this scrim."));
+        }
+        else { 
+            await command.reply("Scrim not found.");
+        }
     }
 }

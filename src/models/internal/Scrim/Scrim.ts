@@ -41,6 +41,8 @@ export class ScrimInternal {
         }
     }
 
+    jobId: string;
+
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;

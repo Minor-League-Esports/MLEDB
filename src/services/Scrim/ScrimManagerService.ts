@@ -4,7 +4,7 @@ import {TYPES} from "../types";
 import {Redis} from "ioredis";
 import {Snowflake} from "discord.js";
 import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
-import {ScrimState} from "../../models/internal/Scrim/ScrimState";
+import {Job} from "bullmq";
 
 class PasswordGenerator {
     private availablePasswords: Array<number>;
@@ -28,18 +28,23 @@ export interface IScrimManagerService {
      * Saves a copy using a master key as well, so we can easily fetch only 1 of each scrim.
      * Returns true if the scrim was successfully saved.
      */
-    saveScrim(scrim: ScrimInternal): Promise<boolean>;
+    saveScrim(scrim: ScrimInternal, job?: Job): Promise<boolean>;
 
     /**
      * Delete all copies of a scrim.
      * Returns true if the scrim was successfully purged.
      */
-    purgeScrim(scrim: ScrimInternal): Promise<boolean>;
+    purgeScrim(scrim: ScrimInternal, job?: Job): Promise<boolean>;
 
     /**
      * Delete only one copy of a scrim.
      */
     purgeScrimBySnowflake(snowflake: Snowflake): Promise<boolean>;
+
+    /**
+     * Delete any key with this value.
+     */
+    purgeScrimByValue(value: string): Promise<boolean>;
 
     /**
      * Unlinks all instances of a key or masterKey.
@@ -51,7 +56,7 @@ export interface IScrimManagerService {
      * Throws an error if no scrim is found,
      * be sure to use .isQueued() before using this if you aren't sure you'll get a scrim.
      */
-    getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal>;
+    getScrimJobIdBySnowflake(snowflake: Snowflake): Promise<string>;
 
     /**
      * Uses master keys to get only 1 copy of each scrim.
@@ -85,24 +90,42 @@ export class ScrimManagerService implements IScrimManagerService {
 
     private pGen = new PasswordGenerator();
 
-    saveScrim = async (scrim: ScrimInternal): Promise<boolean> => {
-        console.log(`!!! SCRIM SAVED: \n${JSON.stringify(scrim, null, 2)}`);
+    saveScrim = async (scrim: ScrimInternal, job?: Job): Promise<boolean> => {
+        // console.log(`!!! SCRIM SAVED: \n${JSON.stringify(scrim, null, 2)}`);
 
-        const serializedScrim = JSON.stringify(scrim);
-        await Promise.all([
-            this.redis.set(this.getMasterKey(scrim.hostDiscordId), serializedScrim),
-            ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), serializedScrim))
-        ]);
+        if (job && job.id) {
+            console.log(`!!! SCRIM SAVED: jobId: ${job.id}\n\n${JSON.stringify(scrim, null, 2)}`);
+            await Promise.all([
+                this.redis.set(this.getMasterKey(scrim.hostDiscordId), JSON.stringify(job.data)),
+                ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), job.id as string))
+            ]);
+        }
+        else {
+            // const serializedScrim = JSON.stringify(scrim);
+            // await Promise.all([
+            //     this.redis.set(this.getMasterKey(scrim.hostDiscordId), serializedScrim),
+            //     ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), serializedScrim))
+            // ]);
+        }
         return true;
     }
 
-    purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
+    purgeScrim = async (scrim: ScrimInternal, job?: Job): Promise<boolean> => {
         console.log(`!!! SCRIM PURGED: \n${JSON.stringify(scrim, null, 2)}`);
 
-        await Promise.all([
-            this.redis.del(this.getMasterKey(scrim.hostDiscordId)),
-            ...this.getKeysFromScrim(scrim).map(async e => this.redis.del(this.getKey(e)))
-        ]);
+        if (job && job.id) {
+            await Promise.all([
+                this.redis.del(this.getMasterKey(scrim.hostDiscordId)),
+                ...this.getKeysFromScrim(scrim).map(e => this.redis.del(this.getKey(e)))
+            ]);
+        }
+        else {
+            // const serializedScrim = JSON.stringify(scrim);
+            // await Promise.all([
+            //     this.redis.set(this.getMasterKey(scrim.hostDiscordId), serializedScrim),
+            //     ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), serializedScrim))
+            // ]);
+        }
         return true;
     }
 
@@ -114,6 +137,19 @@ export class ScrimManagerService implements IScrimManagerService {
             return Boolean(await this.redis.del(this.getKey(snowflake)));
         }
         return false;
+    }
+
+    purgeScrimByValue = async (value: string): Promise<boolean> => {
+        const keys = [
+            ...await this.redis.keys(this.getKey("*")),
+            ...await this.redis.keys(this.getMasterKey("*"))
+        ];
+        for (const key of keys) { 
+            if (await this.redis.get(key) === value) { 
+                await this.redis.del(key);
+            }
+        }
+        return true;
     }
 
     purgeAllScrims = async (): Promise<void> => {
@@ -132,15 +168,13 @@ export class ScrimManagerService implements IScrimManagerService {
         });
     }
 
-    getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal> => {
-        const serializedScrim =
-            await this.redis.get(this.getKey(snowflake)) ??
-            await this.redis.get(this.getMasterKey(snowflake));
-        if (!serializedScrim) {
+    getScrimJobIdBySnowflake = async (snowflake: string): Promise<string> => {
+        const jobId = await this.redis.get(this.getKey(snowflake));
+        if (!jobId) {
             throw new Error(`Scrim Key ${snowflake} not found.`);
         }
 
-        return JSON.parse(serializedScrim) as ScrimInternal;
+        return jobId;
     }
 
     getAllScrims = async (): Promise<Array<ScrimInternal>> => {
@@ -169,10 +203,6 @@ export class ScrimManagerService implements IScrimManagerService {
      */
     isQueued = async (snowflake: Snowflake): Promise<boolean> => {
         return Boolean(await this.redis.exists(this.getKey(snowflake)));
-    }
-
-    getState = async (snowflake: Snowflake): Promise<ScrimState> => {
-        return (await this.getScrimBySnowflake(snowflake)).state;
     }
 
     getUniquePassword = async (): Promise<string> => {

@@ -22,6 +22,10 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
 
 export interface IScrimStateService {
+    
+    scrimQueue: ScheduledQueue;
+    scrimQueuePromise: Promise<void>;
+
     onReady: () => Promise<void>;
 
     start: (scrim: ScrimInternal, state?: ScrimState) => Promise<void>;
@@ -84,13 +88,16 @@ export class ScrimStateService implements IScrimStateService {
     onReady = async (): Promise<void> => {
         this.dls.log("Initializing scrims...");
 
+        await this.scrimQueuePromise;
+
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
             try {
-                this.dls.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)).name}...`);
+                this.dls.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId)).name}...`);
                 await this.start(scrim, scrim.state);
             } catch (e) {
-                this.dls.error("An error has occured while attempting to start a scrim recovered from Redis", e);
+                console.log(e);
+                await this.scrimManagerService.purgeScrim(scrim);
             }
         }
 
@@ -154,9 +161,11 @@ export class ScrimStateService implements IScrimStateService {
             state = ScrimState.DONE;
         }
 
-        await this.scrimInternalService.setState(scrim, state);
         await this.scrimQueuePromise;
-        this.scrimQueue.queue.add(state, scrim, this.getJobsOpts(state));
+
+        await this.scrimInternalService.setState(scrim, state);
+        const job = await this.scrimQueue.queue.add(state, scrim, this.getJobsOpts(state));
+        await this.scrimInternalService.setJobId(scrim, job);
     }
 
     getJobsOpts = (state: ScrimState): JobsOptions => { 

@@ -218,41 +218,13 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
-    private async getEmbedFieldLobbyInstructions(): Promise<[string, string]> {
-        return [
-            "Please create the lobby in-game for your scrim.",
-            "You will now be prompted for the lobby name and password."
-        ];
-    }
-
-    private async getEmbedFieldRequestName(): Promise<[string, string]> {
-        return [
-            "Please enter the **name** of the lobby...",
-            Unicode.ZERO_WIDTH_SPACE
-        ];
-    }
-
-    private async getEmbedFieldRequestPass(): Promise<[string, string]> {
-        return [
-            "Please enter the **password** of the lobby...",
-            Unicode.ZERO_WIDTH_SPACE
-        ];
-    }
-
-    private async getEmbedFieldConfirmation(): Promise<[string, string]> {
-        return [
-            "Please verify that the lobby information here is correct.",
-            "Send `(y/n)` to continue."
-        ];
-    }
-
     private async getLobbyInfoDescription(scrim: ScrimInternal): Promise<string> {
         switch (scrim.scrimType) {
             case ScrimType.CASUAL:
                 return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
 
             default:
-                return `When the scrim is finished, please ensure somebody uploads replays to ${await this.scrimChannelService.getReportChannel()}.`;
+                return "When this scrim is finished, please ensure someone from this scrim submits replays.\nTo submit replays, DM me with `!qr` to open a submission thread.";
         }
     }
 }

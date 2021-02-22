@@ -83,7 +83,7 @@ class ScrimWorker extends BaseWorker {
             } catch (e) { 
                 this.dls.warn("Error attempting to parse Job retry time.");
             }
-            
+
             await this.dls.warn(
                 `${user ?? "User not found"} Retrying ${retryTimeString ?? ""}...`,
                 `${job.data.state ?? "state not found"} Retry attempts made: ${job.attemptsMade}`
@@ -94,7 +94,7 @@ class ScrimWorker extends BaseWorker {
         let cancelReason: string;
         switch (job.data.lastState) { 
             case ScrimState.PULL_REPLAYS:
-                cancelReason = "An error occurred while download replay data.";
+                cancelReason = "An error occurred while downloading replay data.";
                 break;
             
             default:
@@ -105,9 +105,15 @@ class ScrimWorker extends BaseWorker {
         await this.sis.setCancel(job.data, {title: cancelReason, desc: job.failedReason});
         await this.sss.set(job.data, ScrimState.DONE);
     }
+
+    onWaiting = async (job: Job) => { 
+        this.dls.log("Scrim waiting...", `${job.data.state}`);
+    }
 }
 
 const _ScrimWorker = new ScrimWorker();
-export { _ScrimWorker as ScrimWorker };
+export {_ScrimWorker as ScrimWorker};
 
 _ScrimWorker.worker.on("failed", _ScrimWorker.onFailed);
+
+_ScrimWorker.worker.on("waiting", _ScrimWorker.onWaiting);

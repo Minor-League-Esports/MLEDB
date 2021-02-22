@@ -200,7 +200,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     applyCollectPlayer = async (scrim: ScrimInternal): Promise<boolean> => {
         const collected = (await this.scrimInternalService.getCollected(scrim))[0];
         if (!collected.emoji || !collected.user) {
-            return false;
+            return await this.scrimInternalService.clearCollected(scrim);
         }
 
         await this.scrimInternalService.setLastReactor(scrim, collected.user.id);
@@ -215,12 +215,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 if (await this.scrimManagerService.isQueued(player.discordId)) {
                     await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
-                    return false;
+                    return await this.scrimInternalService.clearCollected(scrim);
                 }
 
                 if (!(await this.scrimInternalService.isLeagueAllowedToJoin(scrim, player))) {
                     await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
-                    return false;
+                    return await this.scrimInternalService.clearCollected(scrim);
                 }
 
                 if (await this.scrimInternalService.addPlayer(scrim, player)) {
@@ -246,12 +246,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     if (await this.scrimManagerService.isQueued(player.discordId) &&
                         !(await this.scrimInternalService.isQueued(scrim, player))) {
                         await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
-                        return false;
+                        return await this.scrimInternalService.clearCollected(scrim);
                     }
 
                     if (!(await this.scrimInternalService.isLeagueAllowedToJoin(scrim, player))) {
                         await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
-                        return false;
+                        return await this.scrimInternalService.clearCollected(scrim);
                     }
 
                     await this.scrimInternalService.setCollectPingsFrom(scrim, player);
@@ -418,7 +418,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (pingerWillPlay) {
             await this.dls.debug(`${pingerPlayer.name}`,"DEBUG: Adding pinger player to hasConfirmed");
             scrim.hasConfirmed.push(pingerPlayer.discordId);
-            await this.scrimManagerService.saveScrim(scrim);
         }
 
         return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
