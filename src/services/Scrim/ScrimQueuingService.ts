@@ -149,7 +149,7 @@ Press ${Unicode.CANCEL} to cancel.`;
             "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
+             \`Games   :\` **${await this.scrimInternalService.getNumGamesString(scrim)}**
              \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
         ];

@@ -142,12 +142,11 @@ export interface IScrimInternalService {
     getTeamOrange(scrim: ScrimInternal): Promise<Array<Player>>;
 
     /**
-     * Checks scrim.mode and returns the number of games accordingly.
-     * This ignores scrim.numGames unless scrim.mode dictates that the author can choose the number of games.
+     * Prepends scrim.numGames with "Series of" or "Best of" according to scrim.scrimType.
      */
-    getNumGames(scrim: ScrimInternal): Promise<number>;
+    getNumGamesString(scrim: ScrimInternal): Promise<string>;
 
-    setNumGames(scrim: ScrimInternal, number: number): Promise<boolean>;
+    setNumGamesIfLegal(scrim: ScrimInternal, number: number): Promise<boolean>;
 
     /**
      * ScrimType can't be changed if the mode is set to SOLO.
@@ -522,33 +521,35 @@ export class ScrimInternalService implements IScrimInternalService {
         );
     }
 
-    getNumGames = async (scrim: ScrimInternal): Promise<number> => {
-        switch (scrim.scrimType) {
-            case ScrimType.ROUND_ROBIN:
-                switch (scrim.mode) {
-                    case Mode.STANDARD:
-                        return 4;
-
-                    case Mode.SOLO:
-                    case Mode.DOUBLES:
-                    default:
-                        return 3;
-                }
-
-            case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE:
-            default:
-                return scrim.numGames;
-        }
+    getNumGamesString = async (scrim: ScrimInternal): Promise<string> => {
+        return `${scrim.scrimType === ScrimType.ROUND_ROBIN ? "Series of" : "Best of"} ${scrim.numGames}`;
     }
 
-    setNumGames = async (scrim: ScrimInternal, num: number): Promise<boolean> => {
+    setNumGamesIfLegal = async (scrim: ScrimInternal, num: number): Promise<boolean> => {
         if (scrim.numGames === num) {
             return false;
         }
+        switch (scrim.scrimType) { 
+            case ScrimType.ROUND_ROBIN:
+                if (scrim.mode === Mode.DOUBLES &&
+                    num === 3) {
+                    break;
+                }
+                if (scrim.mode === Mode.STANDARD &&
+                    num === 4) {
+                    break;
+                }
+                return false;
+            
+            case ScrimType.COMPETITIVE:
+                if (![5, 7].includes(num)) {
+                    return false;
+                }
+        }
+
         scrim.isDirty = true;
         scrim.numGames = num;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return await this.scrimManagerService.saveScrim(scrim); 
     }
 
     setTypeAndGameNumIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
@@ -565,17 +566,36 @@ export class ScrimInternalService implements IScrimInternalService {
 
         scrim.isDirty = true;
         scrim.scrimType = scrimType;
-        if (scrim.scrimType !== ScrimType.ROUND_ROBIN ||
-            ![Mode.DOUBLES, Mode.STANDARD].includes(scrim.mode)) {
-            return await this.scrimManagerService.saveScrim(scrim);
+
+        // If this is competitive, ensure numGames is either 5 or 7
+        if (scrim.scrimType === ScrimType.COMPETITIVE &&
+            ![5, 7].includes(scrim.numGames)) {
+            return await this.setNumGamesIfLegal(scrim, 5);
         }
-        else { 
+        // If this is casual, we need an odd number of games
+        else if (scrim.scrimType === ScrimType.CASUAL) {
+            if (scrim.numGames % 2 !== 1) {
+                return await this.setNumGamesIfLegal(scrim, 5);
+            }
+            else {
+                return await this.scrimManagerService.saveScrim(scrim);
+            }
+        }
+        // If this is round robin, ensure numGames is 3 or 4
+        else if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
             if (scrim.mode === Mode.DOUBLES) {
-                return await this.setNumGames(scrim, 3);
+                return await this.setNumGamesIfLegal(scrim, 3);
             }
-            else  {
-                return await this.setNumGames(scrim, 4);
+            else if (scrim.mode === Mode.STANDARD) {
+                return await this.setNumGamesIfLegal(scrim, 4);
             }
+            else { 
+                return await this.scrimManagerService.saveScrim(scrim);
+            }
+        }
+        // Otherwise leave it as is
+        else { 
+            return await this.scrimManagerService.saveScrim(scrim);
         }
     }
 
@@ -583,10 +603,10 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.mode === mode) {
             return false;
         }
-        // if (mode === Mode.SOLO &&
-        //     scrim.scrimType !== ScrimType.CASUAL) {
-        //     return false;
-        // }
+        if (mode === Mode.SOLO &&
+            scrim.scrimType !== ScrimType.CASUAL) {
+            return false;
+        }
         scrim.isDirty = true;
         scrim.mode = mode;
         return await this.scrimManagerService.saveScrim(scrim);
@@ -670,7 +690,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.replayFilesCollected === await this.getNumGames(scrim);
+        return scrim.replayFilesCollected === scrim.numGames;
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
         scrim.replayFilesCollected += count;
@@ -694,11 +714,10 @@ All Replays
         return scrim.replayUploadResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
     }
     hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        const numGames = await this.getNumGames(scrim);
-        await this.dls.debug(`Number of Games expected: ${numGames}
+        await this.dls.debug(`Number of Games expected: ${scrim.numGames}
 Number of Games Actual: ${scrim.numGames}
 Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG: hasUploadedAllReplays");
-        return numGames === scrim.replayUploadResponses.length;
+        return scrim.numGames === scrim.replayUploadResponses.length;
     }
 
     setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => {

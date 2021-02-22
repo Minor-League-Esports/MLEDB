@@ -167,7 +167,7 @@ export class ScrimSetupService implements IScrimSetupService {
         const text =
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
+            \`Games   :\` **${await this.scrimService.getNumGamesString(scrim)}**
             ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}`;
         return [title, text, true];
     }

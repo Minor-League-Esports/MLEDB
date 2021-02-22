@@ -161,7 +161,7 @@ export class ScrimPendingService implements IScrimPendingService {
             "Current Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**`
+             \`Games   :\` **${await this.scrimInternalService.getNumGamesString(scrim)}**`
         ];
     }
 

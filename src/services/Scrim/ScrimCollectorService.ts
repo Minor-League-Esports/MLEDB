@@ -78,6 +78,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
             reaction.users.remove(user.id);
         }
 
+        reaction.message.react(reaction.emoji.name)
+            .catch(e => this.dls.warn(`Error reciprocating reaction: ${e}`));
         await this.scrimInternalService.pushCollected(scrim, reaction, user);
         return [CollectorHelperExitStatus.WAIT];
     }
@@ -140,19 +142,19 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case `${Unicode.NUM_ONE}`:
-                await this.scrimInternalService.setNumGames(scrim, 1);
+                await this.scrimInternalService.setNumGamesIfLegal(scrim, 1);
                 break;
 
             case `${Unicode.NUM_THREE}`:
-                await this.scrimInternalService.setNumGames(scrim, 3);
+                await this.scrimInternalService.setNumGamesIfLegal(scrim, 3);
                 break;
 
             case `${Unicode.NUM_FIVE}`:
-                await this.scrimInternalService.setNumGames(scrim, 5);
+                await this.scrimInternalService.setNumGamesIfLegal(scrim, 5);
                 break;
 
             case `${Unicode.NUM_SEVEN}`:
-                await this.scrimInternalService.setNumGames(scrim, 7);
+                await this.scrimInternalService.setNumGamesIfLegal(scrim, 7);
                 break;
 
             case `${Unicode.HANDS_HANDSHAKE}`:
@@ -506,7 +508,7 @@ Expected Number of Responses: \`${scrim.replayFilesCollected}\`
             if (!col.message.attachments.size) {
                 continue;
             }
-            if ((await this.scrimInternalService.getNumGames(scrim) - scrim.replayFilesCollected) < col.message.attachments.size) {
+            if ((scrim.numGames - scrim.replayFilesCollected) < col.message.attachments.size) {
                 col.message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
                     .then(m => {
                         if (m.deletable) {
