@@ -6,13 +6,15 @@ import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Scrim} from "../Scrim/Scrim.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["league", "fixture"]})
 // TODO: Ensure that either a fixture or scrim ID exists ?
-export class Series {
+export class Series extends BaseEntity{
     constructor(input: SeriesInput) {
+        super();
         /*
             Assign all values from your CreateSeriesInput here
         */

@@ -3,13 +3,15 @@ import {Entity, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {PlayerAccountInput} from "./PlayerAccount.inputs";
 import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["platformId", "platform"]})
 @Unique({properties: ["tracker"]})
-export class PlayerAccount {
+export class PlayerAccount extends BaseEntity{
     constructor(input: PlayerAccountInput) {
+        super();
         /*
             Assign all values from your CreatePlayerAccountInput here
         */

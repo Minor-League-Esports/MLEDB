@@ -8,11 +8,13 @@ import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStats} from "../PlayerStats/PlayerStats.type";
 import {Color} from "../Enums/Color";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class SeriesReplay {
+export class SeriesReplay extends BaseEntity{
     constructor(input?: SeriesReplayInput) {
+        super();
         /*
             Assign all values from your CreateSeriesReplayInput here
         */
