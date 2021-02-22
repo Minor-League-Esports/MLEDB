@@ -91,21 +91,31 @@ export class ScrimQueuingService implements IScrimQueuingService {
         const embed = (await this.getBaseEmbed(scrim));
 
         if (typeof settings === "boolean") {
+            embed.setTitle(reason);
             if (settings) {
-                embed.setTitle(reason);
                 embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
             }
         }
         else {
-            if (settings.includeSettings) {
-                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
-            }
             if (settings.title) {
                 embed.setTitle(settings.title);
                 embed.setDescription(reason);
             }
             else { 
                 embed.setTitle(reason);
+            }
+            if (settings.fields) { 
+                for (const field of settings.fields) { 
+                    embed.addField(...field);
+                }
+            }
+            if (settings.includeSettings) {
+                if (settings.fields && settings.fields.length) { 
+                    for (let i = 0; i < 3 % settings.fields.length; i++) {
+                        embed.addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
+                    }
+                }
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
             }
         }
 
@@ -197,5 +207,6 @@ Press ${Unicode.CANCEL} to cancel.`;
 
 export abstract class GenericEmbedSettings {
     title?: string;
+    fields?: Array<[string, string, boolean]>;
     includeSettings?: boolean = true;
 }

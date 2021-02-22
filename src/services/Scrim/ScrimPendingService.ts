@@ -12,6 +12,8 @@ import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimSetupService} from "./ScrimSetupService";
+import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
+import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 
 class SeriesPlayerRecord {
     player: Player;
@@ -26,7 +28,9 @@ class SeriesPlayerRecord {
     constructor(player: Player, replays: Array<SeriesReplay>) {
         this.player = player;
         for (const replay of replays) {
-            for (const player of replay.playerCoreStats.getItems()) {
+            // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
+            // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
+            for (const player of replay.playerCoreStats as unknown as Array<PlayerStatsCore>) {
                 if (player.player.discordId !== this.player.discordId) {
                     continue;
                 }
@@ -107,7 +111,6 @@ export class ScrimPendingService implements IScrimPendingService {
 
     async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const replays = await this.scrimInternalService.getSeriesReplays(scrim);
-        const embed = (await this.scrimQueuingService.getBaseEmbed(scrim));
 
         const playerRecords: Array<SeriesPlayerRecord> = (await this.scrimInternalService.getPlayers(scrim))
             .map(e => new SeriesPlayerRecord(e, replays))
@@ -116,38 +119,28 @@ export class ScrimPendingService implements IScrimPendingService {
                     ? b.wins - a.wins
                     : Number(b.mvpr()) - Number(a.mvpr());
             });
-
-        /**
-         * This ends up looking like...
-         *
-         * Game Results
-         * BLUE 3-2
-         * BLUE 4-2
-         * BLUE 1-0 (OT: 14s)
-         */
-        embed.addField(
-            "Game Results",
-            `${replays.map(e => {
-                return `${e.winningColor} ${e.teamStats.getItems().map(t => t.goals).sort((a, b) => a - b).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
-            }).join("\n")}`,
-            true
-        );
-
-        /**
-         * This ends up looking like...
-         *
-         * `(3-0) 42.069` Riz
-         * `(1-2)  6.969` Peytoneli
-         * `(1-2)  5.696` Adi
-         * `(1-2)  4.969` SovietShark
-         *
-         * man you guys suck lol
-         */
-        embed.addField(
-            "Player Results",
-            `${playerRecords.map(e => `\`(${e.wins}-${e.losses}) ${e.mvpr()}\` ${e.player.name}`).join("\n")}`,
-            true
-        );
+        
+        const embed = (await this.scrimQueuingService.getGenericEmbed(scrim, "Please ensure everything appears correct.", {
+            includeSettings: true,
+            title: "Scrim Verification",
+            fields: [
+                [
+                    "Game Results",
+                    `${replays.map(e => {
+                        // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
+                        // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
+                        const teamStats = e.teamStats as unknown as Array<TeamCoreStats>; 
+                        return `${e.winningColor} ${teamStats.map(t => t.goals).sort((a, b) => a - b).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
+                    }).join("\n")}`,
+                    true
+                ],
+                [
+                    "Player Results",
+                    `${playerRecords.map(e => `\`(${e.wins}-${e.losses}) ${e.mvpr()}\` ${e.player.name}`).join("\n")}`,
+                    true
+                ]
+            ]
+        }));
 
         return embed;
     }

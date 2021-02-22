@@ -183,17 +183,9 @@ export class BallchasingService implements IBallchasingService {
 
             return aTeamCoreStats;
         };
+        
         seriesReplay.teamStats.add(await ParseTeam(rawStats.blue, Color.BLUE));
         seriesReplay.teamStats.add(await ParseTeam(rawStats.orange, Color.ORANGE));
-
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log(JSON.stringify(seriesReplay.teamStats, null, 2));
-
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
 
         const teams = seriesReplay.teamStats.getItems();
 
@@ -322,33 +314,18 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.percent_high_air = rawData.stats.movement.percent_high_air;
 
             return [playerCoreStats, playerStatistics];
-            // seriesReplay.playerCoreStats.add(playerCoreStats);
-            // seriesReplay.playerExtraStats.add(playerStatistics);
-
         };
+
         for (const p of rawStats.blue.players) {
             const [core, stats] = await ParsePlayer(p, Color.BLUE);
             seriesReplay.playerCoreStats.add(core);
             seriesReplay.playerExtraStats.add(stats);
         }
-
         for (const p of rawStats.orange.players) {
             const [core, stats] = await ParsePlayer(p, Color.ORANGE);
             seriesReplay.playerCoreStats.add(core);
             seriesReplay.playerExtraStats.add(stats);
         }
-
-        // rawStats.orange.players.forEach(p => ParsePlayer(p, Color.ORANGE));
-
-
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log(JSON.stringify(seriesReplay.playerCoreStats,null,2));
-
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
-        console.log("!!!!!!!!!!!!~~~~~~~~~~!!!!!!!! LOOK AT ME");
 
         return Promise.resolve(seriesReplay);
     };
