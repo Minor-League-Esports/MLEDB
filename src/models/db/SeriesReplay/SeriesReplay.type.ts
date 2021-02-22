@@ -72,15 +72,15 @@ export class SeriesReplay {
     @Field(() => Date)
     played: Date;
 
-    @OneToMany(() => TeamCoreStats, tcs => tcs.replay)
+    @OneToMany(() => TeamCoreStats, tcs => tcs.replay, { serializer: v => v.toJSON() })
     @Field(() => [TeamCoreStats])
     teamStats = new Collection<TeamCoreStats>(this);
 
-    @OneToMany(() => PlayerStatsCore, psc => psc.replay)
+    @OneToMany(() => PlayerStatsCore, psc => psc.replay, { serializer: v => v.toJSON() })
     @Field(() => [PlayerStatsCore])
     playerCoreStats = new Collection<PlayerStatsCore>(this);
 
-    @OneToMany(() => PlayerStats, ps => ps.replay)
+    @OneToMany(() => PlayerStats, ps => ps.replay, { serializer: v => v.toJSON() })
     @Field(() => [PlayerStats])
     playerExtraStats = new Collection<PlayerStats>(this);
 }

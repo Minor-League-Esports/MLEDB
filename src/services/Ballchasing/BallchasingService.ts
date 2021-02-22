@@ -172,7 +172,7 @@ export class BallchasingService implements IBallchasingService {
 
         seriesReplay.played = new Date(rawStats.date);
 
-        const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
+        const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<TeamCoreStats> => {
             const aTeamCoreStats = new TeamCoreStats();
             aTeamCoreStats.color = color;
             //TODO: HANDLE TEAM BY LOOKING THE THING UP IT IS STORED IN rawData.name
@@ -181,10 +181,10 @@ export class BallchasingService implements IBallchasingService {
             aTeamCoreStats.possession_time = rawData.stats.ball.possession_time;
             aTeamCoreStats.time_in_side = rawData.stats.ball.time_in_side;
 
-            seriesReplay.teamStats.add(aTeamCoreStats);
+            return aTeamCoreStats;
         };
-        ParseTeam(rawStats.blue, Color.BLUE);
-        ParseTeam(rawStats.orange, Color.ORANGE);
+        seriesReplay.teamStats.add(await ParseTeam(rawStats.blue, Color.BLUE));
+        seriesReplay.teamStats.add(await ParseTeam(rawStats.orange, Color.ORANGE));
 
         const teams = seriesReplay.teamStats.getItems();
 

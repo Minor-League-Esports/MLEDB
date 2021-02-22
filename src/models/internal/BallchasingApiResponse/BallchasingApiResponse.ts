@@ -126,7 +126,7 @@ export interface BallchasingApiPlayerStats {
 export interface BallchasingApiPlayer {
     start_time: number;
     end_time: number;
-    name: string;
+    name?: string;
     id: BallchasingApiPlayerId;
     mvp: boolean;
     car_id: number;
