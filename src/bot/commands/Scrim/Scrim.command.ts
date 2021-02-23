@@ -80,7 +80,7 @@ export abstract class StartScrimCommand {
         const scrim = (await this.scrimManagerService.getAllScrims())
             .filter(e => e.hostDiscordId === scrimHostId)[0];
         if (!scrim) {
-            await command.author.send("Player not queued.");
+            await command.author.send("You are not queued.");
             return;
         }
 
