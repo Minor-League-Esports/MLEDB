@@ -4,11 +4,13 @@ import {TeamInput} from "./Team.inputs";
 import {Player} from "../Player/Player.type";
 import {Division} from "../Division/Division.type";
 import {TeamToCaptain} from "../TeamToCaptain/TeamToCaptain.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class Team {
+export class Team extends BaseEntity{
     constructor(input: TeamInput) {
+        super();
         /*
             Assign all values from your CreateTeamInput here
         */

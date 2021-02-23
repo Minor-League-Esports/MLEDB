@@ -4,12 +4,14 @@ import {MatchInput} from "./Match.inputs";
 import {Fixture} from "../Fixture/Fixture.type";
 import {Season} from "../Season/Season.type";
 import {Map} from "../Enums/Map";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["season", "matchNumber"]})
-export class Match {
+export class Match extends BaseEntity{
     constructor(input: MatchInput) {
+        super();
         /*
             Assign all values from your CreateMatchInput here
         */

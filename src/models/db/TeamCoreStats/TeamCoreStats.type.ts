@@ -4,11 +4,13 @@ import {TeamCoreStatsInput} from "./TeamCoreStats.inputs";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Team} from "../Team/Team.type";
 import {Color} from "../Enums/Color";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class TeamCoreStats {
+export class TeamCoreStats extends BaseEntity{
     constructor(input?: TeamCoreStatsInput) {
+        super();
         /*
             Assign all values from your CreateTeamCoreStatsInput here
         */

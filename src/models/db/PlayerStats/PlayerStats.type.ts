@@ -5,11 +5,13 @@ import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 import {Platform} from "../Enums/Platform";
 import {Player} from "../Player/Player.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerStats {
+export class PlayerStats extends BaseEntity{
     constructor(input?: PlayerStatsInput) {
+        super();
         /*
             Assign all values from your CreatePlayerStatsInput here
         */

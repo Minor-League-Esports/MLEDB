@@ -10,12 +10,13 @@ import {Timezone} from "../Enums/Timezone";
 import {PlayerToOrg} from "../PlayerToOrg/PlayerToOrg.type";
 import {OrgTeam} from "../Enums/OrgTeam";
 import {ModePreference} from "../Enums/ModePreference";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 
 @Entity({abstract: true})
 @ObjectType()
 @Index({properties: ["mleid"]})
-export abstract class PlayerCore {
+export abstract class PlayerCore extends BaseEntity {
     @Property()
     @Field(() => Number)
     mleid: number;
