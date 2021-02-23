@@ -20,7 +20,7 @@ export interface IScrimQueuingService {
 
     getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: GenericEmbedSettings | boolean): Promise<MessageEmbed>;
 
     getBaseEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
@@ -52,7 +52,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldReactionDescriptions(scrim)));
 
-        if (scrim.isHosted) {
+        if (scrim.isHostedByAuthor) {
             embed.addField(...(await this.getEmbedFieldHost(scrim)));
         }
 
@@ -87,12 +87,36 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .setTimestamp();
     }
 
-    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> {
-        const embed = (await this.getBaseEmbed(scrim))
-            .setTitle(`${reason}`);
+    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings: GenericEmbedSettings | boolean = true): Promise<MessageEmbed> {
+        const embed = (await this.getBaseEmbed(scrim));
 
-        if (settings) {
-            embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+        if (typeof settings === "boolean") {
+            embed.setTitle(reason);
+            if (settings) {
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
+        }
+        else {
+            if (settings.title) {
+                embed.setTitle(settings.title);
+                embed.setDescription(reason);
+            }
+            else { 
+                embed.setTitle(reason);
+            }
+            if (settings.fields) { 
+                for (const field of settings.fields) { 
+                    embed.addField(...field);
+                }
+            }
+            if (settings.includeSettings) {
+                if (settings.fields && settings.fields.length) { 
+                    for (let i = 0; i < 3 % settings.fields.length; i++) {
+                        embed.addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
+                    }
+                }
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
         }
 
         return embed;
@@ -125,7 +149,7 @@ Press ${Unicode.CANCEL} to cancel.`;
             "Settings",
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
+             \`Games   :\` **${await this.scrimInternalService.getNumGamesString(scrim)}**
              \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
         ];
@@ -147,7 +171,7 @@ Press ${Unicode.CANCEL} to cancel.`;
     }
 
     private async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> {
-        const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
+        const player = await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, true);
         return [
             "Host",
             `\`Name    :\` ${player.name}
@@ -179,4 +203,10 @@ Press ${Unicode.CANCEL} to cancel.`;
 
         return [title, text];
     }
+}
+
+export abstract class GenericEmbedSettings {
+    title?: string;
+    fields?: Array<[string, string, boolean]>;
+    includeSettings?: boolean = true;
 }
