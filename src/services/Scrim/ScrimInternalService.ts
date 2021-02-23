@@ -14,7 +14,6 @@ import {ISeriesReplayService} from "../SeriesReplay/SeriesReplayService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
-import {Job} from "bullmq";
 
 /**
  * Any function that saves the scrim in redis will return a boolean indicating if the save was successful.
@@ -23,8 +22,6 @@ import {Job} from "bullmq";
  * even though we don't necessarily use it every time.
  */
 export interface IScrimInternalService {
-    
-    setJobId(scrim: ScrimInternal, job: Job): Promise<boolean>;
 
     setState(scrim: ScrimInternal, state: ScrimState): Promise<boolean>;
 
@@ -263,15 +260,6 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
-
-    setJobId = async (scrim: ScrimInternal, job: Job): Promise<boolean> => { 
-        if (!job?.id) { 
-            return false;
-        }
-
-        scrim.jobId = job.id;
-        return await this.scrimManagerService.saveScrim(scrim, job);
-    }
 
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
         scrim.lastState = scrim.state;
@@ -591,7 +579,7 @@ export class ScrimInternalService implements IScrimInternalService {
                 return await this.setNumGamesIfLegal(scrim, 5);
             }
             else {
-                return await this.scrimManagerService.saveScrim(scrim);
+                return false;
             }
         }
         // If this is round robin, ensure numGames is 3 or 4
@@ -603,12 +591,12 @@ export class ScrimInternalService implements IScrimInternalService {
                 return await this.setNumGamesIfLegal(scrim, 4);
             }
             else { 
-                return await this.scrimManagerService.saveScrim(scrim);
+                return false;
             }
         }
         // Otherwise leave it as is
         else { 
-            return await this.scrimManagerService.saveScrim(scrim);
+            return false;
         }
     }
 

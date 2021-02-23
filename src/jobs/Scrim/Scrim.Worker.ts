@@ -50,11 +50,20 @@ class ScrimWorker extends BaseWorker {
                 if (jobHandler) {
                     try {
                         resolve(await jobHandler(job.data));
-                    } catch (e) {
-                        reject(e);
+                    } catch {
+                        switch (job.data.lastState) {
+                            case ScrimState.PULL_REPLAYS:
+                                reject(new Error("An error occurred while downloading replay data."));
+                                break;
+
+                            default:
+                                reject(new Error("An error occurred while changing Scrim states."));
+                                break;
+                        }
                     }
                 } else {
                     await this.dls.warn(`Scrim State: \`${job.name}\``, "Unknown Scrim State Encountered!");
+                    reject(new Error("Unknown Scrim State encountered."));
                 }
             });
         });
@@ -91,23 +100,8 @@ class ScrimWorker extends BaseWorker {
             return;
         }
 
-        let cancelReason: string;
-        switch (job.data.lastState) { 
-            case ScrimState.PULL_REPLAYS:
-                cancelReason = "An error occurred while downloading replay data.";
-                break;
-            
-            default:
-                cancelReason = "An error occurred while changing Scrim states.";
-                break;
-        }
-
-        await this.sis.setCancel(job.data, {title: cancelReason, desc: job.failedReason});
-        await this.sss.set(job.data, ScrimState.DONE);
-    }
-
-    onWaiting = async (job: Job) => { 
-        this.dls.log("Scrim waiting...", `${job.data.state}`);
+        await this.sis.setCancel(job.data, {title: "Scrim cancelled.", desc: job.failedReason ?? "Reason not found."});
+        await this.sss.set(job.data, ScrimState.CANCEL);
     }
 }
 
@@ -115,5 +109,3 @@ const _ScrimWorker = new ScrimWorker();
 export {_ScrimWorker as ScrimWorker};
 
 _ScrimWorker.worker.on("failed", _ScrimWorker.onFailed);
-
-_ScrimWorker.worker.on("waiting", _ScrimWorker.onWaiting);

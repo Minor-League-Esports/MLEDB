@@ -88,8 +88,6 @@ export class ScrimStateService implements IScrimStateService {
     onReady = async (): Promise<void> => {
         this.dls.log("Initializing scrims...");
 
-        await this.scrimQueuePromise;
-
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
             try {
@@ -161,11 +159,9 @@ export class ScrimStateService implements IScrimStateService {
             state = ScrimState.DONE;
         }
 
-        await this.scrimQueuePromise;
-
         await this.scrimInternalService.setState(scrim, state);
-        const job = await this.scrimQueue.queue.add(state, scrim, this.getJobsOpts(state));
-        await this.scrimInternalService.setJobId(scrim, job);
+        await this.scrimManagerService.saveScrim(scrim);
+        await this.scrimQueue.queue.add(scrim.state, scrim, this.getJobsOpts(state));
     }
 
     getJobsOpts = (state: ScrimState): JobsOptions => { 
@@ -620,27 +616,31 @@ export class ScrimStateService implements IScrimStateService {
 
         let bcUploadResponse: Array<BallchasingUploadResponse>;
         try {
-            bcUploadResponse = await this.scrimInternalService.getReplayUploadResponses(scrim);
+            bcUploadResponse = [...await this.scrimInternalService.getReplayUploadResponses(scrim)];
         }
         catch (e) { 
             await this.dls.warn(`${user} Failed to upload replays.`, scrim.state);
             throw e;
         }
 
-        let bcApiResponse: Array<BallchasingApiResponse>;
+        const bcApiResponse: Array<BallchasingApiResponse> = [];
         try {
-            bcApiResponse = await Promise.all(bcUploadResponse.map(async e => this.ballchasingService.getReplayStats(e.id)));
+            for (const upload of bcUploadResponse) { 
+                bcApiResponse.push(await this.ballchasingService.getReplayStats(upload.id));
+            }
         }
         catch (e) { 
             await this.dls.warn(`${user} Failed to download replays: \n\`\`\`${JSON.stringify(bcUploadResponse, null, 2)}\n\`\`\``, scrim.state);
             throw e;
         }
 
-        let seriesReplays: Array<SeriesReplay>;
+        const seriesReplays: Array<SeriesReplay> = [];
         try {
-            seriesReplays = await Promise.all(bcApiResponse.map(this.ballchasingService.mapReplayStats));
+            for (const apiResponse of bcApiResponse) { 
+                seriesReplays.push(await this.ballchasingService.mapReplayStats(apiResponse));
+            }
         } catch (e) { 
-            await this.dls.warn(`${user} Failed to map replay stats: \n\`\`\`${JSON.stringify(bcUploadResponse, null, 2)}\n\`\`\``, scrim.state);
+            await this.dls.warn(`${user} Failed to map replay stats: \n\`\`\`${JSON.stringify(seriesReplays, null, 2)}\n\`\`\``, scrim.state);
             throw e;
         }
         
