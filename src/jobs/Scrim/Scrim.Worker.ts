@@ -85,12 +85,8 @@ class ScrimWorker extends BaseWorker {
             job.opts.attempts !== job.attemptsMade) {
             const user = await this.discordClient.users.fetch(job.data.submitterDiscordId || "");
             let retryTimeString;
-            // try...catch because I'm not certain if backoff will always be defined when I expect it to be.
-            try {
+            if ((job.opts.backoff as BackoffOptions)?.delay) { 
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
-
-            } catch (e) { 
-                this.dls.warn("Error attempting to parse Job retry time.");
             }
 
             await this.dls.warn(
