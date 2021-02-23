@@ -279,7 +279,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
 
     if (data.hasOwnProperty("start_time")
         && data.hasOwnProperty("end_time")
-        && data.hasOwnProperty("name")
+        // && data.hasOwnProperty("name")
         && data.hasOwnProperty("id")
         && data.hasOwnProperty("car_id")
         //&& data.hasOwnProperty("car_name")
@@ -289,7 +289,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
     ) {
         output.start_time = Number.parseFloat(data.start_time.toString());
         output.end_time = Number.parseFloat(data.end_time.toString());
-        output.name = data.name.toString();
+        output.name = data.name?.toString();
         output.id = BallchasingApiPlayerIdFactory(data.id);
         output.mvp = data.hasOwnProperty("mvp");
         output.car_id = Number.parseInt(data.car_id.toString());
@@ -561,12 +561,12 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
     const output: any = {};
 
     if (data.hasOwnProperty("color")
-        && data.hasOwnProperty("name")
-        && data.hasOwnProperty("players")
-        && Array.isArray(data.players)
-        && data.hasOwnProperty("stats")) {
+    && data.hasOwnProperty("players")
+    && Array.isArray(data.players)
+    && data.hasOwnProperty("stats")) {
+
         output.color = data.color.toString();
-        output.name = data.color.toString();
+        output.name = data.name?.toString() ?? data.color.toString();
         output.players = data.players.map(BallchasingApiPlayerFactory);
         output.stats = BallchasingApiTeamStatsFactory(data.stats);
 
@@ -633,8 +633,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         && data.hasOwnProperty("rocket_league_id")
         && data.hasOwnProperty("title")
         //&& data.hasOwnProperty("recorder")
-        && data.hasOwnProperty("map_code")
-        && data.hasOwnProperty("map_name")
+        // && data.hasOwnProperty("map_code")
+        // && data.hasOwnProperty("map_name")
         && data.hasOwnProperty("match_type")
         && data.hasOwnProperty("team_size")
         && data.hasOwnProperty("playlist_id")
@@ -655,8 +655,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.rocket_league_id = data.rocket_league_id.toString();
         output.title = data.title.toString();
         output.recorder = data.recorder?.toString();
-        output.map_code = data.map_code.toString();
-        output.map_name = data.map_name.toString();
+        output.map_code = data.map_code?.toString();
+        output.map_name = data.map_name?.toString();
         output.match_type = data.match_type.toString();
         output.team_size = Number.parseInt(data.team_size.toString());
         output.playlist_id = data.playlist_id.toString();
@@ -665,7 +665,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.overtime = data.overtime?.toString().toLowerCase() === "true";
         if (output.overtime) {
             output.overtime_seconds = Number.parseInt(data.overtime_seconds);
-        }else{
+        } else {
             output.overtime_seconds = 0;
         }
         output.season = Number.parseInt(data.season.toString());

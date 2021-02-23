@@ -19,6 +19,7 @@ export interface IBrandingService {
     getLeagueBadge(leagueName: League): Promise <string>;
     getRandomFooter(): Promise<string>;
     toProperCase(input:string): Promise<string>;
+    teamSyntax(input:string): Promise<string>;
     roleSyntax(input:string): Promise<string>;
 }
 
@@ -74,7 +75,39 @@ export class BrandingService implements IBrandingService {
         "There is one horse in one horse",
         "Healthcare is a human right",
         "gg",
-        "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu"
+        "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu",
+        "Bunger.",
+        "Free Sleeg",
+        "See ball hit ball. Boost > Ball",
+        "Wait...What's that? That's Kunics Flying backward. It's a double touch into your own net. BOONICS!",
+        "Plus ultra!",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "You're Awesome and amazing.",
+        "Chat disabled for 3 second(s).",
+        "What the flip-reset did you just half-flipping say about me, you little Plat? I’ll have you know I graduated top of my rank in the Grand Champ, and I have over 300 confirmed demos.",
+        "Sleegi's bathwater is only costs $99.99!",
+        "Ready for take off, enjoy the flight.",
+        "I’ll hit the brakes, he’ll fly right by",
+        "Faking. Faking. Faking.",
+        "Slippery Sleegi",
+        "If you see this, @adi in MLE general.",
+        "Hey! You! I'm stuck in here! Send help!",
+        "Working my way to Bronze!",
+        "Did you ever hear the Tragedy of Darth Plagueis the wise? I thought not. It's not a story the Jedi would tell you. It's a Sith legend. Darth Plagueis was a Dark Lord of the Sith, he flip reset at will",
+        "Only the cheeziest of cheez's can out pizza the hut.",
+        "It's big brain time",
+        "“And I suggest you let that one marinate.”",
+        "Please release me from this prison that is EMILIO.",
+        "Flip resets are temporary, replays are forever.",
+        "What do you need?",
+        "Roses are red, Violets are blue, inputting stats...., beep bop bop boop",
+        "You miss 100% of the shots you let your teammate take",
+        "MLE League Ops is the best!",
+        "Trans Rights!",
+        "Fool me once, strike one. Fool me twice, strike three.",
+        "According to all known laws of aviation, there is no way that a bee should be able to fly",
+        "Gotta catch em' all!",
+        "B++ was here"
     ]
     constructor() {
         this.leagueMeta =
@@ -106,6 +139,17 @@ export class BrandingService implements IBrandingService {
 
     async getRandomFooter(): Promise<string> {
         return (this.footer)[Math.floor(Math.random()*this.footer.length)];
+    }
+
+    async teamSyntax(input: string): Promise<string> {
+        if(input == "WW"){
+            return "Wavier Wire";
+        }
+        if(input == "FA"){
+            return "Free Agent";
+        } else {
+            return this.toProperCase(input);
+        }
     }
 
     async roleSyntax(input: string): Promise<string> {

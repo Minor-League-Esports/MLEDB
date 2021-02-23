@@ -2,12 +2,14 @@ import {Field, ObjectType} from "type-graphql";
 import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
 import {Player} from "../Player/Player.type";
-import {ScrimType} from "../../internal/Scrim/ScrimType";
+import {ScrimType} from "../Enums/ScrimType";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class Scrim {
+export class Scrim extends BaseEntity{
     constructor(input: ScrimInput){
+        super();
         /*
             Assign all values from your CreateScrimInput here
         */

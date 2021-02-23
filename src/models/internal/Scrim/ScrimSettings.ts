@@ -1,13 +1,13 @@
 import {Mode} from "../../db/Enums/Mode";
 import {ScrimInternal} from "./Scrim";
-import {ScrimType} from "./ScrimType";
+import {ScrimType} from "../../db/Enums/ScrimType";
 
 export class ScrimSettings {
     constructor(scrim: ScrimInternal) { 
         this.scrimType = scrim.scrimType;
         this.numGames = scrim.numGames;
         this.mode = scrim.mode;
-        if (scrim.authorCanHost) {this.isHosted = scrim.isHosted;}
+        if (scrim.authorCanHost) {this.isHosted = scrim.isHostedByAuthor;}
     }
     
     scrimType: ScrimType;

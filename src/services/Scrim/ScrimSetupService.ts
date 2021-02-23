@@ -2,7 +2,7 @@ import {Message, MessageEmbed} from "discord.js";
 import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {ScrimType, scrimTypeToString} from "../../models/internal/Scrim/ScrimType";
+import {ScrimType, scrimTypeToString} from "../../models/db/Enums/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
@@ -11,6 +11,7 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {ISeasonService} from "../Season/SeasonService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IScrimQueuingService} from "./ScrimQueuingService";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -32,9 +33,15 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+
     async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
         for (const reaction of await this.getEmbedReactions(scrim)) {
-            await message.react(reaction);
+            try {
+                await message.react(reaction);
+            } catch (e) {
+                await this.dls.reportException((e as Error),"Error encountered while attempting to prepareConfirmationEmbed");
+            }
         }
         return;
     }
@@ -64,7 +71,11 @@ export class ScrimSetupService implements IScrimSetupService {
 
     async prepareConfirmationEmbed(message: Message): Promise<void> {
         for (const reaction of await this.getEmbedConfirmationReactions()) {
-            await message.react(reaction);
+            try {
+                await message.react(reaction);
+            } catch (e) {
+                await this.dls.reportException((e as Error), "Error encountered while attempting to prepareConfirmationEmbed");
+            }
         }
         return;
     }
@@ -86,8 +97,8 @@ export class ScrimSetupService implements IScrimSetupService {
         const reactions = [
             `${Unicode.CHECKMARK_GREEN}`,
             `${Unicode.CANCEL}`,
-            `${Unicode.NUM_TWO}`,
-            `${Unicode.NUM_THREE}`,
+            `${Unicode.PERSON_TWO}`,
+            `${Unicode.PERSON_THREE}`,
             `${Unicode.NUM_FIVE}`,
             `${Unicode.NUM_SEVEN}`,
             `${Unicode.LETTER_ABCD}`,
@@ -119,7 +130,7 @@ export class ScrimSetupService implements IScrimSetupService {
 
     private async getEmbedFieldMode(): Promise<[string, string, boolean]> {
         const title = "Game Mode";
-        const text = [`${Unicode.NUM_TWO} - Doubles`, `${Unicode.NUM_THREE} - Standard`];
+        const text = [`${Unicode.PERSON_TWO} - Doubles`, `${Unicode.PERSON_THREE} - Standard`];
         return [title, text.join("\n"), true];
     }
 
@@ -156,8 +167,8 @@ export class ScrimSetupService implements IScrimSetupService {
         const text =
             `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
             \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGames(scrim)}**
-            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHosted}**` : ""}`;
+            \`Games   :\` **${await this.scrimService.getNumGamesString(scrim)}**
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}`;
         return [title, text, true];
     }
 

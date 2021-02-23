@@ -3,11 +3,13 @@ import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {PlayerToOrgInput} from "./PlayerToOrg.inputs";
 import {Player} from "../Player/Player.type";
 import {OrgTeam} from "../Enums/OrgTeam";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerToOrg {
+export class PlayerToOrg extends BaseEntity{
     constructor(input: PlayerToOrgInput) {
+        super();
         /*
             Assign all values from your CreatePlayerToOrgInput here
         */

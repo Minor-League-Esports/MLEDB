@@ -3,11 +3,13 @@ import {Collection, Entity, Enum, OneToMany, PrimaryKey} from "@mikro-orm/core";
 import {DivisionInput} from "./Division.inputs";
 import {Conference} from "../Enums/Conference";
 import {Team} from "../Team/Team.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class Division {
+export class Division extends BaseEntity{
     constructor(input: DivisionInput) {
+        super();
         /*
             Assign all values from your CreateDivisionInput here
         */
