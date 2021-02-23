@@ -24,6 +24,7 @@ export class MultiMessageCollectorHelper {
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
     private finalFunction: CollectorFinalFunction;
     private readonly initiator: Message;
+    private resolve: ()=>void;
 
     constructor(initiator: Message) {
         this.authorId = initiator.author.id;
@@ -57,7 +58,7 @@ export class MultiMessageCollectorHelper {
         this.finalFunction = func;
     }
 
-    start(): void {
+    start(): Promise<void> {
         if (this.functions.length) {
             const funcPair = this.functions.pop();
             if (funcPair) { // If this isn't hit something is very very wrong
@@ -86,16 +87,21 @@ export class MultiMessageCollectorHelper {
                 }
             }
         }
+        return new Promise(resolve => this.resolve = resolve);
     }
 
     next(messages: Map<string, Message>, reason: string): void {
         if (messages && Array.from(messages.values()).some((m: Message) => m.content === "cancel") || reason === CollectorHelperExitStatus.DIE) {
+            this.resolve();
             return;
         }
         if (this.functions.length) {
             this.start.bind(this)();
         } else {
             this.finalFunction(messages ?? new Map<string, Message>());
+            if(!this.functions.length) {
+                this.resolve();
+            }
         }
     }
 }
