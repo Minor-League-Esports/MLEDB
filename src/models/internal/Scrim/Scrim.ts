@@ -1,7 +1,7 @@
 import {ScrimType} from "../../db/Enums/ScrimType";
 import {ScrimState} from "./ScrimState";
 import {Mode} from "../../db/Enums/Mode";
-import {Emoji, Snowflake} from "discord.js";
+import {Emoji, Message, Snowflake, User} from "discord.js";
 import {inject} from "inversify";
 import {TYPES} from "../../../services/types";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -43,7 +43,8 @@ export class ScrimInternal {
 
     isDirty = false;
     state: ScrimState;
-    cancel: string;
+    lastState: ScrimState;
+    cancel: string | CancelOpts;
     createdTime: string;
 
     league: League;
@@ -62,9 +63,9 @@ export class ScrimInternal {
     isHostedByAuthor = false;
     hostDiscordId: Snowflake;
 
+    submitterDiscordId?: Snowflake;
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];
-    replayDownloadResponses: Array<any> = [];
     seriesReplays: Array<SeriesReplay> = [];
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
@@ -84,17 +85,33 @@ export class ScrimInternal {
     pingsMessageId?: Snowflake;
     pingsMessageChannelId?: Snowflake;
 
-    lobbyMessageId: Snowflake;
-    lobbyMessageChannelId: Snowflake;
-
     pendingMessageId: Snowflake;
     pendingMessageChannelId: Snowflake;
+
+    replayMessageId?: Snowflake;
+    replayMessageChannelId?: Snowflake;
 
     replayErrorMessageId: Snowflake;
     replayErrorMessageChannelId: Snowflake;
 
+    collected: Array<RawCollected> = [];
+}
+
+export abstract class RawCollected {
     collectedReactionEmoji?: Emoji;
     collectedUserId?: Snowflake;
     collectedMessageId?: Snowflake;
     collectedMessageChannelId?: Snowflake;
+}
+
+export abstract class Collected {
+    emoji?: Emoji;
+    user?: User;
+    message?: Message;
+}
+
+export abstract class CancelOpts { 
+    title?: string;
+    includeSettings?: boolean = true;
+    desc: string;
 }
