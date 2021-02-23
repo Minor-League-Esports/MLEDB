@@ -19,6 +19,8 @@ export interface IPlayerAccountService {
 
     getPlayerAccountByTrackerLink(trackerLink: string, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
 
+    getPlayerAccountByPlatformAndPlatformId(platform: Platform, platformId: string, populate?: boolean): Promise<PlayerAccount>;
+
     createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
 
     updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>;
@@ -63,6 +65,10 @@ export class PlayerAccountService implements IPlayerAccountService {
 
     async getPlayerAccountByTrackerLink(trackerLink: string, populate = false): Promise<PlayerAccount> {
         return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink }, { populate });
+    }
+
+    async getPlayerAccountByPlatformAndPlatformId(platform: Platform, platformId: string, populate = false): Promise<PlayerAccount> {
+        return this.orm.em.findOne(PlayerAccount, <any>{platformID: platformId, platform: platform}, { populate} );
     }
 
     async createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount> {

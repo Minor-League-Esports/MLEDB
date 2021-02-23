@@ -1,6 +1,9 @@
+import { MikroORM } from "@mikro-orm/core";
 import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
+import { PsyonixApiResultInput } from "../../models/db/PsyonixApiResult/PsyonixApiResult.inputs";
+import { PsyonixApiResult } from "../../models/db/PsyonixApiResult/PsyonixApiResult.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
@@ -30,6 +33,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
+    @inject(TYPES.ORM) orm: MikroORM;
 
     async getValidPlatforms(): Promise<Array<Platform>> {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
@@ -111,8 +115,6 @@ export class SalaryCheckService implements ISalaryCheckService {
 
     async save(response: PsyonixApiResponse): Promise<void> {
 
-        // TODO: save the responses somewhere
-
         /**
          * If I had to guess, saving a check probably looks like this:
          * 
@@ -121,8 +123,28 @@ export class SalaryCheckService implements ISalaryCheckService {
          * then save the PsyonixApiPlayerSkills to the PlayerAccount with a timestamp 
          */
 
+        // TODO update PeakMMR field on player
+
+        const {platform, users} = response;
+        const apiResults = users.map(user => {
+            const {userId, userName, playlists} = user;
+            return playlists.map(playlist => {
+                const input = new PsyonixApiResultInput();
+                Object.assign(input, playlist);
+                input.account = platform === Platform.STEAM ? userId : userName;
+
+                input.timestamp = new Date();
+
+                return new PsyonixApiResult(input);
+            });
+        });
+
+        // Flatten array
+        const data = apiResults.reduce((a,b) => [...a,...b], []);
+        console.log(data);
+        await this.orm.em.persistAndFlush(data);
+
         console.log("You saved a salary check!");
-        console.log(JSON.stringify(response, null, 2));
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
