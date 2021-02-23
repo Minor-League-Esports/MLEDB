@@ -43,9 +43,9 @@ export abstract class StartScrimCommand {
 
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
         if (await this.scrimManagerService.isQueued(player.discordId)) {
-            const jobId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
+            const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
             const scrim = (await this.scrimManagerService.getAllScrims())
-                .filter(e => e.hostDiscordId === jobId)[0];
+                .filter(e => e.hostDiscordId === scrimHostId)[0];
             await command.author.send(
                 await this.scrimQueuingService.getGenericEmbed(
                     scrim,
@@ -172,9 +172,9 @@ export abstract class StartScrimCommand {
             return;
         }
 
-        const jobId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
+        const hostDiscordId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
         const scrim = (await this.scrimManagerService.getAllScrims())
-            .filter(e => e.hostDiscordId === jobId)[0];
+            .filter(e => e.hostDiscordId === hostDiscordId)[0];
         if (scrim) {
             await this.scrimInternalService.setCancel(scrim, {
                 title: "Scrim cancelled.",
