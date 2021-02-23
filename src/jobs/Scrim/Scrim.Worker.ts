@@ -7,7 +7,7 @@ import {TYPES} from "../../services/types";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
-import {Client} from "discord.js";
+import {Client} from "@typeit/discord";
 
 function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFunction> {
     return new Map<ScrimState, CallableFunction> (
