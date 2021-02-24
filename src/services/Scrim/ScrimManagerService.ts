@@ -86,7 +86,14 @@ export class ScrimManagerService implements IScrimManagerService {
     private pGen = new PasswordGenerator();
 
     saveScrim = async (scrim: ScrimInternal): Promise<boolean> => {
-        console.log(`!!! SCRIM SAVED: \n${JSON.stringify(scrim, null, 2)}`);
+        console.log("!!! SCRIM SAVED:");
+        console.log(`
+STATE      : ${scrim.state}
+TYPE       : ${scrim.scrimType}
+AUTHOR     : ${scrim.authorDiscordId}
+HOST       : ${scrim.hostDiscordId}
+PLAYERS    : ${scrim.playerDiscordIds}`
+        );
         await Promise.all([
             this.redis.set(this.getMasterKey(scrim.hostDiscordId), JSON.stringify(scrim)),
             ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), scrim.hostDiscordId))
@@ -95,7 +102,14 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     purgeScrim = async (scrim: ScrimInternal): Promise<boolean> => {
-        console.log(`!!! SCRIM PURGED: \n${JSON.stringify(scrim, null, 2)}`);
+        console.log("!!! SCRIM PURGED:");
+        console.log(`
+STATE      : ${scrim.state}
+TYPE       : ${scrim.scrimType}
+AUTHOR     : ${scrim.authorDiscordId}
+HOST       : ${scrim.hostDiscordId}
+PLAYERS    : ${scrim.playerDiscordIds}`
+        );
         await Promise.all([
             this.redis.del(this.getMasterKey(scrim.hostDiscordId)),
             ...this.getKeysFromScrim(scrim).map(e => this.redis.del(this.getKey(e)))

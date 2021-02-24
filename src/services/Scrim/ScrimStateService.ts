@@ -802,12 +802,12 @@ export class ScrimStateService implements IScrimStateService {
                 ));
         }
 
+        await this.scrimManagerService.purgeScrim(scrim);
+
         if (scrim.scrimType !== ScrimType.CASUAL &&
             scrim.seriesReplays.length) {
             await this.saveScrim(scrim);
         }
-
-        await this.scrimManagerService.purgeScrim(scrim);
     }
 
     awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
@@ -836,18 +836,13 @@ export class ScrimStateService implements IScrimStateService {
         seriesInput.scrim = dbScrim.id;
         const dbSeries = await this.seriesService.createSeries(seriesInput);
 
-        scrim.seriesReplays.forEach(async sr => { 
-            sr.series = dbSeries;
-        });
-
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
-        console.log("BEFORE");
-        await this.orm.em.persistAndFlush(scrim.seriesReplays);
-        console.log("AFTER");
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        for (const seriesReplay of scrim.seriesReplays) { 
+            seriesReplay.series = dbSeries;
+            const dbSeriesReplay = this.orm.em.create(SeriesReplay, seriesReplay);
+            dbSeriesReplay.playerExtraStats.getItems().forEach(pes => {
+                pes.coreStats = dbSeriesReplay.playerCoreStats.getItems().filter((pcs) => pcs.player.id === pes.player.id)[0];
+            });
+            await this.orm.em.persistAndFlush(dbSeriesReplay);
+        }
     }
 }

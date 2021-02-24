@@ -50,14 +50,14 @@ class ScrimWorker extends BaseWorker {
                 if (jobHandler) {
                     try {
                         resolve(await jobHandler(job.data));
-                    } catch {
+                    } catch (e) {
                         switch (job.data.lastState) {
                             case ScrimState.PULL_REPLAYS:
                                 reject(new Error("An error occurred while downloading replay data."));
                                 break;
 
                             default:
-                                reject(new Error("An error occurred while changing Scrim states."));
+                                reject(e ?? new Error("An error occurred while changing Scrim states."));
                                 break;
                         }
                     }
@@ -74,7 +74,7 @@ class ScrimWorker extends BaseWorker {
     }
 
     onFailed = async (job: Job) => {
-        console.trace("!!! JOB FAILED !!!", job);
+        console.trace("!!! SCRIMJOB FAILED !!!", job);
         await this.dls.warn(
             `\n\`\`\`${job.stacktrace.join("\n")}\n\`\`\``,
             `Scrim failed at state ${job.data.state}\n${job.failedReason}`
