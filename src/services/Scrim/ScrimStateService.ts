@@ -20,11 +20,6 @@ import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
-import { IScrimService } from "./ScrimService";
-import { ScrimInput } from "../../models/db/Scrim/Scrim.inputs";
-import { SeriesInput } from "../../models/db/Series/Series.inputs";
-import { ISeriesService } from "../Series/SeriesService";
-import {MikroORM} from "@mikro-orm/core";
 
 export interface IScrimStateService {
     
@@ -58,10 +53,12 @@ export interface IScrimStateService {
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
     
     pullReplays: (scrim: ScrimInternal) => Promise<void>;
+
+    verifyReplays: (scrim: ScrimInternal) => Promise<void>;
     
     confirmReplays: (scrim: ScrimInternal) => Promise<void>;
 
-    resetReplays: (scrim: ScrimInternal, reason?: string) => Promise<void>;
+    saveScrim: (scrim: ScrimInternal) => Promise<void>;
     
     done: (scrim: ScrimInternal) => Promise<void>;
 
@@ -70,9 +67,6 @@ export interface IScrimStateService {
 
 @injectable()
 export class ScrimStateService implements IScrimStateService {
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
-    @inject(TYPES.SeriesService) seriesService: ISeriesService;
-    @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
@@ -131,6 +125,8 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
             case ScrimState.PULL_REPLAYS:
+            case ScrimState.VERIFY_REPLAYS:
+            case ScrimState.SAVE_SCRIM:
                 return await this.set(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.DONE:
@@ -149,47 +145,12 @@ export class ScrimStateService implements IScrimStateService {
         // inform every player of the reason,
         // then force the ScrimState to be DONE.
         if (scrim.cancel) {
-            if (typeof scrim.cancel === "string") {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    (await this.discordClient.users.fetch(playerDiscordId))
-                        ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel));
-                }
-            }
-            else {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    (await this.discordClient.users.fetch(playerDiscordId))
-                        ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel.desc, {
-                            includeSettings: scrim.cancel.includeSettings,
-                            title: scrim.cancel.title
-                        }));
-                }
-            }
             state = ScrimState.DONE;
         }
 
         await this.scrimInternalService.setState(scrim, state);
-        await this.scrimManagerService.saveScrim(scrim);
+        await this.scrimManagerService.saveScrimToRedis(scrim);
         await this.scrimQueue.queue.add(scrim.state, scrim, this.getJobsOpts(state));
-    }
-
-    getJobsOpts = (state: ScrimState): JobsOptions => { 
-        switch (state) {
-            // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
-            // It's rather long because it's not uncommon for Ballchasing to have some downtime.
-            // I promise the 4:20 thing was a coincidence. 
-            case ScrimState.CHECK_REPLAYS:
-            case ScrimState.PULL_REPLAYS:
-                return {
-                    attempts: 2,
-                    backoff: {
-                        type: "exponential",
-                        delay: 30000
-                    }
-                };
-            
-            default:
-                return {};
-        }
     }
 
     /**
@@ -554,23 +515,22 @@ export class ScrimStateService implements IScrimStateService {
             await this.resetReplays(scrim);
             return;
         }
+        if (replayErrorMessage?.deletable) {
+            replayErrorMessage.delete();
+        }
 
         // If we got here then all the replays are processed and accounted for.
         // We need to get the data back from ballchasing now.
         // This step try...catches itself into going back to CHECK_REPLAYS, 
         // so if it fails we'll end up right here again.
-        if (replayErrorMessage?.deletable) {
-            replayErrorMessage.delete();
-        }
         if (!scrim.seriesReplays.length) {
             await this.set(scrim, ScrimState.PULL_REPLAYS);
             return;
         }
 
-        // Perform internal replay verifications.
-        const verificationError = await this.verifyReplays(scrim);
-        if (verificationError) {
-            await this.resetReplays(scrim, verificationError);
+        // Run internal replay verifications before asking for player verification.
+        if (!scrim.replaysVerified) { 
+            await this.set(scrim, ScrimState.VERIFY_REPLAYS);
             return;
         }
 
@@ -594,7 +554,7 @@ export class ScrimStateService implements IScrimStateService {
         // Otherwise, start the replay process over again.
         if (scrim.hasConfirmed.length) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.DONE);
+            await this.set(scrim, ScrimState.SAVE_SCRIM);
             return;
         } else {
             await this.resetReplays(scrim, "You cancelled verification.");
@@ -605,14 +565,19 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
      */
+    awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
+        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+    }
+
+    /**
+     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
+     */
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
     }
 
     /**
      * Try to download replays and save the data.
-     * 
-     * TODO: Deserialization of seriesReplay? 
      */
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
         const user = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "user not found"}`;
@@ -655,6 +620,19 @@ export class ScrimStateService implements IScrimStateService {
         await this.scrimInternalService.setCollectConfirmationFrom(scrim, [player]);
         await this.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
         await this.set(scrim, ScrimState.CHECK_REPLAYS);
+    }
+
+    verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
+        try {
+            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
+        }
+        catch (e) {
+            throw new Error("Failed to generate confirmation message.");
+        }
+
+        await this.scrimInternalService.setReplaysVerified(scrim);
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
+        return;
     }
 
     /**
@@ -701,49 +679,9 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
-    resetReplays = async (scrim: ScrimInternal, reason?: string): Promise<void> => { 
-        if (scrim.submitterDiscordId) {
-            const user = await this.discordClient.users.fetch(scrim.submitterDiscordId);
-            if (reason) {
-                user?.send(
-                    await this.scrimQueuingService.getGenericEmbed(scrim, reason, {
-                        title: "Your replay submission has been reset.",
-                        includeSettings: true
-                    })
-                );
-            }
-            else {
-                user?.send(
-                    await this.scrimQueuingService.getGenericEmbed(scrim, "Your replay submission has been reset.")
-                );
-            }
-        }
-
-        const replayMessage = await this.scrimInternalService.getReplayMessage(scrim);
-        if (replayMessage?.deletable) { 
-            replayMessage.delete();
-        }
-
-        await this.scrimInternalService.resetReplays(scrim);
-        await this.scrimInternalService.clearLastReactor(scrim);
-        await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-        await this.set(scrim, ScrimState.AWAITING_REPLAYS);
-        return;
-    }
-
-    verifyReplays = async (scrim: ScrimInternal): Promise<string | undefined> => {
-        const player = await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId as Snowflake);
-        await this.dls.debug(`${player.name}: running internal replay verifications...`, scrim.state);
-
-        try {
-            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
-        }
-        catch (e) {
-            await this.dls.warn(`${player.name}: failed to generate confirmation message.\n${e}`, scrim.state);
-            return "Failed to generate confirmation message.";
-        }
-
-        await this.dls.debug(`${player.name}: interal verifications replay passed.`, scrim.state);
+    saveScrim = async (scrim: ScrimInternal): Promise<void> => {
+        await this.scrimManagerService.saveScrimToDatabase(scrim);
+        await this.set(scrim, ScrimState.DONE);
         return;
     }
 
@@ -793,56 +731,80 @@ export class ScrimStateService implements IScrimStateService {
             }
         });
 
-        // Inform the players that the scrim is finished.
-        for (const playerDiscordId of scrim.playerDiscordIds) {
-            (await this.discordClient.users.fetch(playerDiscordId))
-                ?.send(await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "Your scrim is complete."
-                ));
+        if (scrim.cancel && typeof scrim.cancel === "string") {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel));
+            }
+        }
+        else if (scrim.cancel && typeof scrim.cancel !== "string") {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel.desc, {
+                        includeSettings: scrim.cancel.includeSettings,
+                        title: scrim.cancel.title
+                    }));
+            }
+        }
+        else {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, "Your scrim is complete."));
+            }
         }
 
         await this.scrimManagerService.purgeScrim(scrim);
+    }
 
-        if (scrim.scrimType !== ScrimType.CASUAL &&
-            scrim.seriesReplays.length) {
-            await this.saveScrim(scrim);
+    private getJobsOpts = (state: ScrimState): JobsOptions => {
+        switch (state) {
+            // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
+            // It's rather long because it's not uncommon for Ballchasing to have some downtime.
+            // I promise the 4:20 thing was a coincidence. 
+            case ScrimState.CHECK_REPLAYS:
+            case ScrimState.PULL_REPLAYS:
+                return {
+                    attempts: 2,
+                    backoff: {
+                        type: "exponential",
+                        delay: 30000
+                    }
+                };
+
+            default:
+                return {
+                    attempts: 0
+                };
         }
     }
 
-    awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
-    }
-
-    saveScrim = async (scrim: ScrimInternal): Promise<void> => { 
-        const author = await this.scrimInternalService.getAuthor(scrim);
-        const host = await this.scrimInternalService.getHost(scrim);
-
-        const scrimInput = new ScrimInput();
-        scrimInput.mode = scrim.mode;
-        scrimInput.author = author.id;
-        scrimInput.type = scrim.scrimType;
-        scrimInput.baseScrimPoints = 5;
-        scrimInput.host = host?.id ?? author.id;
-
-        console.log(scrimInput);
-
-        const dbScrim = await this.scrimService.createScrim(scrimInput);
-
-        const seriesInput = new SeriesInput();
-        seriesInput.league = scrim.league;
-        seriesInput.submission_timestamp = new Date();
-        seriesInput.scheduled_time = new Date(scrim.createdTime);
-        seriesInput.scrim = dbScrim.id;
-        const dbSeries = await this.seriesService.createSeries(seriesInput);
-
-        for (const seriesReplay of scrim.seriesReplays) { 
-            seriesReplay.series = dbSeries;
-            const dbSeriesReplay = this.orm.em.create(SeriesReplay, seriesReplay);
-            dbSeriesReplay.playerExtraStats.getItems().forEach(pes => {
-                pes.coreStats = dbSeriesReplay.playerCoreStats.getItems().filter((pcs) => pcs.player.id === pes.player.id)[0];
-            });
-            await this.orm.em.persistAndFlush(dbSeriesReplay);
+    private resetReplays = async (scrim: ScrimInternal, reason?: string): Promise<void> => {
+        if (scrim.submitterDiscordId) {
+            const user = await this.discordClient.users.fetch(scrim.submitterDiscordId);
+            if (reason) {
+                user?.send(
+                    await this.scrimQueuingService.getGenericEmbed(scrim, reason, {
+                        title: "Your replay submission has been reset.",
+                        includeSettings: true
+                    })
+                );
+            }
+            else {
+                user?.send(
+                    await this.scrimQueuingService.getGenericEmbed(scrim, "Your replay submission has been reset.")
+                );
+            }
         }
+
+        const replayMessage = await this.scrimInternalService.getReplayMessage(scrim);
+        if (replayMessage?.deletable) {
+            replayMessage.delete();
+        }
+
+        await this.scrimInternalService.resetReplays(scrim);
+        await this.scrimInternalService.clearLastReactor(scrim);
+        await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
+        await this.set(scrim, ScrimState.AWAITING_REPLAYS);
+        return;
     }
 }

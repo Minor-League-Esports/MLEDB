@@ -200,6 +200,8 @@ export interface IScrimInternalService {
 
     resetReplays(scrim: ScrimInternal): Promise<boolean>;
 
+    setReplaysVerified(scrim: ScrimInternal, bool?: boolean): Promise<boolean>;
+
     /**
      * Uses the ScrimManagerService to create random lobby information.
      */
@@ -747,6 +749,14 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
+        return true;
+    }
+
+    setReplaysVerified = async (scrim: ScrimInternal, bool = true): Promise<boolean> => { 
+        if (scrim.replaysVerified === bool) { 
+            return false;
+        }
+        scrim.replaysVerified = bool;
         return true;
     }
 

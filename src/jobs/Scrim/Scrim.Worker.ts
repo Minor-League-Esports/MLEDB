@@ -20,12 +20,14 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
             [ScrimState.CONFIRM_PINGS           , sss.confirmPings.bind(sss)],
             [ScrimState.FULL                    , sss.full.bind(sss)],
             [ScrimState.EMPTY                   , sss.empty.bind(sss)],
+            [ScrimState.AWAITING_REPLAYS        , sss.awaitingReplays.bind(sss)],
             [ScrimState.CHECK_REPLAYS           , sss.checkReplays.bind(sss)],
             [ScrimState.COLLECT_REPLAYS         , sss.collectReplays.bind(sss)],
             [ScrimState.PULL_REPLAYS            , sss.pullReplays.bind(sss)],
+            [ScrimState.VERIFY_REPLAYS          , sss.verifyReplays.bind(sss)],
             [ScrimState.CONFIRM_REPLAYS         , sss.confirmReplays.bind(sss)],
-            [ScrimState.DONE                    , sss.done.bind(sss)],
-            [ScrimState.AWAITING_REPLAYS        , sss.awaitingReplays.bind(sss)]
+            [ScrimState.SAVE_SCRIM              , sss.saveScrim.bind(sss)],
+            [ScrimState.DONE                    , sss.done.bind(sss)]
         ]
     );
 }
@@ -51,15 +53,7 @@ class ScrimWorker extends BaseWorker {
                     try {
                         resolve(await jobHandler(job.data));
                     } catch (e) {
-                        switch (job.data.lastState) {
-                            case ScrimState.PULL_REPLAYS:
-                                reject(new Error("An error occurred while downloading replay data."));
-                                break;
-
-                            default:
-                                reject(e ?? new Error("An error occurred while changing Scrim states."));
-                                break;
-                        }
+                        reject(e ?? new Error("Job failure error not received."));
                     }
                 } else {
                     await this.dls.warn(`Scrim State: \`${job.name}\``, "Unknown Scrim State Encountered!");
@@ -76,7 +70,7 @@ class ScrimWorker extends BaseWorker {
     onFailed = async (job: Job) => {
         console.trace("!!! SCRIMJOB FAILED !!!", job);
         await this.dls.warn(
-            `\n\`\`\`${job.stacktrace.join("\n")}\n\`\`\``,
+            `\n\`\`\`${job.stacktrace.join("\n").substring(0, 2000)}\n\`\`\``,
             `Scrim failed at state ${job.data.state}\n${job.failedReason}`
         );
 
@@ -96,7 +90,17 @@ class ScrimWorker extends BaseWorker {
             return;
         }
 
-        await this.sis.setCancel(job.data, {title: "Scrim cancelled.", desc: job.failedReason ?? "Reason not found."});
+        let cancelReason;
+        switch (job.data.lastState) {
+            case ScrimState.PULL_REPLAYS:
+                cancelReason = "An error occurred while processing replays.";
+                break;
+            default:
+                cancelReason = "Error occurred while updating scrim states.";
+                break;
+        }
+
+        await this.sis.setCancel(job.data, {title: "Scrim cancelled.", desc: cancelReason});
         await this.sss.set(job.data, ScrimState.CANCEL);
     }
 }
