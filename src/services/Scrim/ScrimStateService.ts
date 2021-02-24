@@ -88,22 +88,22 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     onReady = async (): Promise<void> => {
-        this.dls.log("Initializing scrims...");
+        this.dls.debug("Initializing scrims...");
 
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
             try {
-                this.dls.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId)).name}...`);
+                this.dls.debug(`Re-starting scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
                 await this.start(scrim, scrim.state);
             } catch (e) {
-                console.log(e);
+                this.dls.warn(`\`\`\`${JSON.stringify(e).substring(0,2000)}\`\`\``, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
                 await this.scrimManagerService.purgeScrim(scrim);
             }
         }
 
         scrims.length
-            ? this.dls.log("Finished initializing scrims.")
-            : this.dls.log("No scrims found.");
+            ? this.dls.debug("Finished initializing scrims.")
+            : this.dls.debug("No scrims found.");
     }
 
     start = async (scrim: ScrimInternal, state = ScrimState.CHECK_SETTINGS): Promise<void> => {
@@ -564,14 +564,14 @@ export class ScrimStateService implements IScrimStateService {
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
      */
     awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
     }
 
     /**
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
      */
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
     }
 
     /**
