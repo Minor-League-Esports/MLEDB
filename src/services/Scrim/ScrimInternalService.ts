@@ -84,6 +84,8 @@ export interface IScrimInternalService {
 
     getAuthor(scrim: ScrimInternal): Promise<Player>;
 
+    getHost(scrim: ScrimInternal): Promise<Player | undefined>;
+
     /**
      * Returns every player in the scrim.
      */
@@ -352,6 +354,13 @@ export class ScrimInternalService implements IScrimInternalService {
 
     getAuthor = async (scrim: ScrimInternal): Promise<Player> => {
         return await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
+    }
+
+    getHost = async (scrim: ScrimInternal): Promise<Player | undefined> => {
+        if (!scrim.hostDiscordId) { 
+            return undefined;
+        }
+        return await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId);
     }
 
     isQueued = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
