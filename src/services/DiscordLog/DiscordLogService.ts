@@ -52,7 +52,9 @@ export class DiscordLogService implements IDiscordLogService {
             description: `${msg.substring(0, 2048)}`,
             timestamp: new Date()
         }});
-        await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        if(process.env.NODE_ENV == "production"){
+            await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        }
     }
 
     reportException(e: Error, title: string): Promise<void> {
