@@ -276,7 +276,7 @@ export class ScrimManagerService implements IScrimManagerService {
         const author = `${await this.discordClient.users.fetch(scrim.authorDiscordId) ?? scrim.authorDiscordId}`;
         const host = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? scrim.hostDiscordId}`;
         const players = `${scrim.playerDiscordIds.map(async e => await this.discordClient.users.fetch(e))}`;
-        this.dls.debug(
+        await this.dls.debug(
             `\`AUTHOR  :\` ${author}
             \`HOST    :\` ${host}
             \`PLAYERS :\` ${players}
