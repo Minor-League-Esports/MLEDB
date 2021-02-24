@@ -161,6 +161,8 @@ export interface IScrimInternalService {
 
     setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
 
+    getHost(scrim: ScrimInternal): Promise<Player | undefined>;
+
     setHost(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
     /**
@@ -197,6 +199,8 @@ export interface IScrimInternalService {
     removeReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
 
     resetReplays(scrim: ScrimInternal): Promise<boolean>;
+
+    setReplaysVerified(scrim: ScrimInternal, bool?: boolean): Promise<boolean>;
 
     /**
      * Uses the ScrimManagerService to create random lobby information.
@@ -623,6 +627,9 @@ export class ScrimInternalService implements IScrimInternalService {
         return true;
     }
 
+    getHost = async (scrim: ScrimInternal): Promise<Player | undefined> => {
+        return await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId);
+    }
     setHost = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         if (scrim.hostDiscordId === player.discordId) {
             return false;
@@ -742,6 +749,14 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
+        return true;
+    }
+
+    setReplaysVerified = async (scrim: ScrimInternal, bool = true): Promise<boolean> => { 
+        if (scrim.replaysVerified === bool) { 
+            return false;
+        }
+        scrim.replaysVerified = bool;
         return true;
     }
 

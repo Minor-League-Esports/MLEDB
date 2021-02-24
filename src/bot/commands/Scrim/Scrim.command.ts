@@ -46,14 +46,16 @@ export abstract class StartScrimCommand {
             const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
             const scrim = (await this.scrimManagerService.getAllScrims())
                 .filter(e => e.hostDiscordId === scrimHostId)[0];
-            await command.author.send(
-                await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "You may only join one scrim at a time.",
-                    false
-                )
-            );
-            return;
+            if (scrim) {
+                await command.author.send(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        "You may only join one scrim at a time.",
+                        false
+                    )
+                );
+                return;
+            }
         }
 
         const scrim = new ScrimInternal(
