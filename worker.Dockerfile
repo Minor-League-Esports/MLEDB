@@ -1,4 +1,7 @@
 FROM node:erbium
+
+LABEL "com.datadoghq.ad.logs"='[{"source": "worker", "service": "mledb"}]'
+
 WORKDIR /app
 COPY package*.json ./
 COPY . .
