@@ -20,11 +20,6 @@ import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
-import { IScrimService } from "./ScrimService";
-import { ScrimInput } from "../../models/db/Scrim/Scrim.inputs";
-import { SeriesInput } from "../../models/db/Series/Series.inputs";
-import { ISeriesService } from "../Series/SeriesService";
-import { MikroORM } from "@mikro-orm/core";
 
 export interface IScrimStateService {
     
@@ -70,9 +65,6 @@ export interface IScrimStateService {
 
 @injectable()
 export class ScrimStateService implements IScrimStateService {
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
-    @inject(TYPES.SeriesService) seriesService: ISeriesService;
-    @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
@@ -802,40 +794,10 @@ export class ScrimStateService implements IScrimStateService {
                 ));
         }
 
-        if (scrim.scrimType !== ScrimType.CASUAL) {
-            await this.saveScrim(scrim);
-        }
-
         await this.scrimManagerService.purgeScrim(scrim);
     }
 
     awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
         this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
-    }
-
-    saveScrim = async (scrim: ScrimInternal): Promise<void> => { 
-        const author = await this.scrimInternalService.getAuthor(scrim);
-        const host = await this.scrimInternalService.getHost(scrim);
-
-        const scrimInput = new ScrimInput();
-        scrimInput.mode = scrim.mode;
-        scrimInput.author = author.id;
-        scrimInput.type = scrim.scrimType;
-        scrimInput.baseScrimPoints = 5;
-        scrimInput.host = host?.id ?? author.id;
-        const dbScrim = await this.scrimService.createScrim(scrimInput);
-
-        const seriesInput = new SeriesInput();
-        seriesInput.league = scrim.league;
-        seriesInput.submission_timestamp = new Date();
-        seriesInput.scheduled_time = new Date(scrim.createdTime);
-        seriesInput.scrim = dbScrim.id;
-        const dbSeries = await this.seriesService.createSeries(seriesInput);
-
-        scrim.seriesReplays.forEach(async sr => { 
-            sr.series = dbSeries;
-        });
-
-        await this.orm.em.persistAndFlush(scrim.seriesReplays);
     }
 }

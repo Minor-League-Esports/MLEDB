@@ -27,16 +27,9 @@ export class Scrim extends BaseEntity{
     @Field(() => Player)
     author: Player;
 
-    @ManyToOne(() => Player)
-    @Field(() => Player)
-    host?: Player;
-
     @Enum(()=>ScrimType)
     @Field(() => ScrimType)
     type: ScrimType;
-
-    @Field(() => Number)
-    baseScrimPoints: number;
 
     /**
      * TODO:
