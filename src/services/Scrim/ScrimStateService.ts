@@ -802,7 +802,11 @@ export class ScrimStateService implements IScrimStateService {
                 ));
         }
 
-        await this.saveScrim(scrim);
+        if (scrim.scrimType !== ScrimType.CASUAL &&
+            scrim.seriesReplays.length) {
+            await this.saveScrim(scrim);
+        }
+
         await this.scrimManagerService.purgeScrim(scrim);
     }
 
@@ -820,6 +824,9 @@ export class ScrimStateService implements IScrimStateService {
         scrimInput.type = scrim.scrimType;
         scrimInput.baseScrimPoints = 5;
         scrimInput.host = host?.id ?? author.id;
+
+        console.log(scrimInput);
+
         const dbScrim = await this.scrimService.createScrim(scrimInput);
 
         const seriesInput = new SeriesInput();
@@ -833,6 +840,14 @@ export class ScrimStateService implements IScrimStateService {
             sr.series = dbSeries;
         });
 
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        console.log("BEFORE");
         await this.orm.em.persistAndFlush(scrim.seriesReplays);
+        console.log("AFTER");
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||||||||||||||||||||||||||");
     }
 }

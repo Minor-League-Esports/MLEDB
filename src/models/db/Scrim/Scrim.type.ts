@@ -4,6 +4,7 @@ import {ScrimInput} from "./Scrim.inputs";
 import {Player} from "../Player/Player.type";
 import {ScrimType} from "../Enums/ScrimType";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Mode } from "../Enums/Mode";
 
 @Entity()
 @ObjectType()
@@ -22,6 +23,10 @@ export class Scrim extends BaseEntity{
     @PrimaryKey()
     @Field(()=>Number)
     id: number;
+
+    @Enum(() => Mode)
+    @Field(() => Mode)
+    mode: Mode;
 
     @ManyToOne(() => Player)
     @Field(() => Player)
