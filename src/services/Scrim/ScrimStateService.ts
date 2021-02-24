@@ -471,12 +471,10 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Every collection made in the file collector creates an un-awaited promise
-     * that pushes ballchasing responses whenever we eventually get them back.
-     * After all of those collections, we re-check the scrim every 10 seconds.
+     * Step through collecting, uploading, downloading, and verifying replays.
+     * Once complete, save the scrim to the database.
      *
      * If any replays are errored after processing, scrap our collection and ask for replays again.
-     * TODO: Diagnose precisely which replays are needed? Would be big brain to get done.
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
         // If nothing is collected and we don't have replays, we're waiting for someone to run the command.
@@ -622,6 +620,12 @@ export class ScrimStateService implements IScrimStateService {
         await this.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 
+    /**
+     * Perform internal verifications of replays.
+     * 
+     * TODO: Check lineups to ensure we have all the correct games.
+     * TODO: Check timestamps to ensure replays are not stale.
+     */
     verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
         try {
             await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
@@ -636,11 +640,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Perform internal verifications of replays, then ask for player verification.
-     * Go back into the CHECK_REPLAYS loop once finished.
-     *
-     * TODO: Add internal verifications to ensure all the correct team matchups are there,
-     * and that the time stamps at least *partially* make sense.
+     * Ask the player to verify that the replays appear correct.
      */
     confirmReplays = async (scrim: ScrimInternal): Promise<void> => {
         if (!scrim.submitterDiscordId) {
@@ -679,6 +679,9 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * Save the scrim to the database.
+     */
     saveScrim = async (scrim: ScrimInternal): Promise<void> => {
         await this.scrimManagerService.saveScrimToDatabase(scrim);
         await this.set(scrim, ScrimState.DONE);
@@ -689,12 +692,7 @@ export class ScrimStateService implements IScrimStateService {
      * Clean up all the messages we left around.
      * Purge the scrim from redis.
      *
-     * If we have replay stuff to do:
-     * TODO: Generate a Scrim object for the database.
      * TODO: Post replay results somewhere, if available.
-     * TODO: Save scrim results to a leaderboard of some kind.
-     * TODO: Do scrim points calculations.
-     * TODO: Do elo calculations.
      */
     done = async (scrim: ScrimInternal): Promise<void> => {
         const messages = [];
