@@ -65,7 +65,11 @@ export abstract class ScheduleMatchCommand {
         } catch (error) {
             await command.reply(`Unknown mode \`${mode}\``);
             return undefined;
-        }        
+        }  
+        if (!(modeEnum === Mode.STANDARD || modeEnum === Mode.DOUBLES)) {
+            await command.reply(`Sorry, I can't schedule a match for ${await this.BrandingService.toProperCase(modeEnum)}. Please schedule a match for Standard or Doubles modes.`);
+            return undefined;
+        }
 
         // Parse datetime manually because DiscordTS doesn't support spaces in arguments
         const tokens = command.commandContent.split(" ");
