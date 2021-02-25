@@ -127,7 +127,7 @@ export abstract class ScheduleMatchCommand {
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
             .setTitle("Approve Match Scheduling")
             .setDescription("Match time approved.")
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
             .addField("Match Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         approvalMessage.edit(editedApprovalEmbed);    
@@ -142,7 +142,7 @@ export abstract class ScheduleMatchCommand {
             .addField("Match", `Match ${fixture.match.matchNumber}`)
             .addField("Home", homeRole, true)
             .addField("Away", awayRole, true)
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode), true)
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
             .addField("Match Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
@@ -221,8 +221,8 @@ export abstract class ScheduleMatchCommand {
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
                 .setTitle("Approve Match Scheduling")
-                .setDescription(`${pingString}, ${command.author} has proposed a match time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.\nPlease review the proposal below and approve within 5 minutes.`)
-                .addField("Gamemode", await this.BrandingService.toProperCase(mode))
+                .setDescription(`${pingString}, ${command.author} has proposed a match time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
+                .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
                 .addField("Match Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
