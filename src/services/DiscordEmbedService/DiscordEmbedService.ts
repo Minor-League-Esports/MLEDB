@@ -50,7 +50,7 @@ export class DiscordEmbedService implements IDiscordEmbedService {
         let charCount = 0;
 
         if (embedOpts.title) {
-            embed.setDescription(embedOpts.title);
+            embed.setTitle(embedOpts.title);
             charCount += embedOpts.title.length;
         }
 
