@@ -72,7 +72,7 @@ export abstract class ScheduleMatchCommand {
         const datetimeString = tokens.slice(3, tokens.length).join(" ");
 
         const datetime = moment(this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true}));
-        if (!datetime) {
+        if (!datetime || !datetime.isValid()) {
             await command.reply(`Unable to parse date/time \`${datetimeString}\``);
             return undefined;
         }
