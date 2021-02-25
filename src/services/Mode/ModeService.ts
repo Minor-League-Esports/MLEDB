@@ -12,7 +12,6 @@ export class ModeService implements IModeService {
             case "1":
             case "ONE":
             case "1S":
-            case "2S":
             case "SOLO":
             case "SOLOS":
             case "1v1":
