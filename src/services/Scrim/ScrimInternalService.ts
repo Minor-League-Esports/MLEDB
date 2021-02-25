@@ -15,6 +15,7 @@ import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
+import {Unicode} from "../../models/db/Enums/Unicode";
 
 export interface IScrimInternalService {
 
@@ -274,12 +275,19 @@ export class ScrimInternalService implements IScrimInternalService {
             reaction.users.remove(user.id);
         }
 
-        // If the bot hasn't reacted with this emoji, do so
+        // If the bot hasn't reacted with this emoji
         if (this.discordClient.user && !reaction.users.cache.get(this.discordClient.user.id)) {
-            reaction.message.react(reaction.emoji.name)
-                .catch(e =>
-                    this.dls.reportException(e, `${scrim.state} Error reciprocating reaction`)
-                );
+            // and the emoji is one we know of
+            for (const unicode of Object.values(Unicode)) {
+                if (unicode === `${reaction.emoji.name}`) {
+                    // try to reciprocate the reaction
+                    reaction.message.react(reaction.emoji.name)
+                        .catch(e =>
+                            this.dls.reportException(e, `${scrim.state} Error reciprocating reaction`)
+                        );
+                    break;
+                }
+            }
         }
 
         await this.pushCollected(scrim, reaction, user);
