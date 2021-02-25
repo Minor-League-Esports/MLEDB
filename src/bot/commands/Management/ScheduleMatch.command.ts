@@ -294,7 +294,7 @@ export abstract class ScheduleMatchCommand {
             if (isConfirmed) {
                 await approvalLogic();
             } else {
-                confirmationMessage.edit(`${command.author}, Sorry, confirmation timed out. Please propose your date/time again.`);
+                confirmationMessage.edit(`${command.author}, Sorry, confirmation was cancelled or timed out. Please propose your date/time again.`);
                 confirmationMessage.reactions.removeAll();
             }
         });
