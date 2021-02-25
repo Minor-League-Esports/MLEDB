@@ -31,6 +31,7 @@ export const TYPES = {
     FixtureService: Symbol.for("FixtureService"),
     DivisionService: Symbol.for("DivisionService"),
     LeagueService: Symbol.for("LeagueService"),
+    ModeService: Symbol.for("ModeService"),
     PlayerService: Symbol.for("PlayerService"),
     PlayerAccountService: Symbol.for("PlayerAccountService"),
     TeamService: Symbol.for("TeamService"),
@@ -50,7 +51,8 @@ export const TYPES = {
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
-    DiscordClient: Symbol.for("DISCORDCLIENT")
+    DiscordClient: Symbol.for("DISCORDCLIENT"),
+    Chrono: Symbol.for("CHRONO")
 };
 
 
