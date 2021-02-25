@@ -20,6 +20,94 @@ import {Redis} from "ioredis";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { Fixture } from "../../../models/db/Fixture/Fixture.type";
 
+/**
+  * UX TESTING
+  * 
+  * Terms:
+  * - TeamA vs TeamB
+  * - Confirmation: When the proposer confirms the match time parsed by chrono-node
+  * - Approval: When the opposite team approves a proposed match time
+  * 
+  * Input validation
+  *     - !schedule
+  *         - League exists
+  *         - League parsing
+  *         - Mode exists
+  *         - Mode parsing
+  *         - Allowed modes (2s and 3s, not 1s currently)
+  *         - Date/time exists
+  *         - Date/time parsing
+  *         - Date/time within match start/end
+  *     - !scheduleApprove
+  *         - Same as !schedule
+  *         - Date/time matches proposed date/time for league/mode combination
+  * 
+  * After match approval expected results
+  *     - The approval embed is edited to say match time approved
+  *     - Both teams are pinged
+  *     - A final embed is sent containing information about the scheduled match
+  *         - "Match time confirmed"
+  *         - TODO: Instructions on how to change the scheduled time
+  *         - Match number
+  *         - Home/Away teams
+  *         - Gamemode
+  *         - Match date/time
+  *         - TODO: any others?
+  *     - The bot message at the top of the channel is updated with the match time TODO: not sure if this exists yet
+  * 
+  * ==== !schedule ====
+  * When TeamA proposes a date/time
+  *     - See "Input validation"
+  *     - The bot reacts with confirm and cancel
+  *     - The bot displays the proposed time for confirmation
+  *     - Only the author can use the reactions
+  *     - The author can confirm their proposal
+  *     - The author can cancel their proposal
+  *     - Their proposal times out after 30 seconds TODO: how long do we want
+  * When confirmation message times out
+  *     - Reactions disappear
+  *     - Message is edited to say confirmation timed out
+  * When confirmation is cancelled
+  *     - Reactions disappear
+  *     - Message is edited to to say confirmation was cancelled
+  * When TeamA confirms a proposed time
+  *     - The confirmation message goes away
+  *     - The approval embed appears
+  *     - The approval embed shows league, mode, and proposed time
+  *     - The approval embed has proper branding (thumbnail and color)
+  *     - The approval embed pings opposite team in message and in embed
+  *     - The approval embed has a check mark reaction
+  *     - The approval embed times out after 5 minutes TODO: how long do we want
+  *     - The proposing team cannot use the reaction
+  * When TeamB approves a time proposed by TeamA
+  *     - See "After match approval expected results"
+  * When the approval embed times out
+  *     - The approval embed still shows league, mode, and proposed time
+  *     - The approval embed still has proper branding (thumbnail and color)
+  *     - The approval embed still pings opposite team in message and in embed
+  *     - The approval embed is edited to include the !scheduleApprove command information
+  *     - The reactions are removed
+  * ===================
+  * 
+  * ==== !scheduleApprove ====
+  * When TeamB approves a proposed time from TeamA
+  *     - See "After match approval expected results"
+  * When TeamB tries to approve a match not yet proposed by TeamA
+  *     - Descriptive error message
+  *     - No other action
+  * When TeamB tries to approve a match proposed by TeamB
+  *     - Descriptive error message
+  *     - No other action
+  * When somebody on neither team tries to approve a proposed match
+  *     - Descriptive error message
+  *     - No other action
+  * When somebody on *both* teams approves a match (admin force approve)
+  *     - See "After match approval expected results"
+  * When TeamB approves a proposed time from TeamA *before* the approval embed has timed out
+  *     - Everything works as expected
+  *     - See "After match approval expected results"
+  * ==========================
+ */
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
@@ -142,7 +230,7 @@ export abstract class ScheduleMatchCommand {
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
             .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
-            .setDescription("Match time confirmed. To change this time, please...") // TODO do they change a submitted/approved time?
+            .setDescription("Match time confirmed. To change this time, please... **TODO**") // TODO do they change a submitted/approved time?
             .addField("Match", `Match ${fixture.match.matchNumber}`)
             .addField("Home", homeRole, true)
             .addField("Away", awayRole, true)
@@ -266,8 +354,8 @@ export abstract class ScheduleMatchCommand {
             approvalCollector.add(approvalFunc, {
                 collectorType: CollectorType.REACTION,
                 collectorTarget: approvalMessage,
-                // timeout: 5 * 60 * 1000 // 5 minutes
-                timeout: 15 * 1000 // 15 seconds
+                timeout: 5 * 60 * 1000 // 5 minutes
+                // timeout: 15 * 1000 // 15 seconds
             }, {
                 resetTimerOnWait: true
             });
