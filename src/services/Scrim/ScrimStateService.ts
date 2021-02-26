@@ -20,6 +20,7 @@ import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimStateService {
     
@@ -248,7 +249,7 @@ export class ScrimStateService implements IScrimStateService {
         // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            queueMessage = await (await this.scrimChannelService.getScrimChannel())
+            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.scrimType === ScrimType.CASUAL ? League.UNKNOWN : scrim.league))
                 .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
             await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
             this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
@@ -458,7 +459,7 @@ export class ScrimStateService implements IScrimStateService {
         if (scrim.scrimType === ScrimType.CASUAL) {
             await this.set(scrim, ScrimState.DONE);
         } else {
-            const pendingMessage = await (await this.scrimChannelService.getReportChannel())
+            const pendingMessage = await (await this.scrimChannelService.getPendingChannel(scrim.league))
                 .send(await this.scrimPendingService.getPendingEmbed(scrim));
             await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
             await this.set(scrim, ScrimState.CHECK_REPLAYS);
