@@ -174,7 +174,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     break;
                 }
 
-                if (await this.scrimManagerService.isQueued(player.discordId)) {
+                if (await this.scrimManagerService.getScrimBySnowflake(player.discordId)) {
                     await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
                     return await this.scrimInternalService.clearCollected(scrim);
                 }
@@ -204,7 +204,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     // If we didn't do this, we'd have to figure out how scrim creators could
                     // generate their teams in DMs, which is certainly doable but would be more complicated
                     // than just having them react to their scrim and ping their teammates.
-                    if (await this.scrimManagerService.isQueued(player.discordId) &&
+                    if (await this.scrimManagerService.getScrimBySnowflake(player.discordId) &&
                         !(await this.scrimInternalService.isQueued(scrim, player))) {
                         await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join one scrim at a time.", false));
                         return await this.scrimInternalService.clearCollected(scrim);
@@ -291,9 +291,9 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         // Stop if anyone is already queued.
         const isQueued = await Promise.all(
-            playerDiscordIds.map(async id => this.scrimManagerService.isQueued(id))
+            playerDiscordIds.map(async id => this.scrimManagerService.getScrimBySnowflake(id))
         );
-        if (isQueued.some(e => e)) {
+        if (isQueued.some(e => Boolean(e))) {
             collected.message.reply("You pinged somebody who is already queued in a scrim.")
                 .then(m => {
                     if (m.deletable) {
@@ -536,6 +536,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
         }
 
-        return true;
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 }
