@@ -536,6 +536,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             await this.scrimInternalService.clearCollectPingsFrom(scrim);
         }
 
-        return true;
+        return await this.scrimInternalService.clearCollected(scrim);
     }
 }
