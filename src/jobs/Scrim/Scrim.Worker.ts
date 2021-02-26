@@ -78,7 +78,7 @@ class ScrimWorker extends BaseWorker {
         const scrim = job.data as ScrimInternal;
         const host = await this.discordClient.users.fetch(scrim.hostDiscordId);
         await this.dls.warn(
-            `${host}\n\`\`\`${job.stacktrace.join("\n").substring(0, 2000)}\n\`\`\``,
+            `${host.tag}\n${job.stacktrace.join("\n").substring(0, 2000)}`,
             `${scrim.state} ScrimJob Error\n${job.failedReason}`
         );
 
