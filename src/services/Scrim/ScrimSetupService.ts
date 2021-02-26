@@ -37,12 +37,12 @@ export class ScrimSetupService implements IScrimSetupService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     async prepareSetupEmbed(scrim: ScrimInternal, message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedReactions(scrim)) {
-            try {
+        try {
+            for (const reaction of await this.getEmbedReactions(scrim)) {
                 await message.react(reaction);
-            } catch (e) {
-                await this.dls.reportException((e as Error),"Error encountered while attempting to prepareConfirmationEmbed");
             }
+        } catch (e) {
+            await this.dls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
         }
         return;
     }
@@ -71,12 +71,13 @@ export class ScrimSetupService implements IScrimSetupService {
     }
 
     async prepareConfirmationEmbed(message: Message): Promise<void> {
-        for (const reaction of await this.getEmbedConfirmationReactions()) {
-            try {
+        try {
+            for (const reaction of await this.getEmbedConfirmationReactions()) {
                 await message.react(reaction);
-            } catch (e) {
-                await this.dls.reportException((e as Error), "Error encountered while attempting to prepareConfirmationEmbed");
             }
+        } catch (e) {
+            
+            await this.dls.reportException(e, "Error while preparing setup confirmation embed.");
         }
         return;
     }

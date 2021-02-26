@@ -27,7 +27,7 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0, 2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date() // new Date() creates a new object with the current date and time
         }});
     }
@@ -38,7 +38,7 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0,2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
     }
@@ -49,7 +49,7 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0, 2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
         if(process.env.NODE_ENV == "production"){
