@@ -44,8 +44,8 @@ export class ScrimInternal {
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
-    cancel: string | CancelOpts;
-    createdTime: string;
+    cancelReason: string;
+    createdTime: Date;
 
     league: League;
     authorDiscordId: Snowflake;
@@ -109,10 +109,4 @@ export abstract class Collected {
     emoji?: Emoji;
     user?: User;
     message?: Message;
-}
-
-export abstract class CancelOpts { 
-    title?: string;
-    includeSettings?: boolean = true;
-    desc: string;
 }
