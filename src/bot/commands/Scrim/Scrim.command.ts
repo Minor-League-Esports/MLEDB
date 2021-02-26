@@ -42,29 +42,24 @@ export abstract class StartScrimCommand {
             await command.delete();
         }
 
-
         const player = await this.playerService.getPlayerByDiscordId(author.id, true);
-        if (await this.scrimManagerService.isQueued(player.discordId)) {
-            const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-            const scrim = (await this.scrimManagerService.getAllScrims())
-                .filter(e => e.hostDiscordId === scrimHostId)[0];
-            if (scrim) {
-                await author.send(
-                    await this.scrimQueuingService.getGenericEmbed(
-                        scrim,
-                        "You may only join one scrim at a time.",
-                        false
-                    )
-                );
-                return;
-            }
+        let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        if (scrim) {
+            await author.send(
+                await this.scrimQueuingService.getGenericEmbed(
+                    scrim,
+                    "You may only join one scrim at a time."
+                )
+            );
+            return;
         }
-
-        const scrim = new ScrimInternal(
-            player,
-            await this.scrimManagerService.getScrimSettings(player.discordId)
-        );
-        await this.scrimStateService.start(scrim);
+        else { 
+            scrim = new ScrimInternal(
+                player,
+                await this.scrimManagerService.getScrimSettings(player.discordId)
+            );
+            await this.scrimStateService.start(scrim);
+        }
     }
 
     @Command("qr")
@@ -84,10 +79,9 @@ export abstract class StartScrimCommand {
             await command.delete();
         }
 
-        const player = await this.playerService.getPlayerByDiscordId(author.id, true);
-        const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-        const scrim = (await this.scrimManagerService.getAllScrims())
-            .filter(e => e.hostDiscordId === scrimHostId)[0];
+
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
         if (!scrim) {
             await author.send("You are not queued.");
             return;
@@ -173,20 +167,13 @@ export abstract class StartScrimCommand {
             await command.reply("Player not found.");
             return;
         }
-        if (!(await this.scrimManagerService.isQueued(player.discordId))) {
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        if (!scrim) {
             await command.reply("Player not queued.");
             return;
         }
 
-        const hostDiscordId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-        const scrim = (await this.scrimManagerService.getAllScrims())
-            .filter(e => e.hostDiscordId === hostDiscordId)[0];
-        if (scrim) {
-            await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
-            await this.scrimStateService.set(scrim, ScrimState.CANCEL);
-        }
-        else { 
-            await command.reply("Scrim not found.");
-        }
+        await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
+        await this.scrimStateService.set(scrim, ScrimState.CANCEL);
     }
 }
