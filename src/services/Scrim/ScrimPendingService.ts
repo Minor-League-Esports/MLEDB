@@ -219,12 +219,11 @@ export class ScrimPendingService implements IScrimPendingService {
     }
 
     private async getLobbyInfoDescription(scrim: ScrimInternal): Promise<string> {
-        switch (scrim.scrimType) {
-            case ScrimType.CASUAL:
-                return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
-
-            default:
-                return "When this scrim is finished, please ensure someone from this scrim submits replays.\nTo submit replays, DM me with `!qr` to open a submission thread.";
+        if (scrim.isCasual) {
+            return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
+        }
+        else { 
+            return "When this scrim is finished, please ensure someone from this scrim submits replays.\nTo submit replays, DM me with `!qr` to open a submission thread.";
         }
     }
 }

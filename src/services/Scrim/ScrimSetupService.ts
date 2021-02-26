@@ -58,12 +58,11 @@ export class ScrimSetupService implements IScrimSetupService {
 
         embed.addField(...(await this.getEmbedFieldMode()));
 
-        if (scrim.scrimType === ScrimType.COMPETITIVE ||
-            scrim.scrimType === ScrimType.CASUAL) {
+        if (scrim.scrimType === ScrimType.BEST_OF) {
             embed.addField(...(await this.getEmbedFieldNumGames()));
         }
 
-        embed.addField(...(await this.getEmbedFieldScrimType()))
+        embed.addField(...(await this.getEmbedFieldScrimType(scrim)))
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPleaseNote()));
 
@@ -91,7 +90,7 @@ export class ScrimSetupService implements IScrimSetupService {
     async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         return (await this.scrimQueuingService.getBaseEmbed(scrim))
             .setTitle("Setup complete.")
-            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel(scrim.scrimType === ScrimType.CASUAL ? League.UNKNOWN : scrim.league)}.`)
+            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.`)
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
     }
 
@@ -99,15 +98,16 @@ export class ScrimSetupService implements IScrimSetupService {
         const reactions = [
             `${Unicode.CHECKMARK_GREEN}`,
             `${Unicode.CANCEL}`,
+            `${Unicode.HANDS_HANDSHAKE}`,
+            `${Unicode.HANDS_MUSCLE}`,
             `${Unicode.PERSON_TWO}`,
             `${Unicode.PERSON_THREE}`,
             `${Unicode.NUM_FIVE}`,
             `${Unicode.NUM_SEVEN}`,
             `${Unicode.LETTER_ABCD}`,
-            `${Unicode.HANDS_HANDSHAKE}`
         ];
         if (await this.seasonService.getCurrentSeason()) {
-            reactions.push(`${Unicode.HANDS_MUSCLE}`);
+            reactions.push(`${Unicode.ELEVATOR}`);
         }
         if (scrim.authorCanHost) {
             reactions.push(`${Unicode.CREDIT_CARD}`);
@@ -142,15 +142,16 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text.join("\n"), true];
     }
 
-    private async getEmbedFieldScrimType(): Promise<[string, string]> {
+    private async getEmbedFieldScrimType(scrim: ScrimInternal): Promise<[string, string]> {
         const title = "Scrim Type";
         const text = [
+            `${Unicode.HANDS_HANDSHAKE} \`Casual     \` - No league restrictions, Elo, or eligibility.`,
+            `${Unicode.HANDS_MUSCLE} \`Competitive\` - Only your own league can play, impacts Elo.`,
             `${Unicode.LETTER_ABCD} \`Round Robin\` - Play with different combos.`,
-            `${Unicode.HANDS_HANDSHAKE} \`Casual     \` - Play without league requirements or Elo.`,
-            `${Unicode.HANDS_MUSCLE} \`Competitive\` - Play competitively, solo or with a team.`
+            `${Unicode.ELEVATOR} \`Best Of    \` - Play a Best Of series, solo or with a team.`
         ];
         // Done this way to make ^that line up correctly here
-        if (!(await this.seasonService.getCurrentSeason())) {
+        if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
             text.pop();
         }
 
@@ -167,10 +168,13 @@ export class ScrimSetupService implements IScrimSetupService {
     private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         const title = "Current Settings";
         const text =
-            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-            \`Mode    :\` **${modeToString(scrim.mode)}**
-            \`Games   :\` **${await this.scrimService.getNumGamesString(scrim)}**
-            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}`;
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+             \`Games   :\` **${await this.scrimService.getNumGamesString(scrim)}**
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
+            ${scrim.isCasual
+        ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
+        : `${Unicode.HANDS_MUSCLE} **Competitive**\n*Will affect elo*\n*Will affect eligibility*`}`;
         return [title, text, true];
     }
 

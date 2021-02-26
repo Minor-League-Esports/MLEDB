@@ -8,6 +8,7 @@ export enum Unicode {
     NUM_THREE = "3️⃣",
     NUM_FIVE = "5️⃣",
     NUM_SEVEN = "7️⃣",
+    NUM_NINE = "9️⃣",
     LETTER_A = "🇦",
     LETTER_C = "🇨",
     LETTER_F = "🇫",
@@ -22,5 +23,6 @@ export enum Unicode {
     CREDIT_CARD = "💳",
     ARROW_LEFT = "⬅️",
     ARROW_RIGHT = "➡️",
+    ELEVATOR = "🛗",
     BLANK = "\u200b"
 }

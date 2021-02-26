@@ -152,6 +152,8 @@ export interface IScrimInternalService {
      */
     getNumGamesString(scrim: ScrimInternal): Promise<string>;
 
+    setIsCasual(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
+
     setNumGamesIfLegal(scrim: ScrimInternal, number: number): Promise<boolean>;
 
     /**
@@ -162,7 +164,7 @@ export interface IScrimInternalService {
     /**
      * Mode can't be SOLO if the ScrimType is not casual.
      */
-    setModeIfLegal(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
+    setModeAndNumGamesIfLegal(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
 
     setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
 
@@ -373,7 +375,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     isLeagueAllowedToJoin = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
-        if (scrim.scrimType === ScrimType.CASUAL) {return true;}
+        if (scrim.isCasual) {return true;}
         else {return player.league === scrim.league;}
     }
 
@@ -455,8 +457,7 @@ export class ScrimInternalService implements IScrimInternalService {
         switch (scrim.scrimType) {
             // Set any pre-arranged teams randomly as team1 and team2.
             // For each vacancy on each team, shuffle the player list and find the first player with no team.
-            case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE: {
+            case ScrimType.BEST_OF: {
                 const team1 = (Math.round(Math.random()) ? scrim.teams.shift() : scrim.teams.pop()) ?? [];
                 const team2 = scrim.teams.pop() ?? [];
                 for (const team of [team1, team2]) {
@@ -538,7 +539,17 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.numGames === num) {
             return false;
         }
-        switch (scrim.scrimType) { 
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF:
+                if (scrim.isCasual &&
+                    num % 2 === 1) {
+                    break;
+                }
+                else if ([5, 7].includes(num)) {
+                    break;
+                }
+                return false;
+            
             case ScrimType.ROUND_ROBIN:
                 if (scrim.mode === Mode.DOUBLES &&
                     num === 3) {
@@ -549,11 +560,6 @@ export class ScrimInternalService implements IScrimInternalService {
                     break;
                 }
                 return false;
-            
-            case ScrimType.COMPETITIVE:
-                if (![5, 7].includes(num)) {
-                    return false;
-                }
         }
 
         scrim.isDirty = true;
@@ -561,11 +567,21 @@ export class ScrimInternalService implements IScrimInternalService {
         return true; 
     }
 
+    setIsCasual = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
+        if (scrim.isCasual === bool) { 
+            return false;
+        }
+
+        scrim.isDirty = true;
+        scrim.isCasual = bool;
+        return true;
+    }
+
     setTypeAndGameNumIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
         if (scrim.scrimType === scrimType) {
             return false;
         }
-        if (scrimType === ScrimType.COMPETITIVE &&
+        if (scrimType === ScrimType.BEST_OF &&
             !(await this.seasonService.getCurrentSeason())) {
             return false;
         }
@@ -575,49 +591,58 @@ export class ScrimInternalService implements IScrimInternalService {
 
         scrim.isDirty = true;
         scrim.scrimType = scrimType;
+        switch (scrim.scrimType) {
+            // If this is Best Of, and we have an even amount of games, 
+            // or this is competitive and we have a non-Bo5/Bo7,
+            // set numGames to 5.
+            case ScrimType.BEST_OF:
+                if (scrim.numGames % 2 !== 1 ||
+                    (!scrim.isCasual && ![5, 7].includes(scrim.numGames))) {
+                    return await this.setNumGamesIfLegal(scrim, 5);
+                }
+                return false;
 
-        // If this is competitive, ensure numGames is either 5 or 7
-        if (scrim.scrimType === ScrimType.COMPETITIVE &&
-            ![5, 7].includes(scrim.numGames)) {
-            return await this.setNumGamesIfLegal(scrim, 5);
-        }
-        // If this is casual, we need an odd number of games
-        else if (scrim.scrimType === ScrimType.CASUAL) {
-            if (scrim.numGames % 2 !== 1) {
-                return await this.setNumGamesIfLegal(scrim, 5);
-            }
-            else {
+            // If this is round robin, ensure numGames is 3 or 4
+            case ScrimType.ROUND_ROBIN:
+                if (scrim.mode === Mode.DOUBLES) {
+                    return await this.setNumGamesIfLegal(scrim, 3);
+                }
+                else if (scrim.mode === Mode.STANDARD) {
+                    return await this.setNumGamesIfLegal(scrim, 4);
+                }
+                else {
+                    return false;
+                }
+
+            default:
                 return false;
-            }
-        }
-        // If this is round robin, ensure numGames is 3 or 4
-        else if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            if (scrim.mode === Mode.DOUBLES) {
-                return await this.setNumGamesIfLegal(scrim, 3);
-            }
-            else if (scrim.mode === Mode.STANDARD) {
-                return await this.setNumGamesIfLegal(scrim, 4);
-            }
-            else { 
-                return false;
-            }
-        }
-        // Otherwise leave it as is
-        else { 
-            return false;
         }
     }
 
-    setModeIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
+    setModeAndNumGamesIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
         if (scrim.mode === mode) {
             return false;
         }
+        // Solos is only allowed in Casual Best Ofs
         if (mode === Mode.SOLO &&
-            scrim.scrimType !== ScrimType.CASUAL) {
+            !scrim.isCasual &&
+            scrim.scrimType !== ScrimType.BEST_OF) {
             return false;
         }
         scrim.isDirty = true;
         scrim.mode = mode;
+
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) { 
+            if (scrim.mode === Mode.DOUBLES &&
+                scrim.numGames !== 3) {
+                return await this.setNumGamesIfLegal(scrim, 3);
+            }
+            if (scrim.mode === Mode.STANDARD &&
+                scrim.numGames !== 4) {
+                return await this.setNumGamesIfLegal(scrim, 4);
+            }
+        }
+
         return true;
     }
 

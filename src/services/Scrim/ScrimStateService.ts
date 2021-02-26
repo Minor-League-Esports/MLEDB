@@ -13,7 +13,6 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Player} from "../../models/db/Player/Player.type";
-import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {BallchasingUploadResponse, IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {ScheduledQueue} from "../../jobs/helpers";
@@ -260,7 +259,7 @@ export class ScrimStateService implements IScrimStateService {
         // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.scrimType === ScrimType.CASUAL ? League.UNKNOWN : scrim.league))
+            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
                 .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
             await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
             this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
@@ -471,7 +470,7 @@ export class ScrimStateService implements IScrimStateService {
 
         // If this is casual then we don't care about replays
         // Otherwise we care about replays
-        if (scrim.scrimType === ScrimType.CASUAL) {
+        if (scrim.isCasual) {
             await this.set(scrim, ScrimState.DONE);
         } else {
             const pendingMessage = await (await this.scrimChannelService.getPendingChannel(scrim.league))

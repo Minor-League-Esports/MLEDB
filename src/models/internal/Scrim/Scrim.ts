@@ -32,12 +32,13 @@ export class ScrimInternal {
             player === player.team.standardAssistantGeneralManager;
         
         if (settings) {
-            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
+            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {this.scrimType = settings.scrimType;}
+            if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {this.isCasual = settings.isCasual;}
             if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {this.numGames = settings.numGames;}
-            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) { this.scrimType = settings.scrimType; }
+            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
             // we only want to apply this setting if hosting is allowed
             // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
-            if (Object.prototype.hasOwnProperty.call(settings, "mode") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
+            if (Object.prototype.hasOwnProperty.call(settings, "isHosted") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
         }
     }
 
@@ -56,7 +57,8 @@ export class ScrimInternal {
     collectPingsFrom?: Snowflake;
     collectPingsAsTeam?: boolean;
 
-    scrimType: ScrimType = ScrimType.CASUAL;
+    scrimType: ScrimType = ScrimType.BEST_OF;
+    isCasual = true;
     numGames = 5;
     mode: Mode = Mode.DOUBLES;
     authorCanHost: boolean;

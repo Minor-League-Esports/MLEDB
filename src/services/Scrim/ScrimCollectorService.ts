@@ -90,16 +90,24 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 break;
 
+            case `${Unicode.HANDS_HANDSHAKE}`:
+                await this.scrimInternalService.setIsCasual(scrim, true);
+                break;
+
+            case `${Unicode.HANDS_MUSCLE}`:
+                await this.scrimInternalService.setIsCasual(scrim, false);
+                break;
+
             case `${Unicode.PERSON_ONE}`:
-                await this.scrimInternalService.setModeIfLegal(scrim, Mode.SOLO);
+                await this.scrimInternalService.setModeAndNumGamesIfLegal(scrim, Mode.SOLO);
                 break;
 
             case `${Unicode.PERSON_TWO}`:
-                await this.scrimInternalService.setModeIfLegal(scrim, Mode.DOUBLES);
+                await this.scrimInternalService.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
                 break;
 
             case `${Unicode.PERSON_THREE}`:
-                await this.scrimInternalService.setModeIfLegal(scrim, Mode.STANDARD);
+                await this.scrimInternalService.setModeAndNumGamesIfLegal(scrim, Mode.STANDARD);
                 break;
 
             case `${Unicode.NUM_ONE}`:
@@ -118,16 +126,16 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 await this.scrimInternalService.setNumGamesIfLegal(scrim, 7);
                 break;
 
-            case `${Unicode.HANDS_HANDSHAKE}`:
-                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.CASUAL);
-                break;
-
-            case `${Unicode.HANDS_MUSCLE}`:
-                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.COMPETITIVE);
+            case `${Unicode.NUM_NINE}`:
+                await this.scrimInternalService.setNumGamesIfLegal(scrim, 9);
                 break;
 
             case `${Unicode.LETTER_ABCD}`:
                 await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.ROUND_ROBIN);
+                break;
+
+            case `${Unicode.ELEVATOR}`:
+                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.BEST_OF);
                 break;
 
             case `${Unicode.CREDIT_CARD}`:
@@ -197,8 +205,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     break;
                 }
 
-                if (scrim.scrimType === ScrimType.CASUAL ||
-                    scrim.scrimType === ScrimType.COMPETITIVE) {
+                if (scrim.scrimType === ScrimType.BEST_OF) {
                     // Ensure that if the player is queued already, that it's in this scrim.
                     // This way, players who join a scrim can add teammates after the fact.
                     // If we didn't do this, we'd have to figure out how scrim creators could
