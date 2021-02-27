@@ -199,6 +199,8 @@ export interface IScrimInternalService {
 
     addReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
 
+    setResetReplaysReason(scrim: ScrimInternal, reason: string): Promise<boolean>;
+
     resetReplays(scrim: ScrimInternal): Promise<boolean>;
 
     setReplaysVerified(scrim: ScrimInternal, bool?: boolean): Promise<boolean>;
@@ -742,6 +744,11 @@ export class ScrimInternalService implements IScrimInternalService {
         }
     }
 
+    setResetReplaysReason = async (scrim: ScrimInternal, reason: string): Promise<boolean> => { 
+        scrim.resetReplaysReason = reason;
+        return true;
+    }
+
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("Resetting scrim replays.", scrim.state);
         scrim.replayUploadResponses = [];
@@ -750,6 +757,7 @@ export class ScrimInternalService implements IScrimInternalService {
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
+        delete scrim.resetReplaysReason;
         return true;
     }
 

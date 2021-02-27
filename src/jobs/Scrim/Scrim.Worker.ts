@@ -23,6 +23,7 @@ function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFu
             [ScrimState.EMPTY                   , sss.empty.bind(sss)],
             [ScrimState.CHECK_REPLAYS           , sss.checkReplays.bind(sss)],
             [ScrimState.AWAITING_REPLAYS        , sss.awaitingReplays.bind(sss)],
+            [ScrimState.RESET_REPLAYS           , sss.resetReplays.bind(sss)],
             [ScrimState.COLLECT_REPLAYS         , sss.collectReplays.bind(sss)],
             [ScrimState.PULL_REPLAYS            , sss.pullReplays.bind(sss)],
             [ScrimState.VERIFY_REPLAYS          , sss.verifyReplays.bind(sss)],
