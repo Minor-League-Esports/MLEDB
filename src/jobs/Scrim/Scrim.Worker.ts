@@ -56,6 +56,7 @@ class ScrimWorker extends BaseWorker {
                     try {
                         resolve(await jobHandler(scrim));
                     } catch (e) {
+                        if(!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
                         await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
                         reject(e ?? new Error("Scrim Job error not received."));
                     }
