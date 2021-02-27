@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
+import {Entity, Enum, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
 import {Player} from "../Player/Player.type";
 import {ScrimType} from "../Enums/ScrimType";
@@ -40,12 +40,7 @@ export class Scrim extends BaseEntity{
     @Field(() => ScrimType)
     type: ScrimType;
 
+    @Property({columnType: "integer"})
     @Field(() => Number)
     baseScrimPoints: number;
-
-    /**
-     * TODO:
-     * Generate a Series object
-     * Attach a scrimId instead of fixtureId
-     */
 }

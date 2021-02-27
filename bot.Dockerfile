@@ -1,8 +1,6 @@
 # From ../Dockerfile_12
 FROM node:erbium
 
-LABEL "com.datadoghq.ad.logs"='[{"source": "bot", "service": "mledb"}]'
-
 WORKDIR /app
 COPY package*.json ./
 COPY . ./
