@@ -74,12 +74,12 @@ export class ScrimQueuingService implements IScrimQueuingService {
     async getBaseEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         return new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(
-                scrim.scrimType === ScrimType.CASUAL
+                scrim.isCasual
                     ? League.UNKNOWN
                     : scrim.league
             ))
             .setThumbnail(await this.brandingService.getLeagueBadge(
-                scrim.scrimType === ScrimType.CASUAL
+                scrim.isCasual
                     ? League.UNKNOWN
                     : scrim.league
             ))
@@ -147,8 +147,8 @@ Press ${Unicode.CANCEL} to cancel.`;
     private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Settings",
-            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-             \`Mode    :\` **${modeToString(scrim.mode)}**
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Games   :\` **${await this.scrimInternalService.getNumGamesString(scrim)}**
              \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
@@ -181,27 +181,16 @@ Press ${Unicode.CANCEL} to cancel.`;
     }
 
     private async getEmbedFieldHelpInfo(scrim: ScrimInternal): Promise<[string, string]> {
-        const title = Unicode.ZERO_WIDTH_SPACE;
-        let text;
-        switch (scrim.scrimType) {
-            case ScrimType.COMPETITIVE:
-                text = `${scrimTypeToString(scrim.scrimType)} (Best Of series) | Joinable by ${await this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
-                break;
-
-            case ScrimType.ROUND_ROBIN:
-                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by ${await this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
-                break;
-
-            case ScrimType.CASUAL:
-                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by anyone | Replays not required`;
-                break;
-
-            default:
-                text = Unicode.ZERO_WIDTH_SPACE;
-                break;
-        }
-
-        return [title, text];
+        const casualText = scrim.isCasual
+            ? "Casual scrim"
+            : "Competitive scrim (eligibility and elo implications)";
+        const joinableText = scrim.isCasual
+            ? "Anyone can join"
+            : `Only ${await this.brandingService.toProperCase(scrim.league)} League can join`;
+        const replayText = scrim.isCasual
+            ? "Replays not required"
+            : "**Replays required!**";
+        return [Unicode.ZERO_WIDTH_SPACE, [casualText, joinableText, replayText].join("\n")];
     }
 }
 

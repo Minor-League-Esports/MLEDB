@@ -55,20 +55,14 @@ export interface IScrimManagerService {
     purgeAllScrims(): Promise<void>;
 
     /**
-     * Get the hostDiscordId for any key.
-     * be sure to use .isQueued() before using this if you aren't sure you'll get a scrim.
+     * Get the scrim by any snowflake. Returns undefined if no scrim is found.
      */
-    getScrimHostIdBySnowflake(snowflake: Snowflake): Promise<string>;
+    getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal | undefined>;
 
     /**
      * Uses master keys to get only 1 copy of each scrim.
      */
     getAllScrims(): Promise<Array<ScrimInternal>>;
-
-    /**
-     * Returns true if a snowflake has a key.
-     */
-    isQueued(snowflake: Snowflake): Promise<boolean>;
 
     /**
      * Get a random password from a pre-generated list.
@@ -147,13 +141,16 @@ export class ScrimManagerService implements IScrimManagerService {
         });
     }
 
-    getScrimHostIdBySnowflake = async (snowflake: string): Promise<string> => {
-        const jobId = await this.redis.get(this.getKey(snowflake));
-        if (!jobId) {
-            throw new Error(`Scrim Key ${snowflake} not found.`);
+    getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal | undefined> => {
+        const scrimHostId = await this.redis.get(this.getKey(snowflake));
+        if (!scrimHostId) { 
+            return;
         }
-
-        return jobId;
+        const serializedScrim = await this.redis.get(this.getMasterKey(scrimHostId));
+        if (!serializedScrim) { 
+            return;
+        }
+        return JSON.parse(serializedScrim) as ScrimInternal;
     }
 
     getAllScrims = async (): Promise<Array<ScrimInternal>> => {
@@ -175,13 +172,6 @@ export class ScrimManagerService implements IScrimManagerService {
                 resolve(scrims);
             });
         });
-    }
-
-    /**
-     * Returns true if the if the provided snowflake is a playerId or messageId on any scrim.
-     */
-    isQueued = async (snowflake: Snowflake): Promise<boolean> => {
-        return Boolean(await this.redis.exists(this.getKey(snowflake)));
     }
 
     getUniquePassword = async (): Promise<string> => {
@@ -262,21 +252,23 @@ export class ScrimManagerService implements IScrimManagerService {
 
     private getKeysFromScrim = (scrim: ScrimInternal): Array<string> => {
         // Sets automatically filter out duplicates upon construction
+        // the host is only sometimes a player, so we include them separately
         return [...new Set([
+            scrim.hostDiscordId,
             ...scrim.playerDiscordIds,
             ...scrim.messageIds
         ])];
     }
 
-    private getSettingsKey = (playerId: Snowflake): string => {
-        return `scrimSettings:${playerId}`;
+    private getSettingsKey = (snowflake: Snowflake): string => {
+        return `scrimSettings:${snowflake}`;
     }
 
     private logScrim = async (scrim: ScrimInternal, title: string) => {
         const author = `${await this.discordClient.users.fetch(scrim.authorDiscordId) ?? scrim.authorDiscordId}`;
         const host = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? scrim.hostDiscordId}`;
         const players = `${scrim.playerDiscordIds.map(async e => await this.discordClient.users.fetch(e))}`;
-        this.dls.debug(
+        await this.dls.debug(
             `\`AUTHOR  :\` ${author}
             \`HOST    :\` ${host}
             \`PLAYERS :\` ${players}
