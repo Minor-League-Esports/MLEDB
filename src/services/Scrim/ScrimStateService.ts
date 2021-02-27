@@ -607,6 +607,8 @@ export class ScrimStateService implements IScrimStateService {
             bcUploadResponse.push(...await this.scrimInternalService.getReplayUploadResponses(scrim));
         }
         catch (e) {
+            console.log(e);
+            if(!e.hasOwnProperty("message")) e.message = "Unknown Error";
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
