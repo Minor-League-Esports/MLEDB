@@ -2,15 +2,8 @@ import {inject, injectable} from "inversify";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {TYPES} from "../types";
-import {IScrimChannelService} from "./ScrimChannelService";
-import {IScrimCollectorService} from "./ScrimCollectorService";
 import {IScrimManagerService} from "./ScrimManagerService";
-import {IScrimPendingService} from "./ScrimPendingService";
-import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimInternalService} from "./ScrimInternalService";
-import {IScrimSetupService} from "./ScrimSetupService";
-import {IPlayerService} from "../Player/PlayerService";
-import {IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
@@ -20,6 +13,7 @@ import {Client} from "@typeit/discord";
 export interface IScrimStateService {
     
     scrimQueue: ScheduledQueue;
+
     scrimQueuePromise: Promise<void>;
 
     onReady: () => Promise<void>;
@@ -30,7 +24,7 @@ export interface IScrimStateService {
 
     getJobsOpts: (state: ScrimState) => Promise<JobsOptions>;
 
-    resetReplays: (scrim: ScrimInternal, reason?: string) => Promise<void>;
+    resetReplays: (scrim: ScrimInternal) => Promise<void>;
 
     checkSettings: (scrim: ScrimInternal) => Promise<void>;
 
@@ -70,14 +64,7 @@ export interface IScrimStateService {
 @injectable()
 export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
-    @inject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
-    @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
-    @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
-    @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
-    @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @inject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
-    @inject(TYPES.PlayerService) playerService: IPlayerService;
-    @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
