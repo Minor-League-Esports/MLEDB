@@ -35,15 +35,15 @@ export class ScrimService implements IScrimService {
     }
 
     async createScrim(data: ScrimInput): Promise<Scrim> {
-        const playerStats = new Scrim(data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+        const scrim = new Scrim(data);
+        await this.orm.em.persistAndFlush([scrim]);
+        return scrim;
     }
 
     async updateScrim(data: ScrimInput, id: number): Promise<Scrim> {
-        let playerStats = await this.orm.em.findOneOrFail(Scrim, {id});
-        playerStats = Object.assign(playerStats, data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+        let scrim = await this.orm.em.findOneOrFail(Scrim, {id});
+        scrim = Object.assign(scrim, data);
+        await this.orm.em.persistAndFlush([scrim]);
+        return scrim;
     }
 }
