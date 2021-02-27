@@ -15,10 +15,8 @@ import {Color} from "../../models/db/Enums/Color";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
-import invariant from "ts-invariant";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
-import error = invariant.error;
 
 
 export interface IBallchasingService {
@@ -204,7 +202,7 @@ export class BallchasingService implements IBallchasingService {
                 playerCoreStats.player = playerAccount.player;
                 playerStatistics.player = playerAccount.player;
             } catch (e) {
-                throw error("This player does not exist in our database");
+                throw new Error("This player does not exist in our database");
             }
             playerCoreStats.score = rawData.stats.core.score;
             playerCoreStats.shots = rawData.stats.core.shots;

@@ -13,13 +13,13 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Player} from "../../models/db/Player/Player.type";
-import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {BallchasingUploadResponse, IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimStateService {
     
@@ -49,18 +49,22 @@ export interface IScrimStateService {
     empty: (scrim: ScrimInternal) => Promise<void>;
 
     checkReplays: (scrim: ScrimInternal) => Promise<void>;
+
+    awaitingReplays: (scrim: ScrimInternal) => Promise<void>;
     
     collectReplays: (scrim: ScrimInternal) => Promise<void>;
     
     pullReplays: (scrim: ScrimInternal) => Promise<void>;
+
+    verifyReplays: (scrim: ScrimInternal) => Promise<void>;
     
     confirmReplays: (scrim: ScrimInternal) => Promise<void>;
 
-    resetReplays: (scrim: ScrimInternal, reason?: string) => Promise<void>;
+    saveScrim: (scrim: ScrimInternal) => Promise<void>;
+
+    cancel: (scrim: ScrimInternal) => Promise<void>;
     
     done: (scrim: ScrimInternal) => Promise<void>;
-
-    awaitingReplays: (scrim: ScrimInternal) => Promise<void>;
 }
 
 @injectable()
@@ -85,25 +89,32 @@ export class ScrimStateService implements IScrimStateService {
         });
     }
 
+    /**
+     * Restart all ongoing scrims after a bot restart.
+     * Primarily meant to ensure collectors stay open.
+     */
     onReady = async (): Promise<void> => {
-        this.dls.log("Initializing scrims...");
+        await this.dls.debug("Initializing scrims...");
 
         const scrims = await this.scrimManagerService.getAllScrims();
         for (const scrim of scrims) {
             try {
-                this.dls.log(`Re-starting scrim by ${(await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId)).name}...`);
+                await this.dls.debug(`Re-starting scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
                 await this.start(scrim, scrim.state);
             } catch (e) {
-                console.log(e);
+                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
                 await this.scrimManagerService.purgeScrim(scrim);
             }
         }
 
         scrims.length
-            ? this.dls.log("Finished initializing scrims.")
-            : this.dls.log("No scrims found.");
+            ? await this.dls.debug("Finished initializing scrims.")
+            : await this.dls.debug("No scrims found.");
     }
 
+    /**
+     * Use a scrim's current state to reset it to the safest new state.
+     */
     start = async (scrim: ScrimInternal, state = ScrimState.CHECK_SETTINGS): Promise<void> => {
         switch (state) {
             case ScrimState.CHECK_SETTINGS:
@@ -123,6 +134,8 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
             case ScrimState.PULL_REPLAYS:
+            case ScrimState.VERIFY_REPLAYS:
+            case ScrimState.SAVE_SCRIM:
                 return await this.set(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.DONE:
@@ -131,57 +144,18 @@ export class ScrimStateService implements IScrimStateService {
                 return await this.set(scrim, state);
 
             default:
-                await this.scrimInternalService.setCancel(scrim, "Initialization error, cancelling scrim.");
+                await this.scrimInternalService.setCancelReason(scrim, "Initialization error.");
                 return await this.set(scrim, ScrimState.CANCEL);
         }
     }
 
+    /**
+     * Set the scrim state, save it to redis, and create the next Scrim Job.
+     */
     set = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
-        // If something somewhere set a cancel reason, 
-        // inform every player of the reason,
-        // then force the ScrimState to be DONE.
-        if (scrim.cancel) {
-            if (typeof scrim.cancel === "string") {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    (await this.discordClient.users.fetch(playerDiscordId))
-                        ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel));
-                }
-            }
-            else {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    (await this.discordClient.users.fetch(playerDiscordId))
-                        ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancel.desc, {
-                            includeSettings: scrim.cancel.includeSettings,
-                            title: scrim.cancel.title
-                        }));
-                }
-            }
-            state = ScrimState.DONE;
-        }
-
         await this.scrimInternalService.setState(scrim, state);
-        await this.scrimManagerService.saveScrim(scrim);
-        await this.scrimQueue.queue.add(scrim.state, scrim, this.getJobsOpts(state));
-    }
-
-    getJobsOpts = (state: ScrimState): JobsOptions => { 
-        switch (state) {
-            // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
-            // It's rather long because it's not uncommon for Ballchasing to have some downtime.
-            // I promise the 4:20 thing was a coincidence. 
-            case ScrimState.CHECK_REPLAYS:
-            case ScrimState.PULL_REPLAYS:
-                return {
-                    attempts: 2,
-                    backoff: {
-                        type: "exponential",
-                        delay: 30000
-                    }
-                };
-            
-            default:
-                return {};
-        }
+        await this.scrimManagerService.saveScrimToRedis(scrim);
+        await this.scrimQueue.queue.add(scrim.state, scrim, this.getJobsOpts(scrim.state));
     }
 
     /**
@@ -206,6 +180,12 @@ export class ScrimStateService implements IScrimStateService {
             }
         }
 
+        // Check to see if applying collections requires cancellation.
+        if (scrim.cancelReason) { 
+            await this.set(scrim, ScrimState.CANCEL);
+            return;
+        }
+
         // Update the settings message if necessary.
         if (scrim.isDirty) {
             await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
@@ -215,6 +195,7 @@ export class ScrimStateService implements IScrimStateService {
         // This means the last collection was the "I'm Done" collection,
         // So edit the embed to tell them how to confirm.
         if (scrim.collectConfirmationFrom.length) {
+            this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
             await setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
         }
 
@@ -249,18 +230,17 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * Collect a new setting and then loop back into CHECK_SETTINGS.
      */
     collectSettings = async (scrim: ScrimInternal): Promise<void> => {
         const setupMessage = await this.scrimInternalService.getSetupMessage(scrim);
         if (!setupMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the setup message.");
             await this.set(scrim, ScrimState.CANCEL);
             return;
         }
 
         const collector = new MultiMessageCollectorHelper(setupMessage);
-        collector.add(this.scrimCollectorService.collectReaction(scrim), {
+        collector.add(this.scrimInternalService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 900000, // 15 minutes
             max: 1,
@@ -273,13 +253,13 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Cycle through the collection of players until we are full or empty.
+     * Collect or remove a single player or team at a time, until empty or full.
      */
     checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
         // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            queueMessage = await (await this.scrimChannelService.getScrimChannel())
+            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
                 .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
             await this.scrimInternalService.setQueueMessage(scrim, queueMessage);
             this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
@@ -301,6 +281,12 @@ export class ScrimStateService implements IScrimStateService {
                     await this.scrimCollectorService.applyCollectPlayer(scrim);
                     break;
             }
+        }
+
+        // Check to see if applying collections requires cancellation.
+        if (scrim.cancelReason) {
+            await this.set(scrim, ScrimState.CANCEL);
+            return;
         }
 
         // Get confirmation if we already have the pings, otherwise get the pings.
@@ -349,23 +335,22 @@ export class ScrimStateService implements IScrimStateService {
 
         // If we're here, that means the collector timed out and ran .finally()
         // Since it timed out, we stop.
-        await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to timing out.");
+        await this.scrimInternalService.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
         await this.set(scrim, ScrimState.CANCEL);
     }
 
     /**
-     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * Collect a new player and then loop back into CHECK_PLAYERS.
      */
     collectPlayers = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             await this.set(scrim, ScrimState.CANCEL);
             return;
         }
 
         const collector = new MultiMessageCollectorHelper(queueMessage);
-        collector.add(this.scrimCollectorService.collectReaction(scrim), {
+        collector.add(this.scrimInternalService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             timeout: 3600000, // 60 minutes
             max: 1,
@@ -379,19 +364,17 @@ export class ScrimStateService implements IScrimStateService {
 
     /**
      * Ping the reactor asking for them to ping their teammates.
-     * Collect a single reaction, then use .finally() to set the scrim state back to check settings.
+     * Collect a single message and then loop back into CHECK_PLAYERS.
      */
     collectPings = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
         if (!queueMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the queue message.");
             await this.set(scrim, ScrimState.CANCEL);
             return;
         }
 
         const pingedUser = await this.scrimInternalService.getCollectPingsFrom(scrim);
         if (!pingedUser) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate pinged user.");
             await this.set(scrim, ScrimState.CANCEL);
             return;
         }
@@ -407,7 +390,7 @@ export class ScrimStateService implements IScrimStateService {
             });
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
-        collector.add(this.scrimCollectorService.collectMessage(scrim, false), {
+        collector.add(this.scrimInternalService.collectMessage(scrim, false), {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
             timeout: 30000, // 30 seconds
@@ -424,14 +407,12 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Open a collector for confirmations from every player pinged to join a scrim.
-     * Collect every reaction, and check after each one to see if we can run .finally()
-     * This is a single collector for every reaction because we can't be certain we don't receive rapid collections.
+     * Collect reactions from all pinged players.
+     * Once we collect enough reactions, or we time out, loop back into CHECK_PLAYERS
      */
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
         const pingsMessage = await this.scrimInternalService.getPingsMessage(scrim);
         if (!pingsMessage) {
-            await this.scrimInternalService.setCancel(scrim, "Could not locate the pings message.");
             await this.set(scrim, ScrimState.CANCEL);
             return;
         }
@@ -443,7 +424,7 @@ export class ScrimStateService implements IScrimStateService {
         const collectFrom = await this.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
 
         const collector = new MultiMessageCollectorHelper(confirmationMessage);
-        collector.add(this.scrimCollectorService.collectReaction(scrim), {
+        collector.add(this.scrimInternalService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
@@ -462,6 +443,9 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
+    /**
+     * Generate teams, game order, and lobby info. Send lobby DMs to all players.
+     */
     full = async (scrim: ScrimInternal): Promise<void> => {
         // Delete the player collection message
         const queueMessage = await this.scrimInternalService.getQueueMessage(scrim);
@@ -486,28 +470,29 @@ export class ScrimStateService implements IScrimStateService {
 
         // If this is casual then we don't care about replays
         // Otherwise we care about replays
-        if (scrim.scrimType === ScrimType.CASUAL) {
+        if (scrim.isCasual) {
             await this.set(scrim, ScrimState.DONE);
         } else {
-            const pendingMessage = await (await this.scrimChannelService.getReportChannel())
+            const pendingMessage = await (await this.scrimChannelService.getPendingChannel(scrim.league))
                 .send(await this.scrimPendingService.getPendingEmbed(scrim));
             await this.scrimInternalService.setPendingMessage(scrim, pendingMessage);
             await this.set(scrim, ScrimState.CHECK_REPLAYS);
         }
     }
 
+    /**
+     * Close the scrim.
+     */
     empty = async (scrim: ScrimInternal): Promise<void> => {
-        await this.scrimInternalService.setCancel(scrim, "Your scrim has been cancelled due to being empty.");
+        await this.scrimInternalService.setCancelReason(scrim, "Your scrim is empty.");
         await this.set(scrim, ScrimState.CANCEL);
     }
 
     /**
-     * Every collection made in the file collector creates an un-awaited promise
-     * that pushes ballchasing responses whenever we eventually get them back.
-     * After all of those collections, we re-check the scrim every 10 seconds.
+     * Step through collecting, uploading, downloading, and verifying replays.
+     * Once complete, save the scrim to the database.
      *
      * If any replays are errored after processing, scrap our collection and ask for replays again.
-     * TODO: Diagnose precisely which replays are needed? Would be big brain to get done.
      */
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
         // If nothing is collected and we don't have replays, we're waiting for someone to run the command.
@@ -530,7 +515,6 @@ export class ScrimStateService implements IScrimStateService {
         if (errors) {
             const replayMessage = await this.scrimInternalService.getReplayMessage(scrim);
             if (!replayMessage) {
-                await this.scrimInternalService.setCancel(scrim, "Could not locate the scrim replay message.");
                 await this.set(scrim, ScrimState.CANCEL);
                 return;
             }
@@ -546,23 +530,22 @@ export class ScrimStateService implements IScrimStateService {
             await this.resetReplays(scrim);
             return;
         }
+        if (replayErrorMessage?.deletable) {
+            replayErrorMessage.delete();
+        }
 
         // If we got here then all the replays are processed and accounted for.
         // We need to get the data back from ballchasing now.
         // This step try...catches itself into going back to CHECK_REPLAYS, 
         // so if it fails we'll end up right here again.
-        if (replayErrorMessage?.deletable) {
-            replayErrorMessage.delete();
-        }
         if (!scrim.seriesReplays.length) {
             await this.set(scrim, ScrimState.PULL_REPLAYS);
             return;
         }
 
-        // Perform internal replay verifications.
-        const verificationError = await this.verifyReplays(scrim);
-        if (verificationError) {
-            await this.resetReplays(scrim, verificationError);
+        // Run internal replay verifications before asking for player verification.
+        if (!scrim.replaysVerified) { 
+            await this.set(scrim, ScrimState.VERIFY_REPLAYS);
             return;
         }
 
@@ -586,7 +569,7 @@ export class ScrimStateService implements IScrimStateService {
         // Otherwise, start the replay process over again.
         if (scrim.hasConfirmed.length) {
             await this.scrimInternalService.clearCollectConfirmationFrom(scrim);
-            await this.set(scrim, ScrimState.DONE);
+            await this.set(scrim, ScrimState.SAVE_SCRIM);
             return;
         } else {
             await this.resetReplays(scrim, "You cancelled verification.");
@@ -597,29 +580,36 @@ export class ScrimStateService implements IScrimStateService {
     /**
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
      */
+    awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
+        await this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+    }
+
+    /**
+     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
+     */
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        await this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
     }
 
     /**
      * Try to download replays and save the data.
-     * 
-     * TODO: Deserialization of seriesReplay? 
      */
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
-        const user = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "user not found"}`;
+        const user = await this.discordClient.users.fetch(scrim.hostDiscordId);
         const player = await this.scrimInternalService.getSubmitter(scrim);
         if (!player) {
-            const e = new Error("Submitter not found.");
-            throw e;
+            await this.resetReplays(scrim);
+            return;
         }
 
-        let bcUploadResponse: Array<BallchasingUploadResponse>;
+        const bcUploadResponse: Array<BallchasingUploadResponse> = [];
         try {
-            bcUploadResponse = [...await this.scrimInternalService.getReplayUploadResponses(scrim)];
+            bcUploadResponse.push(...await this.scrimInternalService.getReplayUploadResponses(scrim));
         }
-        catch (e) { 
-            await this.dls.warn(`${user} Failed to upload replays.`, scrim.state);
+        catch (e) {
+            console.log(e);
+            if(!e.hasOwnProperty("message")) e.message = "Unknown Error";
+            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
 
@@ -629,8 +619,8 @@ export class ScrimStateService implements IScrimStateService {
                 bcApiResponse.push(await this.ballchasingService.getReplayStats(upload.id));
             }
         }
-        catch (e) { 
-            await this.dls.warn(`${user} Failed to download replays: \n\`\`\`${JSON.stringify(bcUploadResponse, null, 2)}\n\`\`\``, scrim.state);
+        catch (e) {
+            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
 
@@ -639,8 +629,8 @@ export class ScrimStateService implements IScrimStateService {
             for (const apiResponse of bcApiResponse) { 
                 seriesReplays.push(await this.ballchasingService.mapReplayStats(apiResponse));
             }
-        } catch (e) { 
-            await this.dls.warn(`${user} Failed to map replay stats: \n\`\`\`${JSON.stringify(seriesReplays, null, 2)}\n\`\`\``, scrim.state);
+        } catch (e) {
+            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to map replays.`);
             throw e;
         }
         
@@ -650,11 +640,26 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     /**
-     * Perform internal verifications of replays, then ask for player verification.
-     * Go back into the CHECK_REPLAYS loop once finished.
-     *
-     * TODO: Add internal verifications to ensure all the correct team matchups are there,
-     * and that the time stamps at least *partially* make sense.
+     * Perform internal verifications of replays.
+     * 
+     * TODO: Check lineups to ensure we have all the correct games.
+     * TODO: Check timestamps to ensure replays are not stale.
+     */
+    verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
+        try {
+            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
+        }
+        catch (e) {
+            throw new Error("Failed to generate confirmation message.");
+        }
+
+        await this.scrimInternalService.setReplaysVerified(scrim);
+        await this.set(scrim, ScrimState.CHECK_REPLAYS);
+        return;
+    }
+
+    /**
+     * Ask the player to verify that the replays appear correct.
      */
     confirmReplays = async (scrim: ScrimInternal): Promise<void> => {
         if (!scrim.submitterDiscordId) {
@@ -680,7 +685,7 @@ export class ScrimStateService implements IScrimStateService {
         await this.scrimInternalService.setReplayMessage(scrim, replayConfirmationMessage);
 
         const collector = new MultiMessageCollectorHelper(replayConfirmationMessage);
-        collector.add(this.scrimCollectorService.collectReaction(scrim), {
+        collector.add(this.scrimInternalService.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
             filter: (reaction: MessageReaction, user: User) => user.id === scrim.submitterDiscordId,
             collectorTarget: replayConfirmationMessage,
@@ -693,7 +698,81 @@ export class ScrimStateService implements IScrimStateService {
         collector.start();
     }
 
-    resetReplays = async (scrim: ScrimInternal, reason?: string): Promise<void> => { 
+    /**
+     * Save the scrim to the database.
+     */
+    saveScrim = async (scrim: ScrimInternal): Promise<void> => {
+        await this.scrimManagerService.saveScrimToDatabase(scrim);
+        await this.set(scrim, ScrimState.DONE);
+        return;
+    }
+
+    /**
+     * Ensure there is a cancel reason set.
+     */
+    cancel = async (scrim: ScrimInternal): Promise<void> => {
+        if (!scrim.cancelReason) {
+            await this.scrimInternalService.setCancelReason(scrim, "An internal process cancelled this scrim.");
+        }
+        await this.set(scrim, ScrimState.DONE);
+    }
+
+    /**
+     * Clean up all the messages we left around.
+     * Purge the scrim from redis.
+     *
+     * TODO: Post replay results somewhere, if available.
+     */
+    done = async (scrim: ScrimInternal): Promise<void> => {
+        await this.cleanMessages(scrim);
+
+        if (scrim.cancelReason) {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancelReason, {
+                        title: "Scrim cancelled."
+                    }));
+            }
+        }
+        else {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, "Scrim completed."));
+            }
+        }
+
+        await this.scrimManagerService.purgeScrim(scrim);
+    }
+
+    /**
+     * Get retry logic for any given scrim state.
+     */
+    private getJobsOpts = (state: ScrimState): JobsOptions => {
+        switch (state) {
+            // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
+            // It's rather long because it's not uncommon for Ballchasing to have some downtime.
+            // I promise the 4:20 thing was a coincidence. 
+            case ScrimState.CHECK_REPLAYS:
+            case ScrimState.PULL_REPLAYS:
+                return {
+                    attempts: 10,
+                    backoff: {
+                        type: "exponential",
+                        delay: 30000
+                    }
+                };
+
+            default:
+                return {
+                    attempts: 0
+                };
+        }
+    }
+
+    /**
+     * Perform clean up on failed replays, and send a DM to the submitter with a reason for failure.
+     */
+    private resetReplays = async (scrim: ScrimInternal, reason?: string): Promise<void> => {
         if (scrim.submitterDiscordId) {
             const user = await this.discordClient.users.fetch(scrim.submitterDiscordId);
             if (reason) {
@@ -712,7 +791,7 @@ export class ScrimStateService implements IScrimStateService {
         }
 
         const replayMessage = await this.scrimInternalService.getReplayMessage(scrim);
-        if (replayMessage?.deletable) { 
+        if (replayMessage?.deletable) {
             replayMessage.delete();
         }
 
@@ -723,81 +802,24 @@ export class ScrimStateService implements IScrimStateService {
         return;
     }
 
-    verifyReplays = async (scrim: ScrimInternal): Promise<string | undefined> => {
-        const player = await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId as Snowflake);
-        await this.dls.debug(`${player.name}: running internal replay verifications...`, scrim.state);
-
-        try {
-            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
-        }
-        catch (e) {
-            await this.dls.warn(`${player.name}: failed to generate confirmation message.\n${e}`, scrim.state);
-            return "Failed to generate confirmation message.";
-        }
-
-        await this.dls.debug(`${player.name}: interal verifications replay passed.`, scrim.state);
-        return;
-    }
-
     /**
-     * Clean up all the messages we left around.
-     * Purge the scrim from redis.
-     *
-     * If we have replay stuff to do:
-     * TODO: Generate a Scrim object for the database.
-     * TODO: Post replay results somewhere, if available.
-     * TODO: Save scrim results to a leaderboard of some kind.
-     * TODO: Do scrim points calculations.
-     * TODO: Do elo calculations.
+     * Fetch and destry all messages.
      */
-    done = async (scrim: ScrimInternal): Promise<void> => {
-        const messages = [];
-
-        try {
-            messages.push(await this.scrimInternalService.getSetupMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-        try {
-            messages.push(await this.scrimInternalService.getQueueMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-        try {
-            messages.push(await this.scrimInternalService.getPendingMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-        try {
-            messages.push(await this.scrimInternalService.getReplayMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-        try {
-            messages.push(await this.scrimInternalService.getReplayErrorMessage(scrim));
-        } catch (e) {
-            await this.dls.reportException(e as Error, "Error encountered cleaning up scrim");
-        }
-
-        messages.forEach(m => {
-            if (m?.deletable) {
-                m.delete();
+    private cleanMessages = async (scrim: ScrimInternal): Promise<void> => { 
+        return Promise.all([
+            this.scrimInternalService.getSetupMessage(scrim),
+            this.scrimInternalService.getQueueMessage(scrim),
+            this.scrimInternalService.getPendingMessage(scrim),
+            this.scrimInternalService.getReplayMessage(scrim),
+            this.scrimInternalService.getReplayErrorMessage(scrim)
+        ]).then(messages => {
+            for (const m of messages) {
+                if (m?.deletable) {
+                    m.delete();
+                }
             }
+        }).catch(async e => {
+            await this.dls.reportException(e, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
         });
-
-        // Inform the players that the scrim is finished.
-        for (const playerDiscordId of scrim.playerDiscordIds) {
-            (await this.discordClient.users.fetch(playerDiscordId))
-                ?.send(await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "Your scrim is complete."
-                ));
-        }
-
-        await this.scrimManagerService.purgeScrim(scrim);
-    }
-
-    awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
-        this.dls.log(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
     }
 }

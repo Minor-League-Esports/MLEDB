@@ -37,30 +37,29 @@ export abstract class StartScrimCommand {
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
+        const author = command.author;
         if (command.deletable) {
             await command.delete();
         }
 
-        const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
-        if (await this.scrimManagerService.isQueued(player.discordId)) {
-            const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-            const scrim = (await this.scrimManagerService.getAllScrims())
-                .filter(e => e.hostDiscordId === scrimHostId)[0];
-            await command.author.send(
+        const player = await this.playerService.getPlayerByDiscordId(author.id, true);
+        let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        if (scrim) {
+            await author.send(
                 await this.scrimQueuingService.getGenericEmbed(
                     scrim,
-                    "You may only join one scrim at a time.",
-                    false
+                    "You may only join one scrim at a time."
                 )
             );
             return;
         }
-
-        const scrim = new ScrimInternal(
-            player,
-            await this.scrimManagerService.getScrimSettings(player.discordId)
-        );
-        await this.scrimStateService.start(scrim);
+        else { 
+            scrim = new ScrimInternal(
+                player,
+                await this.scrimManagerService.getScrimSettings(player.discordId)
+            );
+            await this.scrimStateService.start(scrim);
+        }
     }
 
     @Command("qr")
@@ -75,12 +74,16 @@ export abstract class StartScrimCommand {
     })
     @MLECommand()
     async queueReplays(command: CommandMessage): Promise<void> {
+        const author = command.author;
+        if (command.deletable) {
+            await command.delete();
+        }
+
+
         const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
-        const scrimHostId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-        const scrim = (await this.scrimManagerService.getAllScrims())
-            .filter(e => e.hostDiscordId === scrimHostId)[0];
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
         if (!scrim) {
-            await command.author.send("You are not queued.");
+            await author.send("You are not queued.");
             return;
         }
 
@@ -91,7 +94,7 @@ export abstract class StartScrimCommand {
             case ScrimState.CHECK_REPLAYS:
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
-                await command.author.send(
+                await author.send(
                     await this.scrimQueuingService.getGenericEmbed(
                         scrim,
                         "Somebody is already submitting replays for this your scrim."
@@ -100,7 +103,7 @@ export abstract class StartScrimCommand {
                 return;
 
             case ScrimState.PULL_REPLAYS:
-                await command.author.send(
+                await author.send(
                     await this.scrimQueuingService.getGenericEmbed(
                         scrim,
                         "Replays for your scrim are currently being processed."
@@ -109,7 +112,7 @@ export abstract class StartScrimCommand {
                 return;
             
             default:
-                await command.author.send(
+                await author.send(
                     await this.scrimQueuingService.getGenericEmbed(
                         scrim,
                         "Your scrim is not ready for replays yet."
@@ -118,15 +121,12 @@ export abstract class StartScrimCommand {
                 return;
         }
 
-        const replayMessage = await command.author.send(
+        const replayMessage = await author.send(
             await this.scrimQueuingService.getGenericEmbed(
                 scrim,
                 "Please post your replays, I will react to them when upload them."
             )
         );
-        if (command.deletable) {
-            await command.delete();
-        }
 
         await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
         await this.scrimInternalService.setSubmitter(scrim, player);
@@ -134,7 +134,7 @@ export abstract class StartScrimCommand {
         await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
 
         const collector = new MultiMessageCollectorHelper(replayMessage);
-        collector.add(this.scrimCollectorService.collectMessage(scrim), {
+        collector.add(this.scrimInternalService.collectMessage(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => m.author.id === player.discordId && m.attachments.size > 0,
             timeout: 90000, // 90 seconds
@@ -167,23 +167,13 @@ export abstract class StartScrimCommand {
             await command.reply("Player not found.");
             return;
         }
-        if (!(await this.scrimManagerService.isQueued(player.discordId))) {
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        if (!scrim) {
             await command.reply("Player not queued.");
             return;
         }
 
-        const hostDiscordId = await this.scrimManagerService.getScrimHostIdBySnowflake(player.discordId);
-        const scrim = (await this.scrimManagerService.getAllScrims())
-            .filter(e => e.hostDiscordId === hostDiscordId)[0];
-        if (scrim) {
-            await this.scrimInternalService.setCancel(scrim, {
-                title: "Scrim cancelled.",
-                desc: "A developer cancelled this scrim."
-            });
-            await this.scrimStateService.set(scrim, ScrimState.CANCEL);
-        }
-        else { 
-            await command.reply("Scrim not found.");
-        }
+        await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
+        await this.scrimStateService.set(scrim, ScrimState.CANCEL);
     }
 }

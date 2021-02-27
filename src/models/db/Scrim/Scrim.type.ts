@@ -1,9 +1,10 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
+import {Entity, Enum, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
 import {Player} from "../Player/Player.type";
 import {ScrimType} from "../Enums/ScrimType";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Mode } from "../Enums/Mode";
 
 @Entity()
 @ObjectType()
@@ -23,17 +24,23 @@ export class Scrim extends BaseEntity{
     @Field(()=>Number)
     id: number;
 
+    @Enum(() => Mode)
+    @Field(() => Mode)
+    mode: Mode;
+
     @ManyToOne(() => Player)
     @Field(() => Player)
     author: Player;
+
+    @ManyToOne(() => Player)
+    @Field(() => Player)
+    host?: Player;
 
     @Enum(()=>ScrimType)
     @Field(() => ScrimType)
     type: ScrimType;
 
-    /**
-     * TODO:
-     * Generate a Series object
-     * Attach a scrimId instead of fixtureId
-     */
+    @Property({columnType: "integer"})
+    @Field(() => Number)
+    baseScrimPoints: number;
 }
