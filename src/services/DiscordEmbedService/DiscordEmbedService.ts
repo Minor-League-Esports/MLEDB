@@ -15,7 +15,7 @@ export interface IDiscordEmbedService {
     /**
      * Opts are sanitized to ensure that you will receive a sendable embed back, even if its overloaded.
      */
-    getEmbed(opts?: EmbedOpts): Promise<MessageEmbed>;
+    getEmbed(opts?: IEmbedOpts): Promise<MessageEmbed>;
 
 }
 
@@ -43,10 +43,10 @@ export class DiscordEmbedService implements IDiscordEmbedService {
         return embed;
     }
     
-    getEmbed = async (opts: EmbedOpts = {}): Promise<MessageEmbed> => {
+    getEmbed = async (opts: IEmbedOpts = {}): Promise<MessageEmbed> => {
         const embed = new MessageEmbed();
 
-        const embedOpts = new _EmbedOpts(opts);
+        const embedOpts = new EmbedOpts(opts);
         let charCount = 0;
 
         if (embedOpts.title) {
@@ -89,7 +89,6 @@ export class DiscordEmbedService implements IDiscordEmbedService {
                             ? await this.bS.getMLELogoLink()
                             : undefined
                     );
-                    charCount += footer.length;
                 }
             }
         }
@@ -108,7 +107,7 @@ const embedLimits = {
     totalFields: 25
 };
 
-export interface EmbedOpts { 
+export interface IEmbedOpts {
     title?: string;
     desc?: string;
 
@@ -120,15 +119,15 @@ export interface EmbedOpts {
     includeFooter?: boolean;
     includeLogo?: boolean;
 
-    fields?: Array<FieldOpts>;
+    fields?: Array<IFieldOpts>;
 }
 
-class _EmbedOpts {
-    constructor(opts: EmbedOpts) {
+class EmbedOpts implements IEmbedOpts {
+    constructor(opts: IEmbedOpts) {
         Object.assign(this, opts);
         this.title = this.title?.substring(0, embedLimits.title);
         this.desc = this.desc?.substring(0, embedLimits.desc);
-        this.fields = this.fields.map(e => new _FieldOpts(e))
+        this.fields = this.fields.map(e => new FieldOpts(e))
             .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
     }
 
@@ -143,18 +142,18 @@ class _EmbedOpts {
     includeFooter = true;
     includeLogo = true;
 
-    fields: Array<_FieldOpts> = [];
+    fields: Array<FieldOpts> = [];
 }
 
-export interface FieldOpts { 
+export interface IFieldOpts {
     name?: string;
     text?: string;
     inline?: boolean;
     priority?: number;
 }
 
-class _FieldOpts { 
-    constructor(opts: FieldOpts) { 
+class FieldOpts implements IFieldOpts {
+    constructor(opts: IFieldOpts) {
         Object.assign(this, opts);
         this.name = this.name?.substring(0, embedLimits.fieldName) ?? Unicode.ZERO_WIDTH_SPACE;
         this.text = this.text?.substring(0, embedLimits.fieldText) ?? Unicode.ZERO_WIDTH_SPACE;
