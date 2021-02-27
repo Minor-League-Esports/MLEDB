@@ -7,7 +7,7 @@ import {ScrimStateService} from "../ScrimStateService";
 export const collectSettings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     const setupMessage = await sss.sis.getSetupMessage(scrim);
     if (!setupMessage) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
@@ -19,7 +19,7 @@ export const collectSettings = async (sss: ScrimStateService, scrim: ScrimIntern
         filter: (reaction: MessageReaction, user: User) => !user.bot
     });
     collector.finally(async () => {
-        await sss.set(scrim, ScrimState.CHECK_SETTINGS);
+        await sss.queueJob(scrim, ScrimState.CHECK_SETTINGS);
     });
     collector.start();
 };

@@ -22,7 +22,7 @@ export const checkSettings = async (sss: ScrimStateService, scrim: ScrimInternal
 
     // Check to see if applying collections requires cancellation.
     if (scrim.cancelReason) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
@@ -60,11 +60,11 @@ export const checkSettings = async (sss: ScrimStateService, scrim: ScrimInternal
         // Save the current settings for next time the author queues
         await sss.sms.saveScrimSettings(scrim);
 
-        await sss.set(scrim, ScrimState.CHECK_PLAYERS);
+        await sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
         return;
     }
 
     // We need more settings.
     // We make it here if we need confirmation, as well.
-    await sss.set(scrim, ScrimState.COLLECT_SETTINGS);
+    await sss.queueJob(scrim, ScrimState.COLLECT_SETTINGS);
 };

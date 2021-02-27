@@ -33,7 +33,7 @@ export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal)
 
     // Check to see if applying collections requires cancellation.
     if (scrim.cancelReason) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
@@ -41,8 +41,8 @@ export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal)
     // getCollectConfirmationFrom clears both of these fields when it's done.
     if (await sss.sis.getCollectPingsFrom(scrim)) {
         await sss.sis.getCollectConfirmationFrom(scrim)
-            ? await sss.set(scrim, ScrimState.CONFIRM_PINGS)
-            : await sss.set(scrim, ScrimState.COLLECT_PINGS);
+            ? await sss.queueJob(scrim, ScrimState.CONFIRM_PINGS)
+            : await sss.queueJob(scrim, ScrimState.COLLECT_PINGS);
         return;
     }
 
@@ -55,7 +55,7 @@ export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal)
     // We only care about the scrim being empty if we're not hosted
     if (!scrim.isHostedByAuthor &&
         await sss.sis.isEmpty(scrim)) {
-        await sss.set(scrim, ScrimState.EMPTY);
+        await sss.queueJob(scrim, ScrimState.EMPTY);
         return;
     }
 
@@ -68,7 +68,7 @@ export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal)
     if (await sss.sis.isFull(scrim)) {
         await sss.sis.clearCollectConfirmationFrom(scrim);
         await sss.sis.clearCollectPingsFrom(scrim);
-        await sss.set(scrim, ScrimState.FULL);
+        await sss.queueJob(scrim, ScrimState.FULL);
         return;
     }
 
@@ -77,12 +77,12 @@ export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal)
     // COLLECT_PLAYERS collector timed out, and we want to cancel
     if (scrim.lastReactor) {
         await sss.sis.clearLastReactor(scrim);
-        await sss.set(scrim, ScrimState.COLLECT_PLAYERS);
+        await sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
         return;
     }
 
     // If we're here, that means the collector timed out and ran .finally()
     // Since it timed out, we stop.
     await sss.sis.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
-    await sss.set(scrim, ScrimState.CANCEL);
+    await sss.queueJob(scrim, ScrimState.CANCEL);
 };

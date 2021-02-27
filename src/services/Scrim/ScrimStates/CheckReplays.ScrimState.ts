@@ -8,7 +8,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     const collected = await sss.sis.getCollected(scrim);
     if (!collected.length &&
         !(await sss.sis.hasCollectedAllReplays(scrim))) {
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
 
@@ -24,7 +24,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     if (errors) {
         const replayMessage = await sss.sis.getReplayMessage(scrim);
         if (!replayMessage) {
-            await sss.set(scrim, ScrimState.CANCEL);
+            await sss.queueJob(scrim, ScrimState.CANCEL);
             return;
         }
         if (!replayErrorMessage) {
@@ -36,7 +36,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
             await sss.sis.setReplayErrorMessage(scrim, replayErrorMessage);
         }
 
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
     if (replayErrorMessage?.deletable) {
@@ -48,13 +48,13 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     // sss step try...catches itself into going back to CHECK_REPLAYS, 
     // so if it fails we'll end up right here again.
     if (!scrim.seriesReplays.length) {
-        await sss.set(scrim, ScrimState.PULL_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
         return;
     }
 
     // Run internal replay verifications before asking for player verification.
     if (!scrim.replaysVerified) {
-        await sss.set(scrim, ScrimState.VERIFY_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.VERIFY_REPLAYS);
         return;
     }
 
@@ -69,7 +69,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
             scrim,
             [player]
         );
-        await sss.set(scrim, ScrimState.CONFIRM_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.CONFIRM_REPLAYS);
         return;
     }
 
@@ -78,11 +78,11 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     // Otherwise, start the replay process over again.
     if (scrim.hasConfirmed.length) {
         await sss.sis.clearCollectConfirmationFrom(scrim);
-        await sss.set(scrim, ScrimState.SAVE_SCRIM);
+        await sss.queueJob(scrim, ScrimState.SAVE_SCRIM);
         return;
     } else {
         await sss.sis.setResetReplaysReason(scrim, "You cancelled verification.");
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
 };

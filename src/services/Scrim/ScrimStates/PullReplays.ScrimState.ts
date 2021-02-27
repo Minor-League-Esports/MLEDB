@@ -9,7 +9,7 @@ export const pullReplays = async (sss: ScrimStateService, scrim: ScrimInternal):
     const user = await sss.discordClient.users.fetch(scrim.hostDiscordId);
     const player = await sss.sis.getSubmitter(scrim);
     if (!player) {
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
 
@@ -47,5 +47,5 @@ export const pullReplays = async (sss: ScrimStateService, scrim: ScrimInternal):
 
     await sss.sis.setCollectConfirmationFrom(scrim, [player]);
     await sss.sis.setSeriesReplays(scrim, seriesReplays);
-    await sss.set(scrim, ScrimState.CHECK_REPLAYS);
+    await sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
 };

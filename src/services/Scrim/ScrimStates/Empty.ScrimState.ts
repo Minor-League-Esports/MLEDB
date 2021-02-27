@@ -4,5 +4,5 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const empty = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     await sss.sis.setCancelReason(scrim, "Your scrim is empty.");
-    await sss.set(scrim, ScrimState.CANCEL);
+    await sss.queueJob(scrim, ScrimState.CANCEL);
 };

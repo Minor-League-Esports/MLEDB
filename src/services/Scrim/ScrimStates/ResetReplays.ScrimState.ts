@@ -28,6 +28,6 @@ export const resetReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     await sss.sis.resetReplays(scrim);
     await sss.sis.clearLastReactor(scrim);
     await sss.sis.clearCollectConfirmationFrom(scrim);
-    await sss.set(scrim, ScrimState.AWAITING_REPLAYS);
+    await sss.queueJob(scrim, ScrimState.AWAITING_REPLAYS);
     return;
 };

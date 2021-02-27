@@ -27,11 +27,11 @@ export const full = async (sss: ScrimStateService, scrim: ScrimInternal): Promis
     // If sss is casual then we don't care about replays
     // Otherwise we care about replays
     if (scrim.isCasual) {
-        await sss.set(scrim, ScrimState.DONE);
+        await sss.queueJob(scrim, ScrimState.DONE);
     } else {
         const pendingMessage = await (await sss.scrimChannelService.getPendingChannel(scrim.league))
             .send(await sss.scrimPendingService.getPendingEmbed(scrim));
         await sss.sis.setPendingMessage(scrim, pendingMessage);
-        await sss.set(scrim, ScrimState.CHECK_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     }
 };

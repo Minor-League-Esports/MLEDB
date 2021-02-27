@@ -26,16 +26,15 @@ export interface IScrimStateService {
     onReady: () => Promise<void>;
 
     /**
-     * Use a scrim's current state to reset it to the safest new state.
+     * Discern the safest state to start at using the scrim's current state.
      */
     start: (scrim: ScrimInternal) => Promise<void>;
 
-
     /**
-     * Set the scrim state, save it to redis, and create the next Scrim Job.
+     * Save a copy of the scrim to Redis so we can restart ongoing scrims if the app goes down.
+     * Get the state's JobsOptions, and add a new job to the queue.
      */
-    set: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
-
+    queueJob: (scrim: ScrimInternal, state: ScrimState) => Promise<void>;
 
     /**
      * Get retry logic for any given scrim state.
@@ -43,9 +42,9 @@ export interface IScrimStateService {
     getJobOpts: (state: ScrimState) => Promise<JobsOptions>;
 
     /**
-     * Get the function related to a given ScrimState.
+     * Get the job handler for any given scrim state.
      */
-    getJobHandler: (scrim: ScrimInternal) => Promise<CallableFunction | undefined>;
+    getJobHandler: (scrim: ScrimInternal) => Promise<CallableFunction>;
 }
 
 @injectable()
@@ -65,12 +64,36 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
 
-    scrimQueue: ScheduledQueue;
-    scrimQueuePromise: Promise<void>;
+    private scrimQueue: ScheduledQueue;
+    private scrimQueuePromise: Promise<void>;
+    private jobHandlerMap: Map<ScrimState, CallableFunction>;
     constructor() {
         this.scrimQueuePromise = import("../../jobs/Scrim/Scrim.Queue").then(({ScrimQueue}) => {
             this.scrimQueue = ScrimQueue;
         });
+        
+        this.jobHandlerMap = new Map<ScrimState, CallableFunction>(
+            [
+                [ScrimState.CHECK_SETTINGS      , this.checkSettings],
+                [ScrimState.COLLECT_SETTINGS    , this.collectSettings],
+                [ScrimState.CHECK_PLAYERS       , this.checkPlayers],
+                [ScrimState.COLLECT_PLAYERS     , this.collectPlayers],
+                [ScrimState.COLLECT_PINGS       , this.collectPings],
+                [ScrimState.CONFIRM_PINGS       , this.confirmPings],
+                [ScrimState.FULL                , this.full],
+                [ScrimState.EMPTY               , this.empty],
+                [ScrimState.CHECK_REPLAYS       , this.checkReplays],
+                [ScrimState.RESET_REPLAYS       , this.resetReplays],
+                [ScrimState.AWAITING_REPLAYS    , this.awaitingReplays],
+                [ScrimState.COLLECT_REPLAYS     , this.collectReplays],
+                [ScrimState.PULL_REPLAYS        , this.pullReplays],
+                [ScrimState.VERIFY_REPLAYS      , this.verifyReplays],
+                [ScrimState.CONFIRM_REPLAYS     , this.confirmReplays],
+                [ScrimState.SAVE_SCRIM          , this.saveScrim],
+                [ScrimState.CANCEL              , this.cancel],
+                [ScrimState.DONE                , this.done]
+            ]
+        );
     }
 
     onReady = async (): Promise<void> => {
@@ -96,7 +119,7 @@ export class ScrimStateService implements IScrimStateService {
         switch (scrim.state ?? ScrimState.CHECK_SETTINGS) {
             case ScrimState.CHECK_SETTINGS:
             case ScrimState.COLLECT_SETTINGS:
-                return await this.set(scrim, ScrimState.CHECK_SETTINGS);
+                return await this.queueJob(scrim, ScrimState.CHECK_SETTINGS);
 
             case ScrimState.CHECK_PLAYERS:
             case ScrimState.COLLECT_PLAYERS:
@@ -105,7 +128,7 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.EMPTY:
                 // We set this because it has to be set to something in order to not time out the collector
                 await this.sis.setLastReactor(scrim, scrim.hostDiscordId);
-                return await this.set(scrim, ScrimState.CHECK_PLAYERS);
+                return await this.queueJob(scrim, ScrimState.CHECK_PLAYERS);
 
             case ScrimState.CHECK_REPLAYS:
             case ScrimState.COLLECT_REPLAYS:
@@ -113,20 +136,20 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.PULL_REPLAYS:
             case ScrimState.VERIFY_REPLAYS:
             case ScrimState.SAVE_SCRIM:
-                return await this.set(scrim, ScrimState.CHECK_REPLAYS);
+                return await this.queueJob(scrim, ScrimState.CHECK_REPLAYS);
 
             case ScrimState.DONE:
             case ScrimState.CANCEL:
             case ScrimState.AWAITING_REPLAYS:
-                return await this.set(scrim, scrim.state);
+                return await this.queueJob(scrim, scrim.state);
 
             default:
                 await this.sis.setCancelReason(scrim, "Initialization error.");
-                return await this.set(scrim, ScrimState.CANCEL);
+                return await this.queueJob(scrim, ScrimState.CANCEL);
         }
     }
 
-    set = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
+    queueJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
         await this.sis.setState(scrim, state);
         await this.sms.saveScrimToRedis(scrim);
 
@@ -156,30 +179,14 @@ export class ScrimStateService implements IScrimStateService {
         }
     }
 
-    getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction | undefined> => { 
-        const map = new Map<ScrimState, CallableFunction>(
-            [
-                [ScrimState.CHECK_SETTINGS      , this.checkSettings],
-                [ScrimState.COLLECT_SETTINGS    , this.collectSettings],
-                [ScrimState.CHECK_PLAYERS       , this.checkPlayers],
-                [ScrimState.COLLECT_PLAYERS     , this.collectPlayers],
-                [ScrimState.COLLECT_PINGS       , this.collectPings],
-                [ScrimState.CONFIRM_PINGS       , this.confirmPings],
-                [ScrimState.FULL                , this.full],
-                [ScrimState.EMPTY               , this.empty],
-                [ScrimState.CHECK_REPLAYS       , this.checkReplays],
-                [ScrimState.RESET_REPLAYS       , this.resetReplays],
-                [ScrimState.AWAITING_REPLAYS    , this.awaitingReplays],
-                [ScrimState.COLLECT_REPLAYS     , this.collectReplays],
-                [ScrimState.PULL_REPLAYS        , this.pullReplays],
-                [ScrimState.VERIFY_REPLAYS      , this.verifyReplays],
-                [ScrimState.CONFIRM_REPLAYS     , this.confirmReplays],
-                [ScrimState.SAVE_SCRIM          , this.saveScrim],
-                [ScrimState.CANCEL              , this.cancel],
-                [ScrimState.DONE                , this.done]
-            ]
-        );
-        return map.get(scrim.state);
+    getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction> => { 
+        const handler = this.jobHandlerMap.get(scrim.state);
+        if (handler) {
+            return handler;
+        }
+        else { 
+            throw new Error(`${scrim.state} No job handler found, please assign one in the ScrimStateService.`);
+        }
     }
 
     /**

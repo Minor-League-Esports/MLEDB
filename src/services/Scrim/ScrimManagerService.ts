@@ -15,22 +15,6 @@ import {IScrimService} from "./ScrimService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Client} from "@typeit/discord";
 
-class PasswordGenerator {
-    private availablePasswords: Array<number>;
-
-    constructor() {
-        const tempSet = new Set<number>();
-        while (tempSet.size < 1000) {
-            tempSet.add(Math.floor(Math.random() * 90000) + 10000);
-        }
-        this.availablePasswords = [...tempSet];
-    }
-
-    getPassword(scrimId: number): string {
-        return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
-    }
-}
-
 export interface IScrimManagerService {
     /**
      * Save a stringified scrim in redis to the hostDiscordId, then link all players to the hostDiscordId.
@@ -50,11 +34,6 @@ export interface IScrimManagerService {
     purgeScrimBySnowflake(snowflake: Snowflake): Promise<boolean>;
 
     /**
-     * Delete all keys and masterKeys.
-     */
-    purgeAllScrims(): Promise<void>;
-
-    /**
      * Get the scrim by any snowflake. Returns undefined if no scrim is found.
      */
     getScrimBySnowflake(snowflake: Snowflake): Promise<ScrimInternal | undefined>;
@@ -63,11 +42,6 @@ export interface IScrimManagerService {
      * Uses master keys to get only 1 copy of each scrim.
      */
     getAllScrims(): Promise<Array<ScrimInternal>>;
-
-    /**
-     * Get a random password from a pre-generated list.
-     */
-    getUniquePassword(): Promise<string>;
 
     /**
      * Save the settings a player used so we can reload them next time they queue.
@@ -83,6 +57,11 @@ export interface IScrimManagerService {
      * Save a Scrim object to the database.
      */
     saveScrimToDatabase(scrim: ScrimInternal): Promise<boolean>;
+
+    /**
+     * Get the current scrim number incremented by 1, save it, and return it.
+     */
+    getScrimCount(): Promise<number>;
 }
 
 @injectable()
@@ -94,8 +73,6 @@ export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
-
-    private pGen = new PasswordGenerator();
 
     saveScrimToRedis = async (scrim: ScrimInternal): Promise<boolean> => {
         await Promise.all([
@@ -124,23 +101,7 @@ export class ScrimManagerService implements IScrimManagerService {
         }
         return false;
     }
-
-    purgeAllScrims = async (): Promise<void> => {
-        let stream = this.redis.scanStream({match: this.getKey("*")});
-        stream.on("data", async (keys) => {
-            if (keys.length) {
-                await this.redis.unlink(keys);
-            }
-        });
-
-        stream = this.redis.scanStream({match: this.getMasterKey("*")});
-        stream.on("data", async (keys) => {
-            if (keys.length) {
-                await this.redis.unlink(keys);
-            }
-        });
-    }
-
+    
     getScrimBySnowflake = async (snowflake: string): Promise<ScrimInternal | undefined> => {
         const scrimHostId = await this.redis.get(this.getKey(snowflake));
         if (!scrimHostId) { 
@@ -172,10 +133,6 @@ export class ScrimManagerService implements IScrimManagerService {
                 resolve(scrims);
             });
         });
-    }
-
-    getUniquePassword = async (): Promise<string> => {
-        return this.pGen.getPassword(await this.getScrimId());
     }
 
     saveScrimSettings = async (scrim: ScrimInternal): Promise<boolean> => {
@@ -229,7 +186,7 @@ export class ScrimManagerService implements IScrimManagerService {
     /**
      * Always counting, never forgetting.
      */
-    private getScrimId = async (): Promise<number> => {
+    getScrimCount = async (): Promise<number> => {
         const current = await this.redis.get("scrimId:") ?? 0;
         const next = Number(current) + 1;
         await this.redis.set("scrimId:", next);

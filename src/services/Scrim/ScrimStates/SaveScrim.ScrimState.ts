@@ -4,5 +4,5 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const saveScrim = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     await sss.sms.saveScrimToDatabase(scrim);
-    await sss.set(scrim, ScrimState.DONE);
+    await sss.queueJob(scrim, ScrimState.DONE);
 };

@@ -7,13 +7,13 @@ import {ScrimStateService} from "../ScrimStateService";
 export const collectPings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     const queueMessage = await sss.sis.getQueueMessage(scrim);
     if (!queueMessage) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
     const pingedUser = await sss.sis.getCollectPingsFrom(scrim);
     if (!pingedUser) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
@@ -39,7 +39,7 @@ export const collectPings = async (sss: ScrimStateService, scrim: ScrimInternal)
         if (pingsMessage.deletable) {
             pingsMessage.delete();
         }
-        await sss.set(scrim, ScrimState.CHECK_PLAYERS);
+        await sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
     });
     collector.start();
 };

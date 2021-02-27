@@ -11,6 +11,6 @@ export const verifyReplays = async (sss: ScrimStateService, scrim: ScrimInternal
     }
 
     await sss.sis.setReplaysVerified(scrim);
-    await sss.set(scrim, ScrimState.CHECK_REPLAYS);
+    await sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     return;
 };

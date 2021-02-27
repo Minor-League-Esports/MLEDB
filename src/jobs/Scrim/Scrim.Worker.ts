@@ -25,19 +25,13 @@ class ScrimWorker extends BaseWorker {
         const scrim = job.data as ScrimInternal;
         return new Promise<void>((resolve, reject) => {
             RequestContext.create(this.orm.em, async () => {
-                const jobHandler = await this.sss.getJobHandler(scrim);
-                if (jobHandler) {
-                    try {
-                        resolve(await jobHandler.bind(this.sss)(scrim));
-                    } catch (e) {
-                        if(!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
-                        await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
-                        reject(e ?? new Error("Scrim Job error not received."));
-                    }
-                } else {
-                    const e = new Error("Unknown Scrim State encountered.");
-                    await this.dls.reportException(e, `Scrim State: \`${job.name}\``);
-                    reject(e);
+                try {
+                    const jobHandler = await this.sss.getJobHandler(scrim);
+                    resolve(await jobHandler.bind(this.sss)(scrim));
+                } catch (e) {
+                    if (!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
+                    await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
+                    reject(e ?? new Error("Scrim Job error not received."));
                 }
             });
         });
@@ -74,7 +68,7 @@ class ScrimWorker extends BaseWorker {
         }
 
         await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
-        await this.sss.set(scrim, ScrimState.CANCEL);
+        await this.sss.queueJob(scrim, ScrimState.CANCEL);
     }
 }
 

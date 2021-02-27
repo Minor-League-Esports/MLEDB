@@ -131,7 +131,7 @@ export abstract class StartScrimCommand {
         await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
         await this.scrimInternalService.setSubmitter(scrim, player);
 
-        await this.scrimStateService.set(scrim, ScrimState.COLLECT_REPLAYS);
+        await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
 
         const collector = new MultiMessageCollectorHelper(replayMessage);
         collector.add(this.scrimInternalService.collectMessage(scrim), {
@@ -141,7 +141,7 @@ export abstract class StartScrimCommand {
             max: scrim.numGames
         });
         collector.finally(async () => {
-            await this.scrimStateService.set(scrim, ScrimState.CHECK_REPLAYS);
+            await this.scrimStateService.queueJob(scrim, ScrimState.CHECK_REPLAYS);
         });
         collector.start();
     }
@@ -174,6 +174,6 @@ export abstract class StartScrimCommand {
         }
 
         await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
-        await this.scrimStateService.set(scrim, ScrimState.CANCEL);
+        await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
     }
 }

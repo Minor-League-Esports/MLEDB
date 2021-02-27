@@ -6,5 +6,5 @@ export const cancel = async (sss: ScrimStateService, scrim: ScrimInternal): Prom
     if (!scrim.cancelReason) {
         await sss.sis.setCancelReason(scrim, "An internal process cancelled sss scrim.");
     }
-    await sss.set(scrim, ScrimState.DONE);
+    await sss.queueJob(scrim, ScrimState.DONE);
 };

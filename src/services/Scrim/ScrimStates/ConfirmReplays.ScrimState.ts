@@ -6,12 +6,12 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const confirmReplays = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     if (!scrim.submitterDiscordId) {
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
     const user = await sss.discordClient.users.fetch(scrim.submitterDiscordId);
     if (!user) {
-        await sss.set(scrim, ScrimState.RESET_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
 
@@ -36,7 +36,7 @@ export const confirmReplays = async (sss: ScrimStateService, scrim: ScrimInterna
         max: 1
     });
     collector.finally(async () => {
-        await sss.set(scrim, ScrimState.CHECK_REPLAYS);
+        await sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     });
     collector.start();
 };

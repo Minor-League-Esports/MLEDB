@@ -8,7 +8,7 @@ import {ScrimStateService} from "../ScrimStateService";
 export const confirmPings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     const pingsMessage = await sss.sis.getPingsMessage(scrim);
     if (!pingsMessage) {
-        await sss.set(scrim, ScrimState.CANCEL);
+        await sss.queueJob(scrim, ScrimState.CANCEL);
         return;
     }
 
@@ -33,7 +33,7 @@ export const confirmPings = async (sss: ScrimStateService, scrim: ScrimInternal)
         if (confirmationMessage.deletable) {
             confirmationMessage.delete();
         }
-        await sss.set(scrim, ScrimState.CHECK_PLAYERS);
+        await sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
     });
     collector.start();
 };
