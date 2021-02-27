@@ -24,8 +24,6 @@ export interface IScrimStateService {
 
     getJobsOpts: (state: ScrimState) => Promise<JobsOptions>;
 
-    resetReplays: (scrim: ScrimInternal) => Promise<void>;
-
     checkSettings: (scrim: ScrimInternal) => Promise<void>;
 
     collectSettings: (scrim: ScrimInternal) => Promise<void>;
@@ -43,6 +41,8 @@ export interface IScrimStateService {
     empty: (scrim: ScrimInternal) => Promise<void>;
 
     checkReplays: (scrim: ScrimInternal) => Promise<void>;
+
+    resetReplays: (scrim: ScrimInternal) => Promise<void>;
 
     awaitingReplays: (scrim: ScrimInternal) => Promise<void>;
     
@@ -221,14 +221,14 @@ export class ScrimStateService implements IScrimStateService {
     checkReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.checkReplays(this, scrim);
 
     /**
-     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
-     */
-    awaitingReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.awaitingReplays(this, scrim);
-
-    /**
      * Perform clean up on failed replays, and send a DM to the submitter with a reason for failure.
      */
     resetReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.resetReplays(this, scrim);
+
+    /**
+     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
+     */
+    awaitingReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.awaitingReplays(this, scrim);
 
     /**
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
