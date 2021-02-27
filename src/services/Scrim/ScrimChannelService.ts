@@ -24,19 +24,19 @@ export class ScrimChannelService implements IScrimChannelService {
 
     leagueToScrimChannel = {
         [League.UNKNOWN]: ChannelType.OPEN_SCRIMS_DEFAULT,
-        [League.FOUNDATION]: ChannelType.OPEN_SCRIMS_FOUNDATION,
-        [League.ACADEMY]: ChannelType.OPEN_SCRIMS_ACADEMY,
-        [League.CHAMPION]: ChannelType.OPEN_SCRIMS_CHAMPION,
-        [League.MASTER]: ChannelType.OPEN_SCRIMS_MASTER,
-        [League.PREMIER]: ChannelType.OPEN_SCRIMS_PREMIER
+        [League.FOUNDATION]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.ACADEMY]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.CHAMPION]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.MASTER]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.PREMIER]: ChannelType.OPEN_SCRIMS_DEFAULT
     };
 
     leagueToReportChannel = {
-        [League.FOUNDATION]: ChannelType.PENDING_SCRIMS_FOUNDATION,
-        [League.ACADEMY]: ChannelType.PENDING_SCRIMS_ACADEMY,
-        [League.CHAMPION]: ChannelType.PENDING_SCRIMS_CHAMPION,
-        [League.MASTER]: ChannelType.PENDING_SCRIMS_MASTER,
-        [League.PREMIER]: ChannelType.PENDING_SCRIMS_PREMIER
+        [League.FOUNDATION]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.ACADEMY]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.CHAMPION]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.MASTER]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.PREMIER]: ChannelType.PENDING_SCRIMS_DEFAULT
     };
 
     async getScrimChannel(league: League): Promise<TextChannel> {
