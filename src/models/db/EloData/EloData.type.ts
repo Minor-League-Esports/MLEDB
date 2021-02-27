@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, ManyToOne, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {EloDataInput} from "./EloData.inputs";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 import {Player} from "../Player/Player.type";
@@ -7,6 +7,8 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["nextNode"]})
+@Unique({properties: ["prevNode"]})
 export class EloData extends BaseEntity {
     constructor(input: EloDataInput){
         super();
@@ -28,7 +30,7 @@ export class EloData extends BaseEntity {
     player: Player;
 
     //Should only be null on initial node
-    @ManyToOne(() => SeriesReplay)
+    @ManyToOne(() => SeriesReplay, {nullable: true})
     @Field(() => SeriesReplay, {nullable: true})
     replay: SeriesReplay;
 
