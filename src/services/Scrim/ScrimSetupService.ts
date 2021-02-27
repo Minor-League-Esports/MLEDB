@@ -12,7 +12,6 @@ import {ISeasonService} from "../Season/SeasonService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
-import {League} from "../../models/db/Enums/League";
 
 export interface IScrimSetupService {
     getSetupEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
@@ -91,7 +90,7 @@ export class ScrimSetupService implements IScrimSetupService {
     async getCompleteEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         return (await this.scrimQueuingService.getBaseEmbed(scrim))
             .setTitle("Setup complete.")
-            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel(scrim.scrimType === ScrimType.CASUAL ? League.UNKNOWN : scrim.league)}.`)
+            .setDescription(`This scrim is now waiting for players to join.\nSee the post in ${await this.scrimChannelService.getScrimChannel()}.`)
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
     }
 
