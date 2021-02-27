@@ -10,7 +10,7 @@ export const verifyReplays = async (sss: ScrimStateService, scrim: ScrimInternal
         throw new Error("Failed to generate confirmation message.");
     }
 
-    await sss.scrimInternalService.setReplaysVerified(scrim);
+    await sss.sis.setReplaysVerified(scrim);
     await sss.set(scrim, ScrimState.CHECK_REPLAYS);
     return;
 };

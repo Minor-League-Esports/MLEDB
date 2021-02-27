@@ -3,11 +3,11 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const done = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     Promise.all([
-        sss.scrimInternalService.getSetupMessage(scrim),
-        sss.scrimInternalService.getQueueMessage(scrim),
-        sss.scrimInternalService.getPendingMessage(scrim),
-        sss.scrimInternalService.getReplayMessage(scrim),
-        sss.scrimInternalService.getReplayErrorMessage(scrim)
+        sss.sis.getSetupMessage(scrim),
+        sss.sis.getQueueMessage(scrim),
+        sss.sis.getPendingMessage(scrim),
+        sss.sis.getReplayMessage(scrim),
+        sss.sis.getReplayErrorMessage(scrim)
     ]).then(messages => {
         for (const m of messages) {
             if (m?.deletable) {
@@ -33,5 +33,5 @@ export const done = async (sss: ScrimStateService, scrim: ScrimInternal): Promis
         }
     }
 
-    await sss.scrimManagerService.purgeScrim(scrim);
+    await sss.sms.purgeScrim(scrim);
 };

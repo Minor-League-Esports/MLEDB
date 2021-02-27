@@ -10,52 +10,25 @@ import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 import {Client} from "@typeit/discord";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 
-function buildScrimStateMap(sss: IScrimStateService): Map<ScrimState, CallableFunction> {
-    return new Map<ScrimState, CallableFunction> (
-        [
-            [ScrimState.CHECK_SETTINGS          , sss.checkSettings.bind(sss)],
-            [ScrimState.COLLECT_SETTINGS        , sss.collectSettings.bind(sss)],
-            [ScrimState.CHECK_PLAYERS           , sss.checkPlayers.bind(sss)],
-            [ScrimState.COLLECT_PLAYERS         , sss.collectPlayers.bind(sss)],
-            [ScrimState.COLLECT_PINGS           , sss.collectPings.bind(sss)],
-            [ScrimState.CONFIRM_PINGS           , sss.confirmPings.bind(sss)],
-            [ScrimState.FULL                    , sss.full.bind(sss)],
-            [ScrimState.EMPTY                   , sss.empty.bind(sss)],
-            [ScrimState.CHECK_REPLAYS           , sss.checkReplays.bind(sss)],
-            [ScrimState.RESET_REPLAYS           , sss.resetReplays.bind(sss)],
-            [ScrimState.AWAITING_REPLAYS        , sss.awaitingReplays.bind(sss)],
-            [ScrimState.COLLECT_REPLAYS         , sss.collectReplays.bind(sss)],
-            [ScrimState.PULL_REPLAYS            , sss.pullReplays.bind(sss)],
-            [ScrimState.VERIFY_REPLAYS          , sss.verifyReplays.bind(sss)],
-            [ScrimState.CONFIRM_REPLAYS         , sss.confirmReplays.bind(sss)],
-            [ScrimState.SAVE_SCRIM              , sss.saveScrim.bind(sss)],
-            [ScrimState.CANCEL                  , sss.cancel.bind(sss)],
-            [ScrimState.DONE                    , sss.done.bind(sss)]
-        ]
-    );
-}
-
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
-    ScrimStateMap: Map<ScrimState, CallableFunction>;
 
     constructor() {
         super();
-        this.ScrimStateMap = buildScrimStateMap(this.sss);
     }
 
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = job.data as ScrimInternal;
         return new Promise<void>((resolve, reject) => {
             RequestContext.create(this.orm.em, async () => {
-                const jobHandler = this.ScrimStateMap.get(scrim.state);
+                const jobHandler = await this.sss.getJobHandler(scrim);
                 if (jobHandler) {
                     try {
-                        resolve(await jobHandler(scrim));
+                        resolve(await jobHandler.bind(this.sss)(scrim));
                     } catch (e) {
                         if(!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
                         await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);

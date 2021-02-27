@@ -6,7 +6,7 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {ScrimStateService} from "../ScrimStateService";
 
 export const confirmPings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    const pingsMessage = await sss.scrimInternalService.getPingsMessage(scrim);
+    const pingsMessage = await sss.sis.getPingsMessage(scrim);
     if (!pingsMessage) {
         await sss.set(scrim, ScrimState.CANCEL);
         return;
@@ -16,10 +16,10 @@ export const confirmPings = async (sss: ScrimStateService, scrim: ScrimInternal)
         await sss.scrimQueuingService.getConfirmPingsEmbed(scrim)
     );
     sss.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
-    const collectFrom = await sss.scrimInternalService.getCollectConfirmationFrom(scrim) as Array<Player>;
+    const collectFrom = await sss.sis.getCollectConfirmationFrom(scrim) as Array<Player>;
 
     const collector = new MultiMessageCollectorHelper(confirmationMessage);
-    collector.add(sss.scrimInternalService.collectReaction(scrim), {
+    collector.add(sss.sis.collectReaction(scrim), {
         collectorType: CollectorType.REACTION,
         collectorTarget: confirmationMessage,
         timeout: 30000, // 30 seconds

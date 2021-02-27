@@ -15,7 +15,7 @@ export const confirmReplays = async (sss: ScrimStateService, scrim: ScrimInterna
         return;
     }
 
-    const replayMessage = await sss.scrimInternalService.getReplayMessage(scrim);
+    const replayMessage = await sss.sis.getReplayMessage(scrim);
     if (replayMessage?.deletable) {
         replayMessage.delete();
     }
@@ -25,10 +25,10 @@ export const confirmReplays = async (sss: ScrimStateService, scrim: ScrimInterna
     );
 
     sss.scrimPendingService.setupReplayConfirmationEmbed(replayConfirmationMessage);
-    await sss.scrimInternalService.setReplayMessage(scrim, replayConfirmationMessage);
+    await sss.sis.setReplayMessage(scrim, replayConfirmationMessage);
 
     const collector = new MultiMessageCollectorHelper(replayConfirmationMessage);
-    collector.add(sss.scrimInternalService.collectReaction(scrim), {
+    collector.add(sss.sis.collectReaction(scrim), {
         collectorType: CollectorType.REACTION,
         filter: (reaction: MessageReaction, user: User) => user.id === scrim.submitterDiscordId,
         collectorTarget: replayConfirmationMessage,

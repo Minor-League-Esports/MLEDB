@@ -5,24 +5,24 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     // If nothing is collected and we don't have replays, we're waiting for someone to run the command.
-    const collected = await sss.scrimInternalService.getCollected(scrim);
+    const collected = await sss.sis.getCollected(scrim);
     if (!collected.length &&
-        !(await sss.scrimInternalService.hasCollectedAllReplays(scrim))) {
+        !(await sss.sis.hasCollectedAllReplays(scrim))) {
         await sss.set(scrim, ScrimState.RESET_REPLAYS);
         return;
     }
 
     // Upload the replays
-    if (!(await sss.scrimInternalService.hasUploadedAllReplays(scrim))) {
+    if (!(await sss.sis.hasUploadedAllReplays(scrim))) {
         await sss.scrimCollectorService.applyCollectReplays(scrim);
     }
 
     // If any replays are errored, we need to ask for new replays and restart.
     // Send a message to ping everyone in the scrim asking for replays, and go back to COLLECT_REPLAYS
-    let replayErrorMessage = await sss.scrimInternalService.getReplayErrorMessage(scrim);
-    const errors = (await sss.scrimInternalService.getReplayUploadResponses(scrim)).filter(e => !(e.id && e.location)).length;
+    let replayErrorMessage = await sss.sis.getReplayErrorMessage(scrim);
+    const errors = (await sss.sis.getReplayUploadResponses(scrim)).filter(e => !(e.id && e.location)).length;
     if (errors) {
-        const replayMessage = await sss.scrimInternalService.getReplayMessage(scrim);
+        const replayMessage = await sss.sis.getReplayMessage(scrim);
         if (!replayMessage) {
             await sss.set(scrim, ScrimState.CANCEL);
             return;
@@ -33,7 +33,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
                     scrim,
                     `${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`)
                 );
-            await sss.scrimInternalService.setReplayErrorMessage(scrim, replayErrorMessage);
+            await sss.sis.setReplayErrorMessage(scrim, replayErrorMessage);
         }
 
         await sss.set(scrim, ScrimState.RESET_REPLAYS);
@@ -65,7 +65,7 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     }
     else {
         const player = await sss.playerService.getPlayerByDiscordId(scrim.submitterDiscordId as Snowflake);
-        await sss.scrimInternalService.setCollectConfirmationFrom(
+        await sss.sis.setCollectConfirmationFrom(
             scrim,
             [player]
         );
@@ -77,11 +77,11 @@ export const checkReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
     // If we got verified, then end it.
     // Otherwise, start the replay process over again.
     if (scrim.hasConfirmed.length) {
-        await sss.scrimInternalService.clearCollectConfirmationFrom(scrim);
+        await sss.sis.clearCollectConfirmationFrom(scrim);
         await sss.set(scrim, ScrimState.SAVE_SCRIM);
         return;
     } else {
-        await sss.scrimInternalService.setResetReplaysReason(scrim, "You cancelled verification.");
+        await sss.sis.setResetReplaysReason(scrim, "You cancelled verification.");
         await sss.set(scrim, ScrimState.RESET_REPLAYS);
         return;
     }

@@ -20,14 +20,14 @@ export const resetReplays = async (sss: ScrimStateService, scrim: ScrimInternal)
         }
     }
 
-    const replayMessage = await sss.scrimInternalService.getReplayMessage(scrim);
+    const replayMessage = await sss.sis.getReplayMessage(scrim);
     if (replayMessage?.deletable) {
         replayMessage.delete();
     }
 
-    await sss.scrimInternalService.resetReplays(scrim);
-    await sss.scrimInternalService.clearLastReactor(scrim);
-    await sss.scrimInternalService.clearCollectConfirmationFrom(scrim);
+    await sss.sis.resetReplays(scrim);
+    await sss.sis.clearLastReactor(scrim);
+    await sss.sis.clearCollectConfirmationFrom(scrim);
     await sss.set(scrim, ScrimState.AWAITING_REPLAYS);
     return;
 };

@@ -4,21 +4,21 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const full = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     // Delete the player collection message
-    const queueMessage = await sss.scrimInternalService.getQueueMessage(scrim);
+    const queueMessage = await sss.sis.getQueueMessage(scrim);
     if (queueMessage?.deletable) {
         queueMessage.delete();
     }
 
     // We use sss later
-    await sss.scrimInternalService.clearLastReactor(scrim);
+    await sss.sis.clearLastReactor(scrim);
 
     // Generate teams and game order
-    await sss.scrimInternalService.generateTeams(scrim);
-    await sss.scrimInternalService.generateGameOrder(scrim);
+    await sss.sis.generateTeams(scrim);
+    await sss.sis.generateGameOrder(scrim);
 
     // send every player the lobby info DM
     // the embed getter parses who gets the "lobby creator" field
-    await sss.scrimInternalService.generateLobbyInfo(scrim);
+    await sss.sis.generateLobbyInfo(scrim);
     for (const playerDiscordId of scrim.playerDiscordIds) {
         (await sss.discordClient.users.fetch(playerDiscordId))
             ?.send(await sss.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
@@ -31,7 +31,7 @@ export const full = async (sss: ScrimStateService, scrim: ScrimInternal): Promis
     } else {
         const pendingMessage = await (await sss.scrimChannelService.getPendingChannel(scrim.league))
             .send(await sss.scrimPendingService.getPendingEmbed(scrim));
-        await sss.scrimInternalService.setPendingMessage(scrim, pendingMessage);
+        await sss.sis.setPendingMessage(scrim, pendingMessage);
         await sss.set(scrim, ScrimState.CHECK_REPLAYS);
     }
 };

@@ -5,14 +5,14 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {ScrimStateService} from "../ScrimStateService";
 
 export const collectSettings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    const setupMessage = await sss.scrimInternalService.getSetupMessage(scrim);
+    const setupMessage = await sss.sis.getSetupMessage(scrim);
     if (!setupMessage) {
         await sss.set(scrim, ScrimState.CANCEL);
         return;
     }
 
     const collector = new MultiMessageCollectorHelper(setupMessage);
-    collector.add(sss.scrimInternalService.collectReaction(scrim), {
+    collector.add(sss.sis.collectReaction(scrim), {
         collectorType: CollectorType.REACTION,
         timeout: 900000, // 15 minutes
         max: 1,

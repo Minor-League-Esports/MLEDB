@@ -7,7 +7,7 @@ import {ScrimStateService} from "../ScrimStateService";
 
 export const pullReplays = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
     const user = await sss.discordClient.users.fetch(scrim.hostDiscordId);
-    const player = await sss.scrimInternalService.getSubmitter(scrim);
+    const player = await sss.sis.getSubmitter(scrim);
     if (!player) {
         await sss.set(scrim, ScrimState.RESET_REPLAYS);
         return;
@@ -15,7 +15,7 @@ export const pullReplays = async (sss: ScrimStateService, scrim: ScrimInternal):
 
     const bcUploadResponse: Array<BallchasingUploadResponse> = [];
     try {
-        bcUploadResponse.push(...await sss.scrimInternalService.getReplayUploadResponses(scrim));
+        bcUploadResponse.push(...await sss.sis.getReplayUploadResponses(scrim));
     }
     catch (e) {
         console.log(e);
@@ -45,7 +45,7 @@ export const pullReplays = async (sss: ScrimStateService, scrim: ScrimInternal):
         throw e;
     }
 
-    await sss.scrimInternalService.setCollectConfirmationFrom(scrim, [player]);
-    await sss.scrimInternalService.setSeriesReplays(scrim, seriesReplays);
+    await sss.sis.setCollectConfirmationFrom(scrim, [player]);
+    await sss.sis.setSeriesReplays(scrim, seriesReplays);
     await sss.set(scrim, ScrimState.CHECK_REPLAYS);
 };

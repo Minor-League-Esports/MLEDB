@@ -5,13 +5,13 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {ScrimStateService} from "../ScrimStateService";
 
 export const collectPings = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    const queueMessage = await sss.scrimInternalService.getQueueMessage(scrim);
+    const queueMessage = await sss.sis.getQueueMessage(scrim);
     if (!queueMessage) {
         await sss.set(scrim, ScrimState.CANCEL);
         return;
     }
 
-    const pingedUser = await sss.scrimInternalService.getCollectPingsFrom(scrim);
+    const pingedUser = await sss.sis.getCollectPingsFrom(scrim);
     if (!pingedUser) {
         await sss.set(scrim, ScrimState.CANCEL);
         return;
@@ -28,7 +28,7 @@ export const collectPings = async (sss: ScrimStateService, scrim: ScrimInternal)
         });
 
     const collector = new MultiMessageCollectorHelper(pingsMessage);
-    collector.add(sss.scrimInternalService.collectMessage(scrim, false), {
+    collector.add(sss.sis.collectMessage(scrim, false), {
         collectorType: CollectorType.MESSAGE,
         collectorTarget: pingsMessage,
         timeout: 30000, // 30 seconds
