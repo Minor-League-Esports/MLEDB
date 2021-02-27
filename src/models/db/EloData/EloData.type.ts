@@ -8,7 +8,7 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 @Entity()
 @ObjectType()
 @Unique({properties: ["nextNode"]})
-@Unique({properties: ["prevNode"]})
+@Unique({properties: ["previousNode"]})
 export class EloData extends BaseEntity {
     constructor(input: EloDataInput){
         super();
