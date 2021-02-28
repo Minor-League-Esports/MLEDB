@@ -224,7 +224,10 @@ export class ScrimManagerService implements IScrimManagerService {
     private logScrim = async (scrim: ScrimInternal, title: string) => {
         const author = `${await this.discordClient.users.fetch(scrim.authorDiscordId) ?? scrim.authorDiscordId}`;
         const host = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? scrim.hostDiscordId}`;
-        const players = `${scrim.playerDiscordIds.map(async e => await this.discordClient.users.fetch(e))}`;
+        const players =
+            (await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))))
+                .map(e => e.name)
+                .join(", ");
         await this.dls.debug(
             `\`AUTHOR  :\` ${author}
             \`HOST    :\` ${host}
