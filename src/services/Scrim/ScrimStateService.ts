@@ -650,6 +650,7 @@ export class ScrimStateService implements IScrimStateService {
             await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
         }
         catch (e) {
+            console.error(e);
             throw new Error("Failed to generate confirmation message.");
         }
 

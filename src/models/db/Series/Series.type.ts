@@ -51,7 +51,7 @@ export class Series extends BaseEntity{
     @Field(() => Fixture, {nullable: true})
     fixture?: Fixture;
 
-    @OneToOne({type: Scrim, nullable: true, owner: true})
+    @OneToOne({entity: ()=>Scrim, nullable: true, owner: true})
     @Field(()=>Scrim, {nullable: true})
     scrim?: Scrim;
 
