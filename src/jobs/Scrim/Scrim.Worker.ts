@@ -49,6 +49,10 @@ class ScrimWorker extends BaseWorker {
 
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = job.data as ScrimInternal;
+        if(!(await this.orm.isConnected())) {
+            await this.dls.debug("Don't worry, it's still in play.","Reconnecting Wang");
+            await this.orm.connect();
+        }
         return new Promise<void>((resolve, reject) => {
             RequestContext.create(this.orm.em, async () => {
                 const jobHandler = this.ScrimStateMap.get(scrim.state);
