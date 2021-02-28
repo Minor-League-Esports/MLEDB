@@ -29,8 +29,9 @@ export interface IScrimInternalService {
     /**
      * Set a cancel reason.
      * Any state change will check this field and force-quit the scrim if it exists.
+     * If there is already a cancel reason, this will not overwrite it unless specified to do so.
      */
-    setCancelReason(scrim: ScrimInternal, reason: string): Promise<boolean>;
+    setCancelReason(scrim: ScrimInternal, reason: string, overwrite?: boolean): Promise<boolean>;
 
     /**
      * Collect a reaction and save it to the scrim.
@@ -199,6 +200,8 @@ export interface IScrimInternalService {
 
     addReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
 
+    setResetReplaysReason(scrim: ScrimInternal, reason: string): Promise<boolean>;
+
     resetReplays(scrim: ScrimInternal): Promise<boolean>;
 
     setReplaysVerified(scrim: ScrimInternal, bool?: boolean): Promise<boolean>;
@@ -267,8 +270,11 @@ export class ScrimInternalService implements IScrimInternalService {
         return true;
     }
 
-    setCancelReason = async (scrim: ScrimInternal, reason: string): Promise<boolean> => {
-        scrim.cancelReason = reason;
+    setCancelReason = async (scrim: ScrimInternal, reason: string, overwrite = false): Promise<boolean> => {
+        if (!scrim.cancelReason ||
+            (scrim.cancelReason && overwrite)) {
+            scrim.cancelReason = reason;
+        }
         return true;
     }
 
@@ -692,7 +698,7 @@ export class ScrimInternalService implements IScrimInternalService {
 
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
-        scrim.lobbyPass = await this.scrimManagerService.getUniquePassword();
+        scrim.lobbyPass = this.pGen.get(await this.scrimManagerService.getScrimCount());
         return true;
     }
 
@@ -742,6 +748,11 @@ export class ScrimInternalService implements IScrimInternalService {
         }
     }
 
+    setResetReplaysReason = async (scrim: ScrimInternal, reason: string): Promise<boolean> => { 
+        scrim.resetReplaysReason = reason;
+        return true;
+    }
+
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("Resetting scrim replays.", scrim.state);
         scrim.replayUploadResponses = [];
@@ -750,6 +761,7 @@ export class ScrimInternalService implements IScrimInternalService {
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
+        delete scrim.resetReplaysReason;
         return true;
     }
 
@@ -909,5 +921,23 @@ export class ScrimInternalService implements IScrimInternalService {
             await this.dls.reportException(e, "Failed to getReplayErrorMessage");
             return undefined;
         }
+    }
+
+    private pGen = new PasswordGenerator();
+}
+
+class PasswordGenerator {
+    private availablePasswords: Array<number>;
+
+    constructor() {
+        const tempSet = new Set<number>();
+        while (tempSet.size < 1000) {
+            tempSet.add(Math.floor(Math.random() * 90000) + 10000);
+        }
+        this.availablePasswords = [...tempSet];
+    }
+
+    get(scrimId: number): string {
+        return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
     }
 }
