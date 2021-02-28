@@ -7,13 +7,16 @@ import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 import {Job} from "bullmq";
 import {IPlayerService} from "../Player/PlayerService";
 import {MikroORM} from "@mikro-orm/core";
-import {ScrimInput} from "../../models/db/Scrim/Scrim.inputs";
-import {SeriesInput} from "../../models/db/Series/Series.inputs";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ISeriesService} from "../Series/SeriesService";
 import {IScrimService} from "./ScrimService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Client} from "@typeit/discord";
+import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import {Scrim} from "../../models/db/Scrim/Scrim.type";
+import {Series} from "../../models/db/Series/Series.type";
+import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
+import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 
 export interface IScrimManagerService {
     /**
@@ -155,29 +158,65 @@ export class ScrimManagerService implements IScrimManagerService {
             ? author
             : await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId);
 
-        const scrimInput = new ScrimInput();
-        scrimInput.mode = scrim.mode;
-        scrimInput.author = author.id;
-        scrimInput.type = scrim.scrimType;
-        scrimInput.baseScrimPoints = 5;
-        scrimInput.host = host?.id ?? author.id;
-        const dbScrim = await this.scrimService.createScrim(scrimInput);
+        // Create Scrim
+        const dbScrim: Scrim = await this.orm.em.create(Scrim, {
+            mode: scrim.mode,
+            author: author.id,
+            type: scrim.scrimType,
+            baseScrimPoints: 5,
+            host: host.id
+        });
+        // Create series
+        const dbSeries: Series = await this.orm.em.create(Series, {
+            league: scrim.league,
+            submission_timestamp: new Date(),
+            scrim: dbScrim,
+        });
 
-        const seriesInput = new SeriesInput();
-        seriesInput.league = scrim.league;
-        seriesInput.submission_timestamp = new Date();
-        seriesInput.scheduled_time = new Date(scrim.createdTime);
-        seriesInput.scrim = dbScrim.id;
-        const dbSeries = await this.seriesService.createSeries(seriesInput);
+        const seriesReplays = await Promise.all(scrim.seriesReplays.map(async (sr) => {
+            if(!sr.teamStatsArray) {
+                console.log("Expected team stats array!");
+                console.log(sr);
+                throw new Error("Expected team stats array!");
+            }
+            const teamStats: TeamCoreStats[] = sr.teamStatsArray.map(tsa => this.orm.em.create(TeamCoreStats, tsa));
 
-        for (const seriesReplay of scrim.seriesReplays) {
-            seriesReplay.series = dbSeries;
-            const dbSeriesReplay = this.orm.em.create(SeriesReplay, seriesReplay);
-            dbSeriesReplay.playerExtraStats.getItems().forEach(pes => {
-                pes.coreStats = dbSeriesReplay.playerCoreStats.getItems().filter((pcs) => pcs.player.id === pes.player.id)[0];
+            if(!sr.playerCoreStatsArray) {
+                console.log("Expected player core stats array!");
+                console.log(sr);
+                throw new Error("Expected player core stats array!");
+            }
+            const playerCoreStats: PlayerStatsCore[] = sr.playerCoreStatsArray.map(pcs => this.orm.em.create(PlayerStatsCore, pcs));
+
+            if(!sr.playerExtraStatsArray) {
+                console.log("Expected player stats array!");
+                console.log(sr);
+                throw new Error("Expected player stats array!");
+            }
+            const playerExtraStats: PlayerStats[] = sr.playerExtraStatsArray.map(pxs => {
+                const pcs = playerCoreStats.find(pcs => {
+                    // Serialization / Deserialization is a *real* pain in the ass...
+                    return pcs.player.id === (pxs.player as unknown as number);
+                });
+                if(!pcs) {
+                    throw new Error("No matching player core stats found!");
+                }
+                pxs.coreStats = pcs;
+                return this.orm.em.create(PlayerStats, pxs);
+
             });
-            await this.orm.em.persistAndFlush(dbSeriesReplay);
-        }
+
+            return this.orm.em.create(SeriesReplay, {
+                ...sr,
+                series: dbSeries,
+                ncp: false,
+                teamStats,
+                playerCoreStats,
+                playerExtraStats
+            });
+        }));
+
+        await this.orm.em.persistAndFlush([dbSeries, ...seriesReplays]);
 
         this.logScrim(scrim, `${scrim.state} Scrim saved to database.`);
         return true;
