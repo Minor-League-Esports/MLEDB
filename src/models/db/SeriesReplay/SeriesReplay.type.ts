@@ -74,15 +74,21 @@ export class SeriesReplay extends BaseEntity{
     @Field(() => Date)
     played: Date;
 
-    @OneToMany(() => TeamCoreStats, tcs => tcs.replay, { serializer: v => v.toJSON() })
+    @OneToMany(() => TeamCoreStats, tcs => tcs.replay, { serializer: v => v.toJSON(), serializedName: "teamStatsArray" })
     @Field(() => [TeamCoreStats])
     teamStats = new Collection<TeamCoreStats>(this);
 
-    @OneToMany(() => PlayerStatsCore, psc => psc.replay, { serializer: v => v.toJSON() })
+    teamStatsArray?: Array<TeamCoreStats>;
+
+    @OneToMany(() => PlayerStatsCore, psc => psc.replay, { serializer: v => v.toJSON(), serializedName: "playerCoreStatsArray" })
     @Field(() => [PlayerStatsCore])
     playerCoreStats = new Collection<PlayerStatsCore>(this);
 
-    @OneToMany(() => PlayerStats, ps => ps.replay, { serializer: v => v.toJSON() })
+    playerCoreStatsArray?: Array<PlayerStatsCore>;
+
+    @OneToMany(() => PlayerStats, ps => ps.replay, { serializer: v => v.toJSON(), serializedName: "playerExtraStatsArray" })
     @Field(() => [PlayerStats])
     playerExtraStats = new Collection<PlayerStats>(this);
+
+    playerExtraStatsArray?: Array<PlayerStats>;
 }

@@ -63,7 +63,7 @@ export class PlayerStatsCore extends BaseEntity{
     @Field(() => Boolean)
     mvp: boolean;
 
-    @Property()
+    @Property({columnType: "real"})
     @Field(() => Number)
     mvpr: number;
 

@@ -30,7 +30,7 @@ class SeriesPlayerRecord {
         for (const replay of replays) {
             // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
             // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
-            for (const player of replay.playerCoreStats as unknown as Array<PlayerStatsCore>) {
+            for (const player of replay.playerCoreStatsArray as Array<PlayerStatsCore>) {
                 if (player.player.discordId !== this.player.discordId) {
                     continue;
                 }
@@ -129,7 +129,7 @@ export class ScrimPendingService implements IScrimPendingService {
                     `${replays.map(e => {
                         // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
                         // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
-                        const teamStats = e.teamStats as unknown as Array<TeamCoreStats>; 
+                        const teamStats = e.teamStatsArray as unknown as Array<TeamCoreStats>; 
                         return `${e.winningColor} ${teamStats.map(t => t.goals).sort((a, b) => a - b).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
                     }).join("\n")}`,
                     true
