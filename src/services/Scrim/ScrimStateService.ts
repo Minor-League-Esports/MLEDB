@@ -17,6 +17,8 @@ import {IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IPlayerService} from "../Player/PlayerService";
 import {IScrimChannelService} from "./ScrimChannelService";
 
+export type ScrimStateFunction = (scrim: ScrimInternal) => Promise<void>;
+
 export interface IScrimStateService {
 
     /**
@@ -28,7 +30,7 @@ export interface IScrimStateService {
     /**
      * Discern the safest state to start at using the scrim's current state.
      */
-    start: (scrim: ScrimInternal) => Promise<void>;
+    start: ScrimStateFunction;
 
     /**
      * Save a copy of the scrim to Redis so we can restart ongoing scrims if the app goes down.
@@ -67,31 +69,115 @@ export class ScrimStateService implements IScrimStateService {
     private scrimQueue: ScheduledQueue;
     private scrimQueuePromise: Promise<void>;
     private jobHandlerMap: Map<ScrimState, CallableFunction>;
+    /**
+     * Send the setupMessage, update scrim settings, then collect more settings or move on.
+     */
+    private checkSettings: ScrimStateFunction = ScrimStateFuncs.checkSettings;
+    /**
+     * Collect a new setting and then loop back into CHECK_SETTINGS.
+     */
+    private collectSettings: ScrimStateFunction = ScrimStateFuncs.collectSettings;
+    /**
+     * Send the queueMessage, update scrim settings, then collect more players or move on.
+     */
+    private checkPlayers: ScrimStateFunction = ScrimStateFuncs.checkPlayers;
+    /**
+     * Collect a new player and then loop back into CHECK_PLAYERS.
+     */
+    private collectPlayers: ScrimStateFunction = ScrimStateFuncs.collectPlayers;
+    /**
+     * Ping the reactor asking for them to ping their teammates.
+     * Collect a single message and then loop back into CHECK_PLAYERS.
+     */
+    private collectPings: ScrimStateFunction = ScrimStateFuncs.collectPings;
+    /**
+     * Collect reactions from all pinged players.
+     * Once we collect enough reactions, or we time out, loop back into CHECK_PLAYERS
+     */
+    private confirmPings: ScrimStateFunction = ScrimStateFuncs.confirmPings;
+    /**
+     * Generate teams, game order, and lobby info. Send lobby DMs to all players.
+     */
+    private full: ScrimStateFunction = ScrimStateFuncs.full;
+    /**
+     * Close the scrim.
+     */
+    private empty: ScrimStateFunction = ScrimStateFuncs.empty;
+    /**
+     * Step through collecting, uploading, downloading, and verifying replays.
+     * Once complete, save the scrim to the database.
+     *
+     * If any replays are errored after processing, scrap our collection and ask for replays again.
+     */
+    private checkReplays: ScrimStateFunction = ScrimStateFuncs.checkReplays;
+    /**
+     * Perform clean up on failed replays, and send a DM to the submitter with a reason for failure.
+     */
+    private resetReplays: ScrimStateFunction = ScrimStateFuncs.resetReplays;
+    /**
+     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
+     */
+    private awaitingReplays: ScrimStateFunction = ScrimStateFuncs.awaitingReplays;
+    /**
+     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
+     */
+    private collectReplays: ScrimStateFunction = ScrimStateFuncs.collectReplays;
+    /**
+     * Try to download replays and save the data.
+     */
+    private pullReplays: ScrimStateFunction = ScrimStateFuncs.pullReplays;
+    /**
+     * Perform internal verifications of replays.
+     *
+     * TODO: Check lineups to ensure we have all the correct games.
+     * TODO: Check timestamps to ensure replays are not stale.
+     */
+    private verifyReplays: ScrimStateFunction = ScrimStateFuncs.verifyReplays;
+    /**
+     * Ask the player to verify that the replays appear correct.
+     */
+    private confirmReplays: ScrimStateFunction = ScrimStateFuncs.confirmReplays;
+    /**
+     * Save the scrim to the database.
+     */
+    private saveScrim: ScrimStateFunction = ScrimStateFuncs.saveScrim;
+    /**
+     * Ensure there is a cancel reason set.
+     */
+    private cancel: ScrimStateFunction = ScrimStateFuncs.cancel;
+    /**
+     * Clean up all the messages we left around.
+     * Purge the scrim from redis.
+     *
+     * TODO: Post replay results somewhere, if available.
+     */
+    private done: ScrimStateFunction = ScrimStateFuncs.done;
+
     constructor() {
         this.scrimQueuePromise = import("../../jobs/Scrim/Scrim.Queue").then(({ScrimQueue}) => {
             this.scrimQueue = ScrimQueue;
         });
-        
+
         this.jobHandlerMap = new Map<ScrimState, CallableFunction>(
             [
-                [ScrimState.CHECK_SETTINGS      , this.checkSettings],
-                [ScrimState.COLLECT_SETTINGS    , this.collectSettings],
-                [ScrimState.CHECK_PLAYERS       , this.checkPlayers],
-                [ScrimState.COLLECT_PLAYERS     , this.collectPlayers],
-                [ScrimState.COLLECT_PINGS       , this.collectPings],
-                [ScrimState.CONFIRM_PINGS       , this.confirmPings],
-                [ScrimState.FULL                , this.full],
-                [ScrimState.EMPTY               , this.empty],
-                [ScrimState.CHECK_REPLAYS       , this.checkReplays],
-                [ScrimState.RESET_REPLAYS       , this.resetReplays],
-                [ScrimState.AWAITING_REPLAYS    , this.awaitingReplays],
-                [ScrimState.COLLECT_REPLAYS     , this.collectReplays],
-                [ScrimState.PULL_REPLAYS        , this.pullReplays],
-                [ScrimState.VERIFY_REPLAYS      , this.verifyReplays],
-                [ScrimState.CONFIRM_REPLAYS     , this.confirmReplays],
-                [ScrimState.SAVE_SCRIM          , this.saveScrim],
-                [ScrimState.CANCEL              , this.cancel],
-                [ScrimState.DONE                , this.done]
+                [ScrimState.CHECK_SETTINGS, this.checkSettings],
+                [ScrimState.COLLECT_SETTINGS, this.collectSettings],
+                [ScrimState.CHECK_PLAYERS, this.checkPlayers],
+                [ScrimState.COLLECT_PLAYERS, this.collectPlayers],
+                [ScrimState.COLLECT_PINGS, this.collectPings],
+                [ScrimState.CONFIRM_PINGS, this.confirmPings],
+                [ScrimState.FULL, this.full],
+                [ScrimState.EMPTY, this.empty],
+                [ScrimState.CHECK_REPLAYS, this.checkReplays],
+                [ScrimState.RESET_REPLAYS, this.resetReplays],
+                [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
+                [ScrimState.COLLECT_REPLAYS, this.collectReplays],
+                [ScrimState.PULL_REPLAYS, this.pullReplays],
+                [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
+                [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
+                [ScrimState.SAVE_SCRIM, this.saveScrim],
+                [ScrimState.CANCEL, this.cancel],
+                [ScrimState.DONE, this.done]
             ]
         );
     }
@@ -161,7 +247,7 @@ export class ScrimStateService implements IScrimStateService {
         switch (state) {
             // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
-            // I promise the 4:20 thing was a coincidence. 
+            // I promise the 4:20 thing was a coincidence.
             case ScrimState.CHECK_REPLAYS:
             case ScrimState.PULL_REPLAYS:
                 return {
@@ -179,114 +265,12 @@ export class ScrimStateService implements IScrimStateService {
         }
     }
 
-    getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction> => { 
+    getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction> => {
         const handler = this.jobHandlerMap.get(scrim.state);
         if (handler) {
             return handler;
-        }
-        else { 
+        } else {
             throw new Error(`${scrim.state} No job handler found, please assign one in the ScrimStateService.`);
         }
     }
-
-    /**
-     * Send the setupMessage, update scrim settings, then collect more settings or move on.
-     */
-    private checkSettings = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.checkSettings(this, scrim);
-
-    /**
-     * Collect a new setting and then loop back into CHECK_SETTINGS.
-     */
-    private collectSettings = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.collectSettings(this, scrim);
-
-    /**
-     * Send the queueMessage, update scrim settings, then collect more players or move on.
-     */
-    private checkPlayers = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.checkPlayers(this, scrim);
-
-    /**
-     * Collect a new player and then loop back into CHECK_PLAYERS.
-     */
-    private collectPlayers = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.collectPlayers(this, scrim);
-
-    /**
-     * Ping the reactor asking for them to ping their teammates.
-     * Collect a single message and then loop back into CHECK_PLAYERS.
-     */
-    private collectPings = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.collectPings(this, scrim);
-
-    /**
-     * Collect reactions from all pinged players.
-     * Once we collect enough reactions, or we time out, loop back into CHECK_PLAYERS
-     */
-    private confirmPings = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.confirmPings(this, scrim);
-
-    /**
-     * Generate teams, game order, and lobby info. Send lobby DMs to all players.
-     */
-    private full = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.full(this, scrim);
-
-    /**
-     * Close the scrim.
-     */
-    private empty = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.empty(this, scrim);
-
-    /**
-     * Step through collecting, uploading, downloading, and verifying replays.
-     * Once complete, save the scrim to the database.
-     *
-     * If any replays are errored after processing, scrap our collection and ask for replays again.
-     */
-    private checkReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.checkReplays(this, scrim);
-
-    /**
-     * Perform clean up on failed replays, and send a DM to the submitter with a reason for failure.
-     */
-    private resetReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.resetReplays(this, scrim);
-
-    /**
-     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
-     */
-    private awaitingReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.awaitingReplays(this, scrim);
-
-    /**
-     * this happens in a command because we need the command message and passing it down the existing chain is awkward.
-     */
-    private collectReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.collectReplays(this, scrim);
-
-    /**
-     * Try to download replays and save the data.
-     */
-    private pullReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.pullReplays(this, scrim);
-
-    /**
-     * Perform internal verifications of replays.
-     * 
-     * TODO: Check lineups to ensure we have all the correct games.
-     * TODO: Check timestamps to ensure replays are not stale.
-     */
-    private verifyReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.verifyReplays(this, scrim);
-
-    /**
-     * Ask the player to verify that the replays appear correct.
-     */
-    private confirmReplays = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.confirmReplays(this, scrim);
-
-    /**
-     * Save the scrim to the database.
-     */
-    private saveScrim = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.saveScrim(this, scrim);
-
-    /**
-     * Ensure there is a cancel reason set.
-     */
-    private cancel = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.cancel(this, scrim);
-
-    /**
-     * Clean up all the messages we left around.
-     * Purge the scrim from redis.
-     *
-     * TODO: Post replay results somewhere, if available.
-     */
-    private done = (scrim: ScrimInternal): Promise<void> => ScrimStateFuncs.done(this, scrim);
 }
