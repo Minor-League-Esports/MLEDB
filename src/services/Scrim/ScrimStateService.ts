@@ -67,6 +67,8 @@ export class ScrimStateService implements IScrimStateService {
 
     private scrimQueue: ScheduledQueue;
     private scrimQueuePromise: Promise<void>;
+    private statePromise: Promise<void>;
+
     private jobHandlerMap: Map<ScrimState, CallableFunction>;
     /**
      * Send the setupMessage, update scrim settings, then collect more settings or move on.
@@ -180,7 +182,7 @@ export class ScrimStateService implements IScrimStateService {
             ]
         );
 
-        import("./ScrimStates/ScrimStateFuncs").then(({ScrimStateFuncs}) => {
+        this.statePromise = import("./ScrimStates/ScrimStateFuncs").then(({ScrimStateFuncs}) => {
             this.checkSettings = ScrimStateFuncs.checkSettings;
             this.collectSettings = ScrimStateFuncs.collectSettings;
             this.checkPlayers = ScrimStateFuncs.checkPlayers;
@@ -203,6 +205,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     onReady = async (): Promise<void> => {
+        await this.statePromise;
         await this.dls.debug("Initializing scrims...");
 
         const scrims = await this.sms.getAllScrims();
@@ -222,6 +225,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     start = async (scrim: ScrimInternal): Promise<void> => {
+        await this.statePromise;
         switch (scrim.state ?? ScrimState.CHECK_SETTINGS) {
             case ScrimState.CHECK_SETTINGS:
             case ScrimState.COLLECT_SETTINGS:
@@ -256,6 +260,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     queueJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
+        await this.statePromise;
         await this.sis.setState(scrim, state);
         await this.sms.saveScrimToRedis(scrim);
 
@@ -264,6 +269,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     getJobOpts = async (state: ScrimState): Promise<JobsOptions> => {
+        await this.statePromise;
         switch (state) {
             // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
@@ -286,6 +292,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction> => {
+        await this.statePromise;
         const handler = this.jobHandlerMap.get(scrim.state);
         if (handler) {
             return handler;
