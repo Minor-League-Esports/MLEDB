@@ -159,28 +159,6 @@ export class ScrimStateService implements IScrimStateService {
             this.scrimQueue = ScrimQueue;
         });
 
-        this.jobHandlerMap = new Map<ScrimState, CallableFunction>(
-            [
-                [ScrimState.CHECK_SETTINGS, this.checkSettings],
-                [ScrimState.COLLECT_SETTINGS, this.collectSettings],
-                [ScrimState.CHECK_PLAYERS, this.checkPlayers],
-                [ScrimState.COLLECT_PLAYERS, this.collectPlayers],
-                [ScrimState.COLLECT_PINGS, this.collectPings],
-                [ScrimState.CONFIRM_PINGS, this.confirmPings],
-                [ScrimState.FULL, this.full],
-                [ScrimState.EMPTY, this.empty],
-                [ScrimState.CHECK_REPLAYS, this.checkReplays],
-                [ScrimState.RESET_REPLAYS, this.resetReplays],
-                [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
-                [ScrimState.COLLECT_REPLAYS, this.collectReplays],
-                [ScrimState.PULL_REPLAYS, this.pullReplays],
-                [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
-                [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
-                [ScrimState.SAVE_SCRIM, this.saveScrim],
-                [ScrimState.CANCEL, this.cancel],
-                [ScrimState.DONE, this.done]
-            ]
-        );
 
         this.statePromise = import("./ScrimStates/ScrimStateFuncs").then(({ScrimStateFuncs}) => {
             this.checkSettings = ScrimStateFuncs.checkSettings;
@@ -201,6 +179,28 @@ export class ScrimStateService implements IScrimStateService {
             this.saveScrim = ScrimStateFuncs.saveScrim;
             this.cancel = ScrimStateFuncs.cancel;
             this.done = ScrimStateFuncs.done;
+            this.jobHandlerMap = new Map<ScrimState, CallableFunction>(
+                [
+                    [ScrimState.CHECK_SETTINGS, this.checkSettings],
+                    [ScrimState.COLLECT_SETTINGS, this.collectSettings],
+                    [ScrimState.CHECK_PLAYERS, this.checkPlayers],
+                    [ScrimState.COLLECT_PLAYERS, this.collectPlayers],
+                    [ScrimState.COLLECT_PINGS, this.collectPings],
+                    [ScrimState.CONFIRM_PINGS, this.confirmPings],
+                    [ScrimState.FULL, this.full],
+                    [ScrimState.EMPTY, this.empty],
+                    [ScrimState.CHECK_REPLAYS, this.checkReplays],
+                    [ScrimState.RESET_REPLAYS, this.resetReplays],
+                    [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
+                    [ScrimState.COLLECT_REPLAYS, this.collectReplays],
+                    [ScrimState.PULL_REPLAYS, this.pullReplays],
+                    [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
+                    [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
+                    [ScrimState.SAVE_SCRIM, this.saveScrim],
+                    [ScrimState.CANCEL, this.cancel],
+                    [ScrimState.DONE, this.done]
+                ]
+            );
         });
     }
 
