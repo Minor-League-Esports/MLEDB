@@ -1,8 +1,19 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {ScrimStateService} from "../ScrimStateService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { IScrimStateService } from "../ScrimStateService";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 
-export const saveScrim = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    await sss.sms.saveScrimToDatabase(scrim);
-    await sss.queueJob(scrim, ScrimState.DONE);
-};
+class SaveScrimScrimState {
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
+
+    saveScrim = async (scrim: ScrimInternal): Promise<void> => {
+        await this.sms.saveScrimToDatabase(scrim);
+        await this.sss.queueJob(scrim, ScrimState.DONE);
+    };
+}
+
+const _scrimStateFunc = new SaveScrimScrimState();
+export const saveScrim = _scrimStateFunc.saveScrim.bind(_scrimStateFunc);

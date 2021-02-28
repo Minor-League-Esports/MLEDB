@@ -1,16 +1,30 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {ScrimStateService} from "../ScrimStateService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimPendingService } from "../ScrimPendingService";
+import { IScrimStateService } from "../ScrimStateService";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 
-export const verifyReplays = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    try {
-        await sss.scrimPendingService.getReplayConfirmationEmbed(scrim);
-    }
-    catch (e) {
-        throw new Error("Failed to generate confirmation message.");
-    }
+class AwaitingReplaysScrimState {
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
 
-    await sss.sis.setReplaysVerified(scrim);
-    await sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
-    return;
-};
+    verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
+        try {
+            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
+        }
+        catch (e) {
+            throw new Error("Failed to generate confirmation message.");
+        }
+
+        await this.sis.setReplaysVerified(scrim);
+        await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
+        return;
+    };
+
+}
+
+const _scrimStateFunc = new AwaitingReplaysScrimState();
+export const verifyReplays = _scrimStateFunc.verifyReplays.bind(_scrimStateFunc);

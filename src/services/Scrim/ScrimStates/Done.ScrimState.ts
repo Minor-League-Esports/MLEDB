@@ -1,37 +1,55 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimStateService} from "../ScrimStateService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { lazyInject } from "../../inversify.config";
+import { IDiscordLogService } from "../../DiscordLog/DiscordLogService";
+import { Client } from "@typeit/discord";
+import { TYPES } from "../../types";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { IScrimQueuingService } from "../ScrimQueuingService";
 
-export const done = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    Promise.all([
-        sss.sis.getSetupMessage(scrim),
-        sss.sis.getQueueMessage(scrim),
-        sss.sis.getPendingMessage(scrim),
-        sss.sis.getReplayMessage(scrim),
-        sss.sis.getReplayErrorMessage(scrim)
-    ]).then(messages => {
-        for (const m of messages) {
-            if (m?.deletable) {
-                m.delete();
+class DoneScrimState {
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
+    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+
+    done = async (scrim: ScrimInternal): Promise<void> => {
+        Promise.all([
+            this.sis.getSetupMessage(scrim),
+            this.sis.getQueueMessage(scrim),
+            this.sis.getPendingMessage(scrim),
+            this.sis.getReplayMessage(scrim),
+            this.sis.getReplayErrorMessage(scrim)
+        ]).then(messages => {
+            for (const m of messages) {
+                if (m?.deletable) {
+                    m.delete();
+                }
+            }
+        }).catch(async e => {
+            await this.dls.reportException(e, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
+        });
+
+        if (scrim.cancelReason) {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancelReason, {
+                        title: "Scrim cancelled."
+                    }));
             }
         }
-    }).catch(async e => {
-        await sss.dls.reportException(e, `${scrim.state} ${(await sss.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
-    });
-
-    if (scrim.cancelReason) {
-        for (const playerDiscordId of scrim.playerDiscordIds) {
-            (await sss.discordClient.users.fetch(playerDiscordId))
-                ?.send(await sss.scrimQueuingService.getGenericEmbed(scrim, scrim.cancelReason, {
-                    title: "Scrim cancelled."
-                }));
+        else {
+            for (const playerDiscordId of scrim.playerDiscordIds) {
+                (await this.discordClient.users.fetch(playerDiscordId))
+                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, "Scrim completed."));
+            }
         }
-    }
-    else {
-        for (const playerDiscordId of scrim.playerDiscordIds) {
-            (await sss.discordClient.users.fetch(playerDiscordId))
-                ?.send(await sss.scrimQueuingService.getGenericEmbed(scrim, "Scrim completed."));
-        }
-    }
 
-    await sss.sms.purgeScrim(scrim);
-};
+        await this.sms.purgeScrim(scrim);
+    };
+
+}
+
+const _scrimStateFunc = new DoneScrimState();
+export const done = _scrimStateFunc.done.bind(_scrimStateFunc);

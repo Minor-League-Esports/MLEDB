@@ -1,88 +1,106 @@
-import {League} from "../../../models/db/Enums/League";
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {ScrimStateService} from "../ScrimStateService";
+import {lazyInject} from "../../inversify.config";
+import {TYPES} from "../../types";
+import {IScrimChannelService} from "../ScrimChannelService";
+import {IScrimCollectorService} from "../ScrimCollectorService";
+import {IScrimInternalService} from "../ScrimInternalService";
+import {IScrimQueuingService} from "../ScrimQueuingService";
+import {IScrimStateService} from "../ScrimStateService";
+import {League} from "../../../models/db/Enums/League";
 
-export const checkPlayers = async (sss: ScrimStateService, scrim: ScrimInternal): Promise<void> => {
-    // We need to prep the queue message if it doesn't exist
-    let queueMessage = await sss.sis.getQueueMessage(scrim);
-    if (!queueMessage) {
-        queueMessage = await (await sss.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-            .send(await sss.scrimQueuingService.getQueuingEmbed(scrim));
-        await sss.sis.setQueueMessage(scrim, queueMessage);
-        sss.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
-    }
+class CheckPlayersScrimState {
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
+    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
 
-    // Check if we have any collections, and apply relevant settings.
-    const collected = await sss.sis.getCollected(scrim);
-    if (collected.length) {
-        switch (scrim.lastState) {
-            case ScrimState.CONFIRM_PINGS:
-                await sss.scrimCollectorService.applyConfirmPings(scrim);
-                break;
-
-            case ScrimState.COLLECT_PINGS:
-                await sss.scrimCollectorService.applyCollectPings(scrim);
-                break;
-
-            case ScrimState.COLLECT_PLAYERS:
-                await sss.scrimCollectorService.applyCollectPlayer(scrim);
-                break;
+    checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
+        // We need to prep the queue message if it doesn't exist
+        let queueMessage = await this.sis.getQueueMessage(scrim);
+        if (!queueMessage) {
+            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
+                .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.sis.setQueueMessage(scrim, queueMessage);
+            this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
         }
-    }
 
-    // Check to see if applying collections requires cancellation.
-    if (scrim.cancelReason) {
-        await sss.queueJob(scrim, ScrimState.CANCEL);
-        return;
-    }
+        // Check if we have any collections, and apply relevant settings.
+        const collected = await this.sis.getCollected(scrim);
+        if (collected.length) {
+            switch (scrim.lastState) {
+                case ScrimState.CONFIRM_PINGS:
+                    await this.scrimCollectorService.applyConfirmPings(scrim);
+                    break;
 
-    // Get confirmation if we already have the pings, otherwise get the pings.
-    // getCollectConfirmationFrom clears both of these fields when it's done.
-    if (await sss.sis.getCollectPingsFrom(scrim)) {
-        await sss.sis.getCollectConfirmationFrom(scrim)
-            ? await sss.queueJob(scrim, ScrimState.CONFIRM_PINGS)
-            : await sss.queueJob(scrim, ScrimState.COLLECT_PINGS);
-        return;
-    }
+                case ScrimState.COLLECT_PINGS:
+                    await this.scrimCollectorService.applyCollectPings(scrim);
+                    break;
 
-    // Update the queue message if necessary.
-    if (scrim.isDirty) {
-        await queueMessage.edit(await sss.scrimQueuingService.getQueuingEmbed(scrim));
-        await sss.sis.clean(scrim);
-    }
+                case ScrimState.COLLECT_PLAYERS:
+                    await this.scrimCollectorService.applyCollectPlayer(scrim);
+                    break;
+            }
+        }
 
-    // We only care about the scrim being empty if we're not hosted
-    if (!scrim.isHostedByAuthor &&
-        await sss.sis.isEmpty(scrim)) {
-        await sss.queueJob(scrim, ScrimState.EMPTY);
-        return;
-    }
+        // Check to see if applying collections requires cancellation.
+        if (scrim.cancelReason) {
+            await this.sss.queueJob(scrim, ScrimState.CANCEL);
+            return;
+        }
 
-    // We need to reset the host if they left
-    // We could also do sss in the following if statement to save some checks,
-    // but I do it here because we don't know if other things case about having a working host.
-    await sss.sis.setRandomHostIfNeeded(scrim);
+        // Get confirmation if we already have the pings, otherwise get the pings.
+        // getCollectConfirmationFrom clears both of these fields when it's done.
+        if (await this.sis.getCollectPingsFrom(scrim)) {
+            await this.sis.getCollectConfirmationFrom(scrim)
+                ? await this.sss.queueJob(scrim, ScrimState.CONFIRM_PINGS)
+                : await this.sss.queueJob(scrim, ScrimState.COLLECT_PINGS);
+            return;
+        }
 
-    // If we're full, move on.
-    if (await sss.sis.isFull(scrim)) {
-        await sss.sis.clearCollectConfirmationFrom(scrim);
-        await sss.sis.clearCollectPingsFrom(scrim);
-        await sss.queueJob(scrim, ScrimState.FULL);
-        return;
-    }
+        // Update the queue message if necessary.
+        if (scrim.isDirty) {
+            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await this.sis.clean(scrim);
+        }
 
-    // lastReactor gets set whenever someone joins or leaves,
-    // If lastReactor is not set when we reach sss, that means the
-    // COLLECT_PLAYERS collector timed out, and we want to cancel
-    if (scrim.lastReactor) {
-        await sss.sis.clearLastReactor(scrim);
-        await sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
-        return;
-    }
+        // We only care about the scrim being empty if we're not hosted
+        if (!scrim.isHostedByAuthor &&
+            await this.sis.isEmpty(scrim)) {
+            await this.sss.queueJob(scrim, ScrimState.EMPTY);
+            return;
+        }
 
-    // If we're here, that means the collector timed out and ran .finally()
-    // Since it timed out, we stop.
-    await sss.sis.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
-    await sss.queueJob(scrim, ScrimState.CANCEL);
-};
+        // We need to reset the host if they left
+        // We could also do sss in the following if statement to save some checks,
+        // but I do it here because we don't know if other things case about having a working host.
+        await this.sis.setRandomHostIfNeeded(scrim);
+
+        // If we're full, move on.
+        if (await this.sis.isFull(scrim)) {
+            await this.sis.clearCollectConfirmationFrom(scrim);
+            await this.sis.clearCollectPingsFrom(scrim);
+            await this.sss.queueJob(scrim, ScrimState.FULL);
+            return;
+        }
+
+        // lastReactor gets set whenever someone joins or leaves,
+        // If lastReactor is not set when we reach sss, that means the
+        // COLLECT_PLAYERS collector timed out, and we want to cancel
+        if (scrim.lastReactor) {
+            await this.sis.clearLastReactor(scrim);
+            await this.sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
+            return;
+        }
+
+        // If we're here, that means the collector timed out and ran .finally()
+        // Since it timed out, we stop.
+        await this.sis.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
+        await this.sss.queueJob(scrim, ScrimState.CANCEL);
+    };
+
+}
+
+const _scrimStateFunc = new CheckPlayersScrimState();
+export const checkPlayers = _scrimStateFunc.checkPlayers.bind(_scrimStateFunc);

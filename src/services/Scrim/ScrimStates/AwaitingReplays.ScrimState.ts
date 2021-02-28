@@ -13,5 +13,5 @@ class AwaitingReplaysScrimState {
     };
 }
 
-const _scrimState = new AwaitingReplaysScrimState();
-export const awaitingReplays = _scrimState.awaitingReplays.bind(_scrimState);
+const _scrimStateFunc = new AwaitingReplaysScrimState();
+export const awaitingReplays = _scrimStateFunc.awaitingReplays.bind(_scrimStateFunc);

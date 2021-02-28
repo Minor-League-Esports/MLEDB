@@ -1,9 +1,9 @@
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {IScrimStateService} from "../ScrimStateService";
 import {lazyInject} from "../../inversify.config";
-import {IScrimInternalService} from "../ScrimInternalService";
 import {TYPES} from "../../types";
+import {IScrimInternalService} from "../ScrimInternalService";
+import {IScrimStateService} from "../ScrimStateService";
 
 class CancelScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
@@ -17,5 +17,5 @@ class CancelScrimState {
     };
 }
 
-const css = new CancelScrimState();
-export const cancel = css.cancel.bind(css);
+const _scrimStateFunc = new CancelScrimState();
+export const cancel = _scrimStateFunc.cancel.bind(_scrimStateFunc);
