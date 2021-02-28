@@ -228,13 +228,13 @@ export class ScrimManagerService implements IScrimManagerService {
             (await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))))
                 .map(e => e.name)
                 .join(", ");
+        
         await this.dls.debug(
             `\`AUTHOR  :\` ${author}
-            \`HOST    :\` ${host}
-            \`PLAYERS :\` ${players}
-            \`STATE   :\` ${scrim.state}
-            \`TYPE    :\` ${scrim.scrimType}`,
-            title
+\`HOST    :\` ${host}
+\`PLAYERS :\` ${players}
+\`STATE   :\` ${scrim.state}
+\`TYPE    :\` ${scrim.scrimType}`, title
         );
     }
 }
