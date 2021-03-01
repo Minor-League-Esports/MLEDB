@@ -376,6 +376,11 @@ export abstract class ScheduleMatchCommand {
                             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
                         approvalMessage.edit(cancelEmbed);
                         approvalMessage.reactions.removeAll();
+
+                        const key = this.generateRedisKey(league, mode, channelId)
+                        console.log(key);
+                        this.Redis.del(key);
+                        
                         return [CollectorHelperExitStatus.DIE];
                     }
                     default: return [CollectorHelperExitStatus.WAIT];
