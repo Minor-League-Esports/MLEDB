@@ -19,9 +19,6 @@ export class TransactionNotificationService implements ITransactionNotificationS
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     async getTransactionChannel(): Promise<TextChannel>{
-        // console.log("Channel Map Service below this");
-        // console.log(this.channelMapService);
-
         const transactionChannelID = await this.channelMapService.getChannelIdByType(ChannelType.TRANSACTIONS);
         return await this.client.channels.fetch(transactionChannelID) as TextChannel;
     }
