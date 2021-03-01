@@ -229,7 +229,7 @@ export abstract class ScheduleMatchCommand {
         const editedApprovalEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle("Approve Series Scheduling")
+            .setTitle(`${Unicode.QUESTION} Approve Series Scheduling ${Unicode.QUESTION}`)
             .setDescription("Series time approved.")
             .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
             .addField("Series Time", this.momentToString(datetime))
@@ -241,7 +241,7 @@ export abstract class ScheduleMatchCommand {
         const approvedEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${await this.BrandingService.toProperCase(league)} League Series Confirmed`)
+            .setTitle(`${Unicode.CHECKMARK_GREEN} ${await this.BrandingService.toProperCase(league)} League Series Confirmed ${Unicode.CHECKMARK_GREEN}`)
             .setDescription("Series time confirmed.") // TODO how do they change a submitted/approved time?
             .addField("Match", `Match ${fixture.match.matchNumber}`, true)
             .addField("League", await this.BrandingService.toProperCase(league), true)
@@ -325,8 +325,9 @@ export abstract class ScheduleMatchCommand {
             const approvalEmbed = new MessageEmbed()
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                .setTitle("Approve Series Scheduling")
+                .setTitle(`${Unicode.QUESTION} Approve Series Scheduling ${Unicode.QUESTION}`)
                 .setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
+                .addField("League", await this.BrandingService.toProperCase(league))
                 .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
                 .addField("Series Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
@@ -347,20 +348,39 @@ export abstract class ScheduleMatchCommand {
             // Set up reaction collector
             const approvalCollector = new MultiMessageCollectorHelper(command);
             const approvalFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                if (reaction.emoji.name !== "✅") return [CollectorHelperExitStatus.WAIT];
 
-                const users = Array.from(reaction.users.cache.values());
+                switch (reaction.emoji.name) {
+                    case Unicode.CHECKMARK_GREEN: {
+                        const users = Array.from(reaction.users.cache.values());
                 
-                let hasHomeApproved = false;
-                let hasAwayApproved = false;
-                users.forEach(user => {
-                    hasHomeApproved ||= this.doesUserHaveRole(user, homeRole, channelRoles);
-                    hasAwayApproved ||= this.doesUserHaveRole(user, awayRole, channelRoles);
-                });
-                isApproved = (hasHomeApproved || !needHomeApproval) && (hasAwayApproved || !needAwayApproval);
+                        let hasHomeApproved = false;
+                        let hasAwayApproved = false;
+                        users.forEach(user => {
+                            hasHomeApproved ||= this.doesUserHaveRole(user, homeRole, channelRoles);
+                            hasAwayApproved ||= this.doesUserHaveRole(user, awayRole, channelRoles);
+                        });
+                        isApproved = (hasHomeApproved || !needHomeApproval) && (hasAwayApproved || !needAwayApproval);
+        
+                        if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
+                        else return [CollectorHelperExitStatus.WAIT];        
+                    }
+                    case Unicode.REJECT: {
+                        console.log(reaction.users);
+                        const user = reaction.users.cache.find(user => !user.bot);
+                        const cancelEmbed = new MessageEmbed()
+                            .setColor(await this.BrandingService.getColorByLeague(league))
+                            .setThumbnail(await this.BrandingService.getLeagueBadge(league))        
+                            .setTitle(`${Unicode.REJECT} Series Scheduling Rejected ${Unicode.REJECT}`)
+                            .setDescription(`${user} has rejected the ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())} series time proposed by ${command.author}.`)
+                            .addField("Proposed Time", this.momentToString(datetime))
+                            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+                        approvalMessage.edit(cancelEmbed);
+                        approvalMessage.reactions.removeAll();
+                        return [CollectorHelperExitStatus.DIE];
+                    }
+                    default: return [CollectorHelperExitStatus.WAIT];
+                }
 
-                if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
-                else return [CollectorHelperExitStatus.WAIT];
             };
 
             // Add collector to message
@@ -384,8 +404,9 @@ export abstract class ScheduleMatchCommand {
                 }
             });
 
-            // Add approval reaction
-            approvalMessage.react("✅");
+            // Add approval/rejection reactions
+            approvalMessage.react(Unicode.CHECKMARK_GREEN);
+            approvalMessage.react(Unicode.REJECT);
 
             approvalCollector.start();
         };
