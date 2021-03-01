@@ -9,6 +9,8 @@ export interface IDiscordLogService {
     warn(msg: string, title?: string): Promise<void>
     log(msg: string, title?: string): Promise<void>
     error(msg: string, title?: string): Promise<void>
+    reportException(e: Error, title: string): Promise<void>
+    debug(msg: string, title?: string): Promise<void>
 }
 
 @injectable()
@@ -16,15 +18,16 @@ export class DiscordLogService implements IDiscordLogService {
     @inject(TYPES.DiscordClient) client: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
-    
+    _debug: boolean = process.env.DEBUG === "true";
+
     async log(msg: string, title = ""): Promise<void> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         // Using old embed format to get around child process version differences.
         await fallbackChannel.send({embed: {
             color: "GREY",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date() // new Date() creates a new object with the current date and time
         }});
     }
@@ -34,8 +37,8 @@ export class DiscordLogService implements IDiscordLogService {
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
             color: "YELLOW",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
     }
@@ -45,10 +48,24 @@ export class DiscordLogService implements IDiscordLogService {
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
             color: "RED",
-            title: `${title}`,
-            description: `${msg}`,
+            title: `${title.substring(0, 256)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
-        await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        if(process.env.NODE_ENV == "production"){
+            await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        }
+    }
+
+    reportException(e: Error, title: string): Promise<void> {
+        return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
+    }
+
+    debug(msg: string, title?: string): Promise<void> {
+        if(this._debug) {
+            return this.log(msg,title);
+        } else {
+            return Promise.resolve();
+        }
     }
 }

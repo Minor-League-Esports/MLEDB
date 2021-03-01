@@ -96,10 +96,12 @@ export class TeamService implements ITeamService {
     }
 
     async getCaptains(team: Team): Promise<Array<Player>> {
+        if(!team.captains) return [];
         if (team.captains.isInitialized(true)) {
-            return team.captains.getItems().map(ttc => ttc.player);
+            //map the TeamToCaptain to its player, and filter out any undefined entries, then cast to Player[]
+            return team.captains.getItems().map(ttc => ttc.player).filter(p => p != undefined) as Player[];
         } else {
-            return (await team.captains.loadItems()).map(ttc => ttc.player);
+            return (await team.captains.loadItems()).map(ttc => ttc.player).filter(p => p != undefined) as Player[];
         }
     }
 

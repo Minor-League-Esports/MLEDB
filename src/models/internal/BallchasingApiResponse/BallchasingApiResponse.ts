@@ -126,7 +126,7 @@ export interface BallchasingApiPlayerStats {
 export interface BallchasingApiPlayer {
     start_time: number;
     end_time: number;
-    name: string;
+    name?: string;
     id: BallchasingApiPlayerId;
     mvp: boolean;
     car_id: number;
@@ -215,7 +215,7 @@ export interface BallchasingApiTeamStats {
 
 export interface BallchasingApiTeam {
     color: string;
-    name: string;
+    name?: string;
     players: BallchasingApiPlayer[];
     stats: BallchasingApiTeamStats;
 }
@@ -240,7 +240,7 @@ export interface BallchasingApiGroup {
 export interface BallchasingApiResponse {
     id: string;
     link: string;
-    created: Date;
+    created: string;
     uploader: BallchasingApiUploader;
     status: string;
     rocket_league_id: string;
@@ -261,7 +261,7 @@ export interface BallchasingApiResponse {
     overtime_seconds : number;
 
     season: number;
-    date: Date;
+    date: string;
     visibility: string;
 
     groups?: BallchasingApiGroup[];

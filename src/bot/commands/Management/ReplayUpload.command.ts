@@ -35,9 +35,9 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
     @Command("replays")
-    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER))
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Uploads a Replay File. Takes channel it is posted in for context."
     })
     @MLECommand()

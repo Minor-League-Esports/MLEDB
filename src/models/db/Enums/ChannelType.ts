@@ -1,14 +1,20 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
-export enum ChannelType{
+export enum ChannelType {
     // Special Cases
     // These are either abstract or hard-coded
-    DIRECT_MESSAGE,
-    FALLBACK,
+    DIRECT_MESSAGE = 0,
+    FALLBACK = 1,
+
     // Concrete Channel Types
     // i.e. #looking-for-game
-    GENERAL,
-    DEBUG,
+    GENERAL = 2,
+    DEBUG = 3,
+
+    // Scrim Channel Types
+    // Used for queuing / signing up / reporting
+    OPEN_SCRIMS_DEFAULT = 4,
+    PENDING_SCRIMS_DEFAULT = 5,
     TRANSACTIONS = 6,
 }
 

@@ -8,11 +8,13 @@ import {TeamCoreStats} from "../TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
 import {PlayerStats} from "../PlayerStats/PlayerStats.type";
 import {Color} from "../Enums/Color";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class SeriesReplay {
+export class SeriesReplay extends BaseEntity{
     constructor(input?: SeriesReplayInput) {
+        super();
         /*
             Assign all values from your CreateSeriesReplayInput here
         */
@@ -72,15 +74,21 @@ export class SeriesReplay {
     @Field(() => Date)
     played: Date;
 
-    @OneToMany(() => TeamCoreStats, tcs => tcs.replay)
+    @OneToMany(() => TeamCoreStats, tcs => tcs.replay, { serializer: v => v.toJSON(), serializedName: "teamStatsArray" })
     @Field(() => [TeamCoreStats])
     teamStats = new Collection<TeamCoreStats>(this);
 
-    @OneToMany(() => PlayerStatsCore, psc => psc.replay)
+    teamStatsArray?: Array<TeamCoreStats>;
+
+    @OneToMany(() => PlayerStatsCore, psc => psc.replay, { serializer: v => v.toJSON(), serializedName: "playerCoreStatsArray" })
     @Field(() => [PlayerStatsCore])
     playerCoreStats = new Collection<PlayerStatsCore>(this);
 
-    @OneToMany(() => PlayerStats, ps => ps.replay)
+    playerCoreStatsArray?: Array<PlayerStatsCore>;
+
+    @OneToMany(() => PlayerStats, ps => ps.replay, { serializer: v => v.toJSON(), serializedName: "playerExtraStatsArray" })
     @Field(() => [PlayerStats])
     playerExtraStats = new Collection<PlayerStats>(this);
+
+    playerExtraStatsArray?: Array<PlayerStats>;
 }

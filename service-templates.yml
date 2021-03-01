@@ -8,6 +8,16 @@ services:
       - NODE_ENV
     volumes:
       - "./src:/app/src"
+
+  node_template:
+    build:
+      context: .
+      dockerfile: Dockerfile_12
+    environment:
+      - NODE_ENV
+    volumes:
+    - "./src:/app/src"
+
   bot_template:
     build:
       context: .

@@ -52,6 +52,7 @@ export abstract class FilesCommand {
         await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
 
         const collector = new MultiMessageCollectorHelper(command);
+
         const messages: Message[] = [];
         const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {

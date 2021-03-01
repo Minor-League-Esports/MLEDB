@@ -1,5 +1,5 @@
-import {inject, injectable} from "inversify";
-import {MikroORM} from "@mikro-orm/core";
+import { inject, injectable } from "inversify";
+import { MikroORM } from "@mikro-orm/core";
 import { League } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { Player } from "../../models/db/Player/Player.type";
@@ -68,11 +68,11 @@ export class TeamManagementService implements ITeamManagementService {
         return team;
 
     }
-    
+
     async removeAssistantGeneralManager(team: Team, mode: Mode): Promise<Team> {
-        if(mode == Mode.DOUBLES){
+        if (mode == Mode.DOUBLES) {
             team.doublesAssistantGeneralManager = undefined;
-        } else if(mode == Mode.STANDARD){
+        } else if (mode == Mode.STANDARD) {
             team.standardAssistantGeneralManager = undefined;
         } else {
             throw new Error("Mode is invalid, must be doubles or standard.");
@@ -95,17 +95,21 @@ export class TeamManagementService implements ITeamManagementService {
         await team.captains.loadItems();
         return team;
     }
-    
+
     async removeCaptain(team: Team, league: League): Promise<Team> {
         const teamToCaptainInput = new TeamToCaptainInput();
         teamToCaptainInput.league = league;
         teamToCaptainInput.player = undefined;
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        if(!captain){
+        if(!captain || ! captain.player){
             throw new Error(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
         } else {
-            await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
+            try{
+                await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
+            } catch(e) {
+                throw new Error("Player already has a captain position, remove them from their current position before assigning a new one.");
+            }
         }
         await team.captains.loadItems();
         return team;

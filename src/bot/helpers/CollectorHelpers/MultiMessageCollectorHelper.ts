@@ -1,42 +1,32 @@
+import {Message, MessageReaction, User} from "discord.js";
 import {
-    DMChannel,
-    Message,
-    MessageCollector,
-    MessageReaction,
-    NewsChannel,
-    ReactionCollector,
-    TextChannel, User
-} from "discord.js";
-import {
+    CollectorFilterFunction,
+    CollectorFinalFunction,
     CollectorFunctionArgs,
     CollectorFunctionInputArgs,
-    CollectorFinalFunction,
-    CollectorHelperOptions,
     CollectorHelperExitStatus,
     CollectorHelperFunction,
+    CollectorHelperOptions,
     CollectorType
 } from "./index";
 import {ReactionCollectorHelper} from "./ReactionCollectorHelpers";
 import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
-import {CommandMessage} from "@typeit/discord";
 
 
 export class MultiMessageCollectorHelper {
-    private channel: TextChannel | DMChannel | NewsChannel;
     private readonly authorId: string;
-    defaultFilterFunctions = {
+    defaultFilterFunctions: Record<CollectorType, CollectorFilterFunction> = {
         [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
         [CollectorType.REACTION]: (reaction: MessageReaction, user: User): boolean => {
             return !user.bot;
         }
     }
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
-    private collector: MessageCollector | ReactionCollector;
     private finalFunction: CollectorFinalFunction;
-    private readonly initiator: CommandMessage;
+    private readonly initiator: Message;
+    private resolve: ()=>void;
 
-    constructor(initiator: CommandMessage) {
-        this.channel = initiator.channel;
+    constructor(initiator: Message) {
         this.authorId = initiator.author.id;
         this.initiator = initiator;
         this.finalFunction = () => {
@@ -48,8 +38,17 @@ export class MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
+            max: 0,
             func,
-            filter: this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE],
+            filter: (m: Message | MessageReaction, u?: User) => {
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-ignore
+                const output = this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE](m, u);
+                if(!output) {
+                    console.debug("Message failed filter test on MultiMessageCollectorHelper!");
+                }
+                return output;
+            },
             opts
         }, args);
         this.functions = [funcPair, ...this.functions];
@@ -60,7 +59,7 @@ export class MultiMessageCollectorHelper {
         this.finalFunction = func;
     }
 
-    start(): void {
+    start(): Promise<void> {
         if (this.functions.length) {
             const funcPair = this.functions.pop();
             if (funcPair) { // If this isn't hit something is very very wrong
@@ -68,36 +67,42 @@ export class MultiMessageCollectorHelper {
                 const target = funcPair.collectorTarget ?? this.initiator;
                 switch (funcPair.collectorType) {
                     case CollectorType.MESSAGE:
-                    default:
-                        this.collector = this.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
-                        this.collector.on("collect", SingleMessageCollectorHelper({
-                            collector: this.collector,
+                    default: {
+                        const messageCollector = target.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
+                        messageCollector.on("collect", SingleMessageCollectorHelper({
+                            collector: messageCollector,
                             initiator: this.initiator
                         }, funcPair.opts, funcPair.func));
-                        this.collector.on("end", next);
+                        messageCollector.on("end", next);
                         break;
-                    case CollectorType.REACTION:
-                        this.collector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout});
-                        this.collector.on("collect", ReactionCollectorHelper({
-                            collector: this.collector,
+                    }
+                    case CollectorType.REACTION: {
+                        const reactionCollector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
+                        reactionCollector.on("collect", ReactionCollectorHelper({
+                            collector: reactionCollector,
                             initiator: this.initiator,
                         }, funcPair.opts, funcPair.func));
-                        this.collector.on("end", next);
+                        reactionCollector.on("end", next);
                         break;
+                    }
                 }
             }
         }
+        return new Promise(resolve => this.resolve = resolve);
     }
 
     next(messages: Map<string, Message>, reason: string): void {
         if (messages && Array.from(messages.values()).some((m: Message) => m.content === "cancel") || reason === CollectorHelperExitStatus.DIE) {
+            this.resolve();
             return;
         }
         if (this.functions.length) {
             this.start.bind(this)();
         } else {
             this.finalFunction(messages ?? new Map<string, Message>());
+            if(!this.functions.length) {
+                this.resolve();
+            }
         }
     }
 }
-

@@ -3,11 +3,13 @@ import {Entity, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {StreamEventInput} from "./StreamEvent.inputs";
 import {Series} from "../Series/Series.type";
 import {StreamType} from "../Enums/StreamType";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class StreamEvent {
+export class StreamEvent extends BaseEntity{
     constructor(input: StreamEventInput) {
+        super();
         /*
             Assign all values from your CreateStreamEventInput here
         */

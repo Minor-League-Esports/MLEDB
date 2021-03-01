@@ -39,6 +39,9 @@ export class PlayerInput {
 
     @Field(() => Timezone, {nullable: true})
     timezone?: Timezone;
+
+    @Field(() => String, {nullable: true})
+    discordId?: string;
 }
 
 @InputType()
