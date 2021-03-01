@@ -34,6 +34,9 @@ export enum CollectorHelperExitStatus {
     SUCCESS = "SUCCESS",
     WAIT = "WAIT",
     FAIL = "FAIL",
+    /**
+     * Immediately exit the collector, do not call the .finally function
+     */
     DIE = "DIE"
 }
 
@@ -44,6 +47,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    max?: number
     opts?: CollectorHelperOptions;
 }
 
@@ -52,6 +56,7 @@ export interface CollectorFunctionInputArgs {
     timeout?: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    max?: number;
 }
 
 export type CollectorFinalFunction = (messages: Map<string, Message>) => any;

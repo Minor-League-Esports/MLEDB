@@ -1,13 +1,17 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, Enum, ManyToOne, PrimaryKey} from "@mikro-orm/core";
+import {Entity, Enum, ManyToOne, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {ScrimInput} from "./Scrim.inputs";
-import {Mode} from "../Enums/Mode";
 import {Player} from "../Player/Player.type";
+import {ScrimType} from "../Enums/ScrimType";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Mode } from "../Enums/Mode";
+import {Series} from "../Series/Series.type";
 
 @Entity()
 @ObjectType()
-export class Scrim {
+export class Scrim extends BaseEntity{
     constructor(input: ScrimInput){
+        super();
         /*
             Assign all values from your CreateScrimInput here
         */
@@ -21,13 +25,27 @@ export class Scrim {
     @Field(()=>Number)
     id: number;
 
-    @Enum()
-    @Field(()=>Mode)
+    @Enum(() => Mode)
+    @Field(() => Mode)
     mode: Mode;
 
-    // TODO: Add Scrim Type here i.e. Casual, Comp, RR
+    @ManyToOne(() => Player)
+    @Field(() => Player)
+    author: Player;
 
     @ManyToOne(() => Player)
-    @Field(()=>Player)
-    author: Player;
+    @Field(() => Player)
+    host?: Player;
+
+    @Enum(()=>ScrimType)
+    @Field(() => ScrimType)
+    type: ScrimType;
+
+    @Property({columnType: "integer"})
+    @Field(() => Number)
+    baseScrimPoints: number;
+
+    @OneToOne({entity: ()=>Series, mappedBy: s => s.scrim})
+    @Field(()=>Series)
+    series: Series;
 }

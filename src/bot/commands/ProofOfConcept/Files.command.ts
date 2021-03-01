@@ -30,7 +30,7 @@ export abstract class FilesCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Lists all files in bucket",
+        description: "Lists all files in bucket"
     })
     @MLECommand()
     async bucketDebug(command: CommandMessage): Promise<void> {
@@ -38,17 +38,21 @@ export abstract class FilesCommand {
         await command.reply(`\n\`${reply.split(/<(?=[^/])/).join("\n<")}\``);
     }
 
-    @Command("replays")
+    @Command("files")
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Uploads a replay file, does not save it in the database"
+        description: "Upload replay files to the bot",
+        documentation: {
+            verboseDescription: "Uploads replay files to the bot; does not save them to the database"
+        }
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
         await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
 
         const collector = new MultiMessageCollectorHelper(command);
+
         const messages: Message[] = [];
         const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {

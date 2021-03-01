@@ -7,18 +7,18 @@ import {PubSubEngine} from "graphql-subscriptions";
 import {Platform} from "../../models/db/Enums/Platform";
 import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
+import {Populate} from "@mikro-orm/core/typings";
+import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
 
 
 export interface IPlayerService {
-    getPlayerByMLEID(mleid: number, populate?: boolean): Promise<Player>;
+    getPlayerByMLEID(mleid: number, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayerByDiscordId(discordId: string, populate?: boolean): Promise<Player>;
+    getPlayerByDiscordId(discordId: string, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayerById(id: number): Promise<Player>;
+    getPlayerById(id: number, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayerById(id: number, populate?: boolean): Promise<Player>;
-
-    getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>>;
+    getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
 
     createPlayer(data: PlayerInput): Promise<Player>;
 
@@ -27,6 +27,8 @@ export interface IPlayerService {
     getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
 
     getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
+
+    getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
 
@@ -38,11 +40,11 @@ export interface IPlayerService {
 export class PlayerService implements IPlayerService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getPlayerById(id: number, populate?: boolean): Promise<Player> {
+    async getPlayerById(id: number, populate = false): Promise<Player> {
         return this.orm.em.findOneOrFail(Player, {id}, {populate});
     }
 
-    async getPlayers(q: PlayerQuery, populate?: boolean): Promise<Array<Player>> {
+    async getPlayers(q: PlayerQuery, populate = false): Promise<Array<Player>> {
         return this.orm.em.find(Player, Object.assign(q), {populate});
     }
 
@@ -91,6 +93,11 @@ export class PlayerService implements IPlayerService {
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
         }
+    }
+
+    async getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>> {
+        const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, {orgTeam}, {populate: ["player"]});
+        return playerToOrgs.map(pto => pto.player);
     }
 
     async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{

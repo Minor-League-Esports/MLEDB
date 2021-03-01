@@ -2,15 +2,15 @@ import {inject, injectable} from "inversify";
 import {Series} from "../../models/db/Series/Series.type";
 import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
 import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 
 
 export interface ISeriesService {
-    getAllSeries(populate?: boolean): Promise<Array<Series>>;
+    getAllSeries(populate?: Populate<Series>): Promise<Array<Series>>;
 
-    getSeriesById(id: number, populate?: boolean): Promise<Series>;
+    getSeriesById(id: number, populate?: Populate<Series>): Promise<Series>;
 
-    getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>>;
+    getSeries(query: SeriesQuery, populate?: Populate<Series>): Promise<Array<Series>>;
 
     createSeries(data: SeriesInput): Promise<Series>;
 
@@ -23,15 +23,15 @@ export interface ISeriesService {
 export class SeriesService implements ISeriesService {
     @inject(TYPES.ORM) orm: MikroORM;
 
-    async getAllSeries(populate?: boolean): Promise<Array<Series>> {
+    async getAllSeries(populate = false): Promise<Array<Series>> {
         return this.orm.em.find(Series, {}, {populate});
     }
 
-    async getSeriesById(id: number, populate?: boolean): Promise<Series> {
+    async getSeriesById(id: number, populate = false): Promise<Series> {
         return this.orm.em.findOneOrFail(Series, {id}, {populate});
     }
 
-    async getSeries(query: SeriesQuery, populate?: boolean): Promise<Array<Series>> {
+    async getSeries(query: SeriesQuery, populate = false): Promise<Array<Series>> {
         return this.orm.em.find(Series, <any>query, {populate});
     }
 

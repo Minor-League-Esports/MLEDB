@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    PlatformService: Symbol.for("PlatformService"),
     RateLimitService: Symbol.for("RateLimitService"),
     DiscordHelperService: Symbol.for("DiscordHelperService"),
     DiscordLogService: Symbol.for("DiscordLogService"),
@@ -13,6 +14,7 @@ export const TYPES = {
     TeamToCaptainService: Symbol.for("TeamToCaptainService"),
     TeamManagementService: Symbol.for("TeamManagementService"),
     ChannelMapService: Symbol.for("ChannelMapService"),
+    GuidService: Symbol.for("GuidService"),
     FileStorageService: Symbol.for("FileStorageService"),
     TransactionService: Symbol.for("TransactionService"),
     SalaryCapService: Symbol.for("SalaryCapService"),
@@ -35,11 +37,24 @@ export const TYPES = {
     PsyonixService: Symbol.for("PsyonixService"),
     SalaryCheckService: Symbol.for("SalaryCheckService"),
     ArrayHelperService: Symbol.for("ArrayHelperService"),
+    ReplayUploadService: Symbol.for("ReplayUploadService"),
+    ScrimInteralService: Symbol.for("ScrimInternalService"),
+    ScrimStateService: Symbol.for("ScrimStateService"),
+    ScrimCollectorService: Symbol.for("ScrimCollectorService"),
+    ScrimSetupService: Symbol.for("ScrimSetupService"),
+    ScrimChannelService: Symbol.for("ScrimChannelService"),
+    ScrimQueuingService: Symbol.for("ScrimQueuingService"),
+    ScrimManagerService: Symbol.for("ScrimManagerService"),
+    ScrimPendingService: Symbol.for("ScrimPendingService"),
+    DiscordEmbedService: Symbol.for("DiscordEmbedService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT")
 };
+
+
+
 
 

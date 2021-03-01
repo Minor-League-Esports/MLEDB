@@ -1,4 +1,5 @@
-FROM node:dubnium
+FROM node:erbium
+
 WORKDIR /app
 COPY package*.json ./
 COPY . .

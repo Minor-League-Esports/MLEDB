@@ -1,3 +1,4 @@
+import {EloDataResolver} from "./db/EloData/EloData.resolver";
 import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
 import {SalaryCapResolver} from "./db/SalaryCap/SalaryCap.resolver";
 import {TeamToCaptainResolver} from "./db/TeamToCaptain/TeamToCaptain.resolver";
@@ -37,7 +38,9 @@ export const Resolvers: [any, ...any[]] = [
     DivisionResolver,
     PlayerResolver,
     SalaryCapResolver,
+    EloDataResolver,
     AuthenticationResolver
 ];
+
 
 

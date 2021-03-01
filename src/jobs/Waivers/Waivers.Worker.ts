@@ -1,8 +1,8 @@
 import {Player} from "../../models/db/Player/Player.type";
-import {Jobs, Worker} from "../helpers";
+import {Jobs, BaseWorker} from "../helpers";
 
 
-class WaiversWorker extends Worker {
+class WaiversWorker extends BaseWorker {
     constructor() {
         super();
     }

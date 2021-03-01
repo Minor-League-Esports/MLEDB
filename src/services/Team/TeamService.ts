@@ -1,4 +1,4 @@
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
@@ -20,11 +20,11 @@ export interface ITeamService {
 
     getPlayers(team: Team, league?: League, includeNonPlaying?: boolean): Promise<Array<Player>>;
 
-    getTeams(q: TeamQuery, populate?: boolean): Promise<Array<Team>>;
+    getTeams(q: TeamQuery, populate?: Populate<Team>): Promise<Array<Team>>;
 
-    getTeamByName(teamName: string, populate?: boolean): Promise<Team>;
+    getTeamByName(teamName: string, populate?: Populate<Team>): Promise<Team>;
 
-    getAllTeams(populate: boolean): Promise<Array<Team>>;
+    getAllTeams(populate?: Populate<Team>): Promise<Array<Team>>;
 
     createTeam(data: TeamInput): Promise<Team>;
 
@@ -42,17 +42,24 @@ export class TeamService implements ITeamService {
     @inject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
 
     async getTeamByMLEID(mleid: number): Promise<Team> {
-        const player = await this.playerService.getPlayerByMLEID(mleid, true);
+        const player = await this.playerService.getPlayerByMLEID(mleid, ["team"]);
         return player.team;
     }
 
     async getTeamByDiscordId(discordId: string): Promise<Team> {
-        const player = await this.playerService.getPlayerByDiscordId(discordId);
+        const player = await this.playerService.getPlayerByDiscordId(discordId, ["team"]);
         return player.team;
     }
 
     async getTeamByName(teamName: string, populate = false): Promise<Team> {
-        teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
+        switch (teamName.toUpperCase()){
+            case "FA":
+            case "RFA":
+                break;
+            default:
+                teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
+                break;
+        }
         return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
     }
 
@@ -89,18 +96,20 @@ export class TeamService implements ITeamService {
     }
 
     async getCaptains(team: Team): Promise<Array<Player>> {
+        if(!team.captains) return [];
         if (team.captains.isInitialized(true)) {
-            return team.captains.getItems().map(ttc => ttc.player);
+            //map the TeamToCaptain to its player, and filter out any undefined entries, then cast to Player[]
+            return team.captains.getItems().map(ttc => ttc.player).filter(p => p != undefined) as Player[];
         } else {
-            return (await team.captains.loadItems()).map(ttc => ttc.player);
+            return (await team.captains.loadItems()).map(ttc => ttc.player).filter(p => p != undefined) as Player[];
         }
     }
 
-    getAllTeams(populate: boolean): Promise<Array<Team>> {
+    getAllTeams(populate = false): Promise<Array<Team>> {
         return this.orm.em.find(Team, {}, {populate});
     }
 
-    getTeams(q: TeamQuery, populate: boolean): Promise<Array<Team>> {
+    getTeams(q: TeamQuery, populate = false): Promise<Array<Team>> {
         return this.orm.em.find(Team, Object.assign(q), {populate});
     }
 

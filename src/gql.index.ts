@@ -26,6 +26,7 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
         await next();
     } catch (_e) {
         const e: Error = _e;
+        console.error(e);
         if(e instanceof GraphQLError) {
             return e;
         } else {
@@ -42,7 +43,7 @@ class MLEGQLServer {
         if (process.env.NODE_ENV === "development") {
             console.log("Development mode detected...");
             console.log("Attempting to update dev database schema to match local definition");
-            await schemaGenerator.updateSchema(false, true);
+            // await schemaGenerator.updateSchema(false, true);
         } else {
             console.log("Production mode...");
             console.log("SQL Update Script:");

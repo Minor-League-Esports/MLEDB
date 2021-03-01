@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
+import {Collection, Entity, Enum, Index, ManyToOne, OneToMany, PrimaryKey, Property, Unique,} from "@mikro-orm/core";
 import {PlayerInput} from "./Player.inputs";
 import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
 import {Team} from "../Team/Team.type";
@@ -10,12 +10,13 @@ import {Timezone} from "../Enums/Timezone";
 import {PlayerToOrg} from "../PlayerToOrg/PlayerToOrg.type";
 import {OrgTeam} from "../Enums/OrgTeam";
 import {ModePreference} from "../Enums/ModePreference";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 
 @Entity({abstract: true})
 @ObjectType()
 @Index({properties: ["mleid"]})
-export abstract class PlayerCore {
+export abstract class PlayerCore extends BaseEntity {
     @Property()
     @Field(() => Number)
     mleid: number;
@@ -25,7 +26,7 @@ export abstract class PlayerCore {
     name: string;
 
     @Field(() => Number)
-    @Property({default: "-1", defaultRaw: "-1", columnType: "real"})
+    @Property({default: "-1.0", defaultRaw: "-1.0", columnType: "real"})
     salary: number;
 
     @Field(() => Team)
@@ -57,7 +58,7 @@ export abstract class PlayerCore {
     discordId: string;
 
     @Field(()=>ModePreference, {defaultValue: ModePreference.BOTH})
-    @Property({default: ModePreference.BOTH})
+    @Enum({items: ()=>ModePreference, default: ModePreference.BOTH})
     modePreference: ModePreference;
 
     @Field(() => Number)
@@ -68,12 +69,14 @@ export abstract class PlayerCore {
 @ObjectType()
 @Unique({properties: ["name"]})
 export class Player extends PlayerCore {
-    constructor(input: PlayerInput) {
+    constructor(input?: PlayerInput) {
         /*
             Assign all values from your CreatePlayerInput here
         */
         super();
-        Object.assign(this, input);
+        if (input) {
+            Object.assign(this, input);
+        }
     }
 
     /*

@@ -13,7 +13,7 @@ services:
   bull_worker:
     extends:
       file: service-templates.yml
-      service: node_10_template
+      service: node_template
     command: "npm run docker:bull_worker"
     links:
       - redis

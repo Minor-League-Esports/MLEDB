@@ -26,7 +26,14 @@ export abstract class SuspendPlayerCommand {
     @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.LO))
     @Infos({
         authTier: AuthenticationTier.LO,
-        description: "Move a player to RFA until noon ET on the specified date"
+        description: "Move a player to RFA until the specified date",
+        documentation: {
+            verboseDescription: "Move a player to RFA until 12:00pm ET on the specified date",
+            args: {
+                mleid: "The player to suspend"
+                // TODO the date is parsed out of the command using message.content. An argument should be added here to make its usage more clear
+            }
+        }
     })
     @MLECommand()
     async suspendPlayer(command: CommandMessage): Promise<void> {
