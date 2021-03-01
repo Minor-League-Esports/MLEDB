@@ -116,10 +116,12 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
   * 
   * 
   * TODO:
-  *  - Allow rejection of proposed times
   *  - Don't allow a new proposal while a proposal for a league/mode is already active (check redis)
   * 
  */
+
+const CONFIRMATION_TIMEOUT_SECONDS = 30;
+const APPROVAL_TIMEOUT_MINUTES = 5;
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
@@ -129,6 +131,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
+
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -205,9 +208,41 @@ export abstract class ScheduleMatchCommand {
         return m.tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, 'ET');
     };
 
-    generateRedisKey = (leagueEnum: League, mode: Mode, channelId: string): string => {
-        return `${leagueEnum}-${mode}-${channelId}`;
-    };
+    /**
+     * Find a key's value in Redis.
+     * @param redisKey The key to search Redis for.
+     * @returns The found RedisValue or null; or returns undefined if the key did not exist in Redis
+     */
+    redisGet = async (redisKey: RedisKey): Promise<RedisValue | null | undefined> => {
+        console.log(`GET ${redisKey.toString()}`);
+        const redisValue = await this.Redis.get(redisKey.toString());
+        if (!redisValue) return undefined;
+        return RedisValue.fromString(redisValue);
+    }
+
+    /**
+     * Add a key/value pair to Redis.
+     * @param redisKey The key to set.
+     * @param redisValue The value to set.
+     * @returns True if adding the key/value pair was successful, false otherwise.
+     */
+    redisSet = async (redisKey: RedisKey, redisValue: RedisValue | null): Promise<boolean> => {
+        const key = redisKey.toString();
+        const value = JSON.stringify(redisValue);
+        console.log(`SET ${key}: ${value}`);
+        const s = await this.Redis.set(key, value);
+        return s === "OK";
+    }
+
+    /**
+     * Delete a key/value pair from Redis.
+     * @param redisKey The key to find for deletion.
+     * @returns True if deletion was successful, false otherwise.
+     */
+    redisDel = async (redisKey: RedisKey): Promise<boolean> => {
+        console.log(`GET ${redisKey.toString()}`);
+        return Boolean(await this.Redis.del(redisKey.toString()));
+    }
 
     doesUserHaveRole = (user: User, role: Role, channelRoles: Collection<string, Role>): boolean => {
         const userRoles = channelRoles.filter(role => role.members.has(user.id));
@@ -272,6 +307,17 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
+        const redisKey: RedisKey = {league, mode, channelId};
+
+        // Check if a schedule has already been proposed for this league/mode combination
+        if (await this.redisGet(redisKey)) {
+            command.reply(`Sorry, a series time has already been proposed for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please reject the proposed time before proposing a new time.`);
+            return;
+        }
+
+        // Put temp key in Redis so that the command can't be run multiple times for same league/mode combination
+        await this.redisSet(redisKey, null);
+
         const confirmationMessage = await command.reply(`Please confirm your proposed time: ${this.momentToString(datetime)}.`);
 
         // Set up confirmation reaction listener
@@ -280,10 +326,10 @@ export abstract class ScheduleMatchCommand {
 
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
             switch (reaction.emoji.name) {
-                case "✅":
+                case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
-                case "🚫":
+                case Unicode.CANCEL:
                     reaction.message.edit(`${command.author}, Confirmation cancelled. Please propose a new time.`);
                     reaction.message.reactions.removeAll();
                     return [CollectorHelperExitStatus.SUCCESS];
@@ -291,13 +337,15 @@ export abstract class ScheduleMatchCommand {
                     return [CollectorHelperExitStatus.WAIT];
             }
         };
+
+        // Only let proposer confirm the time
         const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
 
         // Add collector to message
         confirmationCollector.add(confirmationFunc, {
             collectorType: CollectorType.REACTION,
             collectorTarget: confirmationMessage,
-            timeout: 30 * 1000, // 30 seconds
+            timeout: CONFIRMATION_TIMEOUT_SECONDS * 1000,
             filter: filterFunc
         }, {
             resetTimerOnWait: true
@@ -334,13 +382,13 @@ export abstract class ScheduleMatchCommand {
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
             // Store values in Redis needed for !scheduleApprove
-            const redisValue: RedisValue = {
+            const value: RedisValue = {
                 proposedDatetimeStr: datetime.toISOString(),
                 approvalMessageId: approvalMessage.id,
                 needHomeApproval,
                 needAwayApproval
             };
-            this.Redis.set(this.generateRedisKey(league, mode, channelId), JSON.stringify(redisValue));
+            await this.redisSet(redisKey, value);
 
             // Keep track of if scheduling is approved
             let isApproved = false;
@@ -377,9 +425,7 @@ export abstract class ScheduleMatchCommand {
                         approvalMessage.edit(cancelEmbed);
                         approvalMessage.reactions.removeAll();
 
-                        const key = this.generateRedisKey(league, mode, channelId)
-                        console.log(key);
-                        this.Redis.del(key);
+                        await this.redisDel(redisKey);
                         
                         return [CollectorHelperExitStatus.DIE];
                     }
@@ -452,13 +498,18 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
+        const redisKey: RedisKey = {league, mode, channelId};
+
         const channelRoles = command.guild?.roles.cache;
         if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
         const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
 
-        const redisValueOrNull = await this.Redis.get(this.generateRedisKey(league, mode, channelId));
-        if (!redisValueOrNull) throw new Error(`Could not retrieve value stored in Redis for league: ${league}, mode: ${mode}, channelId: ${channelId}`);
-        const redisValue: RedisValue = JSON.parse(redisValueOrNull);
+        let redisValue = await this.redisGet(redisKey);
+        if (!redisValue) {
+            command.reply(`No series scheduling information found for ${this.BrandingService.toProperCase(league)} League ${this.BrandingService.toProperCase(mode)}.`);
+            return;
+        }
+
         const {proposedDatetimeStr, approvalMessageId, needHomeApproval, needAwayApproval} = redisValue;
         const proposedDatetime = moment(proposedDatetimeStr);
 
@@ -481,10 +532,10 @@ export abstract class ScheduleMatchCommand {
         // Handle edge case where we require approvals from both teams
         if (!isApproved) {
             if (isAuthorAway) {
-                this.Redis.set(this.generateRedisKey(league, mode, channelId), JSON.stringify({...redisValue, needAwayApproval: false}));
+                this.redisSet(redisKey, {...redisValue, needAwayApproval: false});
                 await command.reply(`${awayRole} have approved. Awaiting approval from ${homeRole}.`);
             } else if (isAuthorHome) {
-                this.Redis.set(this.generateRedisKey(league, mode, channelId), JSON.stringify({...redisValue, needHomeApproval: false}));            
+                this.redisSet(redisKey, {...redisValue, needHomeApproval: false});            
                 await command.reply(`${homeRole} have approved. Awaiting approval from ${awayRole}.`);
             }
             return;
@@ -500,7 +551,7 @@ export abstract class ScheduleMatchCommand {
         const approvalMessage = await command.channel.messages.fetch(approvalMessageId);
         await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
 
-        this.Redis.del(this.generateRedisKey(league, mode, channelId));
+        this.redisDel(redisKey);
         return;
     }
 }
@@ -517,9 +568,29 @@ interface TeamRoles {
     awayRole: Role;
 }
 
-interface RedisValue {
+class RedisKey {
+    league: League;
+    mode: Mode;
+    channelId: string;
+
+    toString = (): string => {
+        console.log('toString');
+        return `${this.league}-${this.mode}-${this.channelId}`;
+    }
+}
+
+class RedisValue {
     proposedDatetimeStr: string;
-    approvalMessageId: string,
-    needHomeApproval: boolean,
-    needAwayApproval: boolean,
+    approvalMessageId: string;
+    needHomeApproval: boolean;
+    needAwayApproval: boolean;
+
+    toString = (): string => {
+        console.log('toString');
+        return JSON.stringify(this);
+    }
+
+    static fromString = (s: string): RedisValue => {
+        return JSON.parse(s);
+    }
 }
