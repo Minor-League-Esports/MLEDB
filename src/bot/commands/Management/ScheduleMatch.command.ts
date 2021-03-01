@@ -19,6 +19,7 @@ import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunc
 import {Redis} from "ioredis";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { Fixture } from "../../../models/db/Fixture/Fixture.type";
+import { Unicode } from "../../../models/db/Enums/Unicode";
 
 /**
   * UX TESTING
@@ -42,6 +43,9 @@ import { Fixture } from "../../../models/db/Fixture/Fixture.type";
   *         - Same as !schedule
   *         - Date/time matches proposed date/time for league/mode combination
   * 
+  * !schedule <league> <mode> <date/time>
+  * !schedule cl 2s tonight 8pm
+  * 
   * After match approval expected results
   *     - The approval embed is edited to say match time approved
   *     - Both teams are pinged
@@ -63,7 +67,7 @@ import { Fixture } from "../../../models/db/Fixture/Fixture.type";
   *     - Only the author can use the reactions
   *     - The author can confirm their proposal
   *     - The author can cancel their proposal
-  *     - Their proposal times out after 30 seconds TODO: how long do we want
+  *     - Their proposal times out after 30 seconds
   * When confirmation message times out
   *     - Reactions disappear
   *     - Message is edited to say confirmation timed out
@@ -77,7 +81,7 @@ import { Fixture } from "../../../models/db/Fixture/Fixture.type";
   *     - The approval embed has proper branding (thumbnail and color)
   *     - The approval embed pings opposite team in message and in embed
   *     - The approval embed has a check mark reaction
-  *     - The approval embed times out after 5 minutes TODO: how long do we want
+  *     - The approval embed times out after 5 minutes
   *     - The proposing team cannot use the reaction
   * When TeamB approves a time proposed by TeamA
   *     - See "After match approval expected results"
@@ -107,6 +111,14 @@ import { Fixture } from "../../../models/db/Fixture/Fixture.type";
   *     - Everything works as expected
   *     - See "After match approval expected results"
   * ==========================
+  * 
+  * 
+  * 
+  * 
+  * TODO:
+  *  - Allow rejection of proposed times
+  *  - Don't allow a new proposal while a proposal for a league/mode is already active (check redis)
+  * 
  */
 
 export abstract class ScheduleMatchCommand {
@@ -155,7 +167,7 @@ export abstract class ScheduleMatchCommand {
             return undefined;
         }  
         if (!(modeEnum === Mode.STANDARD || modeEnum === Mode.DOUBLES)) {
-            await command.reply(`Sorry, I can't schedule a match for ${await this.BrandingService.toProperCase(modeEnum)}. Please schedule a match for Standard or Doubles modes.`);
+            await command.reply(`Sorry, I can't schedule a series for ${await this.BrandingService.toProperCase(modeEnum)}. Please schedule a series for Standard or Doubles modes.`);
             return undefined;
         }
 
@@ -190,7 +202,7 @@ export abstract class ScheduleMatchCommand {
     };
 
     momentToString = (m: moment.Moment): string => {
-        return m.tz("America/New_York").format("dddd, MMM Do, h:mma z");
+        return m.tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, 'ET');
     };
 
     generateRedisKey = (leagueEnum: League, mode: Mode, channelId: string): string => {
@@ -217,10 +229,10 @@ export abstract class ScheduleMatchCommand {
         const editedApprovalEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle("Approve Match Scheduling")
-            .setDescription("Match time approved.")
+            .setTitle("Approve Series Scheduling")
+            .setDescription("Series time approved.")
             .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
-            .addField("Match Time", this.momentToString(datetime))
+            .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         approvalMessage.edit(editedApprovalEmbed);    
 
@@ -229,13 +241,14 @@ export abstract class ScheduleMatchCommand {
         const approvedEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${await this.BrandingService.toProperCase(league)} League Match Confirmed`)
-            .setDescription("Match time confirmed. To change this time, please... **TODO**") // TODO do they change a submitted/approved time?
-            .addField("Match", `Match ${fixture.match.matchNumber}`)
+            .setTitle(`${await this.BrandingService.toProperCase(league)} League Series Confirmed`)
+            .setDescription("Series time confirmed.") // TODO how do they change a submitted/approved time?
+            .addField("Match", `Match ${fixture.match.matchNumber}`, true)
+            .addField("League", await this.BrandingService.toProperCase(league), true)
+            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
             .addField("Home", homeRole, true)
             .addField("Away", awayRole, true)
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
-            .addField("Match Time", this.momentToString(datetime))
+            .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
     }
@@ -243,7 +256,7 @@ export abstract class ScheduleMatchCommand {
     @Command("schedule :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
-        description:"Schedule a Match",
+        description:"Schedule a Series",
     })
     @Guard(
         RequestContextGuard,
@@ -312,10 +325,10 @@ export abstract class ScheduleMatchCommand {
             const approvalEmbed = new MessageEmbed()
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-                .setTitle("Approve Match Scheduling")
-                .setDescription(`${pingString}, ${command.author} has proposed a match time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
+                .setTitle("Approve Series Scheduling")
+                .setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
                 .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
-                .addField("Match Time", this.momentToString(datetime))
+                .addField("Series Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
@@ -397,7 +410,7 @@ export abstract class ScheduleMatchCommand {
     @Command("scheduleApprove :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
-        description:"Approve a proposed match time",
+        description:"Approve a proposed series time",
     })
     @Guard(
         RequestContextGuard,
@@ -433,7 +446,7 @@ export abstract class ScheduleMatchCommand {
         }
 
         if (isAuthorHome && !needHomeApproval || isAuthorAway && !needAwayApproval) {
-            await command.reply("Sorry, you can't approve this match time. Either your team originally proposed the time, or your team has already approved it.");
+            await command.reply("Sorry, you can't approve this series time. Either your team originally proposed the time, or your team has already approved it.");
             return;
         }
 
