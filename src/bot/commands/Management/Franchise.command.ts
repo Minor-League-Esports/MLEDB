@@ -2,7 +2,6 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
-import {NotFoundError} from "@mikro-orm/core";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
@@ -14,22 +13,110 @@ import { Mode } from "../../../models/db/Enums/Mode";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { Message } from "discord.js";
+import {
+    CollectorHelperExitStatus, 
+    CollectorHelperFunctionOutput, 
+    MultiMessageCollectorHelper 
+} from "../../helpers/CollectorHelpers";
+import { ITeamToCaptainService } from "../../../services/TeamToCaptain/TeamToCaptainService";
+import { TeamToCaptain } from "../../../models/db/TeamToCaptain/TeamToCaptain.type";
 
+async function checkArgs(command: CommandMessage, commandSyntax: string, ...argsNeeded: string[]): Promise<boolean> {
+    if(argsNeeded.includes("teamName") && !command.args["teamName"]){
+        await command.reply(`Team name is missing, please use format \`${commandSyntax}\``);
+        return false;
+    }
+    if(argsNeeded.includes("mleid") && !command.args["mleid"]){
+        await command.reply(`MLEID is missing, please use format \`${commandSyntax}\``);
+        return false;
+    }
+    if(argsNeeded.includes("mode") && !command.args["mode"]){
+        await command.reply(`Game mode is missing, please use format \`${commandSyntax}\``);
+        return false;
+    }
+    if(argsNeeded.includes("league") && !command.args["league"]){
+        await command.reply(`League is missing, please use format \`${commandSyntax}\``);
+        return false;
+    }
+    return true;
+}
+
+async function checkTeamName(command: CommandMessage, ts: ITeamService): Promise<boolean> {
+    try {
+        await ts.getTeamByName(command.args["teamName"]);
+        return true;
+    } catch(e){
+        await command.reply("Invalid team name given, did you type it correctly?");
+        return false;
+    }
+}
+
+async function checkMLEID(command: CommandMessage, ps: IPlayerService): Promise<boolean> {
+    try {
+        await ps.getPlayerByMLEID(command.args["mleid"], true);
+        return true;
+    } catch(e){
+        await command.reply("Invalid MLEID given, did you type it correctly?");
+        return false;
+    }
+}
+
+async function checkMode(command: CommandMessage): Promise<boolean> {
+    if(command.args["mode"] !== "doubles" && command.args["mode"] !== "standard"){
+        await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
+        return false;
+    }
+    return true;
+}
+
+function resolveMode(command:CommandMessage): Mode {
+    if(command.args["mode"] === "doubles"){
+        return Mode.DOUBLES;
+    } else {
+        return Mode.STANDARD;
+    }
+}
+
+async function checkLeague(command: CommandMessage, ls: ILeagueService): Promise<boolean> {
+    try {
+        const l = await ls.resolveLeague(command.args["league"]);
+        if(l == League.UNKNOWN){
+            await command.reply("Invalid league given, did you type it correctly?");
+            return false;
+        }
+        return true;
+    } catch (e){
+        await command.reply("Invalid league given, did you type it correctly?");
+        return false;
+    }
+}
+
+const confirmMove = async (m: Message): Promise<CollectorHelperFunctionOutput> => {
+    if(m.content.toLowerCase() === "yes") {
+        return [CollectorHelperExitStatus.SUCCESS, "Okay, please wait!"];
+    } else if(m.content.toLowerCase() === "no"){
+        return [CollectorHelperExitStatus.DIE, "Okay, transaction cancelled."];
+    } else {
+        return [CollectorHelperExitStatus.FAIL, "\"Yes\" or \"No\" is needed."];
+    }
+};
 
 export abstract class FranchiseCommand {
     @lazyInject(TYPES.TeamManagementService) teamManagementService: ITeamManagementService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService;
 
     @Command("assignFM :teamName :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Assign a Franchise Manager",
+        authTier:AuthenticationTier.LO,
+        description:"Assign a Franchise Manager",
         documentation: {
             verboseDescription: "Assign a Franchise Manager (FM) to a team",
             args: {
@@ -40,45 +127,33 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async assignFM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!assignFM [teamName] [mleid]`");
+        const argsReady = await checkArgs(command, "!assignFM [teamName] [mleid]", "teamName", "mleid");
+        if (!argsReady) {
             return;
         }
-        if (!command.args["mleid"]) {
-            await command.reply("MLEID is missing, please use format `!assignFM [teamName] [mleid]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const mleidValid = await checkMLEID(command, this.playerService);
+        if(!teamNameValid || !mleidValid){
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let player: Player;
-        try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        await this.teamManagementService.assignFranchiseManager(team, player);
-        await command.reply(`${player.name} is now the FM of the ${team.name}!`);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
+
+        await command.reply(`Are you sure you would like assign ${player.name} to the FM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignFranchiseManager(team, player);
+            await command.reply(`${player.name} is now the FM of the ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeFM :teamName")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(AuthenticationGuard(AuthenticationTier.LO))
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Remove a Franchise Manager",
+        authTier:AuthenticationTier.LO,
+        description:"Remove a Franchise Manager",
         documentation: {
             verboseDescription: "Remove a Franchise Manager (FM) from a team",
             args: {
@@ -88,33 +163,40 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async removeFM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!removeFM [teamName]`");
+        const argsReady = await checkArgs(command, "!removeFM [teamName]", "teamName");
+        if (!argsReady) {
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        if(!teamNameValid){
+            return;
         }
-        await this.teamManagementService.removeFranchiseManager(team);
-        await command.reply(`The FM of the ${team.name} has been successfully removed.`);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: (Player | undefined) = team.franchiseManager;
+
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a Franchise Manager currently assigned.`);
+            return;
+        }
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the FM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeFranchiseManager(team);
+            await command.reply(`${(player as Player).name} has been removed as the FM of the ${team.name}.`);
+        });
+        collector.start();
     }
 
     @Command("assignGM :teamName :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Assign a General Manager",
+        authTier:AuthenticationTier.LO,
+        description:"Assign a General Manager",
+
         documentation: {
             verboseDescription: "Assign a General Manager (GM) to a team",
             args: {
@@ -125,48 +207,36 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async assignGM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!assignGM [teamName] [mleid]`");
+        const argsReady = await checkArgs(command, "!assignGM [teamName] [mleid]", "teamName", "mleid");
+        if (!argsReady) {
             return;
         }
-        if (!command.args["mleid"]) {
-            await command.reply("MLEID is missing, please use format `!assignGM [teamName] [mleid]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const mleidValid = await checkMLEID(command, this.playerService);
+        if(!teamNameValid || !mleidValid){
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let player: Player;
-        try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        await this.teamManagementService.assignGeneralManager(team, player);
-        await command.reply(`${player.name} is now the GM of the ${team.name}!`);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
+
+        await command.reply(`Are you sure you would like assign ${player.name} to the GM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignGeneralManager(team, player);
+            await command.reply(`${player.name} is now the GM of the ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeGM :teamName")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Remove a General Manager",
+        authTier:AuthenticationTier.LO,
+        description:"Remove a General Manager",
         documentation: {
             verboseDescription: "Remove a General Manager (GM) from a team",
             args: {
@@ -176,33 +246,39 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async removeGM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!removeGM [teamName]`");
+        const argsReady = await checkArgs(command, "!removeGM [teamName]", "teamName");
+        if (!argsReady) {
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        if(!teamNameValid){
+            return;
         }
-        await this.teamManagementService.removeGeneralManager(team);
-        await command.reply(`The GM of the ${team.name} has been successfully removed.`);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player | undefined = team.generalManager;
+
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a General Manager currently assigned.`);
+            return;
+        }
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the GM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeGeneralManager(team);
+            await command.reply(`${(player as Player).name} has been removed as the GM of the ${team.name}.`);
+        });
+        collector.start();
     }
 
     @Command("assignAGM :teamName :mode :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Assign an Assistant General Manager",
+        authTier:AuthenticationTier.LO,
+        description:"Assign an Assistant General Manager",
         documentation: {
             verboseDescription: "Assign an Assistant General Manager (AGM) to a team",
             args: {
@@ -214,61 +290,38 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async assignAGM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!assignAGM [teamName] [mode] [mleid]`");
+        const argsReady = await checkArgs(command, "!assignAGM [teamName] [mode] [mleid]", "teamName", "mode", "mleid");
+        if (!argsReady) {
             return;
         }
-        if (!command.args["mode"]) {
-            await command.reply("Game mode is missing, please use format `!assignAGM [teamName] [mode] [mleid]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const mleidValid = await checkMLEID(command, this.playerService);
+        const modeValid = await checkMode(command);
+        if(!teamNameValid || !mleidValid || !modeValid){
             return;
         }
-        if (!command.args["mleid"]) {
-            await command.reply("MLEID is missing, please use format `!assignAGM [teamName] [mode] [mleid]`");
-            return;
-        }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let mode: Mode;
-        if(command.args["mode"] === "doubles"){
-            mode = Mode.DOUBLES;
-        } else if (command.args["mode"] === "standard"){
-            mode = Mode.STANDARD;
-        } else {
-            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
-            return;
-        }
-        let player: Player;
-        try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
-        await command.reply(`${player.name} is now the AGM of the ${mode} ${team.name}!`);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
+        const mode: Mode = resolveMode(command);
+
+        await command.reply(`Are you sure you would like assign ${player.name} to the ${command.args["mode"]} AGM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.assignAssistantGeneralManager(team, mode, player);
+            await command.reply(`${player.name} is now the AGM of the ${command.args["mode"]} ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeAGM :teamName :mode")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Remove an Assistant General Manager",
+        authTier:AuthenticationTier.LO, 
+        description:"Remove an Assistant General Manager", 
         documentation: {
             verboseDescription: "Remove an Assistant General Manager (AGM) from a team",
             args: {
@@ -279,46 +332,43 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async removeAGM(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!removeAGM [teamName] [mode]`");
+        const argsReady = await checkArgs(command, "!removeAGM [teamName] [mode] ", "teamName", "mode");
+        if (!argsReady) {
             return;
         }
-        if (!command.args["mode"]) {
-            await command.reply("Game mode is missing, please use format `!removeAGM [teamName] [mode]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const modeValid = await checkMode(command);
+        if(!teamNameValid || !modeValid){
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let mode: Mode;
-        if(command.args["mode"] === "doubles"){
-            mode = Mode.DOUBLES;
-        } else if (command.args["mode"] === "standard"){
-            mode = Mode.STANDARD;
-        } else {
-            await command.reply("Invalid game mode given, game mode must be either `standard` or `doubles`.");
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const mode: Mode = resolveMode(command);
+        const doubleAGM: Player | undefined = team.doublesAssistantGeneralManager;
+        const tripleAGM: Player | undefined = team.standardAssistantGeneralManager;
+        const player = (mode == Mode.DOUBLES ? doubleAGM : tripleAGM);
+
+        if (player == undefined){
+            await command.reply(`The ${team.name} do not have a ${command.args["mode"]} AGM currently assigned.`);
             return;
         }
-        await this.teamManagementService.removeAssistantGeneralManager(team, mode);
-        await command.reply(`The AGM of the ${mode} ${team.name} has been successfully removed.`);
+        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the ${command.args["mode"]} AGM position for the ${team.name}? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeAssistantGeneralManager(team, mode);
+            await command.reply(`${(player as Player).name} has been removed from the ${team.name} ${command.args["mode"]} AGM position.`);
+        });
+        collector.start();
     }
 
     @Command("assignCaptain :teamName :league :mleid")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Assign a captain",
+        authTier:AuthenticationTier.LO,
+        description:"Assign a captain",
         documentation: {
             verboseDescription: "Assign a Captain to a team",
             args: {
@@ -330,63 +380,45 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async assignCaptain(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!assignCaptain [teamName] [league] [mleid]`");
+        console.log(1);
+        const argsReady = await checkArgs(command, "!assignCaptain [teamName] [league] [mleid]", "teamName", "league", "mleid");
+        console.log(argsReady);
+        if (!argsReady) {
             return;
         }
-        if (!command.args["league"]) {
-            await command.reply("League is missing, please use format `!assignCaptain [teamName] [league] [mleid]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const mleidValid = await checkMLEID(command, this.playerService);
+        const leagueValid = await checkLeague(command, this.leagueService);
+        if(!teamNameValid || !mleidValid || !leagueValid){
             return;
         }
-        if (!command.args["mleid"]) {
-            await command.reply("MLEID is missing, please use format `!assignCaptain [teamName] [league] [mleid]`");
-            return;
-        }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"], false);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const player: Player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
+        const league: League = await this.leagueService.resolveLeague(command.args["league"]);
+
+        await command.reply(`Are you sure you would like assign ${player.name} as the ${team.name} ${league.toLowerCase()} league captain? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            try{
+                await this.teamManagementService.assignCaptain(team, league, player);
+            } catch(e) {
+                await command.reply("Player already has a captain position, remove them from their current position before assigning a new one.");
                 return;
-            }
-            throw e;
-        }
-        let league: League;
-        try {
-            league = await this.leagueService.resolveLeague(command.args["league"]);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid league given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let player: Player;
-        try {
-            player = await this.playerService.getPlayerByMLEID(command.args["mleid"], true);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid MLEID given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        await this.teamManagementService.assignCaptain(team, league, player);
-        await command.reply(`${player.name} is now the Captain of the ${league} ${team.name}!`);
+            }   
+            await command.reply(`${player.name} is now the Captain of the ${league.toLowerCase()} league ${team.name}!`);
+        });
+        collector.start();
     }
 
     @Command("removeCaptain :teamName :league")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Remove a captain",
+        authTier:AuthenticationTier.LO,
+        description:"Remove a captain",
         documentation: {
             verboseDescription: "Remove a Captain from a team",
             args: {
@@ -397,43 +429,37 @@ export abstract class FranchiseCommand {
     })
     @MLECommand()
     async removeCaptain(command: CommandMessage): Promise<void> {
-        if (!command.args["teamName"]) {
-            await command.reply("Team name is missing, please use format `!removeCaptain [teamName] [league]`");
+        const argsReady = await checkArgs(command, "!removeCaptain [teamName] [league]", "teamName", "league");
+        if (!argsReady) {
             return;
         }
-        if (!command.args["league"]) {
-            await command.reply("League is missing, please use format `!removeCaptain [teamName] [league]`");
+
+        const teamNameValid = await checkTeamName(command, this.teamService);
+        const leagueValid = await checkLeague(command, this.leagueService);
+        if(!teamNameValid || !leagueValid){
             return;
         }
-        let team: Team;
-        try {
-            team = await this.teamService.getTeamByName(command.args["teamName"]);
-        } catch(_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid team name given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
-        let league: League;
-        try {
-            league = await this.leagueService.resolveLeague(command.args["league"]);
-        } catch (_e){
-            const e: Error = _e;
-            if (e instanceof NotFoundError) {
-                await command.reply("Invalid league given, did you type it correctly?");
-                return;
-            }
-            throw e;
-        }
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const league: League = await this.leagueService.resolveLeague(command.args["league"]);
+        let playerTTC: TeamToCaptain;
+        let player: Player;
         try{
-            await this.teamManagementService.removeCaptain(team, league);
-            await command.reply(`The Captain of the ${league} ${team.name} has been successfully removed.`);
-        } catch(_e) {
-            const e: Error = _e;
-            await command.reply(e.message);
+            playerTTC = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name,league);
+            if(playerTTC.player == undefined ){
+                await command.reply(`The ${league} ${team.name} do not have a captain.`);
+                return;
+            }
+            player = playerTTC.player;
+        } catch(e) {
+            await command.reply(`The ${league} ${team.name} do not have a captain.`);
             return;
         }
+        await command.reply(`Are you sure you would like remove ${player.name} as the ${team.name} ${league.toLowerCase()} league captain? (yes/no)`);
+        const collector = new MultiMessageCollectorHelper(command);
+        collector.add(confirmMove).finally(async () => {
+            await this.teamManagementService.removeCaptain(team, league);
+            await command.reply(`${player.name} has been removed from the ${team.name} ${league.toLowerCase()} league captain position.`);
+        });
+        collector.start();
     }
 }

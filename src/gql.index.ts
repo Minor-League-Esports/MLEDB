@@ -26,6 +26,7 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
         await next();
     } catch (_e) {
         const e: Error = _e;
+        console.error(e);
         if(e instanceof GraphQLError) {
             return e;
         } else {

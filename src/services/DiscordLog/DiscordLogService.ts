@@ -27,7 +27,7 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0, 2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date() // new Date() creates a new object with the current date and time
         }});
     }
@@ -38,7 +38,7 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0,2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
     }
@@ -49,14 +49,16 @@ export class DiscordLogService implements IDiscordLogService {
         await fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
-            description: `${msg.substring(0, 2048)}`,
+            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: new Date()
         }});
-        await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        if(process.env.NODE_ENV == "production"){
+            await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+        }
     }
 
     reportException(e: Error, title: string): Promise<void> {
-        return this.warn(`${e.message}\n${e.stack}`, title);
+        return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
     debug(msg: string, title?: string): Promise<void> {

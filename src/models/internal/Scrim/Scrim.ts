@@ -32,20 +32,21 @@ export class ScrimInternal {
             player === player.team.standardAssistantGeneralManager;
         
         if (settings) {
-            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
+            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {this.scrimType = settings.scrimType;}
+            if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {this.isCasual = settings.isCasual;}
             if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {this.numGames = settings.numGames;}
-            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) { this.scrimType = settings.scrimType; }
+            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
             // we only want to apply this setting if hosting is allowed
             // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
-            if (Object.prototype.hasOwnProperty.call(settings, "mode") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
+            if (Object.prototype.hasOwnProperty.call(settings, "isHosted") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
         }
     }
 
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
-    cancel: string | CancelOpts;
-    createdTime: string;
+    cancelReason: string;
+    createdTime: Date;
 
     league: League;
     authorDiscordId: Snowflake;
@@ -56,7 +57,8 @@ export class ScrimInternal {
     collectPingsFrom?: Snowflake;
     collectPingsAsTeam?: boolean;
 
-    scrimType: ScrimType = ScrimType.CASUAL;
+    scrimType: ScrimType = ScrimType.BEST_OF;
+    isCasual = true;
     numGames = 5;
     mode: Mode = Mode.DOUBLES;
     authorCanHost: boolean;
@@ -67,6 +69,8 @@ export class ScrimInternal {
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];
     seriesReplays: Array<SeriesReplay> = [];
+    replaysVerified = false;
+    resetReplaysReason?: string;
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
     gameOrder: Array<[Array<string>, Array<string>]> = []; // used for round robin
@@ -108,10 +112,4 @@ export abstract class Collected {
     emoji?: Emoji;
     user?: User;
     message?: Message;
-}
-
-export abstract class CancelOpts { 
-    title?: string;
-    includeSettings?: boolean = true;
-    desc: string;
 }

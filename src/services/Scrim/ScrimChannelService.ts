@@ -3,17 +3,18 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TYPES} from "../types";
 import {Client, TextChannel} from "discord.js";
+import {League} from "../../models/db/Enums/League";
 
 export interface IScrimChannelService {
     /**
      * Get the mapped scrim channel.
      */
-    getScrimChannel(): Promise<TextChannel>;
+    getScrimChannel(league: League): Promise<TextChannel>;
 
     /**
      * Get the mapped replay collection channel.
      */
-    getReportChannel(): Promise<TextChannel>;
+    getPendingChannel(league: League): Promise<TextChannel>;
 }
 
 @injectable()
@@ -21,8 +22,25 @@ export class ScrimChannelService implements IScrimChannelService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
-    async getScrimChannel(): Promise<TextChannel> {
-        const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_UPDATES);
+    leagueToScrimChannel = {
+        [League.UNKNOWN]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.FOUNDATION]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.ACADEMY]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.CHAMPION]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.MASTER]: ChannelType.OPEN_SCRIMS_DEFAULT,
+        [League.PREMIER]: ChannelType.OPEN_SCRIMS_DEFAULT
+    };
+
+    leagueToReportChannel = {
+        [League.FOUNDATION]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.ACADEMY]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.CHAMPION]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.MASTER]: ChannelType.PENDING_SCRIMS_DEFAULT,
+        [League.PREMIER]: ChannelType.PENDING_SCRIMS_DEFAULT
+    };
+
+    async getScrimChannel(league: League): Promise<TextChannel> {
+        const channelID = await this.channelMapService.getChannelIdByType(this.leagueToScrimChannel[league]);
         const channel = this.discordClient.channels.cache.get(channelID) as TextChannel | undefined;
         if (!channel) {
             throw new Error("Scrim channel not found.");
@@ -33,8 +51,8 @@ export class ScrimChannelService implements IScrimChannelService {
         return channel;
     }
 
-    async getReportChannel(): Promise<TextChannel> {
-        const channelID = await this.channelMapService.getChannelIdByType(ChannelType.SCRIM_REPORTS);
+    async getPendingChannel(league: League): Promise<TextChannel> {
+        const channelID = await this.channelMapService.getChannelIdByType(this.leagueToScrimChannel[league]);
         const channel = this.discordClient.channels.cache.get(channelID) as TextChannel | undefined;
         if (!channel) {
             throw new Error("Report channel not found.");

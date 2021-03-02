@@ -25,6 +25,7 @@ import {IBallchasingService} from "../../../services/Ballchasing/BallchasingServ
 import {IPlatformService} from "../../../services/Platform/PlatformService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -34,6 +35,7 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     async reportWithReplay(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
         // eslint-disable-next-line no-async-promise-executor
@@ -262,7 +264,21 @@ export abstract class PlayerAccountsCommand {
         try{
             const accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
             const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-            await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker.split(" ").join("%20")} | ${a.platformId}`).join("\n")}`);
+            const response = await this.des.getEmbed({
+                title: `${player.name}'s accounts`,
+                league: player.league,
+                includeThumbnail: false,
+                includeLogo: false,
+                fields: accounts.map(pa => ({
+                    name: pa.platform,
+                    text: pa.tracker?.split(" ")?.join("%20") ||
+                        (pa.platformId
+                            ? `https://rocketleague.tracker.network/rocket-league/profile/${this.platformService.platformToRtn(pa.platform)}/${pa.platformId}`.split(" ").join("%20") + " (Auto Generated Link)"
+                            : "No Tracker Available."),
+                    inline: false
+                }))
+            });
+            await command.reply(response);
         }catch (_e) {
             const e: Error = _e;
             if (e instanceof NotFoundError) {

@@ -8,6 +8,7 @@ import {Platform} from "../../models/db/Enums/Platform";
 import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import {Populate} from "@mikro-orm/core/typings";
+import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
 
 
 export interface IPlayerService {
@@ -26,6 +27,8 @@ export interface IPlayerService {
     getPreferredPlatform(data: Player | PlayerCore): Promise<Platform>;
 
     getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
+
+    getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
 
@@ -90,6 +93,11 @@ export class PlayerService implements IPlayerService {
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
         }
+    }
+
+    async getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>> {
+        const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, {orgTeam}, {populate: ["player"]});
+        return playerToOrgs.map(pto => pto.player);
     }
 
     async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{

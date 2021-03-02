@@ -15,10 +15,8 @@ import {Color} from "../../models/db/Enums/Color";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
-import invariant from "ts-invariant";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
-import error = invariant.error;
 
 
 export interface IBallchasingService {
@@ -198,13 +196,23 @@ export class BallchasingService implements IBallchasingService {
             //player core stats.
             playerCoreStats.color = color;
             try {
+                let platform_id: string;
+                if(rawData.id.platform === "steam" || rawData.id.platform === "epic") {
+                    platform_id = rawData.id.id;
+                } else {
+                    platform_id = rawData.name ?? "";
+                }
                 const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
-                    rawData.id.id
+                    platform_id
                 );
                 playerCoreStats.player = playerAccount.player;
                 playerStatistics.player = playerAccount.player;
             } catch (e) {
-                throw error("This player does not exist in our database");
+                console.error(e);
+                throw new Error(`This player does not exist in our database 
+                \`\`\`${JSON.stringify(rawData.id, null, 2)}\`\`\`
+                \`\`\`${JSON.stringify(rawData, null, 2)}\`\`\`
+                `);
             }
             playerCoreStats.score = rawData.stats.core.score;
             playerCoreStats.shots = rawData.stats.core.shots;
