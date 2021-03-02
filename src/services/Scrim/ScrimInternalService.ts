@@ -149,6 +149,11 @@ export interface IScrimInternalService {
     getTeamOrange(scrim: ScrimInternal): Promise<Array<Player>>;
 
     /**
+     * A series array populated with team arrays, populated with player arrays.
+     */
+    getTeamGameOrder(scrim: ScrimInternal): Promise<Array<Array<Array<Player>>>>;
+
+    /**
      * Prepends scrim.numGames with "Series of" or "Best of" according to scrim.scrimType.
      */
     getNumGamesString(scrim: ScrimInternal): Promise<string>;
@@ -535,6 +540,15 @@ export class ScrimInternalService implements IScrimInternalService {
         return Promise.all(
             scrim.teams[1].map(e => this.playerService.getPlayerByDiscordId(e))
         );
+    }
+
+    getTeamGameOrder = async (scrim: ScrimInternal): Promise<Array<Array<Array<Player>>>> => { 
+        const gameOrder: Array<Array<Array<Player>>> = [];
+        const players = await this.getPlayers(scrim);
+        for (const game of scrim.gameOrder) { 
+            gameOrder.push(game.map(e => players.filter(p => e.includes(p.discordId))));
+        }
+        return gameOrder;
     }
 
     getNumGamesString = async (scrim: ScrimInternal): Promise<string> => {
