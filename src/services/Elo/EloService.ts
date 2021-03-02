@@ -35,23 +35,14 @@ export interface IEloService {
      * Gives the most recent Elo node for a player.
      */
     getPlayerElo(playerId: number): Promise<EloData>;
+
+    getSalaryByEloAndLeague(elo: number, league: League): number;
 }
 
 @injectable()
 export class EloService implements IEloService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
-
-    /**
-     * Sum total of each team's ELO before the game
-     *  -> Previous Nodes for each player, grouped by team
-     * Goal Differential for each team
-     *  -> TeamCoreStats
-     * Winning Color
-     *  -> SeriesReplay
-     * MVPR for everybody on the player's team
-     *  -> PlayerStatsCore
-     */
 
     getMode(replay: SeriesReplay): Mode {
         if(replay.series.scrim) {
@@ -210,6 +201,66 @@ export class EloService implements IEloService {
             .orderBy({chain: QueryOrder.DESC})
             .getSingleResult())?.chain ?? 0;
         return maxChain;
+    }
+
+    salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number,number>>([
+        [League.FOUNDATION, new Map<number,number>([
+            [0, 7],
+            [1350, 7.5],
+            [1400, 8],
+            [1450, 8.5],
+            [1500, 9],
+            [1550, 10],
+            [1600, 10],
+            [1700, 10.5]
+        ])],
+        [League.ACADEMY, new Map([
+            [0   , 10.5],
+            [1400, 11],
+            [1450, 11.5],
+            [1550, 12],
+            [1650, 12.5],
+            [1700, 13]
+        ])],
+        [League.CHAMPION, new Map([
+            [0   , 13],
+            [1400, 13.5],
+            [1500, 14],
+            [1600, 14.5],
+            [1700, 15]
+        ])],
+        [League.MASTER, new Map([
+            [0   , 15],
+            [1400, 15.5],
+            [1500, 16],
+            [1600, 16.5],
+            [1700, 17]
+        ])],
+        [League.PREMIER, new Map([
+            [0   , 17],
+            [1400, 17.5],
+            [1500, 18],
+            [1600, 18.5],
+            [1650, 19],
+            [1700, 19.5],
+            [1800, 20],
+            [1900, 20.5],
+            [2000, 21],
+        ])],
+        [League.UNKNOWN, new Map([[0,0]])]
+    ])
+
+    getSalaryByEloAndLeague(elo: number, league: League): number {
+        if(league === League.UNKNOWN) {
+            throw new Error("Cannot lookup salary for unknown league");
+        }
+        const eloMins = this.salaryLookup.get(league) as Map<number,number>;
+        for(const min of eloMins.keys()) {
+            if(elo >= min) {
+                return eloMins.get(min) as number;
+            }
+        }
+        throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
 
 }

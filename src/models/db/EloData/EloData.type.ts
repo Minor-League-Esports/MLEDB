@@ -35,7 +35,7 @@ export class EloData extends BaseEntity {
     @Field(() => SeriesReplay, {nullable: true})
     replay: SeriesReplay;
 
-    @Property()
+    @Property({columnType: "real"})
     @Field(()=> Number)
     elo: number;
 
