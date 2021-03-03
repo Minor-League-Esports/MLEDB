@@ -153,14 +153,14 @@ export interface IScrimInternalService {
      */
     getNumGamesString(scrim: ScrimInternal): Promise<string>;
 
-    setIsCasual(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
+    setIsCasualIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
 
     setNumGamesIfLegal(scrim: ScrimInternal, number: number): Promise<boolean>;
 
     /**
      * ScrimType can't be changed if the mode is set to SOLO.
      */
-    setTypeAndGameNumIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
+    setTypeAndNumGamesIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
 
     /**
      * Mode can't be SOLO if the ScrimType is not casual.
@@ -545,6 +545,7 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.numGames === num) {
             return false;
         }
+        // Type validations
         switch (scrim.scrimType) {
             case ScrimType.BEST_OF:
                 if (scrim.isCasual &&
@@ -573,9 +574,20 @@ export class ScrimInternalService implements IScrimInternalService {
         return true; 
     }
 
-    setIsCasual = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
+    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
         if (scrim.isCasual === bool) { 
             return false;
+        }
+        // Competitive validations
+        if (!bool) { 
+            // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
+            if (scrim.mode === Mode.SOLO) {
+                await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
+            }
+            if (scrim.scrimType === ScrimType.BEST_OF &&
+                ![5, 7].includes(scrim.numGames)) { 
+                await this.setNumGamesIfLegal(scrim, 5);
+            }
         }
 
         scrim.isDirty = true;
@@ -583,16 +595,25 @@ export class ScrimInternalService implements IScrimInternalService {
         return true;
     }
 
-    setTypeAndGameNumIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
+    setTypeAndNumGamesIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
         if (scrim.scrimType === scrimType) {
             return false;
         }
-        if (scrimType === ScrimType.BEST_OF &&
-            !(await this.seasonService.getCurrentSeason())) {
-            return false;
-        }
-        if (scrim.mode === Mode.SOLO) {
-            return false;
+        // Type validations
+        switch (scrimType) { 
+            case ScrimType.BEST_OF:
+                // Force casual if this is Best Of and off-season
+                if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
+                    await this.setIsCasualIfLegal(scrim, false);
+                }
+                break;
+            
+            case ScrimType.ROUND_ROBIN:
+                // Force doubles if this is Round Robin and Solos
+                if (scrim.mode === Mode.SOLO) { 
+                    await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
+                }
+                break;
         }
 
         scrim.isDirty = true;
@@ -629,12 +650,12 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.mode === mode) {
             return false;
         }
-        // Solos is only allowed in Casual Best Ofs
-        if (mode === Mode.SOLO &&
-            !scrim.isCasual &&
-            scrim.scrimType !== ScrimType.BEST_OF) {
-            return false;
+        // Force Casual and Best Of if Mode is SOLOS
+        if (mode === Mode.SOLO) { 
+            await this.setIsCasualIfLegal(scrim, true);
+            await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.BEST_OF);
         }
+        
         scrim.isDirty = true;
         scrim.mode = mode;
 

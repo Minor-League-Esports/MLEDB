@@ -105,10 +105,8 @@ export class ScrimSetupService implements IScrimSetupService {
             `${Unicode.NUM_FIVE}`,
             `${Unicode.NUM_SEVEN}`,
             `${Unicode.LETTER_ABCD}`,
+            `${Unicode.ELEVATOR}`
         ];
-        if (await this.seasonService.getCurrentSeason()) {
-            reactions.push(`${Unicode.ELEVATOR}`);
-        }
         if (scrim.authorCanHost) {
             reactions.push(`${Unicode.CREDIT_CARD}`);
         }
