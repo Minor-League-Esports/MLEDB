@@ -16,6 +16,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {Color} from "../../models/db/Enums/Color";
 
 export interface IScrimInternalService {
 
@@ -149,11 +150,6 @@ export interface IScrimInternalService {
     getTeamOrange(scrim: ScrimInternal): Promise<Array<Player>>;
 
     /**
-     * A series array populated with team arrays, populated with player arrays.
-     */
-    getTeamGameOrder(scrim: ScrimInternal): Promise<Array<Array<Array<Player>>>>;
-
-    /**
      * Prepends scrim.numGames with "Series of" or "Best of" according to scrim.scrimType.
      */
     getNumGamesString(scrim: ScrimInternal): Promise<string>;
@@ -221,6 +217,10 @@ export interface IScrimInternalService {
     pushCollected(scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean>;
 
     clearCollected(scrim: ScrimInternal): Promise<boolean>;
+
+    getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
+
+    getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
 
 
 
@@ -542,15 +542,6 @@ export class ScrimInternalService implements IScrimInternalService {
         );
     }
 
-    getTeamGameOrder = async (scrim: ScrimInternal): Promise<Array<Array<Array<Player>>>> => { 
-        const gameOrder: Array<Array<Array<Player>>> = [];
-        const players = await this.getPlayers(scrim);
-        for (const game of scrim.gameOrder) { 
-            gameOrder.push(game.map(e => players.filter(p => e.includes(p.discordId))));
-        }
-        return gameOrder;
-    }
-
     getNumGamesString = async (scrim: ScrimInternal): Promise<string> => {
         return `${scrim.scrimType === ScrimType.ROUND_ROBIN ? "Series of" : "Best of"} ${scrim.numGames}`;
     }
@@ -772,6 +763,7 @@ export class ScrimInternalService implements IScrimInternalService {
         scrim.replayUploadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
+        scrim.replaysVerified = false;
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
@@ -825,6 +817,64 @@ export class ScrimInternalService implements IScrimInternalService {
     clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.collected.length = 0;
         return true;
+    }
+
+    async getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> { 
+        const replayTeams: Array<IReplayTeams> = [];
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF: {
+                const replayTeam: IReplayTeams = {
+                    blue: await this.getTeamBlue(scrim),
+                    orange: await this.getTeamOrange(scrim)
+                };
+                for (let i = 0; i < scrim.replayFilesCollected; i++) { 
+                    replayTeams.push(replayTeam);
+                }
+                break;
+            }
+
+            case ScrimType.ROUND_ROBIN: {
+                const players = await this.getPlayers(scrim);
+                for (const game of scrim.gameOrder) {
+                    replayTeams.push({
+                        blue: players.filter(e => game[0].includes(e.discordId)),
+                        orange: players.filter(e => game[1].includes(e.discordId))
+                    });
+                }
+                break;
+            }
+        }
+        return replayTeams;
+    }
+
+    async getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> {
+        const replayTeams: Array<IReplayTeams> = [];
+        const players = await this.getPlayers(scrim);
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected PlayerCoreStatsArray not found!");
+            }
+
+            const replayTeam: IReplayTeams = {
+                blue: [],
+                orange: []
+            };
+            for (const pcs of sr.playerCoreStatsArray) {
+                const player = players.find(p => p.discordId === pcs.player.discordId);
+                if (player) { 
+                    switch (pcs.color) { 
+                        case Color.BLUE:
+                            replayTeam.blue.push(player);
+                            break;
+                        case Color.ORANGE:
+                            replayTeam.orange.push(player);
+                            break;
+                    }
+                }
+            }
+            replayTeams.push(replayTeam);
+        }
+        return replayTeams;
     }
 
 
@@ -954,4 +1004,9 @@ class PasswordGenerator {
     get(scrimId: number): string {
         return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
     }
+}
+
+export interface IReplayTeams {
+    blue: Array<Player>;
+    orange: Array<Player>;
 }

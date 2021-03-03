@@ -6,11 +6,7 @@ import { IScrimPendingService } from "../ScrimPendingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
-// import {Player} from "../../../models/db/Player/Player.type";
-// import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IPlayerService} from "../../Player/PlayerService";
-import {Snowflake} from "discord.js";
-import {Color} from "../../../models/db/Enums/Color";
 
 class VerifyReplaysScrimState {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -20,13 +16,18 @@ class VerifyReplaysScrimState {
     @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
 
     verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
-        const errors = (await Promise.all([
+        // These functions return a string if they error out,
+        // and we end up sending those strings to the player
+        const checks = await Promise.all([
             this.generateConfirmationEmbed(scrim),
-            this.checkTeams(scrim)
-        ])).map(e => e);
+            this.checkTeams(scrim),
+            this.checkDates(scrim)
+        ]);
+        const errors = checks.filter(e => e);
         
         if (errors.length) {
-            await this.sis.setResetReplaysReason(scrim, errors.join("\n"));
+            await this.sis.setResetReplaysReason(scrim, errors.join("\n\n"));
+            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         }
         else { 
             await this.sis.setReplaysVerified(scrim);
@@ -34,6 +35,9 @@ class VerifyReplaysScrimState {
         }
     };
 
+    /**
+     * Make sure we are capable of generating a confirmation message.
+     */
     private generateConfirmationEmbed = async (scrim: ScrimInternal): Promise<string | undefined> => {
         try {
             await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
@@ -45,57 +49,48 @@ class VerifyReplaysScrimState {
         }
     }
 
+    /**
+     * Check every replay's teams to see if we can match all of our expected teams to a replay.
+     */
     private checkTeams = async (scrim: ScrimInternal): Promise<string | undefined> => { 
         try {
-            const teamDiscordIds: Array<Array<Array<Snowflake>>> = [];
-            for (const sr of scrim.seriesReplays) {
-                if (!sr.playerCoreStatsArray) {
-                    throw new Error("Expected PlayerCoreStatsArray not found!");
-                }
-                if (!sr.teamStatsArray) {
-                    throw new Error("Expected TeamStatsArray not found!");
-                }
-                const blue: Array<Snowflake> = [];
-                const orange: Array<Snowflake> = [];
-                for (const playerDiscordId of scrim.playerDiscordIds) { 
-                    const pcs = sr.playerCoreStatsArray.find(e => e.player.discordId === playerDiscordId);
-                    if (!pcs) {
-                        const player = await this.playerService.getPlayerByDiscordId(playerDiscordId);
-                        throw new Error(`${player.name} not found in series replay.`);
-                    }
-                    else {
-                        if (pcs.color === Color.BLUE) {blue.push(playerDiscordId);}
-                        if (pcs.color === Color.ORANGE) {orange.push(playerDiscordId);}
-                    }
-                }
-                teamDiscordIds.push([blue, orange]);
+            const replayTeams = await this.sis.getReplayTeams(scrim);
+            const expectedTeams = await this.sis.getExpectedReplayTeams(scrim);
+            const missingTeams = expectedTeams.filter(eT => replayTeams.find(rT => {
+                const rightTeam =
+                    rT.blue.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId)) &&
+                    rT.orange.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId));
+                const wrongTeam =
+                    rT.blue.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId)) &&
+                    rT.orange.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId));
+                return rightTeam || wrongTeam;
+            }));
+            if (missingTeams.length) {
+                return `Expected replays not found:
+${missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}`).join("\n")}`;
             }
-            
-            // switch (scrim.scrimType) {
-            //     case ScrimType.BEST_OF: {
-            //         const expectedTeams = await Promise.all([
-            //             this.sis.getTeamBlue(scrim),
-            //             this.sis.getTeamOrange(scrim)
-            //         ]);
-            //         for (const game of teamDiscordIds) { 
-
-            //         }
-            //         break;
-            //     }
-
-            //     case ScrimType.ROUND_ROBIN: { 
-            //         const expectedTeams = await this.sis.getTeamGameOrder(scrim);
-            //         for (const game of teamDiscordIds) {
-
-            //         }
-            //         break;
-            //     }
-            // }
         }
         catch (e) { 
-            const msg = "Incorrect set of teams detected.";
+            const msg = "Error attempting to verify teams in replays.";
             await this.dls.reportException(e, `${scrim.state} ${msg}`);
             return msg;
+        }
+    }
+
+    /**
+     * Ensure the replays are "fresh".
+     * Replays don't have time zones, they're in local time of whatever machine saves the replay.
+     * Due to this, we have to be really liberal with how stale a replay can be before we prevent it from working.
+     * I chose 26 hours, because that's 3 hours longer than the oldest a valid replay could appear.
+     * 26 hours -> a replay played 3 hours ago in a time zone 23 hours behind us.
+     */
+    private checkDates = async (scrim: ScrimInternal): Promise<string | undefined> => { 
+        const currentDate = +new Date();
+        for (const sr of scrim.seriesReplays) { 
+            const replayDate = +new Date(sr.played);
+            if (currentDate - replayDate > 1000 * 60 * 60 * 26) { 
+                return "Your replays appear too old to count for a current scrim.";
+            }
         }
     }
 }
