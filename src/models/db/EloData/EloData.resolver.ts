@@ -5,6 +5,7 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {MikroORM} from "@mikro-orm/core";
 import {IEloService} from "../../../services/Elo/EloService";
+import {League} from "../Enums/League";
 
 
 
@@ -32,6 +33,11 @@ export class EloDataResolver {
     @Mutation(()=>EloData)
     async initializePlayer(@Arg("playerId") playerId: number, @Arg("initialElo") initialElo: number): Promise<EloData> {
         return this.eloService.initializePlayer(playerId, initialElo);
+    }
+
+    @Query(()=>Number)
+    async getSalaryForEloAndLeague(@Arg("league") league: League, @Arg("elo") elo: number): Promise<number> {
+        return this.eloService.getSalaryByEloAndLeague(elo, league);
     }
 
     @Mutation(()=>Boolean)
