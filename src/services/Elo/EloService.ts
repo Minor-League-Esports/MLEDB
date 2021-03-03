@@ -126,14 +126,6 @@ export class EloService implements IEloService {
             }
             const r = prevEloDatas.get(coreStat.player.id);
             if(!r) throw new Error("This should not be possible");
-            console.log(probabilityPerTeam[coreStat.color]);
-            console.log(r.elo);
-            console.log(goalDiffByTeam[coreStat.color] + 1);
-            console.log(kFactor);
-            console.log(probMod);
-            console.log(coreStat.mvpr);
-            console.log(mvprSumByTeam[coreStat.color]);
-            console.log(numPlayers);
 
             const newElo = (
                 // r
@@ -145,7 +137,6 @@ export class EloService implements IEloService {
                 // (1-p) or (0-p) * (W - 1 / #p)
                 (probMod * (coreStat.mvpr / mvprSumByTeam[coreStat.color]) - (1 / numPlayers))
             );
-            console.log(newElo);
             const newEloData = this.orm.em.create(EloData, {
                 player: coreStat.player,
                 replay: coreStat.replay,
