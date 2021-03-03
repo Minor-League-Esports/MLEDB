@@ -240,7 +240,7 @@ export abstract class ScheduleMatchCommand {
      * @returns True if deletion was successful, false otherwise.
      */
     redisDel = async (redisKey: RedisKey): Promise<boolean> => {
-        console.log(`GET ${redisKey.toString()}`);
+        console.log(`DEL ${redisKey.toString()}`);
         return Boolean(await this.Redis.del(redisKey.toString()));
     }
 
@@ -286,6 +286,8 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+        this.redisDel(new RedisKey(league, mode, command.channel.id));
     }
 
     @Command("schedule :league :mode :datetime")
@@ -307,7 +309,7 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
-        const redisKey: RedisKey = {league, mode, channelId};
+        const redisKey = new RedisKey(league, mode, channelId);
 
         // Check if a schedule has already been proposed for this league/mode combination
         if (await this.redisGet(redisKey)) {
@@ -382,12 +384,12 @@ export abstract class ScheduleMatchCommand {
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
 
             // Store values in Redis needed for !scheduleApprove
-            const value: RedisValue = {
-                proposedDatetimeStr: datetime.toISOString(),
-                approvalMessageId: approvalMessage.id,
+            const value = new RedisValue(
+                datetime.toISOString(),
+                approvalMessage.id,
                 needHomeApproval,
                 needAwayApproval
-            };
+            );
             await this.redisSet(redisKey, value);
 
             // Keep track of if scheduling is approved
@@ -469,6 +471,7 @@ export abstract class ScheduleMatchCommand {
             } else {
                 confirmationMessage.edit(`${command.author}, Sorry, confirmation was cancelled or timed out. Please propose your date/time again.`);
                 confirmationMessage.reactions.removeAll();
+                this.redisDel(redisKey);
             }
         });
 
@@ -573,8 +576,13 @@ class RedisKey {
     mode: Mode;
     channelId: string;
 
+    constructor(league: League, mode: Mode, channelId: string) {
+        this.league = league;
+        this.mode = mode;
+        this.channelId = channelId;
+    }
+
     toString = (): string => {
-        console.log('toString');
         return `${this.league}-${this.mode}-${this.channelId}`;
     }
 }
@@ -585,8 +593,14 @@ class RedisValue {
     needHomeApproval: boolean;
     needAwayApproval: boolean;
 
+    constructor(proposedDatetimeStr: string, approvalMessageId: string, needHomeApproval: boolean, needAwayApproval: boolean) {
+        this.proposedDatetimeStr = proposedDatetimeStr;
+        this.approvalMessageId = approvalMessageId;
+        this.needHomeApproval = needHomeApproval;
+        this.needAwayApproval = needAwayApproval;
+    }
+
     toString = (): string => {
-        console.log('toString');
         return JSON.stringify(this);
     }
 
