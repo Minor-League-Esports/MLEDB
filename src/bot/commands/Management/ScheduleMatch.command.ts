@@ -20,6 +20,8 @@ import {Redis} from "ioredis";
 import { Mode } from "../../../models/db/Enums/Mode";
 import { Fixture } from "../../../models/db/Fixture/Fixture.type";
 import { Unicode } from "../../../models/db/Enums/Unicode";
+import { ISeriesService } from "../../../services/Series/SeriesService";
+import { SeriesInput } from "../../../models/db/Series/Series.inputs";
 
 /**
   * UX TESTING
@@ -111,13 +113,6 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
   *     - Everything works as expected
   *     - See "After match approval expected results"
   * ==========================
-  * 
-  * 
-  * 
-  * 
-  * TODO:
-  *  - Don't allow a new proposal while a proposal for a league/mode is already active (check redis)
-  * 
  */
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
@@ -131,7 +126,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
-
+    @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -287,6 +282,16 @@ export abstract class ScheduleMatchCommand {
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
 
+        const input = new SeriesInput();
+        input.scheduled_time = datetime.toDate();
+
+
+        const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
+        if (!toUpdate) {
+            throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
+        }
+        this.seriesService.updateSeries(input, toUpdate.id);
+
         this.redisDel(new RedisKey(league, mode, command.channel.id));
     }
 
@@ -410,6 +415,7 @@ export abstract class ScheduleMatchCommand {
                             hasAwayApproved ||= this.doesUserHaveRole(user, awayRole, channelRoles);
                         });
                         isApproved = (hasHomeApproved || !needHomeApproval) && (hasAwayApproved || !needAwayApproval);
+                        console.log('isApproved', isApproved);
         
                         if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
                         else return [CollectorHelperExitStatus.WAIT];        
@@ -440,14 +446,14 @@ export abstract class ScheduleMatchCommand {
             approvalCollector.add(approvalFunc, {
                 collectorType: CollectorType.REACTION,
                 collectorTarget: approvalMessage,
-                timeout: 5 * 60 * 1000 // 5 minutes
-                // timeout: 15 * 1000 // 15 seconds
+                timeout: APPROVAL_TIMEOUT_MINUTES * 1000 * 60
             }, {
                 resetTimerOnWait: true
             });
 
             // When collector times out or match time is approved
             approvalCollector.finally(async () => {
+                console.log('approvalCollector.finally()')
                 if (isApproved) {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
@@ -476,8 +482,8 @@ export abstract class ScheduleMatchCommand {
         });
 
         // Add confirmation reaction
-        confirmationMessage.react("✅");
-        confirmationMessage.react("🚫");
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN);
+        confirmationMessage.react(Unicode.REJECT);
 
         confirmationCollector.start();
     }
