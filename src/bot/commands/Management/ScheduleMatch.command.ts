@@ -312,7 +312,7 @@ export abstract class ScheduleMatchCommand {
         const redisKey = new RedisKey(league, mode, channelId);
 
         // Check if a schedule has already been proposed for this league/mode combination
-        if (await this.redisGet(redisKey)) {
+        if (await this.redisGet(redisKey) !== undefined) {
             command.reply(`Sorry, a series time has already been proposed for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please reject the proposed time before proposing a new time.`);
             return;
         }
