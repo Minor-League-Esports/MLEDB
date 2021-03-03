@@ -90,6 +90,8 @@ export interface IScrimInternalService {
 
     setCreatedTime(scrim: ScrimInternal): Promise<boolean>;
 
+    getAuthor(scrim: ScrimInternal): Promise<Player>;
+
     /**
      * Returns every player in the scrim.
      */
@@ -368,6 +370,10 @@ export class ScrimInternalService implements IScrimInternalService {
     setCreatedTime = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.createdTime = new Date();
         return true;
+    }
+
+    getAuthor = async (scrim: ScrimInternal): Promise<Player> => { 
+        return await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
     }
 
     isQueued = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
@@ -655,21 +661,29 @@ export class ScrimInternalService implements IScrimInternalService {
             await this.setIsCasualIfLegal(scrim, true);
             await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.BEST_OF);
         }
-        
+
         scrim.isDirty = true;
         scrim.mode = mode;
 
-        if (scrim.scrimType === ScrimType.ROUND_ROBIN) { 
-            if (scrim.mode === Mode.DOUBLES &&
-                scrim.numGames !== 3) {
-                return await this.setNumGamesIfLegal(scrim, 3);
-            }
-            if (scrim.mode === Mode.STANDARD &&
-                scrim.numGames !== 4) {
-                return await this.setNumGamesIfLegal(scrim, 4);
-            }
+        // ScrimType validations
+        switch (scrim.scrimType) { 
+            case ScrimType.ROUND_ROBIN:
+                if (mode === Mode.DOUBLES) {
+                    await this.setNumGamesIfLegal(scrim, 3);
+                }
+                if (mode === Mode.STANDARD) {
+                    await this.setNumGamesIfLegal(scrim, 4);
+                }
+                break;
+            
+            case ScrimType.BEST_OF:
+                if (!scrim.isCasual &&
+                    ![5, 7].includes(scrim.numGames)) { 
+                    await this.setNumGamesIfLegal(scrim, 5);
+                }
+                break;
         }
-
+        
         return true;
     }
 
@@ -677,6 +691,18 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.isHostedByAuthor === bool ||
             !scrim.authorCanHost) {
             return false;
+        }
+        // If we're switching to hosted, remove the author as a player
+        // Otherwise, add the author as a player and set the league to their league
+        const author = await this.getAuthor(scrim);
+        if (bool) {
+            await this.removePlayer(scrim, author);
+        }
+        else { 
+            if (!await this.isQueued(scrim, author)) {
+                await this.addPlayer(scrim, author);
+            }
+            await this.setLeagueIfLegal(scrim, author.league);
         }
         scrim.isDirty = true;
         scrim.isHostedByAuthor = bool;

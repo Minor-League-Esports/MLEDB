@@ -62,7 +62,7 @@ export class ScrimSetupService implements IScrimSetupService {
             embed.addField(...(await this.getEmbedFieldNumGames()));
         }
 
-        embed.addField(...(await this.getEmbedFieldScrimType(scrim)))
+        embed.addField(...(await this.getEmbedFieldScrimType()))
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldPleaseNote()));
 
@@ -140,7 +140,7 @@ export class ScrimSetupService implements IScrimSetupService {
         return [title, text.join("\n"), true];
     }
 
-    private async getEmbedFieldScrimType(scrim: ScrimInternal): Promise<[string, string]> {
+    private async getEmbedFieldScrimType(): Promise<[string, string]> {
         const title = "Scrim Type";
         const text = [
             `${Unicode.HANDS_HANDSHAKE} \`Casual     \` - No league restrictions, Elo, or eligibility.`,
@@ -148,10 +148,6 @@ export class ScrimSetupService implements IScrimSetupService {
             `${Unicode.LETTER_ABCD} \`Round Robin\` - Play with different combos.`,
             `${Unicode.ELEVATOR} \`Best Of    \` - Play a Best Of series, solo or with a team.`
         ];
-        // Done this way to make ^that line up correctly here
-        if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
-            text.pop();
-        }
 
         return [title, text.join("\n")];
     }
