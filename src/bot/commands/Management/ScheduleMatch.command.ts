@@ -187,8 +187,12 @@ export abstract class ScheduleMatchCommand {
             await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
             return;
         }
-        else if (datetime.isAfter(end)) {
+        if (datetime.isAfter(end)) {
             await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
+            return;
+        }
+        if (datetime.isBefore(moment())) {
+            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot be in the past.`);
             return;
         }
 
