@@ -16,6 +16,7 @@ import {CollectorType, MultiMessageCollectorHelper} from "../../helpers/Collecto
 import {Message} from "discord.js";
 import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -23,6 +24,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("q")
@@ -122,9 +124,10 @@ export abstract class StartScrimCommand {
         }
 
         const replayMessage = await author.send(
-            await this.scrimQueuingService.getGenericEmbed(
-                scrim,
-                "Please post your replays, I will react to them when upload them."
+            await this.des.getGenericEmbed(
+                "Please post your replays.",
+                "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, I will try to download and parse the replays.\nI will DM you again once the replays are ready for verification.",
+                scrim.league
             )
         );
 
