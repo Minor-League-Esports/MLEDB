@@ -101,12 +101,12 @@ import { SeriesInput } from "../../../models/db/Series/Series.inputs";
   * | ? | When TeamB approves a time proposed by TeamA
   * | ? |     - See "After match approval expected results"
   * 
-  * |  | When the approval embed times out
-  * |  |     - The approval embed still shows league, mode, and proposed time
-  * |  |     - The approval embed still has proper branding (thumbnail and color)
-  * |  |     - The approval embed still pings opposite team in message and in embed
-  * |  |     - The approval embed is edited to include the !scheduleApprove command information
-  * |  |     - The reactions are removed
+  * | y | When the approval embed times out
+  * | y |     - The approval embed still shows league, mode, and proposed time
+  * | y |     - The approval embed still has proper branding (thumbnail and color)
+  * | y |     - The approval embed still pings opposite team in message and in embed
+  * | y |     - The approval embed is edited to include the !scheduleApprove command information
+  * | y |     - The reactions are removed
   *      ===================
   *
   *      ==== !scheduleApprove ====
@@ -480,7 +480,7 @@ export abstract class ScheduleMatchCommand {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
                     approvalMessage.reactions.removeAll();
-                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please use the \`!scheduleApprove\` command when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
                     approvalMessage.edit(approvalEmbed);
                 }
             });
@@ -544,8 +544,9 @@ export abstract class ScheduleMatchCommand {
         const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
 
         let redisValue = await this.redisGet(redisKey);
+        console.log(redisValue);
         if (!redisValue) {
-            command.reply(`No series scheduling information found for ${this.BrandingService.toProperCase(league)} League ${this.BrandingService.toProperCase(mode)}.`);
+            command.reply(`A series time has not been proposed for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)} yet. Use the \`!schedule\` command to propose a series time.`);
             return;
         }
 
