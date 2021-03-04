@@ -269,11 +269,14 @@ export abstract class ScheduleMatchCommand {
     }
 
     handleApproval = async (command: CommandMessage, approvalMessage: Message, league: League, mode: Mode, datetime: moment.Moment, fixture: Fixture, homeRole: Role, awayRole: Role): Promise<void> => {
+        const properLeague = await this.BrandingService.toProperCase(league);
+        const properMode = await this.BrandingService.toProperCase(mode);
+
+        // DB and redis processing
         const input = new SeriesInput();
         input.scheduled_time = datetime.toDate();
 
         const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
-        console.log(toUpdate);
         if (!toUpdate) {
             throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
         }
@@ -281,13 +284,15 @@ export abstract class ScheduleMatchCommand {
 
         this.redisDel(new RedisKey(league, mode, command.channel.id));
 
+        // Update embeds
         approvalMessage.reactions.removeAll();
         const editedApprovalEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
             .setTitle(`${Unicode.QUESTION} Approve Series Scheduling ${Unicode.QUESTION}`)
             .setDescription("Series time approved.")
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
+            .addField("League", properLeague, true)
+            .addField("Gamemode", properMode, true)
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         approvalMessage.edit(editedApprovalEmbed);    
@@ -297,11 +302,11 @@ export abstract class ScheduleMatchCommand {
         const approvedEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
-            .setTitle(`${Unicode.CHECKMARK_GREEN} ${await this.BrandingService.toProperCase(league)} League Series Confirmed ${Unicode.CHECKMARK_GREEN}`)
-            .setDescription(`Series time approved for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.`) // TODO how do they change a submitted/approved time?
+            .setTitle(`${Unicode.CHECKMARK_GREEN} ${properLeague} League ${properMode} Series Confirmed ${Unicode.CHECKMARK_GREEN}`)
+            .setDescription(`Series time approved for ${properLeague} League ${properMode}.`) // TODO how do they change a submitted/approved time?
             .addField("Match", `Match ${fixture.match.matchNumber}`, true)
-            .addField("League", await this.BrandingService.toProperCase(league), true)
-            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
+            .addField("League", properLeague, true)
+            .addField("Gamemode", properMode, true)
             .addField("Home", homeRole, true)
             .addField("Away", awayRole, true)
             .addField("Series Time", this.momentToString(datetime))
@@ -336,11 +341,14 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
+        const properLeague = await this.BrandingService.toProperCase(league);
+        const properMode = await this.BrandingService.toProperCase(mode);
+
         const redisKey = new RedisKey(league, mode, channelId);
 
         // Check if a schedule has already been proposed for this league/mode combination
         if (await this.redisGet(redisKey) !== undefined) {
-            command.reply(`Sorry, a series time has already been proposed for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please reject the proposed time before proposing a new time.`);
+            command.reply(`Sorry, a series time has already been proposed for ${properLeague} League ${properMode}. Please reject the proposed time before proposing a new time.`);
             return;
         }
 
@@ -403,9 +411,9 @@ export abstract class ScheduleMatchCommand {
                 .setColor(await this.BrandingService.getColorByLeague(league))
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
                 .setTitle(`${Unicode.QUESTION} Approve Series Scheduling ${Unicode.QUESTION}`)
-                .setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
-                .addField("League", await this.BrandingService.toProperCase(league), true)
-                .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
+                .setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}.\nPlease review the proposal below and approve within 5 minutes.`)
+                .addField("League", properLeague, true)
+                .addField("Gamemode", properMode, true)
                 .addField("Series Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
@@ -447,9 +455,9 @@ export abstract class ScheduleMatchCommand {
                             .setColor(await this.BrandingService.getColorByLeague(league))
                             .setThumbnail(await this.BrandingService.getLeagueBadge(league))        
                             .setTitle(`${Unicode.REJECT} Series Scheduling Rejected ${Unicode.REJECT}`)
-                            .setDescription(`${user} has rejected the ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())} series time proposed by ${command.author}.`)
-                            .addField("League", await this.BrandingService.toProperCase(league), true)
-                            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
+                            .setDescription(`${user} has rejected the ${properLeague} League ${properMode} series time proposed by ${command.author}.`)
+                            .addField("League", properLeague, true)
+                            .addField("Gamemode", properMode, true)
                             .addField("Proposed Time", this.momentToString(datetime))
                             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
                         approvalMessage.edit(cancelEmbed);
@@ -479,7 +487,7 @@ export abstract class ScheduleMatchCommand {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
                     approvalMessage.reactions.removeAll();
-                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please use the \`!scheduleApprove\` command when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`!scheduleApprove\` command when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
                     approvalMessage.edit(approvalEmbed);
                 }
             });
@@ -536,6 +544,9 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
+        const properLeague = await this.BrandingService.toProperCase(league);
+        const properMode = await this.BrandingService.toProperCase(mode);
+
         const redisKey = new RedisKey(league, mode, channelId);
 
         const channelRoles = command.guild?.roles.cache;
@@ -543,9 +554,8 @@ export abstract class ScheduleMatchCommand {
         const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
 
         let redisValue = await this.redisGet(redisKey);
-        console.log(redisValue);
         if (!redisValue) {
-            command.reply(`A series time has not been proposed for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)} yet. Use the \`!schedule\` command to propose a series time.`);
+            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
             return;
         }
 
@@ -590,7 +600,6 @@ export abstract class ScheduleMatchCommand {
         const approvalMessage = await command.channel.messages.fetch(approvalMessageId);
         await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
 
-        this.redisDel(redisKey);
         return;
     }
 }
