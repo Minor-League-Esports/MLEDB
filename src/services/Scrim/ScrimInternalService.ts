@@ -16,6 +16,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {Platform} from "../../models/db/Enums/Platform";
 
 export interface IScrimInternalService {
 
@@ -93,7 +94,7 @@ export interface IScrimInternalService {
     /**
      * Returns every player in the scrim.
      */
-    getPlayers(scrim: ScrimInternal): Promise<Array<Player>>;
+    getPlayers(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Array<Player>>;
 
     /**
      * Return true if casual, otherwise ensure all leagues match.
@@ -104,6 +105,8 @@ export interface IScrimInternalService {
      * Returns true if the player is queued in the provided scrim.
      */
     isQueued(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    getHost(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Player>;
 
     addPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
@@ -124,6 +127,8 @@ export interface IScrimInternalService {
      * Use this instead of removePlayer() because this will ensure the team is also removed.
      */
     removeTeamAndPlayersByPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    hasPcPlayer(scrim: ScrimInternal): Promise<boolean>;
 
     isFull(scrim: ScrimInternal): Promise<boolean>;
 
@@ -374,9 +379,13 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.playerDiscordIds.includes(player.discordId);
     }
 
-    getPlayers = async (scrim: ScrimInternal): Promise<Array<Player>> => {
+    getHost = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Player> => { 
+        return this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, populate);
+    }
+
+    getPlayers = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Array<Player>> => {
         return await Promise.all(
-            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))
+            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e, populate))
         );
     }
 
@@ -440,6 +449,18 @@ export class ScrimInternalService implements IScrimInternalService {
         } else {
             return await this.removePlayer(scrim, player);
         }
+    }
+
+    hasPcPlayer = async (scrim: ScrimInternal): Promise<boolean> => { 
+        const playersAndHost = [...await this.getPlayers(scrim, ["accounts"]), await this.getHost(scrim, ["accounts"])];
+        for (const player of playersAndHost) { 
+            const bool = Boolean(player.accounts.getItems()
+                .find(e => e.platform === Platform.STEAM || e.platform === Platform.EPIC));
+            if (bool) { 
+                return true;
+            }
+        }
+        return false;
     }
 
     isFull = async (scrim: ScrimInternal): Promise<boolean> => {
