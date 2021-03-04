@@ -66,6 +66,7 @@ export class ScrimInternal {
     hostDiscordId: Snowflake;
 
     submitterDiscordId?: Snowflake;
+    expectedReplayCount?: number;
     replayFilesCollected = 0;
     replayUploadResponses: Array<string> = [];
     seriesReplays: Array<SeriesReplay> = [];

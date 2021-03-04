@@ -12,10 +12,12 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {CollectorType, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {CollectorHelperExitStatus, CollectorType, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
 import {Message} from "discord.js";
 import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
+import {ScrimType} from "../../../models/db/Enums/ScrimType";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -23,6 +25,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("q")
@@ -65,8 +68,7 @@ export abstract class StartScrimCommand {
     @Command("qr")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("queueReplays", 30)
+        AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
@@ -121,6 +123,52 @@ export abstract class StartScrimCommand {
                 return;
         }
 
+        await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
+
+        if (scrim.scrimType === ScrimType.BEST_OF) { 
+            const embed = await this.des.getGenericEmbed(
+                "How many replays are you about to submit?",
+                `Please say any number from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`,
+                scrim.league
+            );
+            const numGamesMessage = await author.send(embed);
+            const collector = new MultiMessageCollectorHelper(numGamesMessage);
+            collector.add(async (msg: Message) => { 
+                const number = Number(msg.content);
+                if (msg.deletable) { 
+                    msg.delete();
+                }
+
+                if (isNaN(number)) {
+                    await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", "I couldn't figure out what number you said.", scrim.league));
+                }
+                else if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
+                    await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`, scrim.league));
+                }
+                else { 
+                    await this.scrimInternalService.setExpectedReplayCount(scrim, number);
+                }
+
+                return [CollectorHelperExitStatus.SUCCESS];
+            }, {
+                collectorType: CollectorType.MESSAGE,
+                filter: (m: Message) => m.author.id === player.discordId,
+                timeout: 90000, // 90 seconds
+                max: 1
+            });
+            collector.finally(() => { 
+                if (numGamesMessage.deletable) { 
+                    numGamesMessage.delete();
+                }
+            });
+            await collector.start();
+
+            if (!scrim.expectedReplayCount) {
+                await this.scrimStateService.queueJob(scrim, ScrimState.AWAITING_REPLAYS);
+                return;
+            }
+        }
+
         const replayMessage = await author.send(
             await this.scrimQueuingService.getGenericEmbed(
                 scrim,
@@ -131,14 +179,12 @@ export abstract class StartScrimCommand {
         await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
         await this.scrimInternalService.setSubmitter(scrim, player);
 
-        await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
-
         const collector = new MultiMessageCollectorHelper(replayMessage);
         collector.add(this.scrimInternalService.collectMessage(scrim), {
             collectorType: CollectorType.MESSAGE,
             filter: (m: Message) => m.author.id === player.discordId && m.attachments.size > 0,
             timeout: 90000, // 90 seconds
-            max: scrim.numGames
+            max: await this.scrimInternalService.getNumReplays(scrim)
         });
         collector.finally(async () => {
             await this.scrimStateService.queueJob(scrim, ScrimState.CHECK_REPLAYS);
