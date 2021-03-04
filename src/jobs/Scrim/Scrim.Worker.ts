@@ -66,8 +66,9 @@ class ScrimWorker extends BaseWorker {
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
             }
 
-            // If we've already failed a couple of times, let the submitter know we're experiencing issues.
-            if (job.attemptsMade === 2) { 
+            // If we've already failed replays a couple of times, let the submitter know we're experiencing issues.
+            if (scrim.state === ScrimState.PULL_REPLAYS &&
+                job.attemptsMade === 2) { 
                 try {
                     const embed = await this.des.getGenericEmbed(
                         "Attempting to re-parse replays...",
