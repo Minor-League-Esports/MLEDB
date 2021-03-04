@@ -281,7 +281,6 @@ export class ScrimStateService implements IScrimStateService {
             // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
             // I promise the 4:20 thing was a coincidence.
-            case ScrimState.CHECK_REPLAYS:
             case ScrimState.PULL_REPLAYS:
                 return {
                     attempts: 10,
