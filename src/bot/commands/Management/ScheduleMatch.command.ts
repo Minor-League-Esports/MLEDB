@@ -270,6 +270,18 @@ export abstract class ScheduleMatchCommand {
     }
 
     handleApproval = async (command: CommandMessage, approvalMessage: Message, league: League, mode: Mode, datetime: moment.Moment, fixture: Fixture, homeRole: Role, awayRole: Role): Promise<void> => {
+        const input = new SeriesInput();
+        input.scheduled_time = datetime.toDate();
+
+        const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
+        console.log(toUpdate);
+        if (!toUpdate) {
+            throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
+        }
+        this.seriesService.updateSeries(input, toUpdate.id);
+
+        this.redisDel(new RedisKey(league, mode, command.channel.id));
+
         approvalMessage.reactions.removeAll();
         const editedApprovalEmbed = new MessageEmbed()
             .setColor(await this.BrandingService.getColorByLeague(league))
@@ -287,7 +299,7 @@ export abstract class ScheduleMatchCommand {
             .setColor(await this.BrandingService.getColorByLeague(league))
             .setThumbnail(await this.BrandingService.getLeagueBadge(league))
             .setTitle(`${Unicode.CHECKMARK_GREEN} ${await this.BrandingService.toProperCase(league)} League Series Confirmed ${Unicode.CHECKMARK_GREEN}`)
-            .setDescription("Series time confirmed.") // TODO how do they change a submitted/approved time?
+            .setDescription(`Series time approved for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}.`) // TODO how do they change a submitted/approved time?
             .addField("Match", `Match ${fixture.match.matchNumber}`, true)
             .addField("League", await this.BrandingService.toProperCase(league), true)
             .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
@@ -296,18 +308,6 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
-
-        const input = new SeriesInput();
-        input.scheduled_time = datetime.toDate();
-
-
-        const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
-        if (!toUpdate) {
-            throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
-        }
-        this.seriesService.updateSeries(input, toUpdate.id);
-
-        this.redisDel(new RedisKey(league, mode, command.channel.id));
     }
 
     @Command("schedule :league :mode :datetime")
@@ -537,7 +537,7 @@ export abstract class ScheduleMatchCommand {
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
-        const redisKey: RedisKey = {league, mode, channelId};
+        const redisKey = new RedisKey(league, mode, channelId);
 
         const channelRoles = command.guild?.roles.cache;
         if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
