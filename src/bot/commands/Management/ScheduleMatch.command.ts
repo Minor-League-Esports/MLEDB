@@ -61,62 +61,76 @@ import { SeriesInput } from "../../../models/db/Series/Series.inputs";
   *         - TODO: any others?
   *     - The bot message at the top of the channel is updated with the match time TODO: not sure if this exists yet
   * 
-  * ==== !schedule ====
-  * When TeamA proposes a date/time
-  *     - See "Input validation"
-  *     - The bot reacts with confirm and cancel
-  *     - The bot displays the proposed time for confirmation
-  *     - Only the author can use the reactions
-  *     - The author can confirm their proposal
-  *     - The author can cancel their proposal
-  *     - Their proposal times out after 30 seconds
-  * When confirmation message times out
-  *     - Reactions disappear
-  *     - Message is edited to say confirmation timed out
-  * When confirmation is cancelled
-  *     - Reactions disappear
-  *     - Message is edited to to say confirmation was cancelled
-  * When TeamA confirms a proposed time
-  *     - The confirmation message goes away
-  *     - The approval embed appears
-  *     - The approval embed shows league, mode, and proposed time
-  *     - The approval embed has proper branding (thumbnail and color)
-  *     - The approval embed pings opposite team in message and in embed
-  *     - The approval embed has a check mark reaction
-  *     - The approval embed times out after 5 minutes
-  *     - The proposing team cannot use the reaction
-  * When TeamB approves a time proposed by TeamA
-  *     - See "After match approval expected results"
-  * When the approval embed times out
-  *     - The approval embed still shows league, mode, and proposed time
-  *     - The approval embed still has proper branding (thumbnail and color)
-  *     - The approval embed still pings opposite team in message and in embed
-  *     - The approval embed is edited to include the !scheduleApprove command information
-  *     - The reactions are removed
-  * ===================
+  *      ==== !schedule ====
+  * | ? | When TeamA proposes a date/time
+  * | y |     - See "Input validation"
+  * | y |     - The bot reacts with confirm and cancel
+  * | y |     - The bot displays the proposed time for confirmation
+  * | ? |     - Only the author can use the reactions
+  * | y |     - The author can confirm their proposal
+  * | y |     - The author can cancel their proposal
+  * | y |     - Their proposal times out after 30 seconds
+  * | y |     - Another date/time cannot be proposed until the previous one times out/is cancelled
   * 
-  * ==== !scheduleApprove ====
-  * When TeamB approves a proposed time from TeamA
-  *     - See "After match approval expected results"
-  * When TeamB tries to approve a match not yet proposed by TeamA
-  *     - Descriptive error message
-  *     - No other action
-  * When TeamB tries to approve a match proposed by TeamB
-  *     - Descriptive error message
-  *     - No other action
-  * When somebody on neither team tries to approve a proposed match
-  *     - Descriptive error message
-  *     - No other action
-  * When somebody on *both* teams approves a match (admin force approve)
-  *     - See "After match approval expected results"
-  * When TeamB approves a proposed time from TeamA *before* the approval embed has timed out
-  *     - Everything works as expected
-  *     - See "After match approval expected results"
-  * ==========================
+  * | y | When confirmation message times out
+  * | y |     - Reactions disappear
+  * | y |     - Message is edited to say confirmation timed out
+  * | y |     - Redis is cleaned up
+  * 
+  * | y | When confirmation is cancelled
+  * | y |     - Reactions disappear
+  * | y |     - Message is edited to to say confirmation was cancelled
+  * | y |     - Redis is cleaned up
+  *
+  * | y | When TeamA confirms a proposed time
+  * | y |     - The confirmation message is deleted
+  * | y |     - The approval embed appears
+  * | y |     - The approval embed shows league, mode, and proposed time
+  * | y |     - The approval embed has proper branding (thumbnail and color)
+  * | y |     - The approval embed pings opposite team in message and in embed
+  * | y |     - The approval embed has checkmark and reject reactions
+  * | y |     - The approval embed times out after 5 minutes
+  * | y |     - The proposing team cannot approve
+  * | y |     - Anybody can reject the proposal
+  * 
+  * | y | When a proposal is rejected
+  * | y |     - The embed is edited to say who rejected the proposal
+  * | y |     - The embed still shows the league, gamemode, and proposed time
+  * | y |     - Redis is cleaned up
+  * 
+  * | ? | When TeamB approves a time proposed by TeamA
+  * | ? |     - See "After match approval expected results"
+  * 
+  * |  | When the approval embed times out
+  * |  |     - The approval embed still shows league, mode, and proposed time
+  * |  |     - The approval embed still has proper branding (thumbnail and color)
+  * |  |     - The approval embed still pings opposite team in message and in embed
+  * |  |     - The approval embed is edited to include the !scheduleApprove command information
+  * |  |     - The reactions are removed
+  *      ===================
+  *
+  *      ==== !scheduleApprove ====
+  * |  | When TeamB approves a proposed time from TeamA
+  * |  |     - See "After match approval expected results"
+  * |  | When TeamB tries to approve a match not yet proposed by TeamA
+  * |  |     - Descriptive error message
+  * |  |     - No other action
+  * |  | When TeamB tries to approve a match proposed by TeamB
+  * |  |     - Descriptive error message
+  * |  |     - No other action
+  * |  | When somebody on neither team tries to approve a proposed match
+  * |  |     - Descriptive error message
+  * |  |     - No other action
+  * |  | When somebody on *both* teams approves a match (admin force approve)
+  * |  |     - See "After match approval expected results"
+  * |  | When TeamB approves a proposed time from TeamA *before* the approval embed has timed out
+  * |  |     - Everything works as expected
+  * |  |     - See "After match approval expected results"
+  *      ==========================
  */
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
-const APPROVAL_TIMEOUT_MINUTES = 5;
+const APPROVAL_TIMEOUT_MINUTES = 0.5;
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
@@ -213,7 +227,6 @@ export abstract class ScheduleMatchCommand {
      * @returns The found RedisValue or null; or returns undefined if the key did not exist in Redis
      */
     redisGet = async (redisKey: RedisKey): Promise<RedisValue | null | undefined> => {
-        console.log(`GET ${redisKey.toString()}`);
         const redisValue = await this.Redis.get(redisKey.toString());
         if (!redisValue) return undefined;
         return RedisValue.fromString(redisValue);
@@ -228,7 +241,6 @@ export abstract class ScheduleMatchCommand {
     redisSet = async (redisKey: RedisKey, redisValue: RedisValue | null): Promise<boolean> => {
         const key = redisKey.toString();
         const value = JSON.stringify(redisValue);
-        console.log(`SET ${key}: ${value}`);
         const s = await this.Redis.set(key, value);
         return s === "OK";
     }
@@ -239,7 +251,6 @@ export abstract class ScheduleMatchCommand {
      * @returns True if deletion was successful, false otherwise.
      */
     redisDel = async (redisKey: RedisKey): Promise<boolean> => {
-        console.log(`DEL ${redisKey.toString()}`);
         return Boolean(await this.Redis.del(redisKey.toString()));
     }
 
@@ -303,6 +314,7 @@ export abstract class ScheduleMatchCommand {
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
         description:"Schedule a Series",
+        // TODO add documentation for !help command
     })
     @Guard(
         RequestContextGuard,
@@ -340,7 +352,7 @@ export abstract class ScheduleMatchCommand {
                 case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
-                case Unicode.CANCEL:
+                case Unicode.REJECT:
                     reaction.message.edit(`${command.author}, Confirmation cancelled. Please propose a new time.`);
                     reaction.message.reactions.removeAll();
                     return [CollectorHelperExitStatus.SUCCESS];
@@ -386,8 +398,8 @@ export abstract class ScheduleMatchCommand {
                 .setThumbnail(await this.BrandingService.getLeagueBadge(league))
                 .setTitle(`${Unicode.QUESTION} Approve Series Scheduling ${Unicode.QUESTION}`)
                 .setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())}.\nPlease review the proposal below and approve within 5 minutes.`)
-                .addField("League", await this.BrandingService.toProperCase(league))
-                .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()))
+                .addField("League", await this.BrandingService.toProperCase(league), true)
+                .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
                 .addField("Series Time", this.momentToString(datetime))
                 .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
             const approvalMessage = await command.channel.send(pingString, approvalEmbed);
@@ -419,19 +431,19 @@ export abstract class ScheduleMatchCommand {
                             hasAwayApproved ||= this.doesUserHaveRole(user, awayRole, channelRoles);
                         });
                         isApproved = (hasHomeApproved || !needHomeApproval) && (hasAwayApproved || !needAwayApproval);
-                        console.log('isApproved', isApproved);
         
                         if (isApproved) return [CollectorHelperExitStatus.SUCCESS];
                         else return [CollectorHelperExitStatus.WAIT];        
                     }
                     case Unicode.REJECT: {
-                        console.log(reaction.users);
                         const user = reaction.users.cache.find(user => !user.bot);
                         const cancelEmbed = new MessageEmbed()
                             .setColor(await this.BrandingService.getColorByLeague(league))
                             .setThumbnail(await this.BrandingService.getLeagueBadge(league))        
                             .setTitle(`${Unicode.REJECT} Series Scheduling Rejected ${Unicode.REJECT}`)
                             .setDescription(`${user} has rejected the ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode.toString())} series time proposed by ${command.author}.`)
+                            .addField("League", await this.BrandingService.toProperCase(league), true)
+                            .addField("Gamemode", await this.BrandingService.toProperCase(mode.toString()), true)
                             .addField("Proposed Time", this.momentToString(datetime))
                             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
                         approvalMessage.edit(cancelEmbed);
@@ -457,12 +469,11 @@ export abstract class ScheduleMatchCommand {
 
             // When collector times out or match time is approved
             approvalCollector.finally(async () => {
-                console.log('approvalCollector.finally()')
                 if (isApproved) {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else {
                     approvalMessage.reactions.removeAll();
-                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a match time. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve.`);
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${await this.BrandingService.toProperCase(league)} League ${await this.BrandingService.toProperCase(mode)}. Please use the command \`!scheduleApprove [league] [mode] [datetime]\` when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
                     approvalMessage.edit(approvalEmbed);
                 }
             });
@@ -496,6 +507,7 @@ export abstract class ScheduleMatchCommand {
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
         description:"Approve a proposed series time",
+        // TODO add documentation for !help command
     })
     @Guard(
         RequestContextGuard,
