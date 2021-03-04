@@ -313,8 +313,15 @@ export abstract class ScheduleMatchCommand {
     @Command("schedule :league :mode :datetime")
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
-        description:"Schedule a Series",
-        // TODO add documentation for !help command
+        description: "Schedule a series",
+        documentation: {
+            verboseDescription: "Schedule a series for a given league/mode combination",
+            args: {
+                league: "The league to schedule the series for",
+                mode: "The mode to schedule the series for",
+                datetime: "The date/time when the series will be played; this argument has no specific format, whatever you type will be parsed behind the scenes"
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
@@ -507,7 +514,14 @@ export abstract class ScheduleMatchCommand {
     @Infos({
         authTier:AuthenticationTier.CAPTAIN,
         description:"Approve a proposed series time",
-        // TODO add documentation for !help command
+        documentation: {
+            verboseDescription: `Approve a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (${APPROVAL_TIMEOUT_MINUTES} minutes)`,
+            args: {
+                league: "The league for which to approve the proposed time",
+                mode: "The mode for which to approve the proposed time",
+                datetime: "The date/time that you are agreeing to schedule the series for"
+            }
+        }
     })
     @Guard(
         RequestContextGuard,
