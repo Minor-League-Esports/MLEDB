@@ -58,8 +58,7 @@ import { SeriesInput } from "../../../models/db/Series/Series.inputs";
   *         - Home/Away teams
   *         - Gamemode
   *         - Match date/time
-  *         - TODO: any others?
-  *     - The bot message at the top of the channel is updated with the match time TODO: not sure if this exists yet
+  *     - The bot message at the top of the channel is updated with the match time (jk, this will be done in a future story)
   * 
   *      ==== !schedule ====
   * | ? | When TeamA proposes a date/time
@@ -110,22 +109,22 @@ import { SeriesInput } from "../../../models/db/Series/Series.inputs";
   *      ===================
   *
   *      ==== !scheduleApprove ====
-  * |  | When TeamB approves a proposed time from TeamA
-  * |  |     - See "After match approval expected results"
-  * |  | When TeamB tries to approve a match not yet proposed by TeamA
-  * |  |     - Descriptive error message
-  * |  |     - No other action
-  * |  | When TeamB tries to approve a match proposed by TeamB
-  * |  |     - Descriptive error message
-  * |  |     - No other action
-  * |  | When somebody on neither team tries to approve a proposed match
-  * |  |     - Descriptive error message
-  * |  |     - No other action
-  * |  | When somebody on *both* teams approves a match (admin force approve)
-  * |  |     - See "After match approval expected results"
-  * |  | When TeamB approves a proposed time from TeamA *before* the approval embed has timed out
-  * |  |     - Everything works as expected
-  * |  |     - See "After match approval expected results"
+  * | y | When TeamB approves a proposed time from TeamA
+  * | y |     - See "After match approval expected results"
+  * | y | When TeamB tries to approve a match not yet proposed by TeamA
+  * | y |     - Descriptive error message
+  * | y |     - No other action
+  * | y | When TeamB tries to approve a match proposed by TeamB
+  * | y |     - Descriptive error message
+  * | y |     - No other action
+  * | ? | When somebody on neither team tries to approve a proposed match (cant test because cant see the channel without team roles)
+  * | ? |     - Descriptive error message
+  * | ? |     - No other action
+  * | y | When somebody on *both* teams approves a match (admin force approve)
+  * | y |     - See "After match approval expected results"
+  * | y | When TeamB approves a proposed time from TeamA *before* the approval embed has timed out
+  * | y |     - Everything works as expected
+  * | y |     - See "After match approval expected results"
   *      ==========================
  */
 
