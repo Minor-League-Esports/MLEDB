@@ -10,6 +10,7 @@ import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
+import {Player} from "../../models/db/Player/Player.type";
 
 type BatchEloData = Map<number, EloData>;
 
@@ -39,10 +40,28 @@ export interface IEloService {
     getSalaryByEloAndLeague(elo: number, league: League): number;
 }
 
+type TeamAggregate<T> = {
+    [Color.BLUE]: T,
+    [Color.ORANGE]: T
+};
+
 @injectable()
 export class EloService implements IEloService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
+
+    modeNumberLookup = {
+        [Mode.SOLO]: 1,
+        [Mode.DOUBLES]: 2,
+        [Mode.STANDARD]: 3
+    };
+    kFactors = {
+        [League.PREMIER]: 19,
+        [League.MASTER]: 14.5,
+        [League.CHAMPION]: 13.5,
+        [League.ACADEMY]: 22,
+        [League.FOUNDATION]: 24.5,
+    };
 
     getMode(replay: SeriesReplay): Mode {
         if(replay.series.scrim) {
@@ -58,63 +77,23 @@ export class EloService implements IEloService {
     async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
         const replay = await this.srs.getSeriesReplayById(replayId, true);
         const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
-        const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c,v) => {
-            const c = await _c;
-            c.set(v.id, await this.getPlayerElo(v.id));
-            return c;
-        }, Promise.resolve(new Map<number,EloData>()));
+        const prevEloDatas = await this.getPreviousEloDatas(participants);
         const coreStats = replay.playerCoreStats.getItems();
         const teamStats = replay.teamStats.getItems();
-        type TeamAggregate<T> = {
-            [Color.BLUE]: T,
-            [Color.ORANGE]: T
-        };
 
-        const kFactors = {
-            [League.PREMIER]: 19,
-            [League.MASTER]: 14.5,
-            [League.CHAMPION]: 13.5,
-            [League.ACADEMY]: 22,
-            [League.FOUNDATION]: 24.5,
-        };
+
         if(replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
-        const kFactor = kFactors[replay.series.league];
+        const kFactor = this.kFactors[replay.series.league];
 
-        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: any, v: PlayerStatsCore) => {
-            const prevElo = prevEloDatas.get(v.player.id);
-            if (!prevElo) throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
-            r[v.color] += prevElo.elo;
-            return r;
-        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
-
-        const goalDiffByTeam: TeamAggregate<number> = teamStats.reduce<any>((r: any, v: TeamCoreStats) => {
-            r[v.color] = v.goals - v.goals_against;
-            return r;
-        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
-
-        const mvprSumByTeam: TeamAggregate<number> = coreStats.reduce<TeamAggregate<number>>((r: TeamAggregate<number>, v: PlayerStatsCore) => {
-            r[v.color] += v.mvpr;
-            return r;
-        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        const eloSumByTeam = this.getEloSumByTeam(coreStats, prevEloDatas);
+        const goalDiffByTeam = this.getGoalDiffByTeam(teamStats);
+        const mvprSumByTeam = this.getMvprSumsByTeam(coreStats);
 
         const winner = replay.winningColor;
 
-        const modeNumberLookup = {
-            [Mode.SOLO]: 1,
-            [Mode.DOUBLES]: 2,
-            [Mode.STANDARD]: 3
-        };
-        const numPlayers = modeNumberLookup[this.getMode(replay)];
 
-        const probabilityPerTeam = Object.entries(eloSumByTeam).reduce<TeamAggregate<number>>((c: TeamAggregate<number>, [color, number]: [string, number])=>{
-            const otherTeam = color === Color.BLUE ? Color.ORANGE : Color.BLUE;
-            const sameTeam = color === Color.ORANGE ? Color.ORANGE : Color.BLUE;
-            const otherEloAvg = eloSumByTeam[otherTeam] / numPlayers;
-            const sameEloAvg = number / numPlayers;
-            const pow = (otherEloAvg - sameEloAvg) / 400;
-            c[sameTeam] = 1 / (1 + Math.pow(10, pow));
-            return c;
-        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        const numPlayers = this.modeNumberLookup[this.getMode(replay)];
+        const probabilityPerTeam = this.getProbabilitiesByTeam(eloSumByTeam, numPlayers);
 
         const output = new Map<number, EloData>();
         for(const coreStat of coreStats) {
@@ -151,6 +130,54 @@ export class EloService implements IEloService {
         }
         return output;
 
+    }
+
+    private async getPreviousEloDatas(participants: Player[]) {
+        const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
+            const c = await _c;
+            c.set(v.id, await this.getPlayerElo(v.id));
+            return c;
+        }, Promise.resolve(new Map<number, EloData>()));
+        return prevEloDatas;
+    }
+
+    private getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>) {
+        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: any, v: PlayerStatsCore) => {
+            const prevElo = prevEloDatas.get(v.player.id);
+            if (!prevElo) throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
+            r[v.color] += prevElo.elo;
+            return r;
+        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        return eloSumByTeam;
+    }
+
+    private getGoalDiffByTeam(teamStats: TeamCoreStats[]) {
+        const goalDiffByTeam: TeamAggregate<number> = teamStats.reduce<any>((r: any, v: TeamCoreStats) => {
+            r[v.color] = v.goals - v.goals_against;
+            return r;
+        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        return goalDiffByTeam;
+    }
+
+    private getMvprSumsByTeam(coreStats: PlayerStatsCore[]) {
+        const mvprSumByTeam: TeamAggregate<number> = coreStats.reduce<TeamAggregate<number>>((r: TeamAggregate<number>, v: PlayerStatsCore) => {
+            r[v.color] += v.mvpr;
+            return r;
+        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        return mvprSumByTeam;
+    }
+
+    private getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number) {
+        const probabilityPerTeam = Object.entries(eloSumByTeam).reduce<TeamAggregate<number>>((c: TeamAggregate<number>, [color, number]: [string, number]) => {
+            const otherTeam = color === Color.BLUE ? Color.ORANGE : Color.BLUE;
+            const sameTeam = color === Color.ORANGE ? Color.ORANGE : Color.BLUE;
+            const otherEloAvg = eloSumByTeam[otherTeam] / numPlayers;
+            const sameEloAvg = number / numPlayers;
+            const pow = (otherEloAvg - sameEloAvg) / 400;
+            c[sameTeam] = 1 / (1 + Math.pow(10, pow));
+            return c;
+        }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        return probabilityPerTeam;
     }
 
     async getPlayerElo(playerId: number): Promise<EloData> {
