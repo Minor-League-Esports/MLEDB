@@ -22,6 +22,7 @@ import { Fixture } from "../../../models/db/Fixture/Fixture.type";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { SeriesInput } from "../../../models/db/Series/Series.inputs";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 
 /**
   * UX TESTING
@@ -329,6 +330,7 @@ export abstract class ScheduleMatchCommand {
     })
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("schedule", 3),
         AuthenticationGuard(AuthenticationTier.CAPTAIN)
     )
     @MLECommand()
@@ -344,16 +346,39 @@ export abstract class ScheduleMatchCommand {
         const properLeague = await this.BrandingService.toProperCase(league);
         const properMode = await this.BrandingService.toProperCase(mode);
 
+        const series = fixture.series.getItems().find(s => s.league === league && s.mode === mode);
+        if (!series) throw new Error(`Could not find series with league=${league}, mode=${mode}, fixture_id=${fixture.id}`);
+        if (series.stream_event) {
+            let response = `You cannot schedule a series time for ${properLeague} League ${properMode} because it is being played on stream (<${series.stream_event.channel}>)`
+            const eventTime = series.stream_event?.event_time;
+            if (eventTime) {
+                response += ` on ${this.momentToString(moment(eventTime))}.`;
+            } else {
+                response += '.';
+            }
+            await command.reply(response);
+            return;
+        }
+
         const redisKey = new RedisKey(league, mode, channelId);
 
         // Check if a schedule has already been proposed for this league/mode combination
-        if (await this.redisGet(redisKey) !== undefined) {
-            command.reply(`Sorry, a series time has already been proposed for ${properLeague} League ${properMode}. Please reject the proposed time before proposing a new time.`);
+        const v = await this.redisGet(redisKey);
+        if (v === null) {
+            command.reply(`Sorry, a series time has already been proposed for ${properLeague} League ${properMode}. Please cancel the proposal before proposing a new time.`);
+            return;
+        } else if (v !== undefined) {
+            command.reply(`Sorry, a series time is already pending approval for ${properLeague} League ${properMode}. Please reject the pending approval before proposing a new time.`)
             return;
         }
 
         // Put temp key in Redis so that the command can't be run multiple times for same league/mode combination
         await this.redisSet(redisKey, null);
+
+        const seriesTime = series.scheduled_time;
+        if (seriesTime) {
+            await command.reply(`**${properLeague} League ${properMode} is already scheduled for ${this.momentToString(moment(seriesTime))}. Only continue if you wish to reschedule that time.**`);
+        }
 
         const confirmationMessage = await command.reply(`Please confirm your proposed time: ${this.momentToString(datetime)}.`);
 
@@ -451,7 +476,7 @@ export abstract class ScheduleMatchCommand {
                     }
                     case Unicode.REJECT: {
                         const user = reaction.users.cache.find(user => !user.bot);
-                        const cancelEmbed = new MessageEmbed()
+                        const rejectEmbed = new MessageEmbed()
                             .setColor(await this.BrandingService.getColorByLeague(league))
                             .setThumbnail(await this.BrandingService.getLeagueBadge(league))        
                             .setTitle(`${Unicode.REJECT} Series Scheduling Rejected ${Unicode.REJECT}`)
@@ -460,7 +485,7 @@ export abstract class ScheduleMatchCommand {
                             .addField("Gamemode", properMode, true)
                             .addField("Proposed Time", this.momentToString(datetime))
                             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
-                        approvalMessage.edit(cancelEmbed);
+                        approvalMessage.edit(rejectEmbed);
                         approvalMessage.reactions.removeAll();
 
                         await this.redisDel(redisKey);
@@ -485,7 +510,7 @@ export abstract class ScheduleMatchCommand {
             approvalCollector.finally(async () => {
                 if (isApproved) {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
-                } else {
+                } else if (await this.redisGet(redisKey)) {
                     approvalMessage.reactions.removeAll();
                     approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`!scheduleApprove\` command when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
                     approvalMessage.edit(approvalEmbed);
@@ -532,6 +557,7 @@ export abstract class ScheduleMatchCommand {
     })
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("scheduleApprove", 3),
         AuthenticationGuard(AuthenticationTier.CAPTAIN)
     )
     @MLECommand()
@@ -602,6 +628,96 @@ export abstract class ScheduleMatchCommand {
 
         return;
     }
+
+    @Command("scheduleReject :league :mode")
+    @Infos({
+        authTier:AuthenticationTier.CAPTAIN,
+        description:"Reject a proposed series time",
+        documentation: {
+            verboseDescription: `Reject a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (${APPROVAL_TIMEOUT_MINUTES} minutes)`,
+            args: {
+                league: "The league for which to reject the proposed time",
+                mode: "The mode for which to reject the proposed time"
+            }
+        }
+    })
+    @Guard(
+        RequestContextGuard,
+        RateLimitGuard("scheduleReject", 3),
+        AuthenticationGuard(AuthenticationTier.CAPTAIN)
+    )
+    @MLECommand()
+    async scheduleReject(command: CommandMessage): Promise<void> {
+        const channelId = command.channel.id;
+        const fixture = await this.findFixtureFromChannelId(channelId);
+        if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
+
+        const {league, mode} = command.args;
+
+        if (!league) {
+            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
+            return undefined;
+        }
+        if (!mode) {
+            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
+            return undefined;
+        }
+
+        // Parse league
+        const leagueEnum: League = this.LeagueService.resolveLeague(league.toString());
+        if (leagueEnum === League.UNKNOWN) {
+            await command.reply(`Unknown league \`${league}\``);
+            return undefined;
+        }
+
+        // Parse mode
+        let modeEnum: Mode;
+        try {
+            modeEnum = this.ModeService.resolveMode(mode.toString());
+        } catch (error) {
+            await command.reply(`Unknown mode \`${mode}\``);
+            return undefined;
+        }  
+        if (!(modeEnum === Mode.STANDARD || modeEnum === Mode.DOUBLES)) {
+            await command.reply(`Sorry, I can't reject a series time for ${await this.BrandingService.toProperCase(modeEnum)}. Please use Standard or Doubles modes.`);
+            return undefined;
+        }
+
+        const properLeague = await this.BrandingService.toProperCase(leagueEnum);
+        const properMode = await this.BrandingService.toProperCase(modeEnum);
+
+        const redisKey = new RedisKey(leagueEnum, modeEnum, command.channel.id);
+        let redisValue = await this.redisGet(redisKey);
+        if (!redisValue) {
+            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
+            return;
+        }
+
+        const {proposedDatetimeStr, approvalMessageId} = redisValue;
+        const proposedDatetime = moment(proposedDatetimeStr);
+
+        const channelRoles = command.guild?.roles.cache;
+        if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
+        const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
+
+        this.redisDel(redisKey);
+        
+        const approvalMessage = await command.channel.messages.fetch(approvalMessageId);
+        const rejectEmbed = new MessageEmbed()
+            .setColor(await this.BrandingService.getColorByLeague(leagueEnum))
+            .setThumbnail(await this.BrandingService.getLeagueBadge(leagueEnum))        
+            .setTitle(`${Unicode.REJECT} Series Scheduling Rejected ${Unicode.REJECT}`)
+            .setDescription(`${command.author} has rejected the ${properLeague} League ${properMode} series time proposed by ${command.author}.`)
+            .addField("League", properLeague, true)
+            .addField("Gamemode", properMode, true)
+            .addField("Proposed Time", this.momentToString(proposedDatetime))
+            .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        approvalMessage.edit(rejectEmbed);
+        approvalMessage.reactions.removeAll();
+
+        command.channel.send(`${homeRole} ${awayRole}, ${command.author} has rejected the proposed ${properLeague} League ${properMode} series time of ${this.momentToString(proposedDatetime)}.`)
+    }
+
 }
 
 
