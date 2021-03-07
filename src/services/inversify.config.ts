@@ -1,3 +1,4 @@
+import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
@@ -116,6 +117,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimPendingService>(TYPES.ScrimPendingService).to(ScrimPendingService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
     myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
+    myContainer.bind<IReportCardsService>(TYPES.ReportCardsService).to(ReportCardsService);
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
 
     // Singleton bindings
@@ -144,5 +146,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
+
 
 

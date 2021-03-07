@@ -1,9 +1,10 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {lazyInject} from "../../inversify.config";
-import {TYPES} from "../../types";
-import {IScrimManagerService} from "../ScrimManagerService";
-import {IScrimStateService} from "../ScrimStateService";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { IScrimStateService } from "../ScrimStateService";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {ReportCardQueue} from "../../../jobs/Queues";
 import {IEloService} from "../../Elo/EloService";
 
 class SaveScrimScrimState {
@@ -16,7 +17,10 @@ class SaveScrimScrimState {
         for (const replay of series.replays.getItems()) {
             await this.eloService.saveEloData(await this.eloService.calculatePlayerElos(replay.id));
         }
+        const seriesId = scrim.seriesReplays[0].series.id;
+        await ReportCardQueue.queue.add(seriesId.toString(),{seriesId});
         await this.sss.queueJob(scrim, ScrimState.DONE);
+
     };
 }
 

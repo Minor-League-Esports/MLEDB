@@ -48,6 +48,7 @@ export const TYPES = {
     ScrimQueuingService: Symbol.for("ScrimQueuingService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
     ScrimPendingService: Symbol.for("ScrimPendingService"),
+    ReportCardsService: Symbol.for("ReportCardsService"),
     DiscordEmbedService: Symbol.for("DiscordEmbedService"),
 
     // Singletons
@@ -56,6 +57,7 @@ export const TYPES = {
     DiscordClient: Symbol.for("DISCORDCLIENT"),
     Chrono: Symbol.for("CHRONO")
 };
+
 
 
 
