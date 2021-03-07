@@ -6,7 +6,6 @@ import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Scrim} from "../Scrim/Scrim.type";
-import { Mode } from "../Enums/Mode";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 import {Mode} from "../Enums/Mode";
 
@@ -33,10 +32,6 @@ export class Series extends BaseEntity{
     @Property({default: League.UNKNOWN})
     @Field(() => League)
     league: League;
-
-    @Enum(() => Mode)
-    @Field(() => Mode)
-    mode: Mode;
 
     @Property({nullable: true})
     @Field(() => Date, {nullable: true})

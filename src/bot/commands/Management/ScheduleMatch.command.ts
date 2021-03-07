@@ -218,7 +218,7 @@ export abstract class ScheduleMatchCommand {
     };
 
     momentToString = (m: moment.Moment): string => {
-        return m.tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, 'ET');
+        return m.tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
     };
 
     /**
@@ -349,12 +349,12 @@ export abstract class ScheduleMatchCommand {
         const series = fixture.series.getItems().find(s => s.league === league && s.mode === mode);
         if (!series) throw new Error(`Could not find series with league=${league}, mode=${mode}, fixture_id=${fixture.id}`);
         if (series.stream_event) {
-            let response = `You cannot schedule a series time for ${properLeague} League ${properMode} because it is being played on stream (<${series.stream_event.channel}>)`
+            let response = `You cannot schedule a series time for ${properLeague} League ${properMode} because it is being played on stream (<${series.stream_event.channel}>)`;
             const eventTime = series.stream_event?.event_time;
             if (eventTime) {
                 response += ` on ${this.momentToString(moment(eventTime))}.`;
             } else {
-                response += '.';
+                response += ".";
             }
             await command.reply(response);
             return;
@@ -368,7 +368,7 @@ export abstract class ScheduleMatchCommand {
             command.reply(`Sorry, a series time has already been proposed for ${properLeague} League ${properMode}. Please cancel the proposal before proposing a new time.`);
             return;
         } else if (v !== undefined) {
-            command.reply(`Sorry, a series time is already pending approval for ${properLeague} League ${properMode}. Please reject the pending approval before proposing a new time.`)
+            command.reply(`Sorry, a series time is already pending approval for ${properLeague} League ${properMode}. Please reject the pending approval before proposing a new time.`);
             return;
         }
 
@@ -579,7 +579,7 @@ export abstract class ScheduleMatchCommand {
         if (!channelRoles) throw new Error(`Could not get roles from channel with id ${channelId}`);
         const {homeRole, awayRole} = this.getTeamRoles(command, fixture, channelRoles);
 
-        let redisValue = await this.redisGet(redisKey);
+        const redisValue = await this.redisGet(redisKey);
         if (!redisValue) {
             command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
             return;
@@ -687,7 +687,7 @@ export abstract class ScheduleMatchCommand {
         const properMode = await this.BrandingService.toProperCase(modeEnum);
 
         const redisKey = new RedisKey(leagueEnum, modeEnum, command.channel.id);
-        let redisValue = await this.redisGet(redisKey);
+        const redisValue = await this.redisGet(redisKey);
         if (!redisValue) {
             command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
             return;
@@ -715,7 +715,7 @@ export abstract class ScheduleMatchCommand {
         approvalMessage.edit(rejectEmbed);
         approvalMessage.reactions.removeAll();
 
-        command.channel.send(`${homeRole} ${awayRole}, ${command.author} has rejected the proposed ${properLeague} League ${properMode} series time of ${this.momentToString(proposedDatetime)}.`)
+        command.channel.send(`${homeRole} ${awayRole}, ${command.author} has rejected the proposed ${properLeague} League ${properMode} series time of ${this.momentToString(proposedDatetime)}.`);
     }
 
 }
