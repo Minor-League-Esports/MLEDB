@@ -30,10 +30,8 @@ export class MultiMessageCollectorHelper {
     constructor(initiator: Message) {
         this.authorId = initiator.author.id;
         this.initiator = initiator;
-        this.finalFunction = () => {
-        };
-        this.failFunction = () => {
-        };
+        this.finalFunction = () => Promise.resolve();
+        this.failFunction = () => Promise.resolve();
     }
 
 

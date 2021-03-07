@@ -163,9 +163,9 @@ export abstract class StartScrimCommand {
                 timeout: 90000, // 90 seconds
                 max: 1
             });
-            collector.finally(() => { 
+            collector.finally(async () => {
                 if (numGamesMessage.deletable) { 
-                    numGamesMessage.delete();
+                    await numGamesMessage.delete();
                 }
             });
             await collector.start();
