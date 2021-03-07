@@ -1,3 +1,6 @@
+import {TeamBrandingResolver} from "./db/TeamBranding/TeamBranding.resolver";
+import {LeagueBrandingResolver} from "./db/LeagueBranding/LeagueBranding.resolver";
+import {FootersResolver} from "./db/Footers/Footers.resolver";
 import {EloDataResolver} from "./db/EloData/EloData.resolver";
 import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
 import {SalaryCapResolver} from "./db/SalaryCap/SalaryCap.resolver";
@@ -39,8 +42,12 @@ export const Resolvers: [any, ...any[]] = [
     PlayerResolver,
     SalaryCapResolver,
     EloDataResolver,
+    FootersResolver,
+    LeagueBrandingResolver,
+    TeamBrandingResolver,
     AuthenticationResolver
 ];
+
 
 
 
