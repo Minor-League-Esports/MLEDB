@@ -31,7 +31,6 @@ export abstract class ChannelAssignmentCommands {
     @MLECommand()
     async assignChannel(message: CommandMessage): Promise<void> {
         // Do some fucky null-coalesence stuff to treat missing and misformatted answer the same
-        console.log(message.args["channelMention"]);
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
         if (!(mentionMatch && mentionMatch.length)) {
             await message.reply("Please mention the channel you want to use!");

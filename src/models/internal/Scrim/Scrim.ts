@@ -41,6 +41,8 @@ export class ScrimInternal {
             // we only want to apply this setting if hosting is allowed
             // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
             if (Object.prototype.hasOwnProperty.call(settings, "isHosted") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
+        } else {
+            this.mode = Mode.DOUBLES;
         }
     }
 

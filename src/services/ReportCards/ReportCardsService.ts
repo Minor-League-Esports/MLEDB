@@ -66,11 +66,12 @@ export class ReportCardsService implements IReportCardsService {
             },{shots:0,assists:0,saves:0,goals:0,mvpr:0}
         );
         const playerStatsAsString = `
-\`\`\`Shots: ${playerStats.shots}
+\`\`\`
+Shots:   ${playerStats.shots}
 Assists: ${playerStats.assists}
-Saves: ${playerStats.saves}
-Goals: ${playerStats.goals}
-MVPR: ${(playerStats.mvpr/replays.length).toFixed(2)}
+Saves:   ${playerStats.saves}
+Goals:   ${playerStats.goals}
+MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
 \`\`\``;
         return {name: playerName, value: playerStatsAsString, inline: true};
     }
