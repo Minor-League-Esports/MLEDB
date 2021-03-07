@@ -34,6 +34,7 @@ class PullReplaysScrimState {
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
+        console.log(bcUploadResponse);
 
         const bcApiResponses: Array<BallchasingApiResponse> = [];
         try {
