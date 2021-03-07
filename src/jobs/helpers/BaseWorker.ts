@@ -15,7 +15,7 @@ export abstract class BaseWorker {
 
     worker: Worker;
 
-    protected constructor() {
+    constructor() {
         const wrappedHandler: (job: Job) => Promise<any> = (job: Job) => this.handler(job);
 
         this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});

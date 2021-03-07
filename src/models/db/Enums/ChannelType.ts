@@ -15,6 +15,7 @@ export enum ChannelType {
     // Used for queuing / signing up / reporting
     OPEN_SCRIMS_DEFAULT = 4,
     PENDING_SCRIMS_DEFAULT = 5,
+    REPORT_CARD_DEFAULT = 10
 }
 
 @InputType()
