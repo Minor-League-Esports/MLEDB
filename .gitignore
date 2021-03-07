@@ -11,3 +11,5 @@ docker-compose.override.yml
 docker-compose.override.beta.yml
 .vscode/
 MLEDB.session.sql
+
+docker-compose.override.remote-redis.yml

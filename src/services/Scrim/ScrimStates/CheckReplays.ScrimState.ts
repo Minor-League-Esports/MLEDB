@@ -33,6 +33,12 @@ class CheckReplaysScrimState {
             await this.scrimCollectorService.applyCollectReplays(scrim);
         }
 
+        // If we do not have enough replays, we need to start over.
+        if(scrim.replayFilesCollected !== scrim.replayUploadResponses.length) {
+            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
+            return;
+        }
+
         // If any replays are errored, we need to ask for new replays and restart.
         // Send a message to ping everyone in the scrim asking for replays, and go back to COLLECT_REPLAYS
         let replayErrorMessage = await this.sis.getReplayErrorMessage(scrim);

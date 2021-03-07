@@ -59,4 +59,4 @@ export interface CollectorFunctionInputArgs {
     max?: number;
 }
 
-export type CollectorFinalFunction = (messages: Map<string, Message>) => any;
+export type CollectorFinalFunction = (messages: Map<string, Message>) => Promise<any>;

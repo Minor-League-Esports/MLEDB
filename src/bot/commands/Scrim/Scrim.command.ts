@@ -12,12 +12,18 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {CollectorHelperExitStatus, CollectorType, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {
+    CollectorHelperExitStatus,
+    CollectorHelperFunctionOutput,
+    CollectorType,
+    MultiMessageCollectorHelper
+} from "../../helpers/CollectorHelpers";
 import {Message} from "discord.js";
 import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
 import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -27,6 +33,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("q")
     @Guard(
@@ -180,17 +187,62 @@ export abstract class StartScrimCommand {
         await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
         await this.scrimInternalService.setSubmitter(scrim, player);
 
-        const collector = new MultiMessageCollectorHelper(replayMessage);
-        collector.add(this.scrimInternalService.collectMessage(scrim), {
-            collectorType: CollectorType.MESSAGE,
-            filter: (m: Message) => m.author.id === player.discordId && m.attachments.size > 0,
-            timeout: 90000, // 90 seconds
-            max: await this.scrimInternalService.getNumReplays(scrim)
-        });
-        collector.finally(async () => {
-            await this.scrimStateService.queueJob(scrim, ScrimState.CHECK_REPLAYS);
-        });
-        collector.start();
+        const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
+        const expectedScrimNum = await this.scrimInternalService.getNumReplays(scrim);
+        await new MultiMessageCollectorHelper(replayMessage).add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
+            if(message.content === "continue") {
+                if(uploadDataPromises.length === expectedScrimNum) {
+                    return [CollectorHelperExitStatus.SUCCESS];
+                } else {
+                    const remaining = uploadDataPromises.length - expectedScrimNum;
+                    if(remaining === 1) {
+                        return [CollectorHelperExitStatus.WAIT, "Please upload 1 more replay!"];
+                    } else {
+                        return [CollectorHelperExitStatus.WAIT, `Please upload ${remaining} more replays!`];
+                    }
+                }
+            }
+
+            if(uploadDataPromises.length === expectedScrimNum) {
+                return [CollectorHelperExitStatus.WAIT, "You have uploaded enough replays, if I have reacted to the correct ones, say `continue`, otherwise, say `cancel` to start over"];
+            }
+
+            if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
+                const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
+                for (const attachment of message.attachments.values()) {
+                    const isReplay = attachment.name?.endsWith(".replay");
+                    if (!isReplay) {
+                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
+                    }
+                    if (attachment && attachment.name) {
+                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                        await message.react("✅");
+                    }
+
+                    if(uploadDataPromises.length === expectedScrimNum) {
+                        return [CollectorHelperExitStatus.WAIT, "You have uploaded enough replays, if I have reacted to the correct ones, say `continue`, otherwise, say `cancel` to start over"];
+                    }
+
+                    return [CollectorHelperExitStatus.WAIT];
+                }
+            }
+            return [CollectorHelperExitStatus.FAIL, "Please attach a file!"];
+        }, {
+            timeout: 90000,
+        }).finally(async () => {
+            await replayMessage.edit(
+                await this.des.getGenericEmbed(
+                    "Please wait.",
+                    "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, I will try to download and parse the replays.\nI will DM you again once the replays are ready for verification.\n\nI am now processing your replays.",
+                    scrim.league
+                )
+            );
+            const uploadDatas = await Promise.all(uploadDataPromises);
+            await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
+            await this.scrimStateService.queueJob(scrim, ScrimState.PULL_REPLAYS);
+        }).onFail(async () => {
+            await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);
+        }).start();
     }
 
     @Command("qReset")
