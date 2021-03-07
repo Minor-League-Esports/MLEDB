@@ -6,7 +6,6 @@ import { TYPES } from "../../types";
 import { BallchasingUploadResponse, IBallchasingService } from "../../Ballchasing/BallchasingService";
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
-import { SeriesReplay } from "../../../models/db/SeriesReplay/SeriesReplay.type";
 import { BallchasingApiResponse } from "../../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 
@@ -36,29 +35,21 @@ class PullReplaysScrimState {
             throw e;
         }
 
-        const bcApiResponse: Array<BallchasingApiResponse> = [];
+        const bcApiResponses: Array<BallchasingApiResponse> = [];
         try {
             for (const upload of bcUploadResponse) {
-                bcApiResponse.push(await this.ballchasingService.getReplayStats(upload.id));
+                bcApiResponses.push(await this.ballchasingService.getReplayStats(upload.id));
             }
+            if (bcApiResponses.some(e => e.status === "pending")) { 
+                throw new Error("Some replays are still pending.");
+            }
+            await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
         }
         catch (e) {
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
 
-        const seriesReplays: Array<SeriesReplay> = [];
-        try {
-            for (const apiResponse of bcApiResponse) {
-                seriesReplays.push(await this.ballchasingService.mapReplayStats(apiResponse));
-            }
-        } catch (e) {
-            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to map replays.`);
-            throw e;
-        }
-
-        await this.sis.setCollectConfirmationFrom(scrim, [player]);
-        await this.sis.setSeriesReplays(scrim, seriesReplays);
         await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     };
 

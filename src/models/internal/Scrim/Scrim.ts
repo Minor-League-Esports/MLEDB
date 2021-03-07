@@ -9,6 +9,8 @@ import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
 import {ScrimSettings} from "./ScrimSettings";
 import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
+import {BallchasingApiResponse} from "../BallchasingApiResponse/BallchasingApiResponse";
+import {BallchasingUploadResponse} from "../../../services/Ballchasing/BallchasingService";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -67,7 +69,8 @@ export class ScrimInternal {
 
     submitterDiscordId?: Snowflake;
     replayFilesCollected = 0;
-    replayUploadResponses: Array<string> = [];
+    replayUploadResponses: Array<BallchasingUploadResponse> = [];
+    replayDownloadResponses: Array<BallchasingApiResponse> = [];
     seriesReplays: Array<SeriesReplay> = [];
     replaysVerified = false;
     resetReplaysReason?: string;

@@ -16,6 +16,7 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
 
 export interface IScrimInternalService {
 
@@ -193,6 +194,12 @@ export interface IScrimInternalService {
     getReplayUploadResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
 
     hasUploadedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+
+    pushReplayDownloadResponses(scrim: ScrimInternal, responses: Array<BallchasingApiResponse>): Promise<boolean>;
+
+    getReplayDownloadResponses(scrim: ScrimInternal): Promise<Array<BallchasingApiResponse>>;
+
+    hasDownloadedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
     setSeriesReplays(scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean>;
 
@@ -771,15 +778,25 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     pushReplayUploadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
-        scrim.replayUploadResponses.push(...responses.map(e => JSON.stringify(e)));
+        scrim.replayUploadResponses = responses;
         return true;
     }
-
     getReplayUploadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
-        return scrim.replayUploadResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
+        return scrim.replayUploadResponses;
     }
     hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         return scrim.numGames === scrim.replayUploadResponses.length;
+    }
+
+    pushReplayDownloadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingApiResponse>): Promise<boolean> => {
+        scrim.replayDownloadResponses = responses;
+        return true;
+    }
+    getReplayDownloadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingApiResponse>> => {
+        return scrim.replayDownloadResponses;
+    }
+    hasDownloadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        return scrim.numGames === scrim.replayDownloadResponses.length;
     }
 
     setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => {
@@ -803,8 +820,10 @@ export class ScrimInternalService implements IScrimInternalService {
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("Resetting scrim replays.", scrim.state);
         scrim.replayUploadResponses = [];
+        scrim.replayDownloadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
+        scrim.replaysVerified = false;
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;

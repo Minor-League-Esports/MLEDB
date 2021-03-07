@@ -63,8 +63,15 @@ class CheckReplaysScrimState {
         // We need to get the data back from ballchasing now.
         // sss step try...catches itself into going back to CHECK_REPLAYS, 
         // so if it fails we'll end up right here again.
-        if (!scrim.seriesReplays.length) {
+        if (!(await this.sis.hasDownloadedAllReplays(scrim))) {
             await this.sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
+            return;
+        }
+
+        // Once we've downloaded all the replays, try to parse them.
+        // This is separated from downloading because we don't want to endlessly retry parsing.
+        if (!scrim.seriesReplays.length) {
+            await this.sss.queueJob(scrim, ScrimState.PARSE_REPLAYS);
             return;
         }
 
