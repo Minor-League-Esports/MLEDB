@@ -16,7 +16,7 @@ import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
 export class MultiMessageCollectorHelper {
     private readonly authorId: string;
     defaultFilterFunctions: Record<CollectorType, CollectorFilterFunction> = {
-        [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId,
+        [CollectorType.MESSAGE]: (message: Message): boolean => message.author.id === this.authorId && !message.author.bot,
         [CollectorType.REACTION]: (reaction: MessageReaction, user: User): boolean => {
             return !user.bot;
         }
@@ -32,6 +32,9 @@ export class MultiMessageCollectorHelper {
         this.initiator = initiator;
         this.finalFunction = () => Promise.resolve();
         this.failFunction = () => Promise.resolve();
+        if (initiator.author.bot) {
+            console.warn("MultiMessageCollectorHelper initialized on bot message.");
+        }
     }
 
 

@@ -229,6 +229,9 @@ export abstract class StartScrimCommand {
             return [CollectorHelperExitStatus.FAIL, "Please attach a file!"];
         }, {
             timeout: 90000,
+            filter: (arg0: Message) => {
+                return !arg0.author.bot && arg0.author.id === author.id;
+            }
         }).finally(async () => {
             await replayMessage.edit(
                 await this.des.getGenericEmbed(
