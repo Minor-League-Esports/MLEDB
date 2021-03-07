@@ -778,11 +778,13 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId);
     }
 
-    getNumReplays = async (scrim: ScrimInternal): Promise<number> => { 
+    getNumReplays = async (scrim: ScrimInternal): Promise<number> => {
+        await this.dls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`);
         return scrim.expectedReplayCount ?? scrim.numGames;
     }
 
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        await this.dls.debug(`Games Collected: ${scrim.replayFilesCollected}`);
         return scrim.replayFilesCollected === await this.getNumReplays(scrim);
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {

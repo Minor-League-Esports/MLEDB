@@ -242,6 +242,7 @@ export abstract class StartScrimCommand {
             );
             const uploadDatas = await Promise.all(uploadDataPromises);
             await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
+            scrim.replayFilesCollected = uploadDatas.length;
             await this.scrimStateService.queueJob(scrim, ScrimState.PULL_REPLAYS);
         }).onFail(async () => {
             await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);

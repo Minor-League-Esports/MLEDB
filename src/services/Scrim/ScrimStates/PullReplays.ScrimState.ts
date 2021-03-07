@@ -19,6 +19,7 @@ class PullReplaysScrimState {
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
         const user = await this.discordClient.users.fetch(scrim.hostDiscordId);
         const player = await this.sis.getSubmitter(scrim);
+        await this.dls.debug(JSON.stringify(scrim.replayUploadResponses, null, 2), "PULL_REPLAYS");
         if (!player) {
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;
