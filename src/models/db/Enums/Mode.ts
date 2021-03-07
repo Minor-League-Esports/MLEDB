@@ -1,9 +1,9 @@
 import {Field, InputType, registerEnumType} from "type-graphql";
 
 export enum Mode {
-    SOLO,
-    DOUBLES,
-    STANDARD
+    SOLO = "SOLO",
+    DOUBLES = "DOUBLES",
+    STANDARD = "STANDARD"
 }
 
 export function modeToString(mode: Mode): string {

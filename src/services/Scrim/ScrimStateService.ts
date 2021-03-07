@@ -128,6 +128,10 @@ export class ScrimStateService implements IScrimStateService {
      */
     private pullReplays: ScrimStateFunction;
     /**
+     * Try to parse replays.
+     */
+    private parseReplays: ScrimStateFunction;
+    /**
      * Perform internal verifications of replays.
      *
      * TODO: Check lineups to ensure we have all the correct games.
@@ -173,6 +177,7 @@ export class ScrimStateService implements IScrimStateService {
             this.resetReplays = ScrimStateFuncs.resetReplays;
             this.awaitingReplays = ScrimStateFuncs.awaitingReplays;
             this.collectReplays = ScrimStateFuncs.collectReplays;
+            this.parseReplays = ScrimStateFuncs.parseReplays;
             this.pullReplays = ScrimStateFuncs.pullReplays;
             this.verifyReplays = ScrimStateFuncs.verifyReplays;
             this.confirmReplays = ScrimStateFuncs.confirmReplays;
@@ -194,6 +199,7 @@ export class ScrimStateService implements IScrimStateService {
                     [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
                     [ScrimState.COLLECT_REPLAYS, this.collectReplays],
                     [ScrimState.PULL_REPLAYS, this.pullReplays],
+                    [ScrimState.PARSE_REPLAYS, this.parseReplays],
                     [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
                     [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
                     [ScrimState.SAVE_SCRIM, this.saveScrim],
@@ -244,6 +250,7 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
             case ScrimState.PULL_REPLAYS:
+            case ScrimState.PARSE_REPLAYS:
             case ScrimState.VERIFY_REPLAYS:
             case ScrimState.SAVE_SCRIM:
                 return await this.queueJob(scrim, ScrimState.CHECK_REPLAYS);
@@ -274,7 +281,6 @@ export class ScrimStateService implements IScrimStateService {
             // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
             // I promise the 4:20 thing was a coincidence.
-            case ScrimState.CHECK_REPLAYS:
             case ScrimState.PULL_REPLAYS:
                 return {
                     attempts: 10,

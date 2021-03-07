@@ -10,3 +10,4 @@ node_modules/
 docker-compose.override.yml
 docker-compose.override.beta.yml
 .vscode/
+MLEDB.session.sql
