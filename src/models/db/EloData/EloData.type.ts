@@ -9,6 +9,7 @@ import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 @ObjectType()
 @Unique({properties: ["nextNode"]})
 @Unique({properties: ["previousNode"]})
+@Unique({properties: ["player", "replay"]})
 export class EloData extends BaseEntity {
     constructor(input: EloDataInput){
         super();
@@ -34,7 +35,7 @@ export class EloData extends BaseEntity {
     @Field(() => SeriesReplay, {nullable: true})
     replay: SeriesReplay;
 
-    @Property()
+    @Property({columnType: "real"})
     @Field(()=> Number)
     elo: number;
 

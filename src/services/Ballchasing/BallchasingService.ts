@@ -274,7 +274,7 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.avgDistanceToBall = rawData.stats.positioning.avg_distance_to_ball;
             playerStatistics.avgDistanceToBallPossession = rawData.stats.positioning.avg_distance_to_ball_possession;
             playerStatistics.avgDistanceToBallNoPossession = rawData.stats.positioning.avg_distance_to_ball_no_possession;
-            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates;
+            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates ?? 0;
             playerStatistics.timeDefensiveThird = rawData.stats.positioning.time_defensive_third;
             playerStatistics.timeNeutralThird = rawData.stats.positioning.time_neutral_third;
             playerStatistics.timeOffensiveThird = rawData.stats.positioning.time_offensive_third;

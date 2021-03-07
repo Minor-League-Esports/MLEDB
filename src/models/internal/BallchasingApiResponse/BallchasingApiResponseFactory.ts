@@ -189,7 +189,7 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
     if (data.hasOwnProperty("avg_distance_to_ball")
         && data.hasOwnProperty("avg_distance_to_ball_possession")
         && data.hasOwnProperty("avg_distance_to_ball_no_possession")
-        && data.hasOwnProperty("avg_distance_to_mates")
+        // && data.hasOwnProperty("avg_distance_to_mates")
         && data.hasOwnProperty("time_defensive_third")
         && data.hasOwnProperty("time_neutral_third")
         && data.hasOwnProperty("time_offensive_third")
@@ -216,7 +216,7 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
         output.avg_distance_to_ball = Number.parseInt(data.avg_distance_to_ball.toString());
         output.avg_distance_to_ball_possession = Number.parseInt(data.avg_distance_to_ball_possession.toString());
         output.avg_distance_to_ball_no_possession = Number.parseInt(data.avg_distance_to_ball_no_possession.toString());
-        output.avg_distance_to_mates = Number.parseInt(data.avg_distance_to_mates.toString());
+        output.avg_distance_to_mates = Number.parseInt(data?.avg_distance_to_mates?.toString() ?? "0");
         output.time_defensive_third = Number.parseFloat(data.time_defensive_third.toString());
         output.time_neutral_third = Number.parseFloat(data.time_neutral_third.toString());
         output.time_offensive_third = Number.parseFloat(data.time_offensive_third.toString());

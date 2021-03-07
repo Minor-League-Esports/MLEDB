@@ -59,7 +59,7 @@ export interface IScrimManagerService {
     /**
      * Save a Scrim object to the database.
      */
-    saveScrimToDatabase(scrim: ScrimInternal): Promise<boolean>;
+    saveScrimToDatabase(scrim: ScrimInternal): Promise<Series>;
 
     /**
      * Get the current scrim number incremented by 1, save it, and return it.
@@ -152,7 +152,7 @@ export class ScrimManagerService implements IScrimManagerService {
             : undefined;
     }
 
-    saveScrimToDatabase = async (scrim: ScrimInternal): Promise<boolean> => {
+    saveScrimToDatabase = async (scrim: ScrimInternal): Promise<Series> => {
         const author = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
         const host = scrim.authorDiscordId === scrim.hostDiscordId
             ? author
@@ -219,7 +219,7 @@ export class ScrimManagerService implements IScrimManagerService {
         await this.orm.em.persistAndFlush([dbSeries, ...seriesReplays]);
 
         this.logScrim(scrim, `${scrim.state} Scrim saved to database.`);
-        return true;
+        return dbSeries;
     }
 
     /**

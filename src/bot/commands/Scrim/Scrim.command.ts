@@ -170,9 +170,10 @@ export abstract class StartScrimCommand {
         }
 
         const replayMessage = await author.send(
-            await this.scrimQueuingService.getGenericEmbed(
-                scrim,
-                "Please post your replays, I will react to them when upload them."
+            await this.des.getGenericEmbed(
+                "Please post your replays.",
+                "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, I will try to download and parse the replays.\nI will DM you again once the replays are ready for verification.",
+                scrim.league
             )
         );
 

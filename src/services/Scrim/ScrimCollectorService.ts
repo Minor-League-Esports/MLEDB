@@ -91,11 +91,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case `${Unicode.HANDS_HANDSHAKE}`:
-                await this.scrimInternalService.setIsCasual(scrim, true);
+                await this.scrimInternalService.setIsCasualIfLegal(scrim, true);
                 break;
 
             case `${Unicode.HANDS_MUSCLE}`:
-                await this.scrimInternalService.setIsCasual(scrim, false);
+                await this.scrimInternalService.setIsCasualIfLegal(scrim, false);
                 break;
 
             case `${Unicode.PERSON_ONE}`:
@@ -131,11 +131,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 break;
 
             case `${Unicode.LETTER_ABCD}`:
-                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.ROUND_ROBIN);
+                await this.scrimInternalService.setTypeAndNumGamesIfLegal(scrim, ScrimType.ROUND_ROBIN);
                 break;
 
             case `${Unicode.ELEVATOR}`:
-                await this.scrimInternalService.setTypeAndGameNumIfLegal(scrim, ScrimType.BEST_OF);
+                await this.scrimInternalService.setTypeAndNumGamesIfLegal(scrim, ScrimType.BEST_OF);
                 break;
 
             case `${Unicode.CREDIT_CARD}`:

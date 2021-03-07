@@ -18,7 +18,8 @@
     "docker:bot:production": "node ./dist/bot.index.js",
     "build": "npx tsc --outDir dist -p tsconfig.json",
     "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json",
-    "postinstall": "husky install"
+    "postinstall": "husky install",
+    "fix-lines": "eslint --config ./.eslintrc.js ./src --ext .ts --fix"
   },
   "repository": {
     "type": "git",
@@ -52,6 +53,8 @@
     "inversify-inject-decorators": "^3.1.0",
     "js-base64": "^3.6.0",
     "jsonwebtoken": "^8.5.1",
+    "moment-timezone": "^0.5.32",
+    "momentjs": "^2.0.0",
     "per-env": "^1.0.2",
     "reflect-metadata": "^0.1.13",
     "superagent": "^6.1.0",

@@ -1,20 +1,20 @@
 import { Job, Worker } from "bullmq";
-import { inject } from "inversify";
 import { getRedis } from "../../factories/IORedisFactory";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
+import {lazyInject} from "../../services/inversify.config";
 
 interface ISalaryCheck {
     run(): Promise<void>;
 }
 
 class SalaryCheck implements ISalaryCheck {
-    @inject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
+    @lazyInject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
 
-    async run() {
+    run = async () => {
         console.log("Running salaries...");
         this.salaryCheckService.pingAllValidPlatforms();
-    }
+    };
 }
 
 // TODO: talk with Soviet about BaseWorker / Queue refactoring
