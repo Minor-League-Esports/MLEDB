@@ -11,6 +11,7 @@ import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 type BatchEloData = Map<number, EloData>;
 
@@ -49,6 +50,7 @@ type TeamAggregate<T> = {
 export class EloService implements IEloService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -202,10 +204,13 @@ export class EloService implements IEloService {
     }
 
     async saveEloData(data: EloData | BatchEloData): Promise<EloData | BatchEloData> {
+
         if (data instanceof EloData) {
+            await this.dls.debug(data.toString(), "Saving Elo...");
             await this.orm.em.persistAndFlush(data);
         } else {
-            await this.orm.em.persistAndFlush(data.values());
+            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.orm.em.persistAndFlush([...data.values()]);
         }
         return data;
     }

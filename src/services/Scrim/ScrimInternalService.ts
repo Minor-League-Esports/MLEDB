@@ -779,13 +779,14 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     getNumReplays = async (scrim: ScrimInternal): Promise<number> => {
-        await this.dls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`);
+        await this.dls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`, "getNumReplays");
         return scrim.expectedReplayCount ?? scrim.numGames;
     }
 
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        await this.dls.debug(`Games Collected: ${scrim.replayFilesCollected}`);
-        return scrim.replayFilesCollected === await this.getNumReplays(scrim);
+        const expectedNum = await this.getNumReplays(scrim);
+        await this.dls.debug(`Games Collected: ${scrim.replayFilesCollected}\nExpected: ${expectedNum}`, "hasCollectedAllReplays");
+        return scrim.replayFilesCollected === expectedNum;
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
         scrim.replayFilesCollected += count;
@@ -978,6 +979,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getReplayMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         if (!scrim.replayMessageChannelId || !scrim.replayMessageId) {
+            await this.dls.debug("Unable to find a messageChannelId or a messageId!", "getReplayMessage");
             return;
         }
         const channel = this.discordClient.channels.cache.get(scrim.replayMessageChannelId) as TextChannel;

@@ -166,9 +166,11 @@ export class ScrimManagerService implements IScrimManagerService {
             baseScrimPoints: 5,
             host: host.id
         });
+
         // Create series
         const dbSeries: Series = await this.orm.em.create(Series, {
             league: scrim.league,
+            mode: scrim.mode,
             submission_timestamp: new Date(),
             scrim: dbScrim,
         });

@@ -47,20 +47,15 @@ class CheckReplaysScrimState {
         // If any replays are errored, we need to ask for new replays and restart.
         // Send a message to ping everyone in the scrim asking for replays, and go back to COLLECT_REPLAYS
         let replayErrorMessage = await this.sis.getReplayErrorMessage(scrim);
-        const errors = (await this.sis.getReplayUploadResponses(scrim)).filter(e => !(e.id && e.location) || (e.error && e.error !== "duplicate replays")).length;
-        if (errors) {
-            const replayMessage = await this.sis.getReplayMessage(scrim);
-            if (!replayMessage) {
-                await this.sss.queueJob(scrim, ScrimState.CANCEL);
-                return;
-            }
+        const errors = (await this.sis.getReplayUploadResponses(scrim)).filter(e => !(e.id && e.location) || (e.error && e.error !== "duplicate replay"));
+        if (errors.length) {
             if (!replayErrorMessage) {
                 replayErrorMessage = await (await this.discordClient.users.fetch(scrim.submitterDiscordId as Snowflake))
                     ?.send(await this.scrimQueuingService.getGenericEmbed(
                         scrim,
-                        `${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`)
+                        `${errors.length} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`)
                     );
-                await this.dls.debug(`${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled.`,"CHECK_REPLAYS");
+                await this.dls.debug(`${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled.\n${JSON.stringify(errors, null, 2)}`,"CHECK_REPLAYS");
                 await this.sis.setReplayErrorMessage(scrim, replayErrorMessage);
             }
 
