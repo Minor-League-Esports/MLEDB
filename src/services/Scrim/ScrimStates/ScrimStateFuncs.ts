@@ -12,6 +12,7 @@ import {confirmReplays} from "./ConfirmReplays.ScrimState";
 import {done} from "./Done.ScrimState";
 import {empty} from "./Empty.ScrimState";
 import {full} from "./Full.ScrimState";
+import {parseReplays} from "./ParseReplays.ScrimState";
 import {pullReplays} from "./PullReplays.ScrimState";
 import {resetReplays} from "./ResetReplays.ScrimState";
 import {saveScrim} from "./SaveScrim.ScrimState";
@@ -31,6 +32,7 @@ export const ScrimStateFuncs = {
     awaitingReplays: awaitingReplays,
     collectReplays: collectReplays,
     pullReplays: pullReplays,
+    parseReplays: parseReplays,
     verifyReplays: verifyReplays,
     confirmReplays: confirmReplays,
     saveScrim: saveScrim,
