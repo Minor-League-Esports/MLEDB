@@ -24,6 +24,7 @@ export class MultiMessageCollectorHelper {
     private functions: Array<CollectorFunctionArgs> = new Array<CollectorFunctionArgs>();
     private finalFunction: CollectorFinalFunction;
     private readonly initiator: Message;
+    private resolve: ()=>void;
 
     constructor(initiator: Message) {
         this.authorId = initiator.author.id;
@@ -37,6 +38,7 @@ export class MultiMessageCollectorHelper {
         const funcPair: CollectorFunctionArgs = Object.assign({
             collectorType: CollectorType.MESSAGE,
             timeout: 300000,
+            max: 0,
             func,
             filter: (m: Message | MessageReaction, u?: User) => {
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -57,7 +59,7 @@ export class MultiMessageCollectorHelper {
         this.finalFunction = func;
     }
 
-    start(): void {
+    start(): Promise<void> {
         if (this.functions.length) {
             const funcPair = this.functions.pop();
             if (funcPair) { // If this isn't hit something is very very wrong
@@ -66,7 +68,7 @@ export class MultiMessageCollectorHelper {
                 switch (funcPair.collectorType) {
                     case CollectorType.MESSAGE:
                     default: {
-                        const messageCollector = target.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout});
+                        const messageCollector = target.channel.createMessageCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
                         messageCollector.on("collect", SingleMessageCollectorHelper({
                             collector: messageCollector,
                             initiator: this.initiator
@@ -75,7 +77,7 @@ export class MultiMessageCollectorHelper {
                         break;
                     }
                     case CollectorType.REACTION: {
-                        const reactionCollector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout});
+                        const reactionCollector = target.createReactionCollector(funcPair.filter, {time: funcPair.timeout, max: funcPair.max});
                         reactionCollector.on("collect", ReactionCollectorHelper({
                             collector: reactionCollector,
                             initiator: this.initiator,
@@ -86,16 +88,21 @@ export class MultiMessageCollectorHelper {
                 }
             }
         }
+        return new Promise(resolve => this.resolve = resolve);
     }
 
     next(messages: Map<string, Message>, reason: string): void {
         if (messages && Array.from(messages.values()).some((m: Message) => m.content === "cancel") || reason === CollectorHelperExitStatus.DIE) {
+            this.resolve();
             return;
         }
         if (this.functions.length) {
             this.start.bind(this)();
         } else {
             this.finalFunction(messages ?? new Map<string, Message>());
+            if(!this.functions.length) {
+                this.resolve();
+            }
         }
     }
 }

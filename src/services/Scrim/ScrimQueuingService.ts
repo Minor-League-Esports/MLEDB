@@ -20,7 +20,7 @@ export interface IScrimQueuingService {
 
     getConfirmPingsEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 
-    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: boolean): Promise<MessageEmbed>;
+    getGenericEmbed(scrim: ScrimInternal, reason: string, settings?: GenericEmbedSettings | boolean): Promise<MessageEmbed>;
 
     getBaseEmbed(scrim: ScrimInternal): Promise<MessageEmbed>;
 }
@@ -52,7 +52,7 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .addField(...(await this.getEmbedFieldCurrentOptions(scrim)))
             .addField(...(await this.getEmbedFieldReactionDescriptions(scrim)));
 
-        if (scrim.isHosted) {
+        if (scrim.isHostedByAuthor) {
             embed.addField(...(await this.getEmbedFieldHost(scrim)));
         }
 
@@ -74,12 +74,12 @@ export class ScrimQueuingService implements IScrimQueuingService {
     async getBaseEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         return new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(
-                scrim.scrimType === ScrimType.CASUAL
+                scrim.isCasual
                     ? League.UNKNOWN
                     : scrim.league
             ))
             .setThumbnail(await this.brandingService.getLeagueBadge(
-                scrim.scrimType === ScrimType.CASUAL
+                scrim.isCasual
                     ? League.UNKNOWN
                     : scrim.league
             ))
@@ -87,12 +87,36 @@ export class ScrimQueuingService implements IScrimQueuingService {
             .setTimestamp();
     }
 
-    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings = true): Promise<MessageEmbed> {
-        const embed = (await this.getBaseEmbed(scrim))
-            .setTitle(`${reason}`);
+    async getGenericEmbed(scrim: ScrimInternal, reason: string, settings: GenericEmbedSettings | boolean = true): Promise<MessageEmbed> {
+        const embed = (await this.getBaseEmbed(scrim));
 
-        if (settings) {
-            embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+        if (typeof settings === "boolean") {
+            embed.setTitle(reason);
+            if (settings) {
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
+        }
+        else {
+            if (settings.title) {
+                embed.setTitle(settings.title);
+                embed.setDescription(reason);
+            }
+            else { 
+                embed.setTitle(reason);
+            }
+            if (settings.fields) { 
+                for (const field of settings.fields) { 
+                    embed.addField(...field);
+                }
+            }
+            if (settings.includeSettings) {
+                if (settings.fields && settings.fields.length) { 
+                    for (let i = 0; i < 3 % settings.fields.length; i++) {
+                        embed.addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
+                    }
+                }
+                embed.addField(...(await this.getEmbedFieldCurrentOptions(scrim)));
+            }
         }
 
         return embed;
@@ -123,9 +147,9 @@ Press ${Unicode.CANCEL} to cancel.`;
     private async getEmbedFieldCurrentOptions(scrim: ScrimInternal): Promise<[string, string, boolean]> {
         return [
             "Settings",
-            `\`Format  :\` **${scrimTypeToString(scrim.scrimType)}**
-             \`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Games   :\` **${await this.scrimInternalService.getNumGames(scrim)}**
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+             \`Games   :\` **${await this.scrimInternalService.getNumGamesString(scrim)}**
              \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.scrimInternalService.getNumSpots(scrim)}**`,
             true
         ];
@@ -147,7 +171,7 @@ Press ${Unicode.CANCEL} to cancel.`;
     }
 
     private async getEmbedFieldHost(scrim: ScrimInternal): Promise<[string, string, boolean]> {
-        const player = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId, true);
+        const player = await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, true);
         return [
             "Host",
             `\`Name    :\` ${player.name}
@@ -157,26 +181,21 @@ Press ${Unicode.CANCEL} to cancel.`;
     }
 
     private async getEmbedFieldHelpInfo(scrim: ScrimInternal): Promise<[string, string]> {
-        const title = Unicode.ZERO_WIDTH_SPACE;
-        let text;
-        switch (scrim.scrimType) {
-            case ScrimType.COMPETITIVE:
-                text = `${scrimTypeToString(scrim.scrimType)} (Best Of series) | Joinable by ${await this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
-                break;
-
-            case ScrimType.ROUND_ROBIN:
-                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by ${await this.brandingService.toProperCase(scrim.league)} League only | **Replays required**`;
-                break;
-
-            case ScrimType.CASUAL:
-                text = `${scrimTypeToString(scrim.scrimType)} | Joinable by anyone | Replays not required`;
-                break;
-
-            default:
-                text = Unicode.ZERO_WIDTH_SPACE;
-                break;
-        }
-
-        return [title, text];
+        const casualText = scrim.isCasual
+            ? "Casual scrim"
+            : "Competitive scrim (eligibility and elo implications)";
+        const joinableText = scrim.isCasual
+            ? "Anyone can join"
+            : `Only ${await this.brandingService.toProperCase(scrim.league)} League can join`;
+        const replayText = scrim.isCasual
+            ? "Replays not required"
+            : "**Replays required!**";
+        return [Unicode.ZERO_WIDTH_SPACE, [casualText, joinableText, replayText].join("\n")];
     }
+}
+
+export abstract class GenericEmbedSettings {
+    title?: string;
+    fields?: Array<[string, string, boolean]>;
+    includeSettings?: boolean = true;
 }

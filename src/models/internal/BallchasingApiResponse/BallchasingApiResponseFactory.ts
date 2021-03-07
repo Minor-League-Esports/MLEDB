@@ -279,7 +279,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
 
     if (data.hasOwnProperty("start_time")
         && data.hasOwnProperty("end_time")
-        && data.hasOwnProperty("name")
+        // && data.hasOwnProperty("name")
         && data.hasOwnProperty("id")
         && data.hasOwnProperty("car_id")
         //&& data.hasOwnProperty("car_name")
@@ -289,7 +289,7 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
     ) {
         output.start_time = Number.parseFloat(data.start_time.toString());
         output.end_time = Number.parseFloat(data.end_time.toString());
-        output.name = data.name.toString();
+        output.name = data.name?.toString();
         output.id = BallchasingApiPlayerIdFactory(data.id);
         output.mvp = data.hasOwnProperty("mvp");
         output.car_id = Number.parseInt(data.car_id.toString());

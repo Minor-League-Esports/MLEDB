@@ -7,13 +7,15 @@ import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Scrim} from "../Scrim/Scrim.type";
 import { Mode } from "../Enums/Mode";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["league", "fixture", "mode"]})
 // TODO: Ensure that either a fixture or scrim ID exists ?
-export class Series {
+export class Series extends BaseEntity{
     constructor(input: SeriesInput) {
+        super();
         /*
             Assign all values from your CreateSeriesInput here
         */
@@ -54,7 +56,7 @@ export class Series {
     @Field(() => Fixture, {nullable: true})
     fixture?: Fixture;
 
-    @OneToOne({type: Scrim, nullable: true, owner: true})
+    @OneToOne({entity: ()=>Scrim, nullable: true, owner: true})
     @Field(()=>Scrim, {nullable: true})
     scrim?: Scrim;
 

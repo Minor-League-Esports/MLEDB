@@ -19,8 +19,11 @@ export class SeriesInput {
     @Field(() => Date, {nullable: true})
     scheduled_time?: Date;
 
-    @Field(() => Number, {nullable: true})
+    @Field(() => Number, { nullable: true })
     fixture?: number;
+
+    @Field(() => Number, { nullable: true })
+    scrim?: number;
 }
 
 
