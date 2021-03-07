@@ -185,9 +185,13 @@ export interface IScrimInternalService {
 
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
+    setExpectedReplayCount(scrim: ScrimInternal, num: number): Promise<boolean>;
+
     setSubmitter(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
     getSubmitter(scrim: ScrimInternal): Promise<Player | undefined>;
+
+    getNumReplays(scrim: ScrimInternal): Promise<number>;
 
     pushReplayUploadResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
 
@@ -760,6 +764,11 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
     }
 
+    setExpectedReplayCount = async (scrim: ScrimInternal, num: number): Promise<boolean> => { 
+        scrim.expectedReplayCount = num;
+        return true;
+    }
+
     setSubmitter = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
         scrim.submitterDiscordId = player.discordId;
         return true;
@@ -769,8 +778,12 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId);
     }
 
+    getNumReplays = async (scrim: ScrimInternal): Promise<number> => { 
+        return scrim.expectedReplayCount ?? scrim.numGames;
+    }
+
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.replayFilesCollected === scrim.numGames;
+        return scrim.replayFilesCollected === await this.getNumReplays(scrim);
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
         scrim.replayFilesCollected += count;
@@ -785,7 +798,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.replayUploadResponses;
     }
     hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.numGames === scrim.replayUploadResponses.length;
+        return scrim.replayUploadResponses.length === await this.getNumReplays(scrim);
     }
 
     pushReplayDownloadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingApiResponse>): Promise<boolean> => {
@@ -823,6 +836,7 @@ export class ScrimInternalService implements IScrimInternalService {
         scrim.replayDownloadResponses = [];
         scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
+        delete scrim.expectedReplayCount;
         scrim.replaysVerified = false;
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;

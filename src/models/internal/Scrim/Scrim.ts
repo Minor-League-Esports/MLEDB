@@ -70,6 +70,7 @@ export class ScrimInternal {
     hostDiscordId: Snowflake;
 
     submitterDiscordId?: Snowflake;
+    expectedReplayCount?: number;
     replayFilesCollected = 0;
     replayUploadResponses: Array<BallchasingUploadResponse> = [];
     replayDownloadResponses: Array<BallchasingApiResponse> = [];

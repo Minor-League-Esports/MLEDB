@@ -464,7 +464,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             if (!col.message.attachments.size) {
                 continue;
             }
-            if ((scrim.numGames - scrim.replayFilesCollected) < col.message.attachments.size) {
+            if ((await this.scrimInternalService.getNumReplays(scrim) - scrim.replayFilesCollected) < col.message.attachments.size) {
                 col.message.reply(await this.scrimQueuingService.getGenericEmbed(scrim, "You uploaded more files than this scrim needs."))
                     .then(m => {
                         if (m.deletable) {
