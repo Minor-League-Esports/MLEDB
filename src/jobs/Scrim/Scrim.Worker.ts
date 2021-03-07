@@ -32,6 +32,7 @@ class ScrimWorker extends BaseWorker {
         return new Promise<void>((resolve, reject) => {
             RequestContext.create(this.orm.em, async () => {
                 try {
+                    console.log(`Executing ScrimJob ${job.id} in state ${scrim.state}`);
                     const jobHandler = await this.sss.getJobHandler(scrim);
                     resolve(await jobHandler.bind(this.sss)(scrim));
                 } catch (e) {
