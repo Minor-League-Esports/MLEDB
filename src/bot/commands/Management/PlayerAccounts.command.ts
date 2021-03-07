@@ -129,7 +129,7 @@ export abstract class PlayerAccountsCommand {
                             });
                             await embedMessage.edit(embed);
                             // Clear this 'finally'
-                            collector.finally(() => {});
+                            collector.finally(async () => {});
                             // Go around again.
                             collector.start();
                         } else {
