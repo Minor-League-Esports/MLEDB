@@ -23,6 +23,8 @@ export enum Unicode {
     CREDIT_CARD = "💳",
     ARROW_LEFT = "⬅️",
     ARROW_RIGHT = "➡️",
+    QUESTION = "❔",
+    REJECT = "❌",
     ELEVATOR = "🛗",
     BLANK = "\u200b"
 }

@@ -1,16 +1,17 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property, Unique, Enum} from "@mikro-orm/core";
 import {SeriesInput} from "./Series.inputs";
 import {League} from "../Enums/League";
 import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Scrim} from "../Scrim/Scrim.type";
+import { Mode } from "../Enums/Mode";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-@Unique({properties: ["league", "fixture"]})
+@Unique({properties: ["league", "fixture", "mode"]})
 // TODO: Ensure that either a fixture or scrim ID exists ?
 export class Series extends BaseEntity{
     constructor(input: SeriesInput) {
@@ -31,6 +32,10 @@ export class Series extends BaseEntity{
     @Property({default: League.UNKNOWN})
     @Field(() => League)
     league: League;
+
+    @Enum(() => Mode)
+    @Field(() => Mode)
+    mode: Mode;
 
     @Property({nullable: true})
     @Field(() => Date, {nullable: true})
