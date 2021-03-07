@@ -89,7 +89,7 @@ export interface BallchasingApiPlayerStatsPositioning {
     avg_distance_to_ball: number;
     avg_distance_to_ball_possession: number;
     avg_distance_to_ball_no_possession: number;
-    avg_distance_to_mates: number;
+    avg_distance_to_mates?: number;
     time_defensive_third: number;
     time_neutral_third: number;
     time_offensive_third: number;

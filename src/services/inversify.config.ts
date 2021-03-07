@@ -1,3 +1,4 @@
+import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
@@ -68,6 +69,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IEloService>(TYPES.EloService).to(EloService);
     myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
     myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
