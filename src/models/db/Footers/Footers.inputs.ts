@@ -15,5 +15,5 @@ export class FootersQuery extends FootersInput {
     id: number
 
     @Field(() => String, {nullable: true})
-    footer: string;
+    text: string;
 }

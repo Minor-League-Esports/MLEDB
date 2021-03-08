@@ -26,15 +26,19 @@ export class TeamBranding extends BaseEntity {
     @Field(()=> Team)
     team: Team;
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Property()
     @Field(()=> String)
     primaryColor: string;
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Property()
     @Field(()=> String)
     secondaryColor: string;
 
     @Property()
     @Field(()=> String)
-    logo: string;
+    logoIMGLink: string;
 }

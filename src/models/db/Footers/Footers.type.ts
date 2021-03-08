@@ -23,5 +23,5 @@ export class Footers extends BaseEntity {
 
     @Property()
     @Field(()=> String)
-    footer: string;
+    text: string;
 }

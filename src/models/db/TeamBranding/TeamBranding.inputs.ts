@@ -17,12 +17,17 @@ export class TeamBrandingQuery extends TeamBrandingInput {
     @Field(()=> Number, {nullable: true})
     team: number;
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Field(()=> String, {nullable: true})
     primaryColor: string;
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Field(()=> String, {nullable: true})
     secondaryColor: string;
 
+
     @Field(()=> String, {nullable: true})
-    logo: string;
+    logoIMGLink: string;
 }

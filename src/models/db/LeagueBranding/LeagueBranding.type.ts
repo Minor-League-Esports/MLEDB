@@ -26,12 +26,14 @@ export class LeagueBranding extends BaseEntity {
     @Field(()=> League)
     league: League
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Property()
     @Field(()=> String)
     color: string;
 
     @Property()
     @Field(()=> String)
-    badge: string;
+    badgeIMGLink: string;
 
 }

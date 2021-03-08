@@ -17,10 +17,12 @@ export class LeagueBrandingQuery extends LeagueBrandingInput {
     @Field(()=> String, {nullable: true})
     league: string
 
+    //Formatted as a hex value with #
+    //Example: ##C2C2C2
     @Field(()=> String, {nullable: true})
     color: string;
 
     @Field(()=> String, {nullable: true})
-    badge: string;
+    badgeIMGLink: string;
 
 }
