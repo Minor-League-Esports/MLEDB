@@ -209,9 +209,11 @@ export class BallchasingService implements IBallchasingService {
                 playerStatistics.player = playerAccount.player;
             } catch (e) {
                 console.error(e);
-                throw new Error(`This player does not exist in our database 
-                \`\`\`${JSON.stringify(rawData.id, null, 2)}\`\`\`
-                \`\`\`${JSON.stringify(rawData, null, 2)}\`\`\`
+                throw new Error(`This player does not exist in our database
+                
+                ${JSON.stringify(rawData.id, null, 2)}
+
+                ${JSON.stringify(rawData, null, 2)}
                 `);
             }
             playerCoreStats.score = rawData.stats.core.score;

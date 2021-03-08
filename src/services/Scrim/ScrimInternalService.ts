@@ -236,6 +236,9 @@ export interface IScrimInternalService {
 
     clearCollected(scrim: ScrimInternal): Promise<boolean>;
 
+    /**
+     * Get an array of IReplayTeams, showing who was BLUE and ORANGE for each replay.
+     */
     getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
 
     getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
@@ -953,7 +956,6 @@ export class ScrimInternalService implements IScrimInternalService {
 
     async getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> {
         const replayTeams: Array<IReplayTeams> = [];
-        const players = await this.getPlayers(scrim);
         for (const sr of scrim.seriesReplays) {
             if (!sr.playerCoreStatsArray) {
                 throw new Error("Expected PlayerCoreStatsArray not found!");
@@ -964,16 +966,18 @@ export class ScrimInternalService implements IScrimInternalService {
                 orange: []
             };
             for (const pcs of sr.playerCoreStatsArray) {
-                const player = players.find(p => p.discordId === pcs.player.discordId);
-                if (player) { 
-                    switch (pcs.color) { 
-                        case Color.BLUE:
-                            replayTeam.blue.push(player);
-                            break;
-                        case Color.ORANGE:
-                            replayTeam.orange.push(player);
-                            break;
-                    }
+
+                // For some reason, pcs.player is just a number, but the IDE thinks it's a Player?
+                // No idea why that's happening, probably has to do with the redis serialization issues.
+                // as unknown as number works here
+                const pcsPlayer = await this.playerService.getPlayerById(pcs.player as unknown as number);
+                switch (pcs.color) {
+                    case Color.BLUE:
+                        replayTeam.blue.push(pcsPlayer);
+                        break;
+                    case Color.ORANGE:
+                        replayTeam.orange.push(pcsPlayer);
+                        break;
                 }
             }
             replayTeams.push(replayTeam);

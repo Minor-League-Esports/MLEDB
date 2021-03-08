@@ -65,6 +65,11 @@ class VerifyReplaysScrimState {
                     rT.orange.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId));
                 return rightTeam || wrongTeam;
             }));
+
+            await this.dls.debug(JSON.stringify(replayTeams, null, 2), "replayTeams (players in this scrim who were found in the replay)");
+            await this.dls.debug(JSON.stringify(expectedTeams, null, 2), "expectedTeams (the teams I am trying to find)");
+            await this.dls.debug(JSON.stringify(missingTeams, null, 2), "missingTeams (the teams that are in expectedTeams, but not replayTeams)");
+
             if (missingTeams.length) {
                 return `Expected replays not found:
 ${missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}`).join("\n")}`;
