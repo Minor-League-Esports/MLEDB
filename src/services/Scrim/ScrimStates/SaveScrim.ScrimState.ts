@@ -9,12 +9,14 @@ import {IEloService} from "../../Elo/EloService";
 import {DiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {ISeriesService} from "../../Series/SeriesService";
+import {IEloDbService} from "../../Elo/EloDbService";
 
 class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
+    @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
 
@@ -28,7 +30,7 @@ class SaveScrimScrimState {
                     for (const replay of _series.replays.getItems()) {
                         console.log("ping");
                         const elos = await this.eloService.calculatePlayerElos(replay.id);
-                        await this.eloService.saveEloData(elos);
+                        await this.eloDbService.saveEloData(elos);
                         console.log("pong");
                     }
                 } catch (e) {
