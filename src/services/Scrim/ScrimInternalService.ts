@@ -600,13 +600,13 @@ export class ScrimInternalService implements IScrimInternalService {
 
     getTeamBlue = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[0].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[0] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
     getTeamOrange = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[1].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[1] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
@@ -877,7 +877,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getSeriesReplays = async (scrim: ScrimInternal): Promise<Array<SeriesReplay>> => {
         try {
-            return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
+            return scrim.seriesReplays.sort((a, b) => (+new Date(a.played)) - (+new Date(b.played)));
         }
         catch { 
             return scrim.seriesReplays;
