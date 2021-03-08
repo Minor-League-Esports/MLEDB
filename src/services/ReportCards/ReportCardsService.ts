@@ -9,6 +9,7 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {Color} from "../../models/db/Enums/Color";
 import {Player} from "../../models/db/Player/Player.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {Mode} from "../../models/db/Enums/Mode";
 
 export interface IReportCardsService {
     getReportCard(seriesId: number): Promise<MessageEmbed>;
@@ -32,10 +33,10 @@ export class ReportCardsService implements IReportCardsService {
 
                 const playersByTeam: TeamAggregate<Array<Player>> = this.getPlayersByTeamFromReplay(replay);
                 //TODO: Ping that player in discord
-                message += `${playersByTeam[Color.BLUE].map(p => p.name).join(" ")} `;
-                message += `${replay.teamStats.getItems().find(t => t.color === Color.BLUE)?.goals}-`;
-                message += `${replay.teamStats.getItems().find(t => t.color === Color.ORANGE)?.goals} `;
-                message += `${playersByTeam[Color.ORANGE].map(p => p.name).join(" ")}`;
+                message += `\`${playersByTeam[Color.BLUE].map(p => p.name).sort().join(" / ")}`;
+                message += `  ${replay.teamStats.getItems().find(t => t.color === Color.BLUE)?.goals}-`;
+                message += `${replay.teamStats.getItems().find(t => t.color === Color.ORANGE)?.goals}  `;
+                message += `${playersByTeam[Color.ORANGE].map(p => p.name).sort().join(" / ")}\``;
 
                 return message + "\n";
             }, ""
@@ -62,15 +63,21 @@ export class ReportCardsService implements IReportCardsService {
                 statsObject.saves += pcs?.saves;
                 statsObject.shots += pcs?.shots;
                 statsObject.mvpr += pcs?.mvpr;
+                if (pcs?.color === pcs?.replay.winningColor){
+                    statsObject.wins+=1;
+                }else{
+                    statsObject.loss += 1;
+                }
                 return statsObject;
-            },{shots:0,assists:0,saves:0,goals:0,mvpr:0}
+            },{shots:0,assists:0,saves:0,goals:0,mvpr:0,wins:0,loss:0}
         );
         const playerStatsAsString = `
 \`\`\`
-Shots:   ${playerStats.shots}
+Record:  ${playerStats.wins}-${playerStats.loss}
+Goals:   ${playerStats.goals}
 Assists: ${playerStats.assists}
 Saves:   ${playerStats.saves}
-Goals:   ${playerStats.goals}
+Shots:   ${playerStats.shots}
 MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
 \`\`\``;
         return {name: playerName, value: playerStatsAsString, inline: true};
@@ -79,15 +86,26 @@ MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
         const series = await this.seriesService.getSeriesById(seriesId, true);
         const replays = await series.replays.getItems();
-        const reportCard = await this.discordEmbedService.getGenericEmbed("Scrim Results", "", series.league);
         const scrimType = series.scrim?.type;
+        const reportCard = await this.discordEmbedService.getGenericEmbed(`${series.scrim ? "Scrim" : "Series"} Results`, "", series.league);
         if (scrimType) {
-            reportCard.addField(await this.brandingService.toProperCase(scrimTypeToString(scrimType)), Unicode.BLANK);
+            reportCard.addField("Scrim Type", await this.brandingService.toProperCase(scrimTypeToString(scrimType)));
+        }
+
+        const pcs = replays[0].playerCoreStats.getItems().sort((s1, s2) => {
+            return Number(s1.color < s2.color);
+        });
+
+        const embedData  = pcs.map(pcs => this.addPlayerStats(pcs.player.name,pcs.player.id,replays));
+
+        if (series.scrim?.mode === Mode.DOUBLES){
+            embedData.splice(2,0,{name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline:true});
+            embedData.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline:true});
         }
         reportCard.addFields(
             this.addGameResults(replays),
-            {name:"Player Statistics",value:Unicode.BLANK},
-            ...replays[0].playerCoreStats.getItems().map(pcs => this.addPlayerStats(pcs.player.name,pcs.player.id,replays)),
+            {name:Unicode.BLANK,value:"**Player Statistics**"},
+            ...embedData
         );
         return reportCard;
     }
