@@ -19,6 +19,7 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {Platform} from "../../models/db/Enums/Platform";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
 import {Color} from "../../models/db/Enums/Color";
+import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 
 export interface IScrimInternalService {
 
@@ -48,6 +49,11 @@ export interface IScrimInternalService {
      * Optionally try to delete the message.
      */
     collectMessage(scrim: ScrimInternal, remove?: boolean): (message: Message) => Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Called on new scrims to safely apply default settings.
+     */
+    applySettings(scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean>;
 
     /**
      * Used to confirm a couple of steps in the scrim funnel.
@@ -335,6 +341,27 @@ export class ScrimInternalService implements IScrimInternalService {
 
         await this.pushCollected(scrim, undefined, undefined, message);
         return [CollectorHelperExitStatus.WAIT];
+    }
+
+    applySettings = async (scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean> => {
+        if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {
+            await this.setIsCasualIfLegal(scrim, settings.isCasual);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {
+            await this.setTypeAndNumGamesIfLegal(scrim, settings.scrimType);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "mode")) {
+            await this.setModeAndNumGamesIfLegal(scrim, settings.mode);
+            scrim.mode = settings.mode;
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
+            await this.setNumGamesIfLegal(scrim, settings.numGames);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "isHosted")) {
+            await this.setIsHostedIfLegal(scrim, settings.isHosted);
+        }
+
+        return true;
     }
 
     setCollectConfirmationFrom = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
