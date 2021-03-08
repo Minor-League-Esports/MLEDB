@@ -14,6 +14,8 @@ import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimSetupService} from "./ScrimSetupService";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import {IPlayerService} from "../Player/PlayerService";
+import {Platform} from "../../models/db/Enums/Platform";
 
 class SeriesPlayerRecord {
     player: Player;
@@ -63,6 +65,7 @@ export interface IScrimPendingService {
 @injectable()
 export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
@@ -84,6 +87,11 @@ export class ScrimPendingService implements IScrimPendingService {
         }
 
         embed.addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
+
+        const player = await this.playerService.getPlayerByDiscordId(playerId, ["accounts"]);
+        if (player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)) { 
+            embed.addField(...(await this.getEmbedFieldReplays()));
+        }
 
         if (playerId === scrim.hostDiscordId) {
             embed.addField(...(await this.getEmbedFieldLobbyCreator()));
@@ -218,12 +226,19 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
+    private async getEmbedFieldReplays(): Promise<[string, string]> {
+        return [
+            "You have a PC account, please save replays!",
+            "Remember to always verbally ensure somebody is going to save and upload replays!"
+        ];
+    }
+
     private async getLobbyInfoDescription(scrim: ScrimInternal): Promise<string> {
         if (scrim.isCasual) {
             return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
         }
         else { 
-            return "When this scrim is finished, please ensure someone from this scrim submits replays.\nTo submit replays, DM me with `!qr` to open a submission thread.";
+            return "REMINDER: Always verbally ensure somebody is responsible for saving and uploading replays!\nTo submit replays, DM me with `!qr` to open a submission thread.";
         }
     }
 }
