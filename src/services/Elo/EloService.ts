@@ -179,6 +179,7 @@ export class EloService implements IEloService {
             c[sameTeam] = 1 / (1 + Math.pow(10, pow));
             return c;
         }, {[Color.BLUE]: 0, [Color.ORANGE]: 0});
+        console.log(probabilityPerTeam);
         return probabilityPerTeam;
     }
 
