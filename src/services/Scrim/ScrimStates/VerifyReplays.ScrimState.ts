@@ -56,23 +56,30 @@ class VerifyReplaysScrimState {
         try {
             const replayTeams = await this.sis.getReplayTeams(scrim);
             const expectedTeams = await this.sis.getExpectedReplayTeams(scrim);
+
+            // Filter expectedTeams to find all expected teams that cannot be matched to a replayTeam.
+            // For each expectedTeam, find a replayTeam where every player on BLUE 
+            // can be matched to BLUE on the expectedTeam, and likewise with orange.
+            // If BLUE to BLUE doesn't work, try BLUE to ORANGE as well.
+            // Since we're only looking for replays that DON'T match, 
+            // return the expectedTeam if we failed to find matches.
             const missingTeams = expectedTeams.filter(eT => replayTeams.find(rT => {
                 const rightTeam =
                     rT.blue.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId)) &&
                     rT.orange.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId));
-                const wrongTeam =
+                const wrongTeam = 
                     rT.blue.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId)) &&
                     rT.orange.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId));
-                return rightTeam || wrongTeam;
+                return !rightTeam && !wrongTeam;
             }));
 
-            await this.dls.debug(JSON.stringify(replayTeams, null, 2), "replayTeams (players in this scrim who were found in the replay)");
-            await this.dls.debug(JSON.stringify(expectedTeams, null, 2), "expectedTeams (the teams I am trying to find)");
-            await this.dls.debug(JSON.stringify(missingTeams, null, 2), "missingTeams (the teams that are in expectedTeams, but not replayTeams)");
+            await this.dls.debug(JSON.stringify(replayTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "replayTeams (players in this scrim who were found in the replay)");
+            await this.dls.debug(JSON.stringify(expectedTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "expectedTeams (the teams I am trying to find)");
+            await this.dls.debug(JSON.stringify(missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "missingTeams (the teams that are in expectedTeams, but not replayTeams)");
 
             if (missingTeams.length) {
                 return `Expected replays not found:
-${missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}`).join("\n")}`;
+${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`ORANGE:\` ${r.orange.map(p => p.name).join(", ")}\n`).join("\n")}`;
             }
         }
         catch (e) { 
