@@ -4,7 +4,7 @@ import {SeriesInput, SeriesQuery} from "./Series.inputs";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {ISeriesService} from "../../../services/Series/SeriesService";
-
+import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
 
 @Resolver(() => Series)
 export class SeriesResolver {
@@ -39,5 +39,11 @@ export class SeriesResolver {
     @Mutation(() => Series)
     async updateSeries(@Arg("data") data: SeriesInput, @Arg("id") id: number): Promise<Series> {
         return this.seriesService.updateSeries(data, id);
+    }
+
+    @Mutation(() => Boolean)
+    async postReportCard(@Arg("seriesId") seriesId: number): Promise<boolean>{
+        await ReportCardQueue.queue.add(seriesId.toString(),{seriesId});
+        return true;
     }
 }

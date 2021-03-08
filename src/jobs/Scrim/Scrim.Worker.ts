@@ -9,10 +9,12 @@ import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 import {Client} from "@typeit/discord";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
+import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
@@ -30,6 +32,8 @@ class ScrimWorker extends BaseWorker {
         return new Promise<void>((resolve, reject) => {
             RequestContext.create(this.orm.em, async () => {
                 try {
+                    await this.dls.debug(`Executing ScrimJob ${job.id} in state ${scrim.state}`, "Scrim Worker");
+                    // await this.dls.debug(JSON.stringify(job.data.replayDownloadResponses, null, 2));
                     const jobHandler = await this.sss.getJobHandler(scrim);
                     resolve(await jobHandler.bind(this.sss)(scrim));
                 } catch (e) {
@@ -62,6 +66,22 @@ class ScrimWorker extends BaseWorker {
             let retryTimeString;
             if ((job.opts.backoff as BackoffOptions)?.delay) { 
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
+            }
+
+            // If we've already failed replays a couple of times, let the submitter know we're experiencing issues.
+            if (scrim.state === ScrimState.PULL_REPLAYS &&
+                job.attemptsMade === 2) { 
+                try {
+                    const embed = await this.des.getGenericEmbed(
+                        "Attempting to re-parse replays...",
+                        "I encountered an error while attempting to parse replays. Usually, this means Ballchasing is experiences high usage rates and is taking time to respond.\nI will automatically retry this stage a handful of times before quitting, and I will DM you when I quit.\nThis should take 15-20 minutes at most.",
+                        scrim.league
+                    );
+                    await submitter.send(embed);
+                }
+                catch (e) { 
+                    await this.dls.reportException(e, "Error while trying to DM submitter about replay failure.");
+                }
             }
 
             await this.dls.warn(

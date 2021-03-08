@@ -30,6 +30,10 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
                 if (result[1]) await context.send(`${result[1]}`);
                 args.collector.stop();
                 break;
+            case CollectorHelperExitStatus.DIE:
+                if (result[1]) await context.send(`${result[1]}`);
+                args.collector.stop(result[0]);
+                break;
         }
     };
 

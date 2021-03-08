@@ -68,10 +68,10 @@ export class ReplayUploadService implements IReplayUploadService {
                     return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
                 }
             });
-            collector.finally(() => {
+            collector.finally(async () => {
                 resolve(seriesReplays);
             });
-            collector.start();
+            await collector.start();
         });
 
     }

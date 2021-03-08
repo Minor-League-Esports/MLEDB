@@ -5,18 +5,26 @@ import {TYPES} from "../../services/types";
 import {Job, Worker} from "bullmq";
 import {WorkerFunction} from "./index";
 import {MikroORM} from "@mikro-orm/core";
+import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 
 export abstract class BaseWorker {
     @lazyInject(TYPES.Redis) redis: Redis;
     @lazyInject(TYPES.ORM) orm: MikroORM;
-
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     abstract readonly handler: WorkerFunction;
     abstract jobType(): Jobs;
 
     worker: Worker;
 
-    protected constructor() {
-        const wrappedHandler: (job: Job) => Promise<any> = (job: Job) => this.handler(job);
+    constructor() {
+        const wrappedHandler: (job: Job) => Promise<any> = async (job: Job) => {
+            try {
+                return await this.handler(job);
+            } catch (e) {
+                console.log(e);
+                await this.dls.reportException(e, "Error in job!");
+            }
+        };
 
         this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});
 
