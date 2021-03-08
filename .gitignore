@@ -10,6 +10,9 @@ node_modules/
 docker-compose.override.yml
 docker-compose.override.beta.yml
 .vscode/
+<<<<<<< Updated upstream
 MLEDB.session.sql
 
+=======
+>>>>>>> Stashed changes
 docker-compose.override.remote-redis.yml
