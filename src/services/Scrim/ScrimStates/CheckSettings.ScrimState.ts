@@ -11,7 +11,7 @@ import {IScrimSetupService} from "../ScrimSetupService";
 import {IScrimStateService} from "../ScrimStateService";
 import {Message} from "discord.js";
 
-class CheckSettings {
+class CheckSettingsScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -87,5 +87,5 @@ class CheckSettings {
     };
 }
 
-const _scrimStateFunc = new CheckSettings();
+const _scrimStateFunc = new CheckSettingsScrimState();
 export const checkSettings = _scrimStateFunc.checkSettings.bind(_scrimStateFunc);

@@ -79,7 +79,7 @@ export class ScrimInternal {
     resetReplaysReason?: string;
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
-    gameOrder: Array<[Array<string>, Array<string>]> = []; // used for round robin
+    gameOrder: Array<[Array<Snowflake>, Array<Snowflake>]> = []; // used for round robin
 
     lobbyName: string;
     lobbyPass: string;
