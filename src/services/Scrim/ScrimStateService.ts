@@ -317,4 +317,6 @@ export class ScrimStateService implements IScrimStateService {
      * TODO: Post replay results somewhere, if available.
      */
     private done: ScrimStateFunction;
+
+    private parseReplays: ScrimStateFunction;
 }
