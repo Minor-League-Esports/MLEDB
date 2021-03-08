@@ -119,7 +119,7 @@ export class BrandingService implements IBrandingService {
         "Follow my twitter @rolo_johnson",
         "That Rexton guy? Absolute cutie patootie.",
         "The cake is a lie.",
-        "There are no bugs, there are only unintended features.," +
+        "There are no bugs, there are only unintended features.,",
         "¿Frij whare skej?",
         "Scrimmies!",
         "🦶🦶🦶🦶🦶🦶🦶🦶",
