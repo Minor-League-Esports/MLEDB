@@ -18,7 +18,7 @@ export class LeagueBrandingQuery extends LeagueBrandingInput {
     league: string
 
     //Formatted as a hex value with #
-    //Example: ##C2C2C2
+    //Example: #C2C2C2
     @Field(()=> String, {nullable: true})
     color: string;
 
