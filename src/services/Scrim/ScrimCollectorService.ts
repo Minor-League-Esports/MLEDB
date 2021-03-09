@@ -137,7 +137,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 await this.sis.setTypeAndNumGamesIfLegal(scrim, ScrimType.BEST_OF);
                 break;
 
-            case `${Unicode.CREDIT_CARD}`:
+            case `${Unicode.PERSON_SILHOUETTE}`:
                 await this.sis.setIsHostedIfLegal(scrim, !scrim.isHostedByAuthor);
                 break;
 

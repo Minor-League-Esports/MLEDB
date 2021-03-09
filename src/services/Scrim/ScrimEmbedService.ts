@@ -148,7 +148,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
             `${Unicode.ELEVATOR}`
         ];
         if (scrim.authorCanHost) {
-            reactions.push(`${Unicode.CREDIT_CARD}`);
+            reactions.push(`${Unicode.PERSON_SILHOUETTE}`);
         }
 
         return reactions;
@@ -191,7 +191,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
     private async getFieldCanHost(): Promise<IFieldOpts> {
         return {
-            name: `${Unicode.CREDIT_CARD} - Host a Scrim`,
+            name: `${Unicode.PERSON_SILHOUETTE} - Host a Scrim`,
             text: "Host this scrim without playing in it. Useful for try outs."
         };
     }
