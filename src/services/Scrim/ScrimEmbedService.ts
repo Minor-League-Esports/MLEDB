@@ -380,7 +380,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     async getOptsLobbyInfo(scrim: ScrimInternal, playerId: Snowflake): Promise<IEmbedOpts> {
         const title = "Your queue is almost complete!";
         const desc = scrim.isCasual
-            ? `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`
+            ? "This is a casual scrim, so we **do not** need replays, good luck have fun!"
             : "REMINDER: Always verbally ensure somebody is responsible for saving and uploading replays!\nTo submit replays, DM me with `!qr` to open a submission thread.";
         
         const fields: Array<IFieldOpts> = [
