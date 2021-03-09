@@ -903,13 +903,12 @@ export class ScrimInternalService implements IScrimInternalService {
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("Resetting scrim replays.", scrim.state);
+        scrim.seriesReplays = [];
         scrim.replayUploadResponses = [];
         scrim.replayDownloadResponses = [];
-        scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
+        scrim.replaysVerified = false;
         delete scrim.expectedReplayCount;
-        scrim.replaysVerified = false;
-        scrim.replaysVerified = false;
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
