@@ -1,12 +1,11 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey, Property} from "@mikro-orm/core";
-import {FootersInput} from "./Footers.inputs";
+import {Entity, EntityData, PrimaryKey, Property} from "@mikro-orm/core";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 export class Footers extends BaseEntity {
-    constructor(input: FootersInput){
+    constructor(input: EntityData<Footers>){
         super();
         /*
             Assign all values from your CreateFootersInput here

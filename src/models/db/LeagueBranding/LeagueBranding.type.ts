@@ -1,13 +1,12 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey, Property} from "@mikro-orm/core";
-import {LeagueBrandingInput} from "./LeagueBranding.inputs";
+import {Entity, EntityData, PrimaryKey, Property} from "@mikro-orm/core";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 import {League} from "../Enums/League";
 
 @Entity()
 @ObjectType()
 export class LeagueBranding extends BaseEntity {
-    constructor(input: LeagueBrandingInput){
+    constructor(input: EntityData<LeagueBranding>){
         super();
         /*
             Assign all values from your CreateLeagueBrandingInput here
