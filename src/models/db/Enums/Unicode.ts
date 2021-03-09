@@ -26,5 +26,6 @@ export enum Unicode {
     QUESTION = "❔",
     REJECT = "❌",
     ELEVATOR = "🛗",
+    ROBOT = "🤖",
     BLANK = "\u200b"
 }

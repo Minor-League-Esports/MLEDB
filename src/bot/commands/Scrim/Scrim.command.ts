@@ -6,7 +6,6 @@ import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService"
 import {TYPES} from "../../../services/types";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
-import {IScrimQueuingService} from "../../../services/Scrim/ScrimQueuingService";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
@@ -29,7 +28,6 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
@@ -54,20 +52,40 @@ export abstract class StartScrimCommand {
 
         const player = await this.playerService.getPlayerByDiscordId(author.id, true);
         let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+
+        // If we find a scrim and it should have timed out, tell the player they'll need to retry this command.
+        // If we find a scrim and it has not timed out, tell the player they can't join multiple scrims.
+        // If we don't find a scrim, make one.
         if (scrim) {
-            await author.send(
-                await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "You may only join one scrim at a time."
-                )
-            );
-            return;
+            if (await this.scrimInternalService.hasTimedOut(scrim)) {
+                await author.send(
+                    await this.des.getGenericEmbed(
+                        "Nobody has submitted replays for your previous scrim.",
+                        "It has timed out. Please wait for your Scrim Cancelled DM before attempting to requeue.",
+                        scrim.league
+                    )
+                );
+                await this.scrimInternalService.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
+                await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+                return;
+            }
+            else {
+                await author.send(
+                    await this.des.getGenericEmbed(
+                        "You may only join one scrim at a time.",
+                        undefined,
+                        scrim.league
+                    )
+                );
+                return;
+            }
         }
         else { 
-            scrim = new ScrimInternal(
-                player,
-                await this.scrimManagerService.getScrimSettings(player.discordId)
-            );
+            scrim = new ScrimInternal(player);
+            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+            if (settings) {
+                await this.scrimInternalService.applySettings(scrim, settings);
+            }
             await this.scrimStateService.start(scrim);
         }
     }
@@ -104,27 +122,30 @@ export abstract class StartScrimCommand {
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
                 await author.send(
-                    await this.scrimQueuingService.getGenericEmbed(
-                        scrim,
-                        "Somebody is already submitting replays for this your scrim."
+                    await this.des.getGenericEmbed(
+                        "Somebody is already submitting replays for this your scrim.",
+                        undefined,
+                        scrim.league
                     )
                 );
                 return;
 
             case ScrimState.PULL_REPLAYS:
                 await author.send(
-                    await this.scrimQueuingService.getGenericEmbed(
-                        scrim,
-                        "Replays for your scrim are currently being processed."
+                    await this.des.getGenericEmbed(
+                        "Replays for your scrim are currently being processed.",
+                        undefined,
+                        scrim.league
                     )
                 );
                 return;
             
             default:
                 await author.send(
-                    await this.scrimQueuingService.getGenericEmbed(
-                        scrim,
-                        "Your scrim is not ready for replays yet."
+                    await this.des.getGenericEmbed(
+                        "Your scrim is not ready for replays yet.",
+                        undefined,
+                        scrim.league
                     )
                 );
                 return;

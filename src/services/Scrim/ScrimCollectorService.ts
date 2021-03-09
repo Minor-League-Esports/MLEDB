@@ -15,6 +15,7 @@ import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {Platform} from "../../models/db/Enums/Platform";
 
 export interface IScrimCollectorService {
     
@@ -161,6 +162,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
             case `${Unicode.LETTER_P}`:
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
                 break;
+            
+            // ez replay testing
+            case `${Unicode.ROBOT}`:
+                if (scrim.authorDiscordId === "190866782926536704") {
+                    await this.scrimInternalService.setDevMode(scrim);
+                }
+                break;
         }
 
         return await this.scrimInternalService.clearCollected(scrim);
@@ -173,7 +181,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         await this.scrimInternalService.setLastReactor(scrim, collected.user.id);
-        const player = await this.playerService.getPlayerByDiscordId(collected.user.id);
+        const player = await this.playerService.getPlayerByDiscordId(collected.user.id, ["accounts"]);
         switch (collected.emoji.name) {
             // Solo-queue
             case `${Unicode.CHECKMARK_GREEN}`: {
@@ -190,6 +198,22 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 if (!(await this.scrimInternalService.isLeagueAllowedToJoin(scrim, player))) {
                     await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "You may only join scrims of your own league.", false));
                     return await this.scrimInternalService.clearCollected(scrim);
+                }
+
+                // Only check if the player is on PC if we need a PC player
+                if (!scrim.isCasual && !(await this.scrimInternalService.hasPcPlayer(scrim)) &&
+                    await this.scrimInternalService.getSpotsRemaining(scrim) <= 1) { 
+                    let isPcPlayer = false;
+                    for (const account of player.accounts.getItems()) {
+                        if (account.platform === Platform.STEAM || account.platform === Platform.EPIC) {
+                            isPcPlayer = true;
+                            break;
+                        }
+                    }
+                    if (!isPcPlayer) {
+                        await collected.user.send(await this.scrimQueuingService.getGenericEmbed(scrim, "This scrim requires a PC player for replays.", false));
+                        return await this.scrimInternalService.clearCollected(scrim);
+                    }
                 }
 
                 if (await this.scrimInternalService.addPlayer(scrim, player)) {
@@ -279,7 +303,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         // If the pinger is already queued, we want to remove them
         // so that all the following verifications count the potential new team properly.
         // We remember that they were queued and add them back if necessary after the confirmation collector.
-        const pingerPlayer = await this.playerService.getPlayerByDiscordId(collected.message.author.id);
+        const pingerPlayer = await this.playerService.getPlayerByDiscordId(collected.message.author.id, ["accounts"]);
         const pingerIsQueued = await this.scrimInternalService.isQueued(scrim, pingerPlayer);
         if (pingerIsQueued) {
             if (await this.scrimInternalService.getTeamByPlayer(scrim, pingerPlayer)) {
@@ -363,6 +387,23 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     }
                 });
             return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
+        }
+
+        // Stop if the scrim needs a PC player and nobody is on PC.
+        // Only check if there isn't already a PC player.
+        if (!scrim.isCasual && !(await this.scrimInternalService.hasPcPlayer(scrim))) { 
+            const isPcPlayer = await Promise.all(
+                players.map(p => Boolean(p.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)))
+            );
+            if (isPcPlayer.every(e => !e)) { 
+                collected.message.reply("You pinged exclusively console players and this scrim needs a PC player for replays.")
+                    .then(m => {
+                        if (m.deletable) {
+                            m.delete({timeout: 5000});
+                        }
+                    });
+                return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
+            }
         }
 
         // If something weird happens, tell the pinger

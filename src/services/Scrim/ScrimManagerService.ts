@@ -11,7 +11,6 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ISeriesService} from "../Series/SeriesService";
 import {IScrimService} from "./ScrimService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
-import {Client} from "@typeit/discord";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
@@ -72,7 +71,6 @@ export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
-    @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
@@ -263,16 +261,23 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     private logScrim = async (scrim: ScrimInternal, title: string) => {
-        const author = `${await this.discordClient.users.fetch(scrim.authorDiscordId) ?? scrim.authorDiscordId}`;
-        const host = `${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? scrim.hostDiscordId}`;
+        const author = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
+        const host = await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId);
         const players =
             (await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))))
                 .map(e => e.name)
                 .join(", ");
         
+        console.log(`${title}: ${new Date()}
+AUTHOR  : ${author.name}
+HOST    : ${host.name}
+PLAYERS : ${players}
+STATE   : ${scrim.state}
+TYPE    : ${scrim.scrimType}`);
+
         await this.dls.debug(
-            `\`AUTHOR  :\` ${author}
-\`HOST    :\` ${host}
+            `\`AUTHOR  :\` ${author.name}
+\`HOST    :\` ${host.name}
 \`PLAYERS :\` ${players}
 \`STATE   :\` ${scrim.state}
 \`TYPE    :\` ${scrim.scrimType}`, title
