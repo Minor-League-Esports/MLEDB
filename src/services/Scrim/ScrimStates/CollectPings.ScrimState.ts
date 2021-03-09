@@ -30,7 +30,7 @@ class CollectPingsScrimState {
             .send({
                 content: `<@${pingedUser.discordId}>`,
                 embed: await this.des.getGenericEmbed(
-                    "Please send a single message, pinging every player you want to add to sss scrim.",
+                    "Please send a single message, pinging every player you want to add to this scrim.",
                     undefined,
                     scrim.league
                 )
