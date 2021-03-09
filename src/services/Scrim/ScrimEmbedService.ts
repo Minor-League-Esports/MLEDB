@@ -442,7 +442,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
                     if (!e.teamStatsArray) {
                         throw new Error("Expected teamStats Array not found!");
                     }
-                    return `${e.winningColor === Color.BLUE ? "`blu`" : "`org`"} ${e.teamStatsArray.map(t => t.goals).sort((a, b) => b - a).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
+                    return `${e.winningColor === Color.BLUE ? "`BLU`" : "`ORG`"} ${e.teamStatsArray.map(t => t.goals).sort((a, b) => b - a).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
                 }).join("\n")}`
             }, {
                 name: "Player Results",
