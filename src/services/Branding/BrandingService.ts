@@ -130,6 +130,7 @@ export class BrandingService implements IBrandingService {
         "Excel is not a real database",
         "Nice roster, bro",
         "Riz drinks beanless coffee",
+        "You're gonna have to give me a sec..."
     ]
     constructor() {
         this.leagueMeta =
