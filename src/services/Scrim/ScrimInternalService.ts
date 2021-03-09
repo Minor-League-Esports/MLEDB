@@ -99,6 +99,8 @@ export interface IScrimInternalService {
 
     setCreatedTime(scrim: ScrimInternal): Promise<boolean>;
 
+    hasTimedOut(scrim: ScrimInternal): Promise<boolean>;
+
     getAuthor(scrim: ScrimInternal): Promise<Player>;
 
     /**
@@ -296,6 +298,10 @@ export class ScrimInternalService implements IScrimInternalService {
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
         scrim.lastState = scrim.state;
         scrim.state = state;
+
+        if (scrim.lastState === ScrimState.FULL) {
+            scrim.filledAt = new Date();
+        }
         return true;
     }
 
@@ -423,6 +429,17 @@ export class ScrimInternalService implements IScrimInternalService {
     setCreatedTime = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.createdTime = new Date();
         return true;
+    }
+
+    hasTimedOut = async (scrim: ScrimInternal): Promise<boolean> => {
+        // If the scrim has been filled for 2 hours, it has timed out
+        if (scrim.filledAt && await this.isFull(scrim)) {
+            if ((+new Date()) > (+new Date(scrim.filledAt) + (scrim.filledAtTimeOut))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     getAuthor = async (scrim: ScrimInternal): Promise<Player> => { 

@@ -36,6 +36,8 @@ export class ScrimInternal {
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
+    filledAt: Date;
+    filledAtTimeOut = 1000 * 60 * 60 * 2;
     cancelReason: string;
     createdTime: Date;
 

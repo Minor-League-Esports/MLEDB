@@ -54,14 +54,32 @@ export abstract class StartScrimCommand {
 
         const player = await this.playerService.getPlayerByDiscordId(author.id, true);
         let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        
+        // If we find a scrim and it should have timed out, tell the player they'll need to retry this command.
+        // If we find a scrim and it has not timed out, tell the player they can't join multiple scrims.
+        // If we don't find a scrim, make one.
         if (scrim) {
-            await author.send(
-                await this.scrimQueuingService.getGenericEmbed(
-                    scrim,
-                    "You may only join one scrim at a time."
-                )
-            );
-            return;
+            if (await this.scrimInternalService.hasTimedOut(scrim)) {
+                await author.send(
+                    await this.des.getGenericEmbed(
+                        "Nobody has submitted replays for your previous scrim.",
+                        "It has timed out. Please wait for your Scrim Cancelled DM before attempting to requeue.",
+                        scrim.league
+                    )
+                );
+                await this.scrimInternalService.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
+                await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+                return;
+            }
+            else {
+                await author.send(
+                    await this.scrimQueuingService.getGenericEmbed(
+                        scrim,
+                        "You may only join one scrim at a time."
+                    )
+                );
+                return;
+            }
         }
         else { 
             scrim = new ScrimInternal(player);
