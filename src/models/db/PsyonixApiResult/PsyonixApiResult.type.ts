@@ -1,12 +1,11 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {PsyonixApiResultInput} from "./PsyonixApiResult.inputs";
+import {Entity, ManyToOne, PrimaryKey, Property,EntityData} from "@mikro-orm/core";
 import { PlayerAccount } from "../PlayerAccount/PlayerAccount.type";
 
 @Entity()
 @ObjectType()
 export class PsyonixApiResult {
-    constructor(input: PsyonixApiResultInput){
+    constructor(input: EntityData<PsyonixApiResult>){
         /*
             Assign all values from your CreatePsyonixApiResultInput here
         */

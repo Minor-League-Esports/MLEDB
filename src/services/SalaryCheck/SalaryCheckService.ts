@@ -126,25 +126,47 @@ export class SalaryCheckService implements ISalaryCheckService {
         // TODO update PeakMMR field on player
 
         const {platform, users} = response;
-        const apiResults = users.map(user => {
+        users.splice(1, users.length - 1); // TODO remove this after testing
+        users.forEach(user => {
             const {userId, userName, playlists} = user;
-            return playlists.map(playlist => {
-                const input = new PsyonixApiResultInput();
-                Object.assign(input, playlist);
-                input.account = platform === Platform.STEAM ? userId : userName;
+            playlists.splice(1, playlists.length - 1); // TODO remove this after testing
 
-                input.timestamp = new Date();
-
-                return new PsyonixApiResult(input);
+            // Set platformId
+            let platformId: string;
+            if (platform === Platform.STEAM) {
+                if (!userId)  throw new Error(`Missing userId when Platform STEAM, userId=${userId}, userName=${userName}`);
+                else platformId = userId;
+            } else {
+                platformId = userName;
+            }
+            
+            playlists.forEach(async playlist => {
+                try {
+                    const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
+                    const apiResult = new PsyonixApiResult({
+                        playerAccount: playerAccount,
+                        timestamp: new Date(),
+                        playlist: playlist.playlist,
+                        tier: playlist.tier,
+                        division: playlist.division,
+                        skill: playlist.skill,
+                        matchesPlayed: playlist.matchesPlayed,
+                        winStreak: playlist.winStreak,
+                        sigma: playlist.sigma,
+                        mu: playlist.mu
+                    });
+    
+                    console.log(`\nSaving platform=${platform}, platformId=${platformId}, playlist=${playlist.playlist}`);
+                    await this.orm.em.persistAndFlush(apiResult);
+                } catch (e) {
+                    console.log(`Skipping platformId=${platformId} due to error: \n` + e);
+                }
             });
         });
 
         // Flatten array
-        const data = apiResults.reduce((a,b) => [...a,...b], []);
-        console.log(data);
-        await this.orm.em.persistAndFlush(data);
-
-        console.log("You saved a salary check!");
+        // const data = apiResults.reduce((a,b) => [...a,...b], []);
+        // await Promise.all(data);
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
