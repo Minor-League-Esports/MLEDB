@@ -6,20 +6,20 @@ import {TYPES} from "../../types";
 import {IPlayerService} from "../../Player/PlayerService";
 import {IScrimCollectorService} from "../ScrimCollectorService";
 import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimQueuingService} from "../ScrimQueuingService";
 import {IScrimStateService} from "../ScrimStateService";
 import {Snowflake} from "discord.js";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 
 class CheckReplaysScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
 
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
         // If nothing is collected and we don't have replays, we're waiting for someone to run the command.
@@ -51,10 +51,11 @@ class CheckReplaysScrimState {
         if (errors.length) {
             if (!replayErrorMessage) {
                 replayErrorMessage = await (await this.discordClient.users.fetch(scrim.submitterDiscordId as Snowflake))
-                    ?.send(await this.scrimQueuingService.getGenericEmbed(
-                        scrim,
-                        `${errors.length} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`)
-                    );
+                    ?.send(await this.des.getGenericEmbed(
+                        `${errors.length} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`,
+                        undefined,
+                        scrim.league
+                    ));
                 await this.dls.debug(`${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled.\n${JSON.stringify(errors, null, 2)}`,"CHECK_REPLAYS");
                 await this.sis.setReplayErrorMessage(scrim, replayErrorMessage);
             }

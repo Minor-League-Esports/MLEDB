@@ -670,20 +670,33 @@ export class ScrimInternalService implements IScrimInternalService {
         if (scrim.isCasual === bool) { 
             return false;
         }
+
+        // Set the boolean first because later validations require it
+        scrim.isDirty = true;
+        scrim.isCasual = bool;
+
         // Competitive validations
-        if (!bool) { 
+        if (!bool) {
             // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
             if (scrim.mode === Mode.SOLO) {
                 await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
             }
             if (scrim.scrimType === ScrimType.BEST_OF &&
-                ![5, 7].includes(scrim.numGames)) { 
+                ![5, 7].includes(scrim.numGames)) {
                 await this.setNumGamesIfLegal(scrim, 5);
             }
+
+            // Set the league if this isn't hosted
+            if (!scrim.isHostedByAuthor) {
+                const author = await this.getAuthor(scrim);
+                await this.setLeagueIfLegal(scrim, author.league);
+            }
+        }
+        else {
+            // Casual scrims have no league.
+            await this.setLeagueIfLegal(scrim, League.UNKNOWN);
         }
 
-        scrim.isDirty = true;
-        scrim.isCasual = bool;
         return true;
     }
 
@@ -817,9 +830,13 @@ export class ScrimInternalService implements IScrimInternalService {
     }
 
     setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => {
-        if (scrim.league !== league && !scrim.isHostedByAuthor) {
+        if (scrim.league === league) {
             return false;
         }
+        if (!scrim.isHostedByAuthor && !scrim.isCasual && scrim.league !== League.UNKNOWN) {
+            return false;
+        }
+
         scrim.isDirty = true;
         scrim.league = league;
         return true;

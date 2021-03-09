@@ -2,18 +2,18 @@ import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
 import { lazyInject } from "../../inversify.config";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
-import { IScrimPendingService } from "../ScrimPendingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../../Player/PlayerService";
+import {IScrimEmbedService} from "../ScrimEmbedService";
 
 class VerifyReplaysScrimState {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
 
     verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
         // These functions return a string if they error out,
@@ -40,7 +40,7 @@ class VerifyReplaysScrimState {
      */
     private generateConfirmationEmbed = async (scrim: ScrimInternal): Promise<string | undefined> => {
         try {
-            await this.scrimPendingService.getReplayConfirmationEmbed(scrim);
+            await this.ses.getOptsPendingReplayConfirm(scrim);
         }
         catch (e) {
             const msg = "Failed to generate confirmation message.";
