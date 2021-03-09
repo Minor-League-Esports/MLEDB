@@ -8,7 +8,7 @@ export class ScrimSettings {
         this.isCasual = scrim.isCasual;
         this.numGames = scrim.numGames;
         this.mode = scrim.mode;
-        if (scrim.authorCanHost) {this.isHosted = scrim.isHostedByAuthor;}
+        this.isHosted = scrim.isHostedByAuthor;
     }
 
     scrimType: ScrimType;

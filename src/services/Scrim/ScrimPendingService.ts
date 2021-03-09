@@ -3,7 +3,6 @@ import {inject, injectable} from "inversify";
 import {modeToString} from "../../models/db/Enums/Mode";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {Player} from "../../models/db/Player/Player.type";
-import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimType, scrimTypeToString} from "../../models/db/Enums/ScrimType";
 import {IBrandingService} from "../Branding/BrandingService";
@@ -12,10 +11,11 @@ import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimQueuingService} from "./ScrimQueuingService";
 import {IScrimSetupService} from "./ScrimSetupService";
-import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
-import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import {IPlayerService} from "../Player/PlayerService";
+import {Platform} from "../../models/db/Enums/Platform";
+import { Color } from "../../models/db/Enums/Color";
 
-class SeriesPlayerRecord {
+export class SeriesPlayerRecord {
     player: Player;
     goals = 0;
     assists = 0;
@@ -25,29 +25,11 @@ class SeriesPlayerRecord {
     wins = 0;
     losses = 0;
 
-    constructor(player: Player, replays: Array<SeriesReplay>) {
+    constructor(player: Player) {
         this.player = player;
-        for (const replay of replays) {
-            // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
-            // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
-            for (const player of replay.playerCoreStatsArray as Array<PlayerStatsCore>) {
-                if (player.player.discordId !== this.player.discordId) {
-                    continue;
-                }
-                this.goals += player.goals;
-                this.assists += player.assists;
-                this.saves += player.saves;
-                this.shots += player.shots;
-
-                this.games++;
-                player.color === replay.winningColor
-                    ? this.wins++
-                    : this.losses++;
-            }
-        }
     }
 
-    mvpr = () => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
+    mvpr = (): string => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
 }
 
 export interface IScrimPendingService {
@@ -63,6 +45,7 @@ export interface IScrimPendingService {
 @injectable()
 export class ScrimPendingService implements IScrimPendingService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
     @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
     @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
@@ -84,6 +67,11 @@ export class ScrimPendingService implements IScrimPendingService {
         }
 
         embed.addField(...(await this.getEmbedFieldLobbyInfo(scrim)));
+
+        const player = await this.playerService.getPlayerByDiscordId(playerId, ["accounts"]);
+        if (player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)) { 
+            embed.addField(...(await this.getEmbedFieldReplays()));
+        }
 
         if (playerId === scrim.hostDiscordId) {
             embed.addField(...(await this.getEmbedFieldLobbyCreator()));
@@ -109,17 +97,42 @@ export class ScrimPendingService implements IScrimPendingService {
         }
     }
 
+    async getSeriesRecords (scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>> {
+        const players = await this.scrimInternalService.getPlayers(scrim);
+        const sprArray = players.map(e => new SeriesPlayerRecord(e));
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected playerCoreStatsArray not found.");
+            }
+
+            for (let i = 0; i < sprArray.length; i++) {
+                const pcs = sr.playerCoreStatsArray.find(e => e.player as unknown as number === sprArray[i].player.id);
+                if (!pcs) {
+                    continue;
+                }
+
+                sprArray[i].goals += pcs.goals;
+                sprArray[i].assists += pcs.assists;
+                sprArray[i].saves += pcs.saves;
+                sprArray[i].shots += pcs.shots;
+
+                sprArray[i].games++;
+                pcs.color === sr.winningColor
+                    ? sprArray[i].wins++
+                    : sprArray[i].losses++;
+            }
+        }
+
+        return sprArray.sort((a, b) => {
+            return b.wins !== a.wins
+                ? b.wins - a.wins
+                : Number(b.mvpr()) - Number(a.mvpr());
+        });
+    }
+
     async getReplayConfirmationEmbed(scrim: ScrimInternal): Promise<MessageEmbed> {
         const replays = await this.scrimInternalService.getSeriesReplays(scrim);
-
-        const playerRecords: Array<SeriesPlayerRecord> = (await this.scrimInternalService.getPlayers(scrim))
-            .map(e => new SeriesPlayerRecord(e, replays))
-            .sort((a, b) => {
-                return b.wins !== a.wins
-                    ? b.wins - a.wins
-                    : Number(b.mvpr()) - Number(a.mvpr());
-            });
-        
+        const playerRecords = await this.getSeriesRecords(scrim);
         const embed = (await this.scrimQueuingService.getGenericEmbed(scrim, "Please ensure everything appears correct.", {
             includeSettings: true,
             title: "Scrim Verification",
@@ -127,10 +140,10 @@ export class ScrimPendingService implements IScrimPendingService {
                 [
                     "Game Results",
                     `${replays.map(e => {
-                        // MikroORM serialization is weird, and deserializing Collections is difficult / impossible
-                        // By default, MikroORM is converting Collections into Arrays, so here we just clarify that so we can act accordingly.
-                        const teamStats = e.teamStatsArray as unknown as Array<TeamCoreStats>; 
-                        return `${e.winningColor} ${teamStats.map(t => t.goals).sort((a, b) => a - b).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
+                        if (!e.teamStatsArray) {
+                            throw new Error("Expected teamStats Array not found!");
+                        }
+                        return `${e.winningColor === Color.BLUE ? "`blu`" : "`org`"} ${e.teamStatsArray.map(t => t.goals).sort((a, b) => b - a).join("-")} (${e.duration}s${e.overtime ? ` OT: ${e.overtimeSeconds}` : ""})`;
                     }).join("\n")}`,
                     true
                 ],
@@ -218,12 +231,19 @@ export class ScrimPendingService implements IScrimPendingService {
         ];
     }
 
+    private async getEmbedFieldReplays(): Promise<[string, string]> {
+        return [
+            "You have a PC account, please save replays!",
+            "Remember to always verbally ensure somebody is going to save and upload replays!"
+        ];
+    }
+
     private async getLobbyInfoDescription(scrim: ScrimInternal): Promise<string> {
         if (scrim.isCasual) {
             return `This is a ${scrimTypeToString(scrim.scrimType)} scrim, so we **do not** need replays, good luck have fun!`;
         }
         else { 
-            return "When this scrim is finished, please ensure someone from this scrim submits replays.\nTo submit replays, DM me with `!qr` to open a submission thread.";
+            return "REMINDER: Always verbally ensure somebody is responsible for saving and uploading replays!\nTo submit replays, DM me with `!qr` to open a submission thread.";
         }
     }
 }

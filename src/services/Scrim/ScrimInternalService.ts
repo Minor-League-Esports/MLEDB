@@ -16,7 +16,10 @@ import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import {Platform} from "../../models/db/Enums/Platform";
 import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
+import {Color} from "../../models/db/Enums/Color";
+import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 
 export interface IScrimInternalService {
 
@@ -46,6 +49,11 @@ export interface IScrimInternalService {
      * Optionally try to delete the message.
      */
     collectMessage(scrim: ScrimInternal, remove?: boolean): (message: Message) => Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Called on new scrims to safely apply default settings.
+     */
+    applySettings(scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean>;
 
     /**
      * Used to confirm a couple of steps in the scrim funnel.
@@ -91,12 +99,14 @@ export interface IScrimInternalService {
 
     setCreatedTime(scrim: ScrimInternal): Promise<boolean>;
 
+    hasTimedOut(scrim: ScrimInternal): Promise<boolean>;
+
     getAuthor(scrim: ScrimInternal): Promise<Player>;
 
     /**
      * Returns every player in the scrim.
      */
-    getPlayers(scrim: ScrimInternal): Promise<Array<Player>>;
+    getPlayers(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Array<Player>>;
 
     /**
      * Return true if casual, otherwise ensure all leagues match.
@@ -107,6 +117,8 @@ export interface IScrimInternalService {
      * Returns true if the player is queued in the provided scrim.
      */
     isQueued(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    getHost(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Player>;
 
     addPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
@@ -127,6 +139,8 @@ export interface IScrimInternalService {
      * Use this instead of removePlayer() because this will ensure the team is also removed.
      */
     removeTeamAndPlayersByPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    hasPcPlayer(scrim: ScrimInternal): Promise<boolean>;
 
     isFull(scrim: ScrimInternal): Promise<boolean>;
 
@@ -183,6 +197,8 @@ export interface IScrimInternalService {
 
     getNumSpots(scrim: ScrimInternal): Promise<number>;
 
+    setDevMode(scrim: ScrimInternal): Promise<boolean>;
+
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
     setExpectedReplayCount(scrim: ScrimInternal, num: number): Promise<boolean>;
@@ -230,6 +246,13 @@ export interface IScrimInternalService {
 
     clearCollected(scrim: ScrimInternal): Promise<boolean>;
 
+    /**
+     * Get an array of IReplayTeams, showing who was BLUE and ORANGE for each replay.
+     */
+    getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
+
+    getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
+
 
 
     // These are all the messages we use to find scrims with snowflakes.
@@ -275,6 +298,10 @@ export class ScrimInternalService implements IScrimInternalService {
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
         scrim.lastState = scrim.state;
         scrim.state = state;
+
+        if (scrim.lastState === ScrimState.FULL) {
+            scrim.filledAt = new Date();
+        }
         return true;
     }
 
@@ -322,6 +349,27 @@ export class ScrimInternalService implements IScrimInternalService {
 
         await this.pushCollected(scrim, undefined, undefined, message);
         return [CollectorHelperExitStatus.WAIT];
+    }
+
+    applySettings = async (scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean> => {
+        if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {
+            await this.setIsCasualIfLegal(scrim, settings.isCasual);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {
+            await this.setTypeAndNumGamesIfLegal(scrim, settings.scrimType);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "mode")) {
+            await this.setModeAndNumGamesIfLegal(scrim, settings.mode);
+            scrim.mode = settings.mode;
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
+            await this.setNumGamesIfLegal(scrim, settings.numGames);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "isHosted")) {
+            await this.setIsHostedIfLegal(scrim, settings.isHosted);
+        }
+
+        return true;
     }
 
     setCollectConfirmationFrom = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
@@ -383,6 +431,17 @@ export class ScrimInternalService implements IScrimInternalService {
         return true;
     }
 
+    hasTimedOut = async (scrim: ScrimInternal): Promise<boolean> => {
+        // If the scrim has been filled for 2 hours, it has timed out
+        if (scrim.filledAt && await this.isFull(scrim)) {
+            if ((+new Date()) > (+new Date(scrim.filledAt) + (scrim.filledAtTimeOut))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     getAuthor = async (scrim: ScrimInternal): Promise<Player> => { 
         return await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
     }
@@ -391,9 +450,13 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.playerDiscordIds.includes(player.discordId);
     }
 
-    getPlayers = async (scrim: ScrimInternal): Promise<Array<Player>> => {
+    getHost = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Player> => { 
+        return this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, populate);
+    }
+
+    getPlayers = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Array<Player>> => {
         return await Promise.all(
-            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))
+            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e, populate))
         );
     }
 
@@ -457,6 +520,18 @@ export class ScrimInternalService implements IScrimInternalService {
         } else {
             return await this.removePlayer(scrim, player);
         }
+    }
+
+    hasPcPlayer = async (scrim: ScrimInternal): Promise<boolean> => { 
+        const playersAndHost = [...await this.getPlayers(scrim, ["accounts"]), await this.getHost(scrim, ["accounts"])];
+        for (const player of playersAndHost) { 
+            const bool = Boolean(player.accounts.getItems()
+                .find(e => e.platform === Platform.STEAM || e.platform === Platform.EPIC));
+            if (bool) { 
+                return true;
+            }
+        }
+        return false;
     }
 
     isFull = async (scrim: ScrimInternal): Promise<boolean> => {
@@ -544,13 +619,13 @@ export class ScrimInternalService implements IScrimInternalService {
 
     getTeamBlue = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[0].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[0] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
     getTeamOrange = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[1].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[1] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
@@ -754,6 +829,16 @@ export class ScrimInternalService implements IScrimInternalService {
         return modeToInt(scrim.mode) * 2;
     }
 
+    setDevMode = async (scrim: ScrimInternal): Promise<boolean> => {
+        scrim.isDirty = true;
+        scrim.isCasual = false;
+        scrim.numGames = 1;
+        scrim.mode = Mode.SOLO;
+        scrim.scrimType = ScrimType.BEST_OF;
+        scrim.isHostedByAuthor = false;
+        return true;
+    }
+
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
         scrim.lobbyPass = this.pGen.get(await this.scrimManagerService.getScrimCount());
@@ -821,7 +906,7 @@ export class ScrimInternalService implements IScrimInternalService {
     }
     getSeriesReplays = async (scrim: ScrimInternal): Promise<Array<SeriesReplay>> => {
         try {
-            return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
+            return scrim.seriesReplays.sort((a, b) => (+new Date(a.played)) - (+new Date(b.played)));
         }
         catch { 
             return scrim.seriesReplays;
@@ -835,12 +920,12 @@ export class ScrimInternalService implements IScrimInternalService {
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         await this.dls.debug("Resetting scrim replays.", scrim.state);
+        scrim.seriesReplays = [];
         scrim.replayUploadResponses = [];
         scrim.replayDownloadResponses = [];
-        scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
-        delete scrim.expectedReplayCount;
         scrim.replaysVerified = false;
+        delete scrim.expectedReplayCount;
         delete scrim.replayMessageId;
         delete scrim.replayMessageChannelId;
         delete scrim.submitterDiscordId;
@@ -894,6 +979,65 @@ export class ScrimInternalService implements IScrimInternalService {
     clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.collected.length = 0;
         return true;
+    }
+
+    async getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> { 
+        const replayTeams: Array<IReplayTeams> = [];
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF: {
+                const replayTeam: IReplayTeams = {
+                    blue: await this.getTeamBlue(scrim),
+                    orange: await this.getTeamOrange(scrim)
+                };
+                for (let i = 0; i < scrim.replayFilesCollected; i++) { 
+                    replayTeams.push(replayTeam);
+                }
+                break;
+            }
+
+            case ScrimType.ROUND_ROBIN: {
+                const players = await this.getPlayers(scrim);
+                for (const game of scrim.gameOrder) {
+                    replayTeams.push({
+                        blue: players.filter(e => game[0].includes(e.discordId)),
+                        orange: players.filter(e => game[1].includes(e.discordId))
+                    });
+                }
+                break;
+            }
+        }
+        return replayTeams;
+    }
+
+    async getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> {
+        const replayTeams: Array<IReplayTeams> = [];
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected PlayerCoreStatsArray not found!");
+            }
+
+            const replayTeam: IReplayTeams = {
+                blue: [],
+                orange: []
+            };
+            for (const pcs of sr.playerCoreStatsArray) {
+
+                // For some reason, pcs.player is just a number, but the IDE thinks it's a Player?
+                // No idea why that's happening, probably has to do with the redis serialization issues.
+                // as unknown as number works here
+                const pcsPlayer = await this.playerService.getPlayerById(pcs.player as unknown as number);
+                switch (pcs.color) {
+                    case Color.BLUE:
+                        replayTeam.blue.push(pcsPlayer);
+                        break;
+                    case Color.ORANGE:
+                        replayTeam.orange.push(pcsPlayer);
+                        break;
+                }
+            }
+            replayTeams.push(replayTeam);
+        }
+        return replayTeams;
     }
 
 
@@ -1024,4 +1168,9 @@ class PasswordGenerator {
     get(scrimId: number): string {
         return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
     }
+}
+
+export interface IReplayTeams {
+    blue: Array<Player>;
+    orange: Array<Player>;
 }

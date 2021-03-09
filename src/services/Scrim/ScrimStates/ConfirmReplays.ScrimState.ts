@@ -9,7 +9,7 @@ import { MessageReaction, User } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 
-class ConfirmReplays {
+class ConfirmReplaysScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
@@ -54,5 +54,5 @@ class ConfirmReplays {
 
 }
 
-const _scrimStateFunc = new ConfirmReplays();
+const _scrimStateFunc = new ConfirmReplaysScrimState();
 export const confirmReplays = _scrimStateFunc.confirmReplays.bind(_scrimStateFunc);

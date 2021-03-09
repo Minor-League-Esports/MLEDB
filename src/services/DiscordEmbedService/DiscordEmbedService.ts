@@ -29,7 +29,7 @@ export class DiscordEmbedService implements IDiscordEmbedService {
         const embed = new MessageEmbed()
             .setThumbnail(await this.bS.getLeagueBadge(league))
             .setColor(await this.bS.getColorByLeague(league))
-            .setFooter(await this.bS.getRandomFooter(), await this.bS.getMLELogoLink())
+            .setFooter(await this.bS.getRandomFooter())
             .setTimestamp();
 
         // Empty strings are bad, so replace empty strings with zero width spaces, just in case.
@@ -140,7 +140,7 @@ class EmbedOpts implements IEmbedOpts {
     includeColor = true;
     includeTimestamp = true;
     includeFooter = true;
-    includeLogo = true;
+    includeLogo = false;
 
     fields: Array<FieldOpts> = [];
 }

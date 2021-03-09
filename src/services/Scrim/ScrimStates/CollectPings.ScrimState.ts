@@ -8,7 +8,7 @@ import {IScrimStateService} from "../ScrimStateService";
 import {Message} from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 
-class CollectPings {
+class CollectPingsScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
@@ -55,5 +55,5 @@ class CollectPings {
 
 }
 
-const _scrimStateFunc = new CollectPings();
+const _scrimStateFunc = new CollectPingsScrimState();
 export const collectPings = _scrimStateFunc.collectPings.bind(_scrimStateFunc);

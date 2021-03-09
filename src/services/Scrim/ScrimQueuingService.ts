@@ -56,6 +56,10 @@ export class ScrimQueuingService implements IScrimQueuingService {
             embed.addField(...(await this.getEmbedFieldHost(scrim)));
         }
 
+        if (!scrim.isCasual && !(await this.scrimInternalService.hasPcPlayer(scrim))) { 
+            embed.addField(...(await this.getEmbedFieldRequiresPcPlayer()));
+        }
+
         if (await this.scrimInternalService.isFull(scrim)) {
             embed.addField(...(await this.getEmbedFieldIsFull()));
         } else {
@@ -177,6 +181,13 @@ Press ${Unicode.CANCEL} to cancel.`;
             `\`Name    :\` ${player.name}
              \`Team    :\` ${player.team.name}`,
             true
+        ];
+    }
+
+    private async getEmbedFieldRequiresPcPlayer(): Promise<[string, string]> { 
+        return [
+            "This scrim requires a PC player.",
+            "No PC players have joined yet, you won't be able to fill this scrim unless you have a PC account."
         ];
     }
 

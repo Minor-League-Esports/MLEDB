@@ -19,7 +19,7 @@ class ResetReplaysScrimState {
             if (scrim.resetReplaysReason) {
                 user?.send(
                     await this.scrimQueuingService.getGenericEmbed(scrim, scrim.resetReplaysReason, {
-                        title: "Your replay submission has been reset.",
+                        title: "Your replay submission has been reset for the following reasons.",
                         includeSettings: true
                     })
                 );
