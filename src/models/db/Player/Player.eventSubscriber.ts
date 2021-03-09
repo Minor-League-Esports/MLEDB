@@ -7,11 +7,13 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {GraphQLError} from "graphql";
 import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
+import {IBrandingService} from "../../../services/Branding/BrandingService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.RosterLockService) rosterLockService: IRosterLockService;
     @lazyInject(TYPES.TransactionNotificationService) transactionNotificationService: ITransactionNotificationService;
+    @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
 
     getSubscribedEntities(): EntityName<Player>[] {
         return [Player];
@@ -51,17 +53,24 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const playerName = args.changeSet?.originalEntity?.name;
         const playerDiscordId = args.changeSet?.originalEntity?.discordId;
         const oldTeam = args.changeSet?.originalEntity?.team;
+        const oldTeamLogo = await this.brandingService.toTeamEmoji(oldTeam);
         const newTeam = args.changeSet?.entity?.team?.name;
         const oldLeague = args.changeSet?.originalEntity?.league;
+        const oldLeagueLogo = await this.brandingService.toLeagueEmoji(oldLeague.toString());
         const newLeague = args.changeSet?.entity.league;
 
+
         if (oldTeam && newTeam && oldTeam !== newTeam) {
-            console.log(`<@${playerDiscordId}> ${playerName}'s team has been changed from ${oldTeam} to ${newTeam}`);
-            await this.transactionNotificationService.updateTransactionChannel(`<@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`);
+            //Branding here due to if statement confirming new is defined
+            const newTeamLogo = await this.brandingService.toTeamEmoji(newTeam);
+            console.log(`<@${playerDiscordId}> ${playerName}'s team has been changed from ${oldTeam} ${oldTeamLogo} to ${newTeam} ${newTeamLogo}`);
+            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueLogo}${oldTeamLogo}${newTeamLogo} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`);
         }
         if (oldLeague && newLeague && oldLeague !== newLeague) {
-            console.log(`<@${playerDiscordId}> (${playerName})'s league has been changed from ${oldLeague} to ${newLeague}`);
-            await this.transactionNotificationService.updateTransactionChannel(`<@${playerDiscordId}> has been ranked out of ${oldLeague} league and is now in the ${newLeague} league`);
+            //Branding here due to if statement confirming that new is defined
+            const newLeagueLogo = await this.brandingService.toLeagueEmoji(newLeague.toString());
+            console.log(`<@${playerDiscordId}> (${playerName})'s league has been changed from ${oldLeague} ${oldLeagueLogo} to ${newLeague} ${newLeagueLogo}`);
+            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueLogo}${newLeagueLogo}${oldTeamLogo} <@${playerDiscordId}> has been ranked out and will be moved to :money_with_wings:Free Agency:money_with_wings:`);
         }
 
     }

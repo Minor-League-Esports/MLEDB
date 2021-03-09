@@ -1,6 +1,8 @@
 import {injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import { Role } from "../../models/db/Enums/Role";
+import {LeagueEmojis, TeamEmojis} from "../../models/internal/Emojis";
+
 
 export interface LeagueMetaInfo {
     color:string;
@@ -21,6 +23,8 @@ export interface IBrandingService {
     toProperCase(input:string): Promise<string>;
     teamSyntax(input:string): Promise<string>;
     roleSyntax(input:string): Promise<string>;
+    toLeagueEmoji(input:string): Promise<string>;
+    toTeamEmoji(input:string): Promise<string>;
 }
 
 @injectable()
@@ -171,5 +175,148 @@ export class BrandingService implements IBrandingService {
     async toProperCase(input: string): Promise<string> {
         return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
     }
+
+    /**
+     * Takes string and compares to League names
+     * Returns string for Discord Emoji of league with that name
+     * Case Insensitive, Takes FullName and Abbreviations
+     * League Emojis in Emoji.ts
+     * @param input
+     */
+
+    async toLeagueEmoji(input: string): Promise<string> {
+        console.log("toLeagueEmoji has received" + input);
+        input = input.toUpperCase();
+        if (["FL", "FOUNDATION", "FOUNDATION LEAGUE"].indexOf(input) >=0){
+            return LeagueEmojis.FL_EM.toString();
+        }
+        else if (["AL", "ACADEMY", "ACADEMY LEAGUE"].indexOf(input) >=0) {
+            return LeagueEmojis.AL_EM.toString();
+        }
+        else if (["CL", "CHAMPION", "CHAMPION LEAGUE"].indexOf(input) >=0){
+            return LeagueEmojis.CL_EM.toString();
+        }
+        else if (["ML", "MASTER", "MASTER LEAGUE"].indexOf(input)>=0) {
+            return LeagueEmojis.ML_EM.toString();
+        }
+        else if (["PL", "PREMIER", "PREMIER LEAGUE"].indexOf(input) >=0){
+            return LeagueEmojis.PL_EM.toString();
+        }
+        else {
+            return "";
+        }
+    }
+
+    /**
+     * Takes string and compares string to team names
+     * Returns string for Discord to pull emoji of that team name
+     * Case Insensitive
+     * Team Emojis in Emoji.ts
+     * @param input
+     */
+    async toTeamEmoji(input: string): Promise<string>{
+        input = input.toUpperCase();
+        if (["AVIATOR", "AVIATORS"].indexOf(input) >=0){
+            return TeamEmojis.AVIATORS_EM.toString();
+        }
+        else if (["BEAR", "BEARS"].indexOf(input) >=0){
+            return TeamEmojis.BEARS_EM.toString();
+        }
+        else if (["BLIZZARD", "BLIZARD"].indexOf(input) >=0){
+            return TeamEmojis.BLIZZARD_EM.toString();
+        }
+        else if (["BULLS", "BULL"].indexOf(input) >=0){
+            return TeamEmojis.BULLS_EM.toString();
+        }
+        else if (["THE BEST TEAM", "COMETS"].indexOf(input) >=0){
+            return TeamEmojis.COMETS_EM.toString();
+        }
+        else if (["DEMO", "DEMOS", "DEMOLITION"].indexOf(input) >=0){
+            return TeamEmojis.DEMOLITION_EM.toString();
+        }
+        else if (["DODGERS", "DODGER", "TEAM WITH THE WORST NAME"].indexOf(input) >=0){
+            return TeamEmojis.DODGERS_EM.toString();
+        }
+        else if (["DUCK", "DUCKS", "GOOSE"].indexOf(input) >=0){
+            return TeamEmojis.DUCKS_EM.toString();
+        }
+        else if (["ECLIPSE", "TOTAL ECLIPSE OF MY HEART"].indexOf(input) >=0){
+            return TeamEmojis.ECLIPSE_EM.toString();
+        }
+        else if (["ELITE", "1337", "TEAM PRESUMPTION"].indexOf(input) >=0){
+            return TeamEmojis.ELITE_EM.toString();
+        }
+        else if (["EXPRESS" || "CHOO CHOO" || "THE TEAM THAT CAN THE TEAM THAT CAN"].indexOf(input) >=0){
+            return TeamEmojis.EXPRESS_EM.toString();
+        }
+        else if(["FREE AGENT", "FA", "WILLIAM WALLACE"].indexOf(input) >= 0){
+            return TeamEmojis.FREEAGENT_EM.toString();
+        }
+        else if (["FLAMES", "FLAMEZ", "THATS HOT - PARIS HILTON"].indexOf(input) >=0){
+            return TeamEmojis.FLAMES_EM.toString();
+        }
+        else if (["FOXES", "FOX", "MEGAN", "FABULOUS MR."].indexOf(input) >=0){
+            return TeamEmojis.FOXES_EM.toString();
+        }
+        else if (["HAWKS", "HAWK"].indexOf(input) >=0){
+            return TeamEmojis.HAWKS_EM.toString();
+        }
+        else if (["HIVE", "HIVES", "BZZZZ"].indexOf(input) >=0){
+            return TeamEmojis.HIVE_EM.toString();
+        }
+        else if (["HURRICANES", "KATRINA", "CANES"].indexOf(input) >=0){
+            return TeamEmojis.HURRICANES_EM.toString();
+        }
+        else if (["JETS", "PLANES", "NOT SHARKS"].indexOf(input) >=0){
+            return TeamEmojis.JETS_EM.toString();
+        }
+        else if (["KNIGHTS", "NIGHTS", "KNIGHT"].indexOf(input) >=0){
+            return TeamEmojis.KNIGHTS_EM.toString();
+        }
+        else if (["LIGHTNING", "NOT THUNDER", "ZZZTT OWWW"].indexOf(input) >=0){
+            return TeamEmojis.LIGHTNING_EM.toString();
+        }
+        else if (["OUTLAWS", "NON-LAW ABIDING CITIZENS", "BANDITS", "POLITICIANS"].indexOf(input) >=0){
+            return TeamEmojis.OUTLAWS_EM.toString();
+        }
+        else if (["PANDAS", "PANDA"].indexOf(input) >=0){
+            return TeamEmojis.PANDAS_EM.toString();
+        }
+        else if (["PIRATES", "WATER-TYPE OUTLAWS"].indexOf(input) >=0){
+            return TeamEmojis.PIRATES_EM.toString();
+        }
+        else if (["PUFFINS", "PUFFIN", "PASSIN"].indexOf(input) >=0){
+            return TeamEmojis.PUFFINS_EM.toString();
+        }
+        else if (["RHINOS", "RHINO", "UGLY UNICORNS"].indexOf(input) >=0){
+            return TeamEmojis.RHINOS_EM.toString();
+        }
+        else if (["SABRES", "BIG CATS", "NOT SWORDS"].indexOf(input) >=0){
+            return TeamEmojis.SABRES_EM.toString();
+        }
+        else if (["SHADOW", "DARKNESS"].indexOf(input) >=0){
+            return TeamEmojis.SHADOW_EM.toString();
+        }
+        else if (["SHARKS", "NOT JETS", "DENTISTS OF THE SEA"].indexOf(input) >=0){
+            return TeamEmojis.SHARKS_EM.toString();
+        }
+        else if(["SPARTANS", "ROMAN CITIZEN", "THE MIGHTY BESANDALED"].indexOf(input) >=0){
+            return TeamEmojis.SPARTANS_EM.toString();
+        }
+        else if (["SPECTRE", "GHOSTS", "OooOOOOOooOOo"].indexOf(input) >=0){
+            return TeamEmojis.SPECTRE_EM.toString();
+        }
+        else if (["TYRANTS", "DINOSAURS", "JURASSIC PARK REJECTS"].indexOf(input) >=0){
+            return TeamEmojis.TYRANTS_EM.toString();
+        }
+        else if (["WIZARDS", "GANDALF", "HARRY", "FIZBAN THE FABULOUS"].indexOf(input) >=0){
+            return TeamEmojis.WIZARDS_EM.toString();
+        }
+        else if (["WOLVES", "DOGGO 1.0", "BALL CHASERS"].indexOf(input) >=0){
+            return TeamEmojis.WOLVES_EM.toString();
+        }
+        else return "";
+    }
+
 
 }
