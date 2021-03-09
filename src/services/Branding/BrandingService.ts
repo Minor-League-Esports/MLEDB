@@ -128,7 +128,9 @@ export class BrandingService implements IBrandingService {
         "Is your kid a baby goat?",
         "The Crucifixion of Morality is an image of sixty-nine horseshoe crab men and a alpaca. The alpaca is striking a menacing pose. The sixty-nine horseshoe crab men are burning.",
         "Excel is not a real database",
-        "Nice roster, bro"
+        "Nice roster, bro",
+        "Riz drinks beanless coffee",
+        "You're gonna have to give me a sec..."
     ]
     constructor() {
         this.leagueMeta =
