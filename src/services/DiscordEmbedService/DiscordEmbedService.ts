@@ -140,7 +140,7 @@ class EmbedOpts implements IEmbedOpts {
     includeColor = true;
     includeTimestamp = true;
     includeFooter = true;
-    includeLogo = true;
+    includeLogo = false;
 
     fields: Array<FieldOpts> = [];
 }
