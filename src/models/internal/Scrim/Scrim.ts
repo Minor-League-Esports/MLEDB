@@ -7,7 +7,6 @@ import {TYPES} from "../../../services/types";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {Player} from "../../db/Player/Player.type";
 import {League} from "../../db/Enums/League";
-import {ScrimSettings} from "./ScrimSettings";
 import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
 import {BallchasingApiResponse} from "../BallchasingApiResponse/BallchasingApiResponse";
 import {BallchasingUploadResponse} from "../../../services/Ballchasing/BallchasingService";
@@ -15,7 +14,7 @@ import {BallchasingUploadResponse} from "../../../services/Ballchasing/Ballchasi
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
-    constructor(player: Player, settings?: ScrimSettings) {
+    constructor(player: Player) {
         this.league = player.league;
         this.authorDiscordId = player.discordId;
         this.playerDiscordIds = [player.discordId];
@@ -32,18 +31,6 @@ export class ScrimInternal {
             player === player.team.generalManager ||
             player === player.team.doublesAssistantGeneralManager ||
             player === player.team.standardAssistantGeneralManager;
-        
-        if (settings) {
-            if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {this.scrimType = settings.scrimType;}
-            if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {this.isCasual = settings.isCasual;}
-            if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {this.numGames = settings.numGames;}
-            if (Object.prototype.hasOwnProperty.call(settings, "mode")) {this.mode = settings.mode;}
-            // we only want to apply this setting if hosting is allowed
-            // otherwise, the author could host a scrim after losing their permission to host, if the settings remember it that way.
-            if (Object.prototype.hasOwnProperty.call(settings, "isHosted") && this.authorCanHost) {this.isHostedByAuthor = settings.isHosted;}
-        } else {
-            this.mode = Mode.DOUBLES;
-        }
     }
 
     isDirty = false;

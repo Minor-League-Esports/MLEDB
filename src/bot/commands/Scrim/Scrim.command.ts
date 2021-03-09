@@ -64,10 +64,11 @@ export abstract class StartScrimCommand {
             return;
         }
         else { 
-            scrim = new ScrimInternal(
-                player,
-                await this.scrimManagerService.getScrimSettings(player.discordId)
-            );
+            scrim = new ScrimInternal(player);
+            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+            if (settings) {
+                await this.scrimInternalService.applySettings(scrim, settings);
+            }
             await this.scrimStateService.start(scrim);
         }
     }
