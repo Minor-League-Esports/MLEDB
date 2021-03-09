@@ -52,8 +52,8 @@ class CheckReplaysScrimState {
             if (!replayErrorMessage) {
                 replayErrorMessage = await (await this.discordClient.users.fetch(scrim.submitterDiscordId as Snowflake))
                     ?.send(await this.des.getGenericEmbed(
-                        `${errors.length} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled, please try again.`,
-                        undefined,
+                        `${errors.length} uploaded replay files returned errors from Ballchasing.`,
+                        "Replay collection has been cancelled, please try again. Feel free to contact the dev team about this error if it persists.",
                         scrim.league
                     ));
                 await this.dls.debug(`${errors} uploaded replay files returned errors from Ballchasing. Replay collection has been cancelled.\n${JSON.stringify(errors, null, 2)}`,"CHECK_REPLAYS");
