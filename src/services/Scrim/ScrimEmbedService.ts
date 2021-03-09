@@ -6,7 +6,6 @@ import {modeToString} from "../../models/db/Enums/Mode";
 import {Platform} from "../../models/db/Enums/Platform";
 import {ScrimType, scrimTypeToString} from "../../models/db/Enums/ScrimType";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {Player} from "../../models/db/Player/Player.type";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IBrandingService} from "../Branding/BrandingService";
 import {IDiscordEmbedService, IEmbedOpts, IFieldOpts} from "../DiscordEmbedService/DiscordEmbedService";
@@ -433,7 +432,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
     async getOptsPendingReplayConfirm(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const replays = await this.sis.getSeriesReplays(scrim);
-        const playerRecords = await this.getPendingSeriesRecords(scrim);
+        const playerRecords = await this.sis.getPlayerRecords(scrim);
         return {
             title: "Scrim Verification",
             desc: "Please ensure everything appears correct.",
@@ -458,39 +457,6 @@ export class ScrimEmbedService implements IScrimEmbedService {
             await message.react(reaction);
         }
         return;
-    }
-
-    private async getPendingSeriesRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>> {
-        const players = await this.sis.getPlayers(scrim);
-        const sprArray = players.map(e => new SeriesPlayerRecord(e));
-        for (const sr of scrim.seriesReplays) {
-            if (!sr.playerCoreStatsArray) {
-                throw new Error("Expected playerCoreStatsArray not found.");
-            }
-
-            for (let i = 0; i < sprArray.length; i++) {
-                const pcs = sr.playerCoreStatsArray.find(e => e.player as unknown as number === sprArray[i].player.id);
-                if (!pcs) {
-                    continue;
-                }
-
-                sprArray[i].goals += pcs.goals;
-                sprArray[i].assists += pcs.assists;
-                sprArray[i].saves += pcs.saves;
-                sprArray[i].shots += pcs.shots;
-
-                sprArray[i].games++;
-                pcs.color === sr.winningColor
-                    ? sprArray[i].wins++
-                    : sprArray[i].losses++;
-            }
-        }
-
-        return sprArray.sort((a, b) => {
-            return b.wins !== a.wins
-                ? b.wins - a.wins
-                : Number(b.mvpr()) - Number(a.mvpr());
-        });
     }
 
     private async getReactionsPendingReplayConfirm(): Promise<Array<string>> {
@@ -527,21 +493,4 @@ export class ScrimEmbedService implements IScrimEmbedService {
             inline: true
         };
     }
-}
-
-export class SeriesPlayerRecord {
-    player: Player;
-    goals = 0;
-    assists = 0;
-    saves = 0;
-    shots = 0;
-    games = 0;
-    wins = 0;
-    losses = 0;
-
-    constructor(player: Player) {
-        this.player = player;
-    }
-
-    mvpr = (): string => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
 }

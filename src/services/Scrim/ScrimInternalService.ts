@@ -253,6 +253,8 @@ export interface IScrimInternalService {
 
     getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
 
+    getPlayerRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>>;
+
 
 
     // These are all the messages we use to find scrims with snowflakes.
@@ -1026,6 +1028,39 @@ export class ScrimInternalService implements IScrimInternalService {
         return replayTeams;
     }
 
+    async getPlayerRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>> {
+        const players = await this.getPlayers(scrim);
+        const sprArray = players.map(e => new SeriesPlayerRecord(e));
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected playerCoreStatsArray not found.");
+            }
+
+            for (let i = 0; i < sprArray.length; i++) {
+                const pcs = sr.playerCoreStatsArray.find(e => e.player as unknown as number === sprArray[i].player.id);
+                if (!pcs) {
+                    continue;
+                }
+
+                sprArray[i].goals += pcs.goals;
+                sprArray[i].assists += pcs.assists;
+                sprArray[i].saves += pcs.saves;
+                sprArray[i].shots += pcs.shots;
+
+                sprArray[i].games++;
+                pcs.color === sr.winningColor
+                    ? sprArray[i].wins++
+                    : sprArray[i].losses++;
+            }
+        }
+
+        return sprArray.sort((a, b) => {
+            return b.wins !== a.wins
+                ? b.wins - a.wins
+                : Number(b.mvpr()) - Number(a.mvpr());
+        });
+    }
+
     async getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> {
         const replayTeams: Array<IReplayTeams> = [];
         for (const sr of scrim.seriesReplays) {
@@ -1190,4 +1225,21 @@ class PasswordGenerator {
 export interface IReplayTeams {
     blue: Array<Player>;
     orange: Array<Player>;
+}
+
+export class SeriesPlayerRecord {
+    player: Player;
+    goals = 0;
+    assists = 0;
+    saves = 0;
+    shots = 0;
+    games = 0;
+    wins = 0;
+    losses = 0;
+
+    constructor(player: Player) {
+        this.player = player;
+    }
+
+    mvpr = (): string => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
 }
