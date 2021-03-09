@@ -162,6 +162,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
             case `${Unicode.LETTER_P}`:
                 await this.scrimInternalService.setLeagueIfLegal(scrim, League.PREMIER);
                 break;
+            
+            // ez replay testing
+            case `${Unicode.ROBOT}`:
+                if (scrim.authorDiscordId === "190866782926536704") {
+                    await this.scrimInternalService.setDevMode(scrim);
+                }
+                break;
         }
 
         return await this.scrimInternalService.clearCollected(scrim);

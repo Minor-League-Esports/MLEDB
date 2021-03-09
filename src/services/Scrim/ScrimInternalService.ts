@@ -189,6 +189,8 @@ export interface IScrimInternalService {
 
     getNumSpots(scrim: ScrimInternal): Promise<number>;
 
+    setDevMode(scrim: ScrimInternal): Promise<boolean>;
+
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
 
     setExpectedReplayCount(scrim: ScrimInternal, num: number): Promise<boolean>;
@@ -781,6 +783,16 @@ export class ScrimInternalService implements IScrimInternalService {
 
     getNumSpots = async (scrim: ScrimInternal): Promise<number> => {
         return modeToInt(scrim.mode) * 2;
+    }
+
+    setDevMode = async (scrim: ScrimInternal): Promise<boolean> => {
+        scrim.isDirty = true;
+        scrim.isCasual = false;
+        scrim.numGames = 1;
+        scrim.mode = Mode.SOLO;
+        scrim.scrimType = ScrimType.BEST_OF;
+        scrim.isHostedByAuthor = false;
+        return true;
     }
 
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
