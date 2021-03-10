@@ -9,12 +9,10 @@ import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {Client} from "@typeit/discord";
 import {IScrimCollectorService} from "./ScrimCollectorService";
-import {IScrimPendingService} from "./ScrimPendingService";
-import {IScrimQueuingService} from "./ScrimQueuingService";
-import {IScrimSetupService} from "./ScrimSetupService";
 import {IBallchasingService} from "../Ballchasing/BallchasingService";
 import {IPlayerService} from "../Player/PlayerService";
 import {IScrimChannelService} from "./ScrimChannelService";
+import {IScrimEmbedService} from "./ScrimEmbedService";
 
 export type ScrimStateFunction = (scrim: ScrimInternal) => Promise<void>;
 
@@ -55,15 +53,11 @@ export class ScrimStateService implements IScrimStateService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
 
+    @inject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @inject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
-
-    // TODO: make these all a single service, since all they do is embeds
-    @inject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
-    @inject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
-    @inject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
 
     private scrimQueuePromise: Promise<void>;
     private scrimQueue: ScheduledQueue;

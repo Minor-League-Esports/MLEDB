@@ -3,9 +3,6 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {lazyInject} from "../../inversify.config";
 import {TYPES} from "../../types";
 import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimPendingService} from "../ScrimPendingService";
-import {IScrimQueuingService} from "../ScrimQueuingService";
-import {IScrimSetupService} from "../ScrimSetupService";
 import {IScrimStateService} from "../ScrimStateService";
 import {MessageReaction, User} from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
@@ -13,9 +10,6 @@ import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers
 class CollectPlayersScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
-    @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
     
     collectPlayers = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.sis.getQueueMessage(scrim);

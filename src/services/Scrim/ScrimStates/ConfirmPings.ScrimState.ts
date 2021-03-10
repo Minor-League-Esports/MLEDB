@@ -2,17 +2,19 @@ import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
 import { lazyInject } from "../../inversify.config";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
-import { IScrimQueuingService } from "../ScrimQueuingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { MessageReaction, User } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 import { Player } from "../../../models/db/Player/Player.type";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IScrimEmbedService} from "../ScrimEmbedService";
 
 class ConfirmPingsScrimState {
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     confirmPings = async (scrim: ScrimInternal): Promise<void> => {
         const pingsMessage = await this.sis.getPingsMessage(scrim);
@@ -22,9 +24,9 @@ class ConfirmPingsScrimState {
         }
 
         const confirmationMessage = await pingsMessage.channel.send(
-            await this.scrimQueuingService.getConfirmPingsEmbed(scrim)
+            await this.des.getEmbed(await this.ses.getOptsQueuingConfirmPings(scrim))
         );
-        this.scrimQueuingService.setupConfirmPingsEmbed(confirmationMessage);
+        this.ses.prepMessageQueuingConfirmPings(confirmationMessage);
         const collectFrom = await this.sis.getCollectConfirmationFrom(scrim) as Array<Player>;
 
         const collector = new MultiMessageCollectorHelper(confirmationMessage);

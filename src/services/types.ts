@@ -44,11 +44,9 @@ export const TYPES = {
     ScrimInteralService: Symbol.for("ScrimInternalService"),
     ScrimStateService: Symbol.for("ScrimStateService"),
     ScrimCollectorService: Symbol.for("ScrimCollectorService"),
-    ScrimSetupService: Symbol.for("ScrimSetupService"),
     ScrimChannelService: Symbol.for("ScrimChannelService"),
-    ScrimQueuingService: Symbol.for("ScrimQueuingService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
-    ScrimPendingService: Symbol.for("ScrimPendingService"),
+    ScrimEmbedService: Symbol.for("ScrimEmbedService"),
     ReportCardsService: Symbol.for("ReportCardsService"),
     DiscordEmbedService: Symbol.for("DiscordEmbedService"),
 

@@ -3,31 +3,32 @@ import { lazyInject } from "../../inversify.config";
 import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
-import { IScrimQueuingService } from "../ScrimQueuingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 
 class ResetReplaysScrimState {
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
-    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     resetReplays = async (scrim: ScrimInternal): Promise<void> => {
         if (scrim.submitterDiscordId) {
             const user = await this.discordClient.users.fetch(scrim.submitterDiscordId);
             if (scrim.resetReplaysReason) {
-                user?.send(
-                    await this.scrimQueuingService.getGenericEmbed(scrim, scrim.resetReplaysReason, {
-                        title: "Your replay submission has been reset for the following reasons.",
-                        includeSettings: true
-                    })
-                );
+                user?.send(await this.des.getGenericEmbed(
+                    "Your replay submission has been reset for the following reasons.",
+                    scrim.resetReplaysReason,
+                    scrim.league
+                ));
             }
             else {
-                user?.send(
-                    await this.scrimQueuingService.getGenericEmbed(scrim, "Your replay submission has been reset.")
-                );
+                user?.send(await this.des.getGenericEmbed(
+                    "Your replay submission has been reset.",
+                    undefined,
+                    scrim.league
+                ));
             }
         }
 

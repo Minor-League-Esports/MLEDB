@@ -23,33 +23,33 @@ export class SeriesReplayMockService implements ISeriesReplayService {
                     {
                         player: {id: 0},
                         color: Color.BLUE,
-                        mvpr: 2
+                        mvpr: 5.6
                     },
                     {
                         player: {id: 1},
-                        color: Color.ORANGE,
-                        mvpr: 2
+                        color: Color.BLUE,
+                        mvpr: 2.88333
                     },
                     {
                         player: {id: 2},
-                        color: Color.BLUE,
-                        mvpr: 2
+                        color: Color.ORANGE,
+                        mvpr: 7.61667
                     },
                     {
                         player: {id: 3},
                         color: Color.ORANGE,
-                        mvpr: 2
+                        mvpr: 4.83333
                     }
                 ] as Array<PlayerStatsCore>
             },
             teamStats: {
                 getItems: () => [
-                    {color: Color.BLUE, goals: 1, goals_against: 2},
-                    {color: Color.ORANGE, goals: 2, goals_against: 1}
+                    {color: Color.BLUE, goals: 0, goals_against: 2},
+                    {color: Color.ORANGE, goals: 2, goals_against: 0}
                 ]
             },
             series: {
-                league: League.FOUNDATION,
+                league: League.ACADEMY,
                 scrim: {
                     mode: Mode.DOUBLES
                 }

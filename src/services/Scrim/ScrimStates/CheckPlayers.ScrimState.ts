@@ -5,25 +5,27 @@ import {TYPES} from "../../types";
 import {IScrimChannelService} from "../ScrimChannelService";
 import {IScrimCollectorService} from "../ScrimCollectorService";
 import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimQueuingService} from "../ScrimQueuingService";
 import {IScrimStateService} from "../ScrimStateService";
 import {League} from "../../../models/db/Enums/League";
+import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 
 class CheckPlayersScrimState {
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
         // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.sis.getQueueMessage(scrim);
         if (!queueMessage) {
             queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-                .send(await this.scrimQueuingService.getQueuingEmbed(scrim));
+                .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
             await this.sis.setQueueMessage(scrim, queueMessage);
-            this.scrimQueuingService.setupQueuingEmbed(scrim, queueMessage);
+            this.ses.prepMessageQueuing(scrim, queueMessage);
         }
 
         // Check if we have any collections, and apply relevant settings.
@@ -61,7 +63,7 @@ class CheckPlayersScrimState {
 
         // Update the queue message if necessary.
         if (scrim.isDirty) {
-            await queueMessage.edit(await this.scrimQueuingService.getQueuingEmbed(scrim));
+            await queueMessage.edit(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
             await this.sis.clean(scrim);
         }
 
