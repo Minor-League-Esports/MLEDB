@@ -42,13 +42,13 @@ export abstract class PlayerAccountsCommand {
         return new Promise<PlayerAccountInput>(async (resolve) => {
             const author = await this.playerService.getPlayerByDiscordId(command.author.id);
 
+
             embed.spliceFields(0, embed.fields.length)
                 .setDescription("Please upload a replay on the account you are reporting.\nThis utility will time out in 2 minutes.");
 
             const collector = new MultiMessageCollectorHelper(command);
             let uploadResult: ReplayFileUploadDatas;
             await embedMessage.edit(embed);
-
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                 if (message.attachments.size) {
                     const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
@@ -83,7 +83,7 @@ export abstract class PlayerAccountsCommand {
                 return [CollectorHelperExitStatus.DIE];
             }, {
                 collectorTarget: embedMessage,
-                timeout: 120
+                timeout: 120000
             }).finally(
                 async () => {
                     // if we were successful
@@ -117,9 +117,45 @@ export abstract class PlayerAccountsCommand {
                                         }
 
                                         const playerAccount = new PlayerAccountInput();
-                                        playerAccount.platform = this.platformService.resolvePlatform(player.id.platform);
+                                        const platform = this.platformService.resolvePlatform(player.id.platform);
+                                        const baseTrackerLink = "https://rocketleague.tracker.network/rocket-league/profile/";
+                                        playerAccount.platform = platform;
                                         playerAccount.player = author.id;
-                                        playerAccount.platformId = player.id.id;
+
+                                        switch (platform) {
+                                            case Platform.EPIC: {
+                                                playerAccount.tracker = `${baseTrackerLink}epic/${player.name}`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.STEAM: {
+                                                playerAccount.tracker = `${baseTrackerLink}steam/${player.id.id}`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.PS4: {
+                                                playerAccount.tracker = `${baseTrackerLink}psn/${player.id.id}`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.XBOX: {
+                                                playerAccount.tracker = `${baseTrackerLink}xbl/${player.name}`;
+                                                playerAccount.platformId = player.name;
+                                                break;
+                                            }
+                                            case Platform.UNKNOWN: { //Should not happen
+                                                await this.dls.warn(results, "Error reporting an account");
+                                                await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                                                return [CollectorHelperExitStatus.DIE];
+                                                break;
+                                            }
+                                            default: { //Also should not happen but always good to have a default
+                                                await this.dls.warn(results, "Error reporting an account");
+                                                await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                                                return [CollectorHelperExitStatus.DIE];
+                                                break;
+                                            }
+                                        }
                                         resolve(playerAccount);
                                         return [CollectorHelperExitStatus.SUCCESS];
                                     }
@@ -131,16 +167,21 @@ export abstract class PlayerAccountsCommand {
                             // Clear this 'finally'
                             collector.finally(async () => {});
                             // Go around again.
-                            collector.start();
+                            await collector.start();
                         } else {
                             await this.dls.warn(results, "Error reporting an account");
                             await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                             return [CollectorHelperExitStatus.DIE];
                         }
+                    } else {
+                        await this.dls.warn("No uploaded result", "Error reporting an account");
+                        await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                        return [CollectorHelperExitStatus.DIE];
                     }
+
                 }
             );
-            collector.start();
+            await collector.start();
         });
     }
 
@@ -326,7 +367,7 @@ export abstract class PlayerAccountsCommand {
         await embedMessage.react(emojis.ONE);
         await embedMessage.react(emojis.TWO);
         const collector = new MultiMessageCollectorHelper(command);
-        collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+        await collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
             let account: PlayerAccountInput;
             switch (reaction.emoji.name) {
                 case emojis.TWO: {
@@ -364,7 +405,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     try {
                         await this.playerAccountService.createPlayerAccount(account);
-                        await embedMessage.edit(embed.setDescription("Thank you!\nAccount added! You can run `!accounts me` to confirm.").spliceFields(0, embed.fields.length));
+                        await embedMessage.edit(embed.setDescription("Thank you!\nAccount added! You can run `!accounts` to confirm.").spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
                         await this.dls.reportException(e, "Error while adding account");
