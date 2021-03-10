@@ -95,7 +95,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 break;
         }
 
-        this.log(psyonixApiResponse, accounts);
+        // this.log(psyonixApiResponse, accounts);
     }
 
     /**
@@ -127,7 +127,7 @@ export class SalaryCheckService implements ISalaryCheckService {
 
         const {platform, users} = response;
         users.splice(1, users.length - 1); // TODO remove this after testing
-        users.forEach(user => {
+        const apiResults = users.map(user => {
             const {userId, userName, playlists} = user;
             playlists.splice(1, playlists.length - 1); // TODO remove this after testing
 
@@ -140,7 +140,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 platformId = userName;
             }
             
-            playlists.forEach(async playlist => {
+            return playlists.map(async playlist => {
                 try {
                     const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
                     const apiResult = new PsyonixApiResult({
@@ -156,17 +156,19 @@ export class SalaryCheckService implements ISalaryCheckService {
                         mu: playlist.mu
                     });
     
-                    console.log(`\nSaving platform=${platform}, platformId=${platformId}, playlist=${playlist.playlist}`);
-                    await this.orm.em.persistAndFlush(apiResult);
+                    console.log('\n==================================================================================\n');
+                    console.log(`Saving platform=${platform}, platformId='${platformId}', playlist=${playlist.playlist}`);
+                    return this.orm.em.persistAndFlush(apiResult);
                 } catch (e) {
-                    console.log(`Skipping platformId=${platformId} due to error: \n` + e);
+                    console.log(`Skipping platformId='${platformId}' due to error: ` + e);
                 }
             });
         });
 
         // Flatten array
-        // const data = apiResults.reduce((a,b) => [...a,...b], []);
-        // await Promise.all(data);
+        const data = apiResults.reduce((a,b) => [...a,...b], []);
+        await Promise.all(data);
+        console.log('DONE');
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
