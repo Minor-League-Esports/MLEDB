@@ -150,7 +150,7 @@ export class EloService implements IEloService {
                 probMod = 0 - probabilityPerTeam[coreStat.color];
             }
             const r = prevEloDatas.get(coreStat.player.id);
-            if (!r) throw new Error("This should not be possible");
+            if (!r) throw new Error(`Missing previous elo data for player ${coreStat.player.id} | This should not be possible`);
             const fGd = (Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1);
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
             const mvprP = (coreStat.mvpr / mvprSumByTeam[coreStat.color]);
