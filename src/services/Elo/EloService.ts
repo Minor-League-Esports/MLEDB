@@ -30,9 +30,13 @@ export interface IEloService {
     getSalaryByEloAndLeague(elo: number, league: League): number;
 
     getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>>;
+
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number>;
+
     getGoalDiffByTeam(teamStats: TeamCoreStats[]): TeamAggregate<number>;
+
     getMvprSumsByTeam(coreStats: PlayerStatsCore[]): TeamAggregate<number>;
+
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number): TeamAggregate<number>;
 }
 
@@ -59,9 +63,55 @@ export class EloService implements IEloService {
         [League.ACADEMY]: 22,
         [League.FOUNDATION]: 24.5,
     };
+    salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
+        [League.FOUNDATION, new Map<number, number>([
+            [1700, 10.5],
+            [1600, 10],
+            [1550, 10],
+            [1500, 9],
+            [1450, 8.5],
+            [1400, 8],
+            [1350, 7.5],
+            [0, 7],
+        ])],
+        [League.ACADEMY, new Map([
+            [1700, 13],
+            [1650, 12.5],
+            [1550, 12],
+            [1450, 11.5],
+            [1400, 11],
+            [0, 10.5],
+        ])],
+        [League.CHAMPION, new Map([
+            [1700, 15],
+            [1600, 14.5],
+            [1500, 14],
+            [1400, 13.5],
+            [0, 13],
+        ])],
+        [League.MASTER, new Map([
+            [1700, 17],
+            [1600, 16.5],
+            [1500, 16],
+            [1400, 15.5],
+            [0, 15],
+        ])],
+        [League.PREMIER, new Map([
+            [2000, 21],
+            [1900, 20.5],
+            [1800, 20],
+            [1650, 19],
+            [1600, 18.5],
+            [1500, 18],
+            [1700, 19.5],
+            [1400, 17.5],
+            [0, 17],
+        ])],
+        [League.UNKNOWN, new Map([[0, 0]])]
+    ])
 
     getMode(replay: SeriesReplay): Mode {
-        if(replay.series.scrim) {
+        if (replay.series.scrim) {
             return replay.series.scrim.mode;
         } else if (replay.series.fixture) {
             return replay.series.mode;
@@ -78,7 +128,7 @@ export class EloService implements IEloService {
         const teamStats = replay.teamStats.getItems();
 
 
-        if(replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
+        if (replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
         const kFactor = this.kFactors[replay.series.league];
 
         const eloSumByTeam = this.getEloSumByTeam(coreStats, prevEloDatas);
@@ -92,30 +142,41 @@ export class EloService implements IEloService {
         const probabilityPerTeam = this.getProbabilitiesByTeam(eloSumByTeam, playersPerTeam);
 
         const output = new Map<number, EloData>();
-        for(const coreStat of coreStats) {
+        for (const coreStat of coreStats) {
             let probMod;
-            if(coreStat.color === winner) {
+            if (coreStat.color === winner) {
                 probMod = 1 - probabilityPerTeam[coreStat.color];
             } else {
                 probMod = 0 - probabilityPerTeam[coreStat.color];
             }
             const r = prevEloDatas.get(coreStat.player.id);
-            if(!r) throw new Error("This should not be possible");
+            if (!r) throw new Error("This should not be possible");
+            const fGd = (Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1);
+            const winMod = (coreStat.color === winner ? 1.0 : -1.0);
+            const mvprP = (coreStat.mvpr / mvprSumByTeam[coreStat.color]);
+
+            console.log("r", r.elo);
+            console.log("probMod", probMod);
+            console.log("kFactory", kFactor);
+            console.log("playersPerTeam", playersPerTeam);
+            console.log("1/ppt", 1 / playersPerTeam);
+            console.log("fGd", fGd);
+            console.log("winMod", winMod);
+            console.log("mvprP", mvprP);
+            console.log("==--------------------------------------------------------==");
 
             const newElo = (
-                // r
-                (r.elo) + // We know it will exist
-                // (f(GD) * K * (1-p) or (0-p)
-                ((Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1.0) * kFactor * probMod) +
-                // + or -
-                (coreStat.color === winner ? 1.0 : -1.0) *
-                // (1-p) or (0-p) * (W - 1 / #p)
-                (probMod * ((coreStat.mvpr / mvprSumByTeam[coreStat.color]) - (1.0 / playersPerTeam)))
+                (r.elo) +
+                (fGd * kFactor * playersPerTeam) *
+                (
+                    (probMod) +
+                    (winMod * probMod * (mvprP - 1 / playersPerTeam))
+                )
             );
             const newEloData = await this.eloDbService.getNewEloData(coreStat, newElo, prevEloDatas, await this.eloDbService.getPlayerChain(coreStat.player.id));
             output.set(coreStat.player.id, newEloData);
             const prevNode = prevEloDatas.get(coreStat.player.id);
-            if(!prevNode) throw new Error("This is impossible!");
+            if (!prevNode) throw new Error("This is impossible!");
             prevNode.nextNode = newEloData;
         }
         return output;
@@ -157,7 +218,6 @@ export class EloService implements IEloService {
         return mvprSumByTeam;
     }
 
-
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, teamSize: number): TeamAggregate<number> {
         const blueEloAvg = eloSumByTeam[Color.BLUE] / teamSize;
         const orangeEloAvg = eloSumByTeam[Color.ORANGE] / teamSize;
@@ -177,60 +237,13 @@ export class EloService implements IEloService {
         return newElo;
     }
 
-    salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number,number>>([
-        [League.FOUNDATION, new Map<number,number>([
-            [1700, 10.5],
-            [1600, 10],
-            [1550, 10],
-            [1500, 9],
-            [1450, 8.5],
-            [1400, 8],
-            [1350, 7.5],
-            [0, 7],
-        ])],
-        [League.ACADEMY, new Map([
-            [1700, 13],
-            [1650, 12.5],
-            [1550, 12],
-            [1450, 11.5],
-            [1400, 11],
-            [0   , 10.5],
-        ])],
-        [League.CHAMPION, new Map([
-            [1700, 15],
-            [1600, 14.5],
-            [1500, 14],
-            [1400, 13.5],
-            [0   , 13],
-        ])],
-        [League.MASTER, new Map([
-            [1700, 17],
-            [1600, 16.5],
-            [1500, 16],
-            [1400, 15.5],
-            [0   , 15],
-        ])],
-        [League.PREMIER, new Map([
-            [2000, 21],
-            [1900, 20.5],
-            [1800, 20],
-            [1650, 19],
-            [1600, 18.5],
-            [1500, 18],
-            [1700, 19.5],
-            [1400, 17.5],
-            [0   , 17],
-        ])],
-        [League.UNKNOWN, new Map([[0,0]])]
-    ])
-
     getSalaryByEloAndLeague(elo: number, league: League): number {
-        if(league === League.UNKNOWN) {
+        if (league === League.UNKNOWN) {
             throw new Error("Cannot lookup salary for unknown league");
         }
-        const eloMins = this.salaryLookup.get(league) as Map<number,number>;
-        for(const min of eloMins.keys()) {
-            if(elo >= min) {
+        const eloMins = this.salaryLookup.get(league) as Map<number, number>;
+        for (const min of eloMins.keys()) {
+            if (elo >= min) {
                 return eloMins.get(min) as number;
             }
         }
