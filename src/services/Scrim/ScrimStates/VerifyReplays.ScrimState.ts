@@ -1,7 +1,7 @@
 import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
 import { lazyInject } from "../../inversify.config";
 import { TYPES } from "../../types";
-import { IScrimInternalService } from "../ScrimInternalService";
+import {IReplayTeams, IScrimInternalService} from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
@@ -52,7 +52,7 @@ class VerifyReplaysScrimState {
     /**
      * Check every replay's teams to see if we can match all of our expected teams to a replay.
      */
-    private checkTeams = async (scrim: ScrimInternal): Promise<string | undefined> => { 
+    private checkTeams = async (scrim: ScrimInternal): Promise<string | undefined> => {
         try {
             const replayTeams = await this.sis.getReplayTeams(scrim);
             const expectedTeams = await this.sis.getExpectedReplayTeams(scrim);
@@ -63,15 +63,42 @@ class VerifyReplaysScrimState {
             // If BLUE to BLUE doesn't work, try BLUE to ORANGE as well.
             // Since we're only looking for replays that DON'T match, 
             // return the expectedTeam if we failed to find matches.
-            const missingTeams = expectedTeams.filter(eT => replayTeams.find(rT => {
-                const rightTeam =
-                    rT.blue.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId)) &&
-                    rT.orange.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId));
-                const wrongTeam = 
-                    rT.blue.every(rP => eT.orange.find(eP => eP.discordId === rP.discordId)) &&
-                    rT.orange.every(rP => eT.blue.find(eP => eP.discordId === rP.discordId));
-                return !rightTeam && !wrongTeam;
-            }));
+            const foundExpected: IReplayTeams[] = [];
+            const foundReplay: IReplayTeams[] = [];
+            const missingTeams: IReplayTeams[] = [];
+
+            // Use every instead of forEach so we can break out with a falsy value
+            expectedTeams.every((expectedTeamSet) => {
+                // Skip if we already found a team that we expected
+                if(foundExpected.includes(expectedTeamSet)) {
+                    return true;
+                }
+                const expectedTeamHashes = [expectedTeamSet.blue.map(p => p.id).sort().join(""), expectedTeamSet.orange.map(p=>p.id).sort().join("")];
+                replayTeams.every((replayTeamSet) => {
+                    // Skip if we have already found a replay that matches
+                    if(foundReplay.includes(replayTeamSet)) {
+                        return true;
+                    }
+                    const blueReplayHash = replayTeamSet.blue.map(p=>p.id).sort().join("");
+                    const orangeReplayHash = replayTeamSet.orange.map(p=>p.id).sort().join("");
+
+                    if (expectedTeamHashes.includes(blueReplayHash) &&
+                        expectedTeamHashes.includes(orangeReplayHash) &&
+                        blueReplayHash !== orangeReplayHash) {
+                        // We have found a good replay
+                        foundExpected.push(expectedTeamSet);
+                        foundReplay.push(replayTeamSet);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Done checking replayTeams, we got a miss here
+                if(!foundExpected.includes(expectedTeamSet)) {
+                    missingTeams.push(expectedTeamSet);
+                }
+                return true;
+            });
 
             await this.dls.debug(JSON.stringify(replayTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "replayTeams (players in this scrim who were found in the replay)");
             await this.dls.debug(JSON.stringify(expectedTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "expectedTeams (the teams I am trying to find)");
