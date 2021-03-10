@@ -155,16 +155,6 @@ export class EloService implements IEloService {
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
             const mvprP = (coreStat.mvpr / mvprSumByTeam[coreStat.color]);
 
-            console.log("r", r.elo);
-            console.log("probMod", probMod);
-            console.log("kFactory", kFactor);
-            console.log("playersPerTeam", playersPerTeam);
-            console.log("1/ppt", 1 / playersPerTeam);
-            console.log("fGd", fGd);
-            console.log("winMod", winMod);
-            console.log("mvprP", mvprP);
-            console.log("==--------------------------------------------------------==");
-
             const newElo = (
                 (r.elo) +
                 (fGd * kFactor * playersPerTeam) *
