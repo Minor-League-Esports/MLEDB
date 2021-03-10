@@ -83,7 +83,7 @@ Shots:   ${playerStats.shots}
 MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
 \`\`\``;
         const salaryStr = salary ? " (" + salary?.toFixed(1) + ")" : "";
-        return {name: `${playerName}${salaryStr})`, value: playerStatsAsString, inline: true};
+        return {name: `${playerName}${salaryStr}`, value: playerStatsAsString, inline: true};
     }
 
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
