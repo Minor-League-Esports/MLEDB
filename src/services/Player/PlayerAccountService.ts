@@ -5,6 +5,8 @@ import { TYPES } from "../types";
 import {MikroORM, Populate} from "@mikro-orm/core";
 import { PlayerAccountInput, PlayerAccountQuery } from "../../models/db/PlayerAccount/PlayerAccount.inputs";
 import { Platform } from "../../models/db/Enums/Platform";
+import { EntityManager } from "@mikro-orm/postgresql";
+
 
 export interface IPlayerAccountService {
     getPlayerAccountById(id: number, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
@@ -85,6 +87,17 @@ export class PlayerAccountService implements IPlayerAccountService {
     }
 
     async getPlayerAccountByPlatformId(platformId: string, populate = false): Promise<PlayerAccount> {
-        return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
+        // If platformId is all numbers (STEAM) find account by exact platformId
+        if (/^\d+$/.test(platformId)) {
+            return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
+        }
+        // Otherwise, find platform by case insensitive platformId
+        else {
+            const qb = (this.orm.em as EntityManager).createQueryBuilder(PlayerAccount);
+            qb.select('*').where(`lower(platform_id) = lower('${platformId}')`);
+            
+            return qb.execute();
+        }
+        
     }
 }
