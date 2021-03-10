@@ -54,11 +54,11 @@ export class ReportCardsService implements IReportCardsService {
     }
 
     private addPlayerStats(playerName: string ,playerId: number, replays: SeriesReplay[]): EmbedFieldData {
-        let salary = 0;
+        let salary : number | undefined;
         const playerStats = replays.reduce<any>(
             (statsObject,replay) => {
                 const pcs = replay.playerCoreStats.getItems().find(pcs => pcs.player.id === playerId);
-                salary = pcs?.player.salary ?? 0;
+                salary = pcs?.player.salary;
 
                 statsObject.goals += pcs?.goals;
                 statsObject.assists += pcs?.assists;
@@ -82,7 +82,8 @@ Saves:   ${playerStats.saves}
 Shots:   ${playerStats.shots}
 MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
 \`\`\``;
-        return {name: `${playerName} (${salary === 0 ? Unicode.BLANK : salary.toFixed(1)})`, value: playerStatsAsString, inline: true};
+        const salaryStr = salary ? " (" + salary?.toFixed(1) + ")" : "";
+        return {name: `${playerName}${salaryStr})`, value: playerStatsAsString, inline: true};
     }
 
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
