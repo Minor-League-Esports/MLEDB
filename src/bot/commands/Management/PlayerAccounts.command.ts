@@ -143,13 +143,7 @@ export abstract class PlayerAccountsCommand {
                                                 playerAccount.platformId = player.name;
                                                 break;
                                             }
-                                            case Platform.UNKNOWN: { //Should not happen
-                                                await this.dls.warn(results, "Error reporting an account");
-                                                await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
-                                                return [CollectorHelperExitStatus.DIE];
-                                                break;
-                                            }
-                                            default: { //Also should not happen but always good to have a default
+                                            default: { //Should not happen
                                                 await this.dls.warn(results, "Error reporting an account");
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
