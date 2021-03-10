@@ -7,10 +7,10 @@ import {injectable} from "inversify";
 @injectable()
 export class EloDbMockService implements IEloDbService {
     mockData = new Map<number, any>([
-        [0, {id: 0, elo: 1500, chain: 1}],
-        [1, {id: 1, elo: 1500, chain: 1}],
-        [2, {id: 2, elo: 1500, chain: 1}],
-        [3, {id: 3, elo: 1500, chain: 1}]
+        [0, {id: 0, elo: 1541, chain: 1}],
+        [1, {id: 1, elo: 1503, chain: 1}],
+        [2, {id: 2, elo: 1490, chain: 1}],
+        [3, {id: 3, elo: 1468, chain: 1}]
     ])
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData {
