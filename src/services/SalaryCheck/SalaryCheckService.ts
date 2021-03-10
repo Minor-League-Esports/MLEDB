@@ -125,9 +125,11 @@ export class SalaryCheckService implements ISalaryCheckService {
 
         // TODO update PeakMMR field on player
 
+        const apiResults: PsyonixApiResult[] = [];
+
         const {platform, users} = response;
         users.splice(1, users.length - 1); // TODO remove this after testing
-        const apiResults = users.map(user => {
+        users.forEach(user => {
             const {userId, userName, playlists} = user;
             playlists.splice(1, playlists.length - 1); // TODO remove this after testing
 
@@ -140,9 +142,10 @@ export class SalaryCheckService implements ISalaryCheckService {
                 platformId = userName;
             }
             
-            return playlists.map(async playlist => {
+            playlists.forEach(async playlist => {
                 try {
                     const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
+                    console.log(`${platformId} -> ${playerAccount.platformId}`)
                     const apiResult = new PsyonixApiResult({
                         playerAccount: playerAccount,
                         timestamp: new Date(),
@@ -158,17 +161,16 @@ export class SalaryCheckService implements ISalaryCheckService {
     
                     console.log('\n==================================================================================\n');
                     console.log(`Saving platform=${platform}, platformId='${platformId}', playlist=${playlist.playlist}`);
-                    return this.orm.em.persistAndFlush(apiResult);
+                    
+                    apiResults.push(apiResult);
                 } catch (e) {
                     console.log(`Skipping platformId='${platformId}' due to error: ` + e);
                 }
             });
         });
 
-        // Flatten array
-        const data = apiResults.reduce((a,b) => [...a,...b], []);
-        await Promise.all(data);
-        console.log('DONE');
+        await this.orm.em.persistAndFlush(apiResults);
+        console.log('Done');
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {

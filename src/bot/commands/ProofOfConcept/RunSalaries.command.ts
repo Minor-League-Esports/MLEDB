@@ -29,13 +29,6 @@ export abstract class RunSalariesCommand {
     async runsalaries(command: CommandMessage): Promise<void> {
         this.salaryCheckService.pingAllValidPlatforms();
 
-        // const testApiResponse = new PsyonixApiResponse(Platform.STEAM, 200, [new PsyonixApiUser(
-        //     'Zach',
-        //     [new PsyonixApiPlayerSkills({playlist: 1, tier: 1, division: 1, skill: 1, matchesPlayed: 1, winStreak: 1, sigma: 1, mu: 1})],
-        //     '1234'
-        // )])
-        // this.salaryCheckService.save(testApiResponse);
-
         await command.reply("Salaries are now running.");
     }
 }

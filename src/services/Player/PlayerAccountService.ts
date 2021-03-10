@@ -84,7 +84,7 @@ export class PlayerAccountService implements IPlayerAccountService {
         return playerAccount;
     }
 
-    async getPlayerAccountByPlatformId(platformId: string, populate= false): Promise<PlayerAccount> {
+    async getPlayerAccountByPlatformId(platformId: string, populate = false): Promise<PlayerAccount> {
         return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
     }
 }
