@@ -82,7 +82,7 @@ Saves:   ${playerStats.saves}
 Shots:   ${playerStats.shots}
 MVPR:    ${(playerStats.mvpr/replays.length).toFixed(2)}
 \`\`\``;
-        return {name: `${playerName} (${salary.toFixed(1)})`, value: playerStatsAsString, inline: true};
+        return {name: `${playerName} (${salary === 0 ? Unicode.BLANK : salary.toFixed(1)})`, value: playerStatsAsString, inline: true};
     }
 
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
