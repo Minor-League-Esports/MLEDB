@@ -169,8 +169,12 @@ export class SalaryCheckService implements ISalaryCheckService {
             });
         });
 
-        await this.orm.em.persistAndFlush(apiResults);
-        console.log('Done');
+        // await this.orm.em.persistAndFlush(apiResults);
+        for (let i = 0; i < apiResults.length; i++) {
+            await this.orm.em.persistAndFlush(apiResults[i]);
+            console.log('Saved ' + apiResults[i].playerAccount.platformId);
+        }
+
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {

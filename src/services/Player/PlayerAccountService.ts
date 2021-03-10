@@ -94,10 +94,9 @@ export class PlayerAccountService implements IPlayerAccountService {
         // Otherwise, find platform by case insensitive platformId
         else {
             const qb = (this.orm.em as EntityManager).createQueryBuilder(PlayerAccount);
-            qb.select('*').where(`lower(platform_id) = lower('${platformId}')`);
+            qb.select('*').where({ 'lower(platform_id)': platformId.toLowerCase() }).limit(1);
             
-            return qb.execute();
+            return qb.execute('get');
         }
-        
     }
 }
