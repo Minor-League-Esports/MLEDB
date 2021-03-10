@@ -277,12 +277,12 @@ STATE   : ${scrim.state}
 TYPE    : ${scrim.scrimType}`);
 
         await this.dls.debug(
-            `\`AUTHOR  :\` ${author.name}
-\`HOST    :\` ${host.name}
-\`LEAGUE  :\` ${scrim.league}
-\`PLAYERS :\` ${players}
-\`STATE   :\` ${scrim.state}
-\`TYPE    :\` ${scrim.scrimType}`, title
+            `AUTHOR  : ${author.name}
+HOST    : ${host.name}
+LEAGUE  : ${scrim.league}
+PLAYERS : ${players}
+STATE   : ${scrim.state}
+TYPE    : ${scrim.scrimType}`, title
         );
     }
 }
