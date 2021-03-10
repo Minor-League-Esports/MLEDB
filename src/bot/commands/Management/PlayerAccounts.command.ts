@@ -234,15 +234,28 @@ export abstract class PlayerAccountsCommand {
                 await message.delete();
                 const account = new PlayerAccountInput();
                 const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+                let platformID: any; //
                 switch (content.split("/")[5]) {
                     case "steam":
                         account.platform = Platform.STEAM;
+                        if(isNaN(parseInt(content.split("/")[6]))){
+                            await embedMessage.edit(embed.setDescription("You have submitted a tracker account without a steamID64 please use https://steamid.io/ to find your steamID64 and report that tracker instead"));
+                            return [CollectorHelperExitStatus.FAIL];
+                        } else {
+                            platformID = content.split("/")[6];
+                        }
                         break;
                     case "xbl":
                         account.platform = Platform.XBOX;
+                        platformID = decodeURI(content.split("/")[6]);
                         break;
                     case "psn":
                         account.platform = Platform.PS4;
+                        platformID = decodeURI(content.split("/")[6]);
+                        break;
+                    case "epic":
+                        await embedMessage.edit(embed.setDescription("Epic accounts can not be reported via tracker please report via replay file instead"));
+                        return [CollectorHelperExitStatus.DIE];
                         break;
                     default:
                         await embedMessage.edit(embed.setDescription("Could not auto-detect platform, please try again, and message League Ops if this continues."));
@@ -250,12 +263,13 @@ export abstract class PlayerAccountsCommand {
                 }
                 account.player = player.id;
                 account.tracker = content;
+                account.platformId = platformID;
                 resolve(account);
                 return [CollectorHelperExitStatus.SUCCESS];
             }, {
                 timeout: 60000
             });
-            collector.start();
+            await collector.start();
         });
 
     }
