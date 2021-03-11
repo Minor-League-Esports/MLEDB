@@ -13,7 +13,9 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {IEligibilityDataService} from "../../../services/Eligibility/EligibilityDataService";
+import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
+import {IScrimService} from "../../../services/Scrim/ScrimService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -21,7 +23,9 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
     @lazyInject(TYPES.DiscordHelperService) discordHelperService: IDiscordHelperService;
-    @lazyInject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
+    @lazyInject(TYPES.ScrimService) ss: IScrimService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
 
     @Command("salary")
@@ -114,32 +118,25 @@ export abstract class PlayerInfoCommand {
         return salaryEmbed;
     }
 
-    @Command("e")
+    @Command("scrimpoints")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Get your eligibility information",
+        description: "Get your current Scrim Points total.",
         documentation: {
-            verboseDescription: "Fill this out",
-            args: {
-                identification: "Fill this out too"
-            }
+            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims."
         }
     })
     @MLECommand()
-    async eligibility(command: CommandMessage): Promise<void> {
+    async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-        const eligibility = await this.eds.getEligibilityDatas({
-            player: player.id
-        });
-
-        let sp = 0;
-        for (const e of eligibility) {
-            sp += e.scrimPoints;
-        }
-        command.reply(`You have ${sp} Scrim Points.`);
+        await command.reply(await this.des.getGenericEmbed(
+            `You have ${await this.es.getScrimPoints(player)} Scrim Points.`,
+            undefined,
+            player.league
+        ));
     }
 }

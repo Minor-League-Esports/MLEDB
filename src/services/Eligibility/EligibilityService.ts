@@ -1,43 +1,28 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
-import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
-import {ScrimType} from "../../models/db/Enums/ScrimType";
-import {Scrim} from "../../models/db/Scrim/Scrim.type";
+import {Player} from "../../models/db/Player/Player.type";
 import {IScrimService} from "../Scrim/ScrimService";
-import {ISeriesService} from "../Series/SeriesService";
 import {TYPES} from "../types";
+import {IEligibilityDataService} from "./EligibilityDataService";
 
 export type BatchScrimPoints = Map<number, number>
 
 export interface IEligibilityService {
-    getScrimPointsBaseValue(scrim: Scrim): Promise<number>;
-
     getPlayedWithCounts(playerId: number): Promise<Array<IPlayedWithCounts>>;
 
-    getScrimValue(scrimId: number, playerId: number): Promise<number>;
+    getModifiedScrimPoints(scrimId: number, playerId: number): Promise<number>;
 
     getCutoffDate(date?: Date): Promise<Date>;
 
-    createEligibilityDatas(scrimId: number): Promise<Array<EligibilityData>>;
+    getScrimPoints(player: Player): Promise<number>;
 }
 
 @injectable()
-export class EligibilityService {
+export class EligibilityService implements IEligibilityService {
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.ScrimService) scrimService: IScrimService;
-    @inject(TYPES.SeriesService) seriesService: ISeriesService;
-    
-    async getScrimPointsBaseValue(scrim: Scrim): Promise<number> {
-        switch (scrim.type) {
-            case ScrimType.ROUND_ROBIN:
-                return 6;
-
-            case ScrimType.BEST_OF:
-            default:
-                return 5;
-        }
-    }
+    @inject(TYPES.ScrimService) ss: IScrimService;
+    @inject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
     
     /**
      * Return the number of players from a scrim a player has already seen.
@@ -66,19 +51,19 @@ export class EligibilityService {
         return pwc;
     }
 
-    async getScrimValue(scrimId: number, playerId: number): Promise<number> {
-        const scrim = await this.scrimService.getScrimById(scrimId);
-        const players = await this.scrimService.getPlayersFromScrim(scrimId);
+    async getModifiedScrimPoints(scrimId: number, playerId: number): Promise<number> {
+        const scrim = await this.ss.getScrimById(scrimId);
         const pwc = await this.getPlayedWithCounts(playerId);
+
         let count = 0;
-        for (const player of players) {
+        for (const player of await this.ss.getPlayersFromScrim(scrimId)) {
             if (pwc.find(e => e.playedwith === player.id)) {
                 count++;
             }
         }
 
         // -10% for each player you've already played with
-        const modValue = (await this.getScrimPointsBaseValue(scrim)) * (1 - (count / 10));
+        const modValue = scrim.baseScrimPoints * (1 - (count / 10));
         // Scrims are always worth at least 1 point
         return Math.floor(modValue) || 1;
     }
@@ -99,20 +84,13 @@ export class EligibilityService {
         return cutoffDate;
     }
 
-    async createEligibilityDatas(scrimId: number): Promise<Array<EligibilityData>> {
-        const scrim = await this.scrimService.getScrimById(scrimId);
-        const players = await this.scrimService.getPlayersFromScrim(scrim.id);
-        const eligibilityDatas: Array<EligibilityData> = [];
-        for (const player of players) {
-            const scrimPoints = await this.getScrimValue(scrim.id, player.id);
-            const eligibilityData = new EligibilityData({
-                player: player.id,
-                scrim: scrim.id,
-                scrimPoints: scrimPoints
-            });
-            eligibilityDatas.push(eligibilityData);
-        }
-        return eligibilityDatas;
+    async getScrimPoints(player: Player): Promise<number> {
+        const cutoff = await this.getCutoffDate();
+        const eds = (await this.eds.getEligibilityDatas({
+            player: player.id
+        })).filter(e => e.created_at > cutoff);
+
+        return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);
     }
 }
 
