@@ -13,6 +13,7 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IEligibilityDataService} from "../../../services/Eligibility/EligibilityDataService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -20,6 +21,7 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
     @lazyInject(TYPES.DiscordHelperService) discordHelperService: IDiscordHelperService;
+    @lazyInject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
 
 
     @Command("salary")
@@ -112,4 +114,32 @@ export abstract class PlayerInfoCommand {
         return salaryEmbed;
     }
 
+    @Command("e")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "Get your eligibility information",
+        documentation: {
+            verboseDescription: "Fill this out",
+            args: {
+                identification: "Fill this out too"
+            }
+        }
+    })
+    @MLECommand()
+    async eligibility(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const eligibility = await this.eds.getEligibilityDatas({
+            player: player.id
+        });
+
+        let sp = 0;
+        for (const e of eligibility) {
+            sp += e.scrimPoints;
+        }
+        command.reply(`You have ${sp} Scrim Points.`);
+    }
 }
