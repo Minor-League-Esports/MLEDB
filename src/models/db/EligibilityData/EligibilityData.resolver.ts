@@ -35,7 +35,7 @@ export class EligibilityDataResolver {
     }
 
     @Mutation(() => EligibilityData)
-    async updateEligibilityData(@Arg("data") data: EligibilityDataInput, @Arg("id") id: number): Promise<EligibilityDataInput> {
+    async updateEligibilityData(@Arg("data") data: EligibilityDataInput, @Arg("id") id: number): Promise<EligibilityData> {
         let eligibilityData = await this.orm.em.findOneOrFail(EligibilityData, {id});
         eligibilityData = Object.assign(eligibilityData, data);
         await this.orm.em.persistAndFlush([eligibilityData]);

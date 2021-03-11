@@ -1,7 +1,9 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey} from "@mikro-orm/core";
+import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
 import {EligibilityDataInput} from "./EligibilityData.inputs";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import {Player} from "../Player/Player.type";
+import {Scrim} from "../Scrim/Scrim.type";
 
 @Entity()
 @ObjectType()
@@ -21,12 +23,15 @@ export class EligibilityData extends BaseEntity {
     @Field(()=>Number)
     id: number;
 
-    @Field(() => Number)
-    player: number;
+    @ManyToOne(() => Player)
+    @Field(() => Player)
+    player: Player;
 
-    @Field(() => Number)
-    scrim: number;
+    @ManyToOne(() => Scrim)
+    @Field(() => Scrim)
+    scrim: Scrim;
 
+    @Property()
     @Field(() => Number)
     scrimPoints: number;
 }

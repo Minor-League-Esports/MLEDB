@@ -2,11 +2,11 @@ import {Job} from "bullmq";
 import {BaseWorker, Jobs} from "../helpers";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {MikroORM} from "@mikro-orm/core";
+import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
 
 class EligibilityWorker extends BaseWorker {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
     constructor() {
@@ -14,7 +14,8 @@ class EligibilityWorker extends BaseWorker {
     }
 
     readonly handler = async (job: Job): Promise<void> => {
-        console.log(job);
+        const datas = await this.es.createEligibilityDatas(job.data.dbScrimId);
+        await this.orm.em.persistAndFlush(datas);
     }
 
     jobType(): Jobs {

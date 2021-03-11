@@ -6,13 +6,13 @@ export class EligibilityDataInput {
         Put your inputs here
     */
 
-    @Field(() => Number)
+    @Field(() => Number, {nullable: true})
     player: number;
 
-    @Field(() => Number)
+    @Field(() => Number, {nullable: true})
     scrim: number;
 
-    @Field(() => Number)
+    @Field(() => Number, {nullable: true})
     scrimPoints: number;
 }
 
@@ -22,13 +22,4 @@ export class EligibilityDataInput {
 export class EligibilityDataQuery extends EligibilityDataInput {
     @Field(()=>Number, {nullable: true})
     id: number
-
-    @Field(() => Number)
-    player: number;
-
-    @Field(() => Number)
-    scrim: number;
-
-    @Field(() => Number)
-    scrimPoints: number;
 }
