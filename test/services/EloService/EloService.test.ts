@@ -11,7 +11,6 @@ import {describe, it} from "mocha";
 import * as assert from "assert";
 import {IEloDbService} from "../../../src/services/Elo/EloDbService";
 import {EloDbMockService} from "./EloDbMockService";
-import {PlayerStatsCore} from "../../../src/models/db/PlayerStatsCore/PlayerStatsCore.type";
 
 const mockedContainer = new Container();
 mockedContainer.bind<IEloService>(TYPES.EloService).to(EloService);
@@ -20,35 +19,6 @@ mockedContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogM
 mockedContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbMockService);
 
 const eloService: IEloService = mockedContainer.get<IEloService>(TYPES.EloService);
-const mockedCoreStats = [
-    {
-        player: {id: 0},
-        color: Color.BLUE,
-        mvpr: 2
-    },
-    {
-        player: {id: 1},
-        color: Color.ORANGE,
-        mvpr: 2
-    },
-    {
-        player: {id: 2},
-        color: Color.BLUE,
-        mvpr: 2
-    },
-    {
-        player: {id: 3},
-        color: Color.ORANGE,
-        mvpr: 2
-    }
-] as Array<PlayerStatsCore>;
-
-const mockedEloData = new Map<number, any>([
-    [0, {id: 0, elo: 1500, chain: 1}],
-    [1, {id: 1, elo: 1500, chain: 1}],
-    [2, {id: 2, elo: 1500, chain: 1}],
-    [3, {id: 3, elo: 1500, chain: 1}]
-]);
 
 describe("EloService", () => {
 
@@ -92,23 +62,28 @@ describe("EloService", () => {
         });
 
     });
-    describe("getEloSumByTeam", () => {
+    describe("getEloSumByTeam", async () => {
+        const replayService = mockedContainer.get<ISeriesReplayService>(TYPES.SeriesReplayService);
+        const mockedCoreStats = (await replayService.getSeriesReplayById(0)).playerCoreStats.getItems();
+
         it("should throw an error if no previous elo data is found", () => {
             const brokenPreviousEloData = new Map<number, any>([
                 [0, {id: 0, elo: 1500, chain: 1}],
                 [1, {id: 1, elo: 1500, chain: 1}],
                 [2, {id: 2, elo: 1500, chain: 1}]
             ]);
-            assert.throws(() => {
+            assert.throws(async () => {
                 eloService.getEloSumByTeam(mockedCoreStats, brokenPreviousEloData);
             });
         });
-        it("should return the sum of each players elo (forehead/4head)", () => {
+        it("should return the sum of each players elo (forehead/4head)", async () => {
+            const mockedEloData = await eloService.getPreviousEloDatas((await replayService.getSeriesReplayById(0)).playerCoreStats.getItems().map(pcs => pcs.player));
             const sums = eloService.getEloSumByTeam(mockedCoreStats, mockedEloData);
             assert.deepStrictEqual(sums, {[Color.BLUE]: 3000, [Color.ORANGE]: 3000});
         });
     });
-    describe("getMvprSumByTeam", () => {
+    describe("getMvprSumByTeam", async() => {
+        const mockedCoreStats = (await mockedContainer.get<ISeriesReplayService>(TYPES.SeriesReplayService).getSeriesReplayById(0)).playerCoreStats.getItems();
         it("should return the sum of each players mvpr (forehead/4head)", () => {
             const sums = eloService.getMvprSumsByTeam(mockedCoreStats);
             assert.deepStrictEqual(sums, {[Color.BLUE]: 4, [Color.ORANGE]: 4});
@@ -126,6 +101,22 @@ describe("EloService", () => {
             assert.strictEqual(Math.abs(changeSum) < 1e-3, true);
 
         });
+        
+        it("should match specific output", async () => {
+            const eloDatas = await eloService.calculatePlayerElos(5);
+            // console.log([...eloDatas.values()])
+            const player1 = (eloDatas.get(0)?.elo ?? 0);
+            console.log(player1);
+            const player2 = (eloDatas.get(1)?.elo ?? 0);
+            console.log(player2);
+            const player3 = (eloDatas.get(2)?.elo ?? 0);
+            console.log(player3);
+            const player4 = (eloDatas.get(3)?.elo ?? 0);
+            console.log(player4);
+            assert.strictEqual( player1- 1514 < 1e-3,true);
+            assert.strictEqual(player2 - 1466 < 1e-3, true);
+            assert.strictEqual(player3 - 1526 < 1e-3, true);
+            assert.strictEqual(player4 - 1497 < 1e-3, true);
+        });
     });
-
 });
