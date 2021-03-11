@@ -24,8 +24,6 @@ export interface ISalaryCheckService {
     pingAllValidPlatforms(mleid?: number): Promise<void>;
 
     save(response: PsyonixApiResponse): Promise<void>;
-
-    log(response: PsyonixApiResponse, accounts: Array<PlayerAccount>): Promise<void>;
 }
 
 @injectable()
@@ -163,15 +161,5 @@ export class SalaryCheckService implements ISalaryCheckService {
         await this.orm.em.persistAndFlush(apiResults);
 
         this.dls.debug(`Done saving salaries for ${response.users.length} users on platform ${response.platform}...`);
-    }
-
-    async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
-
-        // TODO: log any response that isn't saved
-        // likely depends on the discord logging framework
-
-        console.log("You logged a salary check!");
-        console.log(JSON.stringify(response, null, 2));
-        if (accounts) { console.log(JSON.stringify(accounts, null, 2)); }
     }
 }
