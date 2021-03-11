@@ -257,7 +257,7 @@ export abstract class StartScrimCommand {
             await author.send(
                 await this.des.getGenericEmbed(
                     "Please wait.",
-                    "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, I will try to download and parse the replays.\nI will DM you again once the replays are ready for verification.\n\nI am now processing your replays.",
+                    "I am now attempting to send the replays to Ballchasing and generate series data. This may take some time.",
                     scrim.league
                 )
             );
