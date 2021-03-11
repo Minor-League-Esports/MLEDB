@@ -1,16 +1,20 @@
 import {inject, injectable} from "inversify";
-import { TYPES } from "../types";
+import {TYPES } from "../types";
 import {Client} from "@typeit/discord";
-import { IChannelMapService } from "../ChannelMap/ChannelMapService";
-import { ChannelType } from "../../models/db/Enums/ChannelType";
+import {IChannelMapService} from "../ChannelMap/ChannelMapService";
+import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TextChannel} from "discord.js";
 
 export interface IDiscordLogService {
-    warn(msg: string, title?: string): Promise<void>
-    log(msg: string, title?: string): Promise<void>
-    error(msg: string, title?: string): Promise<void>
-    reportException(e: Error, title: string): Promise<void>
-    debug(msg: string, title?: string): Promise<void>
+    warn(msg: string, title?: string): Promise<void>;
+
+    log(msg: string, title?: string): Promise<void>;
+
+    error(msg: string, title?: string): Promise<void>;
+
+    reportException(e: Error, title: string): Promise<void>;
+
+    debug(msg: string, title?: string): Promise<void>;
 }
 
 @injectable()
@@ -21,6 +25,9 @@ export class DiscordLogService implements IDiscordLogService {
     _debug: boolean = process.env.DEBUG === "true";
 
     async log(msg: string, title = ""): Promise<void> {
+        const date = new Date();
+        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         // Using old embed format to get around child process version differences.
@@ -28,29 +35,35 @@ export class DiscordLogService implements IDiscordLogService {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
-            timestamp: new Date() // new Date() creates a new object with the current date and time
+            timestamp: date
         }});
     }
 
     async warn(msg: string, title = "WARNING"): Promise<void> {
+        const date = new Date();
+        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
-            timestamp: new Date()
+            timestamp: date
         }});
     }
 
     async error(msg: string, title = "ERROR"): Promise<void> {
+        const date = new Date();
+        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         await fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
-            timestamp: new Date()
+            timestamp: date
         }});
         if(process.env.NODE_ENV == "production"){
             await fallbackChannel.send("<@&774811862607986698> fix this ^^");
