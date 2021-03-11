@@ -6,6 +6,7 @@ import { PsyonixApiResultInput } from "../../models/db/PsyonixApiResult/PsyonixA
 import { PsyonixApiResult } from "../../models/db/PsyonixApiResult/PsyonixApiResult.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
+import { IDiscordLogService } from "../DiscordLog/DiscordLogService";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
 import { IPlayerService } from "../Player/PlayerService";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
@@ -34,6 +35,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     async getValidPlatforms(): Promise<Array<Platform>> {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
@@ -115,23 +117,13 @@ export class SalaryCheckService implements ISalaryCheckService {
 
     async save(response: PsyonixApiResponse): Promise<void> {
 
-        /**
-         * If I had to guess, saving a check probably looks like this:
-         * 
-         * for each PsyonixApiUser in PsyonixApiResponse
-         * get the PlayerAccount associated with either the userId or userName
-         * then save the PsyonixApiPlayerSkills to the PlayerAccount with a timestamp 
-         */
-
         // TODO update PeakMMR field on player
 
         const apiResults: PsyonixApiResult[] = [];
 
         const {platform, users} = response;
-        users.splice(1, users.length - 1); // TODO remove this after testing
         users.forEach(user => {
             const {userId, userName, playlists} = user;
-            playlists.splice(1, playlists.length - 1); // TODO remove this after testing
 
             // Set platformId
             let platformId: string;
@@ -143,38 +135,34 @@ export class SalaryCheckService implements ISalaryCheckService {
             }
             
             playlists.forEach(async playlist => {
+                let playerAccount;
                 try {
-                    const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
-                    console.log(`${platformId} -> ${playerAccount.platformId}`)
-                    const apiResult = new PsyonixApiResult({
-                        playerAccount: playerAccount,
-                        timestamp: new Date(),
-                        playlist: playlist.playlist,
-                        tier: playlist.tier,
-                        division: playlist.division,
-                        skill: playlist.skill,
-                        matchesPlayed: playlist.matchesPlayed,
-                        winStreak: playlist.winStreak,
-                        sigma: playlist.sigma,
-                        mu: playlist.mu
-                    });
-    
-                    console.log('\n==================================================================================\n');
-                    console.log(`Saving platform=${platform}, platformId='${platformId}', playlist=${playlist.playlist}`);
-                    
-                    apiResults.push(apiResult);
+                    playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
                 } catch (e) {
-                    console.log(`Skipping platformId='${platformId}' due to error: ` + e);
+                    this.dls.log(`Error getting player account for platformId=${platformId}: ` + e);
+                    return;
                 }
+
+                const apiResult = new PsyonixApiResult({
+                    playerAccount: playerAccount,
+                    timestamp: new Date(),
+                    playlist: playlist.playlist,
+                    tier: playlist.tier,
+                    division: playlist.division,
+                    skill: playlist.skill,
+                    matchesPlayed: playlist.matchesPlayed,
+                    winStreak: playlist.winStreak,
+                    sigma: playlist.sigma,
+                    mu: playlist.mu
+                });
+
+                apiResults.push(apiResult);
             });
         });
 
-        // await this.orm.em.persistAndFlush(apiResults);
-        for (let i = 0; i < apiResults.length; i++) {
-            await this.orm.em.persistAndFlush(apiResults[i]);
-            console.log('Saved ' + apiResults[i].playerAccount.platformId);
-        }
+        await this.orm.em.persistAndFlush(apiResults);
 
+        this.dls.debug(`Done saving salaries for ${response.users.length} users on platform ${response.platform}...`);
     }
 
     async log(response: PsyonixApiResponse, accounts?: Array<PlayerAccount>): Promise<void> {
