@@ -24,7 +24,7 @@ PlatformId: ${args.entity.platformId}
     async afterUpdate(args: EventArgs<PlayerAccount>): Promise<void> {
         await this.dls.log(
             `
-${args.entity.player.name} has added a new account!
+${args.entity.player.name} has updated an account.
 Tracker: ${args.entity.tracker}
 PlatformId: ${args.entity.platformId}
             `, "New account added!"
