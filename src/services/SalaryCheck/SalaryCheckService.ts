@@ -137,7 +137,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 try {
                     playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
                 } catch (e) {
-                    this.dls.log(`Error getting player account for platformId=${platformId}: ` + e);
+                    this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
                     return;
                 }
 
