@@ -18,6 +18,10 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimEmbedService {
+    getOptsFailedToDm(): Promise<IEmbedOpts>;
+
+
+
     getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     getOptsSetupConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
@@ -61,6 +65,13 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+
+    async getOptsFailedToDm(): Promise<IEmbedOpts> {
+        return {
+            title: "I was unable to send you a DM.",
+            desc: "Usually, this means you have disabled DMs from mutual server members.\nUnfortunately, I cannot yet support users with DMs disabled in the scrim funnel.\nPlease enable DMs from mutual server members to play.\n\n`Discord Settings -> Privacy & Safety -> Allow direct messages from server members`"
+        };
+    }
 
     /**
      * SETUP STAGE METHODS
