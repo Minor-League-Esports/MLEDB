@@ -66,6 +66,7 @@ export class ScrimInternal {
     seriesReplays: Array<SeriesReplay> = [];
     replaysVerified = false;
     resetReplaysReason?: string;
+    baseScrimPoints = 0;
     
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
     gameOrder: Array<[Array<Snowflake>, Array<Snowflake>]> = []; // used for round robin

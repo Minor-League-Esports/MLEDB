@@ -6,8 +6,6 @@ import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
 
-export type BatchScrimPoints = Map<number, number>
-
 export interface IEligibilityService {
     getPlayedWithCounts(playerId: number): Promise<Array<IPlayedWithCounts>>;
 
