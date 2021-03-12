@@ -81,12 +81,12 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 }
 
-export abstract class SafeDmFallbackOpts {
+export interface SafeDmFallbackOpts {
     channel: TextChannel;
     message: SafeDmResolvable;
 }
 
-export abstract class SafeDmResponse {
+export interface SafeDmResponse {
     success: boolean;
     user: User;
     message?: Message;
