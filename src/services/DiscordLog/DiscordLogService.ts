@@ -26,7 +26,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     async log(msg: string, title = ""): Promise<void> {
         const date = new Date();
-        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        console.log(`LOG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -41,7 +41,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     async warn(msg: string, title = "WARNING"): Promise<void> {
         const date = new Date();
-        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        console.log(`WARN | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -55,7 +55,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     async error(msg: string, title = "ERROR"): Promise<void> {
         const date = new Date();
-        console.log(`DLS: ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        console.log(`ERROR | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -76,7 +76,18 @@ export class DiscordLogService implements IDiscordLogService {
 
     debug(msg: string, title?: string): Promise<void> {
         if(this._debug) {
-            return this.log(msg,title);
+            const date = new Date();
+            console.log(`DEBUG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
+
+            const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+            const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+            // Using old embed format to get around child process version differences.
+            fallbackChannel.send({embed: {
+                color: "GREY",
+                title: `${title.substring(0, 256)}`,
+                description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                timestamp: date
+            }});
         } else {
             return Promise.resolve();
         }
