@@ -312,8 +312,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     applyCollectPings = async (scrim: ScrimInternal): Promise<boolean> => {
         const collected = (await this.sis.getCollected(scrim))[0];
-        if (!collected.message) {
-            return false;
+        if (!collected || !collected.message) {
+            return await this.cleanCollectPings(scrim, collected?.message);
         }
         await this.sis.setLastReactor(scrim, collected.message.author.id);
 
@@ -578,11 +578,11 @@ export class ScrimCollectorService implements IScrimCollectorService {
      * If we need to collect confirmation, set our pings message.
      * Otherwise, add the player back to the scrim if needed and clean up.
      */
-    private cleanCollectPings = async (scrim: ScrimInternal, message: Message, pingerPlayer?: Player, pingerIsQueued?: boolean): Promise<boolean> => {
-        if (await this.sis.getCollectConfirmationFrom(scrim)) {
+    private cleanCollectPings = async (scrim: ScrimInternal, message?: Message, pingerPlayer?: Player, pingerIsQueued?: boolean): Promise<boolean> => {
+        if (await this.sis.getCollectConfirmationFrom(scrim) && message) {
             await this.sis.setPingsMessage(scrim, message);
         } else {
-            if (message.deletable) {
+            if (message?.deletable) {
                 message.delete();
             }
             if (pingerPlayer && pingerIsQueued) {
