@@ -74,7 +74,7 @@ export class DiscordLogService implements IDiscordLogService {
         return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
-    debug(msg: string, title?: string): Promise<void> {
+    async debug(msg: string, title = "DEBUG"): Promise<void> {
         if(this._debug) {
             const date = new Date();
             console.log(`DEBUG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
