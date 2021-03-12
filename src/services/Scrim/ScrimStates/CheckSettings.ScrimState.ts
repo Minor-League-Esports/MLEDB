@@ -8,28 +8,53 @@ import {IScrimCollectorService} from "../ScrimCollectorService";
 import {IScrimInternalService} from "../ScrimInternalService";
 import {IScrimManagerService} from "../ScrimManagerService";
 import {IScrimStateService} from "../ScrimStateService";
-import {Message} from "discord.js";
 import {IScrimEmbedService} from "../ScrimEmbedService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
+import {IChannelMapService} from "../../ChannelMap/ChannelMapService";
+import {IScrimChannelService} from "../ScrimChannelService";
 
 class CheckSettingsScrimState {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.ChannelMapService) cms: IChannelMapService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.ScrimCollectorService) scs: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     
     checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         // Send the settings message if we haven't already.
         let setupMessage = await this.sis.getSetupMessage(scrim);
         if (!setupMessage) {
-            setupMessage = await (await this.discordClient.users.fetch(scrim.authorDiscordId))
-                ?.send(await this.des.getEmbed(await this.ses.getOptsSetup(scrim))) as Message;
-            await this.sis.setSetupMessage(scrim, setupMessage);
-            this.ses.prepMessageSetup(scrim, setupMessage);
+            const user = await this.discordClient.users.fetch(scrim.authorDiscordId);
+            const safeDm = await this.dhs.safeDm(
+                user,
+                await this.des.getEmbed(await this.ses.getOptsSetup(scrim)),
+                {
+                    channel: await this.scrimChannelService.getScrimChannel(scrim.league),
+                    message: {
+                        content: `${user}`,
+                        embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                    }
+                }
+            );
+            if (safeDm.success && safeDm.message) {
+                setupMessage = safeDm.message;
+                await this.sis.setSetupMessage(scrim, setupMessage);
+                this.ses.prepMessageSetup(scrim, setupMessage);
+            }
+            else {
+                if (!safeDm.success && safeDm.message?.deletable) {
+                    safeDm.message.delete({timeout: 30000});
+                }
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
+                return;
+            }
         }
 
         // Check if we have a collected reaction, and apply the relevant setting.

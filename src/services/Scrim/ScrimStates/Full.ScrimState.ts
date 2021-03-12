@@ -46,6 +46,7 @@ class FullScrimState {
         if (scrim.isCasual) {
             await this.sss.queueJob(scrim, ScrimState.DONE);
         } else {
+            await this.sis.setBaseScrimPoints(scrim);
             const pendingMessage = await (await this.scs.getPendingChannel(scrim.league))
                 .send(await this.des.getEmbed(
                     await this.ses.getOptsPending(scrim)

@@ -251,6 +251,8 @@ export interface IScrimInternalService {
      */
     getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
 
+    setBaseScrimPoints(scrim: ScrimInternal): Promise<boolean>;
+
     getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
 
     getPlayerRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>>;
@@ -1092,7 +1094,22 @@ export class ScrimInternalService implements IScrimInternalService {
         return replayTeams;
     }
 
-
+    setBaseScrimPoints = async (scrim: ScrimInternal): Promise<boolean> => {
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF:
+                scrim.baseScrimPoints = 5;
+                break;
+            
+            case ScrimType.ROUND_ROBIN:
+                scrim.baseScrimPoints = 6;
+                break;
+            
+            default:
+                scrim.baseScrimPoints = 0;
+                break;
+        }
+        return true;
+    }
 
     setSetupMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
         scrim.setupMessageChannelId = message.channel.id;

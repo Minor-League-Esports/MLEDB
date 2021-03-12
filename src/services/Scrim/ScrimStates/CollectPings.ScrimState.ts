@@ -44,6 +44,14 @@ class CollectPingsScrimState {
             max: 1,
             filter: (m: Message) => m.author.id === pingedUser.discordId,
         });
+        collector.onFail(async () => {
+            if (pingsMessage.deletable) {
+                pingsMessage.delete();
+            }
+            await this.sis.clearCollected(scrim);
+            await this.sis.clearCollectPingsFrom(scrim);
+            await this.sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
+        });
         collector.finally(async () => {
             if (pingsMessage.deletable) {
                 pingsMessage.delete();
