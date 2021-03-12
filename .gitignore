@@ -9,6 +9,7 @@ node_modules/
 
 docker-compose.override.yml
 docker-compose.override.beta.yml
+docker-compose.override.prod.yml
 .vscode/
 <<<<<<< Updated upstream
 MLEDB.session.sql
