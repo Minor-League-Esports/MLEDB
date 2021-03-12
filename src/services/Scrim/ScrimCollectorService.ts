@@ -15,6 +15,8 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "./ScrimEmbedService";
+import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
+import {IScrimChannelService} from "./ScrimChannelService";
 
 export interface IScrimCollectorService {
     
@@ -59,6 +61,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
 
     applyCollectSettings = async (scrim: ScrimInternal): Promise<boolean> => {
         const collected = (await this.sis.getCollected(scrim))[0];
@@ -187,51 +191,46 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     await this.sis.setCollectPingsFrom(scrim, player, false);
                     break;
                 }
-
-                if (await this.sms.getScrimBySnowflake(player.discordId)) {
-                    await collected.user.send(await this.des.getGenericEmbed(
-                        "You may only join one scrim at a time.",
-                        undefined,
-                        scrim.league
-                    ));
+                
+                const checks = (await Promise.all([
+                    this.verifications.isQueued(player),
+                    this.verifications.isLeagueLocked(scrim, player),
+                    this.verifications.requiresPcPlayer(scrim, player)
+                ]));
+                const errors = checks.filter(e => e);
+                if (errors.length) {
+                    const safeDm = await this.dhs.safeDm(
+                        collected.user,
+                        await this.des.getGenericEmbed("You are unable to join this scrim.", errors.join("\n"), scrim.league),
+                        {
+                            channel: await this.scs.getScrimChannel(scrim.league),
+                            message: {
+                                content: `${collected.user}`,
+                                embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                            }
+                        }
+                    );
+                    if (!safeDm.success && safeDm.message?.deletable) {
+                        safeDm.message.delete({timeout: 30000});
+                    }
                     return await this.sis.clearCollected(scrim);
                 }
 
-                if (!(await this.sis.isLeagueAllowedToJoin(scrim, player))) {
-                    await collected.user.send(await this.des.getGenericEmbed(
-                        "You may only join scrims of your own league.",
-                        undefined,
-                        scrim.league
-                    ));
-                    return await this.sis.clearCollected(scrim);
-                }
-
-                // Only check if the player is on PC if we need a PC player
-                if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim)) &&
-                    await this.sis.getSpotsRemaining(scrim) <= 1) { 
-                    let isPcPlayer = false;
-                    for (const account of player.accounts.getItems()) {
-                        if (account.platform === Platform.STEAM || account.platform === Platform.EPIC) {
-                            isPcPlayer = true;
-                            break;
+                const safeDm = await this.dhs.safeDm(
+                    collected.user,
+                    await this.des.getEmbed(
+                        await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                    ),
+                    {
+                        channel: await this.scs.getScrimChannel(scrim.league),
+                        message: {
+                            content: `${collected.user}`,
+                            embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
                         }
                     }
-                    if (!isPcPlayer) {
-                        await collected.user.send(await this.des.getGenericEmbed(
-                            "This scrim requires a PC player for replays.",
-                            undefined,
-                            scrim.league
-                        ));
-                        return await this.sis.clearCollected(scrim);
-                    }
-                }
-
-                if (await this.sis.addPlayer(scrim, player)) {
-                    await collected.user.send(
-                        await this.des.getEmbed(
-                            await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
-                        )
-                    );
+                );
+                if (!safeDm.success && safeDm.message?.deletable) {
+                    safeDm.message.delete({timeout: 30000});
                 }
                 break;
             }
@@ -244,27 +243,27 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
 
                 if (scrim.scrimType === ScrimType.BEST_OF) {
-                    // Ensure that if the player is queued already, that it's in this scrim.
-                    // This way, players who join a scrim can add teammates after the fact.
-                    // If we didn't do this, we'd have to figure out how scrim creators could
-                    // generate their teams in DMs, which is certainly doable but would be more complicated
-                    // than just having them react to their scrim and ping their teammates.
-                    if (await this.sms.getScrimBySnowflake(player.discordId) &&
-                        !(await this.sis.isQueued(scrim, player))) {
-                        await collected.user.send(await this.des.getGenericEmbed(
-                            "You may only join one scrim at a time.",
-                            undefined,
-                            scrim.league
-                        ));
-                        return await this.sis.clearCollected(scrim);
-                    }
-
-                    if (!(await this.sis.isLeagueAllowedToJoin(scrim, player))) {
-                        await collected.user.send(await this.des.getGenericEmbed(
-                            "You may only join scrims of your own league.",
-                            undefined,
-                            scrim.league
-                        ));
+                    const checks = (await Promise.all([
+                        this.verifications.isQueuedInScrim(scrim, player),
+                        this.verifications.isAlreadyTeamed(scrim, player),
+                        this.verifications.isLeagueLocked(scrim, player)
+                    ]));
+                    const errors = checks.filter(e => e);
+                    if (errors.length) {
+                        const safeDm = await this.dhs.safeDm(
+                            collected.user,
+                            await this.des.getGenericEmbed("You are unable to join this scrim.", errors.join("\n"), scrim.league),
+                            {
+                                channel: await this.scs.getScrimChannel(scrim.league),
+                                message: {
+                                    content: `${collected.user}`,
+                                    embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                                }
+                            }
+                        );
+                        if (!safeDm.success && safeDm.message?.deletable) {
+                            safeDm.message.delete({timeout: 30000});
+                        }
                         return await this.sis.clearCollected(scrim);
                     }
 
@@ -330,62 +329,15 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return await this.cleanCollectPings(scrim, collected.message);
         }
 
-        // Stop if the pinger already has a team.
         // If the pinger is already queued, we want to remove them
         // so that all the following verifications count the potential new team properly.
         // We remember that they were queued and add them back if necessary after the confirmation collector.
         const pingerPlayer = await this.playerService.getPlayerByDiscordId(collected.message.author.id, ["accounts"]);
         const pingerIsQueued = await this.sis.isQueued(scrim, pingerPlayer);
         if (pingerIsQueued) {
-            if (await this.sis.getTeamByPlayer(scrim, pingerPlayer)) {
-                collected.message.reply("You already have a team in this scrim. Please leave the queue before joining with a new team.")
-                    .then(m => {
-                        if (m.deletable) {
-                            m.delete({timeout: 5000});
-                        }
-                    });
-                return await this.cleanCollectPings(scrim, collected.message);
-            }
-
             await this.sis.removePlayer(scrim, pingerPlayer);
         }
         const pingerWillPlay = !(scrim.isHostedByAuthor && pingerPlayer.discordId === scrim.hostDiscordId);
-
-        // Stop if anyone is already queued.
-        const isQueued = await Promise.all(
-            playerDiscordIds.map(async id => this.sms.getScrimBySnowflake(id))
-        );
-        if (isQueued.some(e => Boolean(e))) {
-            collected.message.reply("You pinged somebody who is already queued in a scrim.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-            return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
-        }
-
-        // Stop if there are too few remaining spots.
-        if (playerDiscordIds.length > await this.sis.getSpotsRemaining(scrim)) {
-            collected.message.reply("There aren't enough spots left for this team.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-            return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
-        }
-
-        // Stop if the players are being added as a team, and one team can't hold all the players.
-        if (scrim.collectPingsAsTeam && (pingerWillPlay ? playerDiscordIds.length + 1 : playerDiscordIds.length) > modeToInt(scrim.mode)) {
-            collected.message.reply(`You pinged too many teammates for ${modeToString(scrim.mode)}.`)
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({timeout: 5000});
-                    }
-                });
-            return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
-        }
 
         // Stop if anyone is not a player.
         // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
@@ -393,7 +345,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         let players;
         try {
             players = await Promise.all(
-                playerDiscordIds.map(async (id) => await this.playerService.getPlayerByDiscordId(id))
+                playerDiscordIds.map((id) => this.playerService.getPlayerByDiscordId(id))
             );
         } catch (e) {
             collected.message.reply("You pinged somebody who is not a player or Free Agent.")
@@ -405,36 +357,23 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
         }
 
-
-        // Stop if someone is in the wrong league and this isn't casual.
-        const isCorrectLeague = await Promise.all(
-            players.map(e => this.sis.isLeagueAllowedToJoin(scrim, e))
-        );
-        if (isCorrectLeague.some(e => !e)) {
-            collected.message.reply("You pinged somebody who is in the wrong league.")
-                .then(m => {
-                    if (m.deletable) {
-                        m.delete({ timeout: 5000 });
-                    }
-                });
+        const checks = (await Promise.all([
+            this.verifications.isTeamTooBig(scrim, players, pingerWillPlay),
+            this.verifications.isScrimTooFull(scrim, players),
+            this.verifications.isTeamTooConsole(scrim, players),
+            ...players.map(p => this.verifications.isQueued(p)),
+            ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
+        ]));
+        const errors = checks.filter(e => e);
+        if (errors.length) {
+            collected.message.reply(
+                await this.des.getGenericEmbed("You are unable to join this scrim with the pinged players for the following reasons.", errors.join("\n"), scrim.league)
+            ).then(m => {
+                if (m.deletable) {
+                    m.delete({timeout: 7500});
+                }
+            });
             return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
-        }
-
-        // Stop if the scrim needs a PC player and nobody is on PC.
-        // Only check if there isn't already a PC player.
-        if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim))) { 
-            const isPcPlayer = await Promise.all(
-                players.map(p => Boolean(p.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)))
-            );
-            if (isPcPlayer.every(e => !e)) { 
-                collected.message.reply("You pinged exclusively console players and this scrim needs a PC player for replays.")
-                    .then(m => {
-                        if (m.deletable) {
-                            m.delete({timeout: 5000});
-                        }
-                    });
-                return await this.cleanCollectPings(scrim, collected.message, pingerPlayer, pingerIsQueued);
-            }
         }
 
         // If something weird happens, tell the pinger
@@ -477,27 +416,59 @@ export class ScrimCollectorService implements IScrimCollectorService {
             }
         }
 
-        // If everyone confirmed, add the players to the queue.
+        // If everyone confirmed, send a DM to everyone and add them to the queue.
+        // If any DMs fail, don't actually add players to the queue.
         if (!scrim.collectConfirmationFrom.length) {
             const players = await Promise.all(
                 scrim.hasConfirmed.map(e => this.playerService.getPlayerByDiscordId(e))
             );
+            
+            const safeDmPromises: Array<Promise<SafeDmResponse>> = [];
 
-            const added = scrim.collectPingsAsTeam
-                ? await this.sis.addPlayersAsTeamIfLegal(scrim, players)
-                : await this.sis.addPlayers(scrim, players);
+            for (const col of collected) {
+                if (!col.emoji || !col.user) {
+                    continue;
+                }
 
-            // TODO: this code is also called in the elsewhere. 
-            // Should find a better home for this so it isn't lost.
-            if (added) {
-                await Promise.all(players.map(async e => {
-                    this.discordClient.users.cache.get(e.discordId)
-                        ?.send(
+                safeDmPromises.push(
+                    this.dhs.safeDm(
+                        col.user,
+                        await this.des.getEmbed(
+                            await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                        ),
+                        {
+                            channel: await this.scs.getScrimChannel(scrim.league),
+                            message: {
+                                content: `${col.user}`,
+                                embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                            }
+                        }
+                    ));
+            }
+
+            const safeDmResponses = await Promise.all(safeDmPromises);
+
+            if (safeDmResponses.every(e => e.success)) {
+                scrim.collectPingsAsTeam
+                    ? await this.sis.addPlayersAsTeamIfLegal(scrim, players)
+                    : await this.sis.addPlayers(scrim, players);
+            }
+            else {
+                safeDmResponses.map(async e => {
+                    if (e.success) {
+                        await this.dhs.safeDm(
+                            e.user,
                             await this.des.getEmbed(
-                                await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                                await this.ses.getOptsQueuingWithTitle(scrim, "Actually just kidding, I wasn't able to DM somebody in this group of players, so the entire batch has failed.")
                             )
                         );
-                }));
+                    }
+                    else {
+                        if (e.message?.deletable) {
+                            e.message.delete({timeout: 30000});
+                        }
+                    }
+                });
             }
         }
 
@@ -622,4 +593,77 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         return await this.sis.clearCollected(scrim);
     }
+
+    private verifications = {
+        isQueued: async (player: Player): Promise<string | undefined> => {
+            if (await this.sms.getScrimBySnowflake(player.discordId)) {
+                return `${player.name} may only join one scrim at a time.`;
+            }
+        },
+
+        /**
+         * Ensure that if the player is queued already, that it's in this scrim.
+         * This way, players who join a scrim can add teammates after the fact.
+         * If we didn't do this, we'd have to figure out how scrim creators could
+         * generate their teams in DMs, which is certainly doable but would be more complicated
+         * than just having them react to their scrim and ping their teammates.
+         */
+        isQueuedInScrim: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
+            if (await this.sms.getScrimBySnowflake(player.discordId) &&
+                !(await this.sis.isQueued(scrim, player))) {
+                return "You may only join one scrim at a time.";
+            }
+        },
+
+        isAlreadyTeamed: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
+            if (await this.sis.getTeamByPlayer(scrim, player)) {
+                return "You already have a team in this scrim. Please leave the queue before joining with a new team.";
+            }
+        },
+
+        isLeagueLocked: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
+            if (!(await this.sis.isLeagueAllowedToJoin(scrim, player))) {
+                return `${player.name} may only join scrims of their own league.`;
+            }
+        },
+
+        requiresPcPlayer: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
+            if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim)) &&
+                await this.sis.getSpotsRemaining(scrim) <= 1) {
+                let isPcPlayer = false;
+                for (const account of player.accounts.getItems()) {
+                    if (account.platform === Platform.STEAM || account.platform === Platform.EPIC) {
+                        isPcPlayer = true;
+                        break;
+                    }
+                }
+                if (!isPcPlayer) {
+                    return `${player.name} does not have any reported PC accounts and this scrim requires a PC player.`;
+                }
+            }
+        },
+
+        isTeamTooBig: async (scrim: ScrimInternal, players: Array<Player>, pingerWillPlay: boolean): Promise<string | undefined> => {
+            if (scrim.collectPingsAsTeam && (pingerWillPlay ? players.length + 1 : players.length) > modeToInt(scrim.mode)) {
+                return `You pinged too many teammates for ${modeToString(scrim.mode)}.`;
+            }
+        },
+
+        isTeamTooConsole: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
+            if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim))) {
+                const isPcPlayer = await Promise.all(
+                    players.map(p => Boolean(p.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)))
+                );
+                if (isPcPlayer.every(e => !e)) {
+                    return "You pinged exclusively console players and this scrim needs a PC player for replays.";
+                }
+            }
+        },
+
+        isScrimTooFull: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
+            if (players.length > await this.sis.getSpotsRemaining(scrim)) {
+                return "There aren't enough spots left for this team.";
+            }
+        }
+    };
 }

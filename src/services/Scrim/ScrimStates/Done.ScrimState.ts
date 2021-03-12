@@ -7,12 +7,14 @@ import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimManagerService } from "../ScrimManagerService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
 
 class DoneScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
@@ -35,12 +37,13 @@ class DoneScrimState {
 
         if (scrim.cancelReason) {
             for (const playerDiscordId of scrim.playerDiscordIds) {
-                (await this.discordClient.users.fetch(playerDiscordId))
-                    ?.send(await this.des.getGenericEmbed(
-                        "Scrim cancelled.",
-                        scrim.cancelReason,
-                        scrim.league
-                    ));
+                const user = await this.discordClient.users.fetch(playerDiscordId);
+                const embed = await this.des.getGenericEmbed(
+                    "Scrim cancelled.",
+                    scrim.cancelReason,
+                    scrim.league
+                );
+                await this.dhs.safeDm(user, embed);
             }
         }
         else {
