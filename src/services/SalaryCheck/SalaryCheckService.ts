@@ -23,7 +23,7 @@ export interface ISalaryCheckService {
 
     pingAllValidPlatforms(mleid?: number): Promise<void>;
 
-    save(response: PsyonixApiResponse): Promise<PsyonixApiResult[]>;
+    getPsyonixApiResults(response: PsyonixApiResponse): Promise<PsyonixApiResult[]>;
 }
 
 @injectable()
@@ -77,8 +77,7 @@ export class SalaryCheckService implements ISalaryCheckService {
 
             // Ping is successful, save the response
             case 200: {
-                const apiResults = await this.save(psyonixApiResponse);
-                await this.dls.log(`Returning ${apiResults.length} PsyonixApiResults`);
+                const apiResults = await this.getPsyonixApiResults(psyonixApiResponse);
                 return apiResults;
             }
             // Ping has at least 1 broken platformId in it but we don't know which one
@@ -86,13 +85,11 @@ export class SalaryCheckService implements ISalaryCheckService {
             case 400: {
                 // If there is more than 1 account in the array, split it and try again
                 if (accounts.length > 1) {
-                    await this.dls.log(`Splitting ${accounts.length} Accounts`);
                     const arr1 = accounts.splice(0, Math.ceil(accounts.length / 2));
                     const arr2 = accounts.splice(0, accounts.length);
 
                     const apiResults1 = await this.pingWithSplitOnFail(platform, arr1);
                     const apiResults2 = await this.pingWithSplitOnFail(platform, arr2);
-                    await this.dls.log(`Done splitting, returning [${apiResults1.length}, ${apiResults2.length}] PsyonixApiResults`);
                     
                     return [...apiResults1, ...apiResults2];
                 }
@@ -146,7 +143,7 @@ export class SalaryCheckService implements ISalaryCheckService {
         await this.dls.log(`Done saving PsyonixApiResults.`)
     }
 
-    async save(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
+    async getPsyonixApiResults(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
 
         // TODO update PeakMMR field on player
 
@@ -166,6 +163,9 @@ export class SalaryCheckService implements ISalaryCheckService {
             }
             
             for (const playlist of playlists) {
+                // If not 1s, 2s, or 3s -> don't save rank data
+                if (![10, 11, 12].includes(playlist.playlist)) continue;
+
                 let playerAccount;
                 try {
                     playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);

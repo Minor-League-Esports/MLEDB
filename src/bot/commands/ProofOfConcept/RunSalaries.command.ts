@@ -6,8 +6,6 @@ import { ISalaryCheckService } from "../../../services/SalaryCheck/SalaryCheckSe
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
 import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
 import { RequestContextGuard } from "../../guards/RequestContextGuard";
-import { PsyonixApiPlayerSkills, PsyonixApiResponse, PsyonixApiUser } from "../../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
-import { Platform } from "../../../models/db/Enums/Platform";
 
 export abstract class RunSalariesCommand {
     @lazyInject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
@@ -27,8 +25,8 @@ export abstract class RunSalariesCommand {
     })
     @MLECommand()
     async runsalaries(command: CommandMessage): Promise<void> {
-        this.salaryCheckService.pingAllValidPlatforms();
-
         await command.reply("Salaries are now running.");
+        await this.salaryCheckService.pingAllValidPlatforms();
+        await command.reply("Done running salaries.");
     }
 }
