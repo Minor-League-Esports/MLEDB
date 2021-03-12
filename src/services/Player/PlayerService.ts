@@ -18,6 +18,8 @@ export interface IPlayerService {
 
     getPlayerById(id: number, populate?: Populate<Player>): Promise<Player>;
 
+    getPlayerByName(name: string, populate?: Populate<Player>): Promise<Player>;
+
     getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
 
     createPlayer(data: PlayerInput): Promise<Player>;
@@ -67,6 +69,10 @@ export class PlayerService implements IPlayerService {
 
     async getPlayerByDiscordId(discordId: string, populate = false): Promise<Player> {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
+    }
+
+    async getPlayerByName(name: string, populate = false): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {name}, {populate});
     }
 
     async getAllPlayers(): Promise<Array<Player>> {

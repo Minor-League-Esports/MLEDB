@@ -8,7 +8,7 @@ export enum Role {
     PlayerE = "PLAYERE",
     PlayerF = "PLAYERF",
     PlayerG = "PLAYERG",
-    PlayerH = "PLYAERH",
+    PlayerH = "PLAYERH",
     ReserveA = "RESERVEA",
     ReserveB = "RESERVEB",
     ReserveC = "RESERVEC",
