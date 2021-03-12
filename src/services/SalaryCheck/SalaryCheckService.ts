@@ -19,11 +19,11 @@ export interface ISalaryCheckService {
 
     getPlatformAccountsByMleid(platform: Platform, mleid: number, num?: number): Promise<Array<Array<PlayerAccount>>>;
 
-    pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<void>;
+    pingWithSplitOnFail(platform: Platform, array: Array<PlayerAccount>): Promise<PsyonixApiResult[]>;
 
     pingAllValidPlatforms(mleid?: number): Promise<void>;
 
-    save(response: PsyonixApiResponse): Promise<void>;
+    save(response: PsyonixApiResponse): Promise<PsyonixApiResult[]>;
 }
 
 @injectable()
@@ -70,32 +70,40 @@ export class SalaryCheckService implements ISalaryCheckService {
      * The array needs to be 100 or fewer in length.
      * This function is recursive if the provided array has a broken tracker in it.
      */
-    async pingWithSplitOnFail(platform: Platform, accounts: Array<PlayerAccount>): Promise<void> {
+    async pingWithSplitOnFail(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResult[]> {
         const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, accounts);
 
         switch (psyonixApiResponse.status) {
 
-            // ping is successful, save the response
-            case 200:
-                this.save(psyonixApiResponse);
-                return;
-
-            // ping has at least 1 bad tracker in it
-            // this falls through, because 400 codes have two outcomes: retry, or log and move on
-            // retrys return before the fall-through
-            case 400:
-                // if there is more than 1 tracker in the array, split it and try again
+            // Ping is successful, save the response
+            case 200: {
+                const apiResults = await this.save(psyonixApiResponse);
+                await this.dls.log(`Returning ${apiResults.length} PsyonixApiResults`);
+                return apiResults;
+            }
+            // Ping has at least 1 broken platformId in it but we don't know which one
+            // So, split the array into two halves and try again, eventually the broken platformIds will be isolated and logged when they fail
+            case 400: {
+                // If there is more than 1 account in the array, split it and try again
                 if (accounts.length > 1) {
+                    await this.dls.log(`Splitting ${accounts.length} Accounts`);
                     const arr1 = accounts.splice(0, Math.ceil(accounts.length / 2));
                     const arr2 = accounts.splice(0, accounts.length);
-                    this.pingWithSplitOnFail(platform, arr1);
-                    this.pingWithSplitOnFail(platform, arr2);
-                    return;
-                }
-                break;
-        }
 
-        // this.log(psyonixApiResponse, accounts);
+                    const apiResults1 = await this.pingWithSplitOnFail(platform, arr1);
+                    const apiResults2 = await this.pingWithSplitOnFail(platform, arr2);
+                    await this.dls.log(`Done splitting, returning [${apiResults1.length}, ${apiResults2.length}] PsyonixApiResults`);
+                    
+                    return [...apiResults1, ...apiResults2];
+                }
+                // When we isolate a bad account, log
+                else {
+                    this.dls.error(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`)
+                    return [];
+                }
+            }
+            default: return [];
+        }
     }
 
     /**
@@ -104,23 +112,48 @@ export class SalaryCheckService implements ISalaryCheckService {
      */
     async pingAllValidPlatforms(mleid?: number): Promise<void> {
         for (const platform of await this.getValidPlatforms()) {
+
             const accountsArrays = mleid
                 ? await this.getPlatformAccountsByMleid(platform, mleid)
                 : await this.getPlatformAccounts(platform);
-            for (const array of accountsArrays) {
-                this.pingWithSplitOnFail(platform, array);
+
+            await this.dls.log(`Getting PsyonixApiResults for ~${accountsArrays.length * 100} players on ${platform}`);
+
+            for (const [i, array] of accountsArrays.entries()) {
+                await this.dls.log(`Getting PsyonixApiResults for batch ${i+1}/${accountsArrays.length} on ${platform}`);
+
+                const apiResults = await this.pingWithSplitOnFail(platform, array);
+
+                // Split apiResults into chunks
+                const len = apiResults.length;
+                const chunkSize = 100;
+                const chunks = [];
+                while (apiResults.length) chunks.push(apiResults.splice(0, chunkSize));
+
+                await this.dls.log(`Saving ${len} PsyonixApiResults in batches of size ${chunkSize}...`);
+
+                // Save each chunk
+                let totalSaved = 0;
+                for (const chunk of chunks) {
+                    await this.orm.em.persistAndFlush(chunk);
+                    totalSaved += chunk.length;
+                    await this.dls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`)
+                }
+
             }
+            await this.dls.log(`Done saving PsyonixApiResults for ${platform}.`);
         }
+        await this.dls.log(`Done saving PsyonixApiResults.`)
     }
 
-    async save(response: PsyonixApiResponse): Promise<void> {
+    async save(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
 
         // TODO update PeakMMR field on player
 
         const apiResults: PsyonixApiResult[] = [];
 
         const {platform, users} = response;
-        users.forEach(user => {
+        for (const user of users) {
             const {userId, userName, playlists} = user;
 
             // Set platformId
@@ -132,13 +165,13 @@ export class SalaryCheckService implements ISalaryCheckService {
                 platformId = userName;
             }
             
-            playlists.forEach(async playlist => {
+            for (const playlist of playlists) {
                 let playerAccount;
                 try {
                     playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
                 } catch (e) {
-                    this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
-                    return;
+                    await this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
+                    continue;
                 }
 
                 const apiResult = new PsyonixApiResult({
@@ -155,11 +188,9 @@ export class SalaryCheckService implements ISalaryCheckService {
                 });
 
                 apiResults.push(apiResult);
-            });
-        });
+            }
+        }
 
-        await this.orm.em.persistAndFlush(apiResults);
-
-        this.dls.debug(`Done saving salaries for ${response.users.length} users on platform ${response.platform}...`);
+        return apiResults;
     }
 }
