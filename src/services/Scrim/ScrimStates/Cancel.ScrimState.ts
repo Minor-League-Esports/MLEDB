@@ -11,7 +11,7 @@ class CancelScrimState {
 
     cancel = async (scrim: ScrimInternal): Promise<void> => {
         if (!scrim.cancelReason) {
-            await this.sis.setCancelReason(scrim, "An internal process cancelled sss scrim.");
+            await this.sis.setCancelReason(scrim, "An internal process cancelled scrim.");
         }
         await this.sss.queueJob(scrim, ScrimState.DONE);
     };

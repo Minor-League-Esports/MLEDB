@@ -4,14 +4,14 @@ import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {Client} from "@typeit/discord";
 import {TYPES} from "../../types";
 
-class CollectReplays {
+class CollectReplaysScrimState {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
-        await this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        await this.dls.debug(`${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag ?? "User not found"}`, scrim.state);
     };
 }
 
-const _scrimStateFunc = new CollectReplays();
+const _scrimStateFunc = new CollectReplaysScrimState();
 export const collectReplays = _scrimStateFunc.collectReplays.bind(_scrimStateFunc);

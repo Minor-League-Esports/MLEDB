@@ -7,33 +7,60 @@ import {IPlayerService} from "../../Player/PlayerService";
 import {IScrimCollectorService} from "../ScrimCollectorService";
 import {IScrimInternalService} from "../ScrimInternalService";
 import {IScrimManagerService} from "../ScrimManagerService";
-import {IScrimSetupService} from "../ScrimSetupService";
 import {IScrimStateService} from "../ScrimStateService";
-import {Message} from "discord.js";
+import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
+import {IChannelMapService} from "../../ChannelMap/ChannelMapService";
+import {IScrimChannelService} from "../ScrimChannelService";
 
-class CheckSettings {
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+class CheckSettingsScrimState {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.ChannelMapService) cms: IChannelMapService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
-    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
-    @lazyInject(TYPES.ScrimSetupService) scrimSetupService: IScrimSetupService;
+    @lazyInject(TYPES.ScrimCollectorService) scs: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     
     checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         // Send the settings message if we haven't already.
         let setupMessage = await this.sis.getSetupMessage(scrim);
         if (!setupMessage) {
-            setupMessage = await (await this.discordClient.users.fetch(scrim.authorDiscordId))
-                ?.send(await this.scrimSetupService.getSetupEmbed(scrim)) as Message;
-            await this.sis.setSetupMessage(scrim, setupMessage);
-            this.scrimSetupService.prepareSetupEmbed(scrim, setupMessage);
+            const user = await this.discordClient.users.fetch(scrim.authorDiscordId);
+            const safeDm = await this.dhs.safeDm(
+                user,
+                await this.des.getEmbed(await this.ses.getOptsSetup(scrim)),
+                {
+                    channel: await this.scrimChannelService.getScrimChannel(scrim.league),
+                    message: {
+                        content: `${user}`,
+                        embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                    }
+                }
+            );
+            if (safeDm.success && safeDm.message) {
+                setupMessage = safeDm.message;
+                await this.sis.setSetupMessage(scrim, setupMessage);
+                this.ses.prepMessageSetup(scrim, setupMessage);
+            }
+            else {
+                if (!safeDm.success && safeDm.message?.deletable) {
+                    safeDm.message.delete({timeout: 30000});
+                }
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
+                return;
+            }
         }
 
         // Check if we have a collected reaction, and apply the relevant setting.
         for (const col of await this.sis.getCollected(scrim)) {
             if (col.emoji && col.user) {
-                await this.scrimCollectorService.applyCollectSettings(scrim);
+                await this.scs.applyCollectSettings(scrim);
             }
         }
 
@@ -45,15 +72,15 @@ class CheckSettings {
 
         // Update the settings message if necessary.
         if (scrim.isDirty) {
-            await setupMessage.edit(await this.scrimSetupService.getSetupEmbed(scrim));
+            await setupMessage.edit(await this.des.getEmbed(await this.ses.getOptsSetup(scrim)));
             await this.sis.clean(scrim);
         }
 
         // sss means the last collection was the "I'm Done" collection,
         // So edit the embed to tell them how to confirm.
         if (scrim.collectConfirmationFrom.length) {
-            this.scrimSetupService.prepareConfirmationEmbed(setupMessage);
-            await setupMessage.edit(await this.scrimSetupService.getConfirmationEmbed(scrim));
+            this.ses.prepMessageSetupConfirm(setupMessage);
+            await setupMessage.edit(await this.des.getEmbed(await this.ses.getOptsSetupConfirm(scrim)));
         }
 
         // sss means they have confirmed, so prepare to move on to collecting players.
@@ -72,7 +99,7 @@ class CheckSettings {
 
             // Don't send a new DM, just edit the one we've been using
             (await this.sis.getSetupMessage(scrim))
-                ?.edit(await this.scrimSetupService.getCompleteEmbed(scrim));
+                ?.edit(await this.des.getEmbed(await this.ses.getOptsSetupComplete(scrim)));
 
             // Save the current settings for next time the author queues
             await this.sms.saveScrimSettings(scrim);
@@ -87,5 +114,5 @@ class CheckSettings {
     };
 }
 
-const _scrimStateFunc = new CheckSettings();
+const _scrimStateFunc = new CheckSettingsScrimState();
 export const checkSettings = _scrimStateFunc.checkSettings.bind(_scrimStateFunc);

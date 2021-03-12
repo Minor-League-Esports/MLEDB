@@ -17,12 +17,15 @@ export enum Unicode {
     LETTER_ABCD = "🔠",
     PERSON_ONE = "👩",
     PERSON_TWO = "👩‍👧",
-    PERSON_THREE = "👩‍👧‍👦",    
+    PERSON_THREE = "👩‍👧‍👦",
+    PERSON_SILHOUETTE = "👥",
     HANDS_HANDSHAKE = "🤝",
     HANDS_MUSCLE = "💪",
-    CREDIT_CARD = "💳",
     ARROW_LEFT = "⬅️",
     ARROW_RIGHT = "➡️",
+    QUESTION = "❔",
+    REJECT = "❌",
     ELEVATOR = "🛗",
+    ROBOT = "🤖",
     BLANK = "\u200b"
 }

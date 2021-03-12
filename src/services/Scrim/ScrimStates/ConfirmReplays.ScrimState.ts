@@ -3,17 +3,19 @@ import { lazyInject } from "../../inversify.config";
 import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
-import { IScrimPendingService } from "../ScrimPendingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { MessageReaction, User } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 
-class ConfirmReplays {
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+class ConfirmReplaysScrimState {
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     confirmReplays = async (scrim: ScrimInternal): Promise<void> => {
         if (!scrim.submitterDiscordId) {
@@ -31,11 +33,12 @@ class ConfirmReplays {
             replayMessage.delete();
         }
 
-        const replayConfirmationMessage = await user.send(
-            await this.scrimPendingService.getReplayConfirmationEmbed(scrim)
-        );
+        const replayConfirmationMessage =
+            await user.send(await this.des.getEmbed(
+                await this.ses.getOptsPendingReplayConfirm(scrim)
+            ));
 
-        this.scrimPendingService.setupReplayConfirmationEmbed(replayConfirmationMessage);
+        this.ses.prepMessagePendingReplayConfirm(replayConfirmationMessage);
         await this.sis.setReplayMessage(scrim, replayConfirmationMessage);
 
         const collector = new MultiMessageCollectorHelper(replayConfirmationMessage);
@@ -54,5 +57,5 @@ class ConfirmReplays {
 
 }
 
-const _scrimStateFunc = new ConfirmReplays();
+const _scrimStateFunc = new ConfirmReplaysScrimState();
 export const confirmReplays = _scrimStateFunc.confirmReplays.bind(_scrimStateFunc);

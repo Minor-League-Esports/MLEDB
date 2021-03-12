@@ -75,7 +75,6 @@ export class BrandingService implements IBrandingService {
         "What a save!",
         "Whew.",
         "Whoops...",
-        "Ping Maple if you see this",
         "There is one horse in one horse",
         "Healthcare is a human right",
         "gg",
@@ -111,7 +110,31 @@ export class BrandingService implements IBrandingService {
         "Fool me once, strike one. Fool me twice, strike three.",
         "According to all known laws of aviation, there is no way that a bee should be able to fly",
         "Gotta catch em' all!",
-        "B++ was here"
+        "B++ was here",
+        "Only Allstate can protect you from Mayhem like me",
+        "Big Boy Bach",
+        "Looks worse than it was",
+        "“A shot straight to the Man! The Myth! The Legend! His teammates help him to his feet. No! They raise him for one more. He did it! Deathman scores! He ascended through the air like a defensive angel!”",
+        "Lars is cute",
+        "#ForGolden",
+        "TrailBlaiser",
+        "Quack, knitt was here!",
+        "Hey guys, it's me, Soda",
+        "Follow my twitter @rolo_johnson",
+        "That Rexton guy? Absolute cutie patootie.",
+        "The cake is a lie.",
+        "There are no bugs, there are only unintended features.,",
+        "¿Frij whare skej?",
+        "Scrimmies!",
+        "🦶🦶🦶🦶🦶🦶🦶🦶",
+        "Underpromise, Overdeliver. Dev Team. (Check out #dev-team-app)",
+        "EMILIO 💖 EMILIA",
+        "Is your kid a baby goat?",
+        "The Crucifixion of Morality is an image of sixty-nine horseshoe crab men and a alpaca. The alpaca is striking a menacing pose. The sixty-nine horseshoe crab men are burning.",
+        "Excel is not a real database",
+        "Nice roster, bro",
+        "Riz drinks beanless coffee",
+        "You're gonna have to give me a sec..."
     ]
     constructor() {
         this.leagueMeta =
@@ -175,6 +198,7 @@ export class BrandingService implements IBrandingService {
     async toProperCase(input: string): Promise<string> {
         return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
     }
+
 
     /**
      * Takes string and compares to League names
@@ -317,6 +341,4 @@ export class BrandingService implements IBrandingService {
         }
         else return "";
     }
-
-
 }

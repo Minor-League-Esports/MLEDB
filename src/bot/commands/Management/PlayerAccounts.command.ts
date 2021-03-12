@@ -129,7 +129,7 @@ export abstract class PlayerAccountsCommand {
                             });
                             await embedMessage.edit(embed);
                             // Clear this 'finally'
-                            collector.finally(() => {});
+                            collector.finally(async () => {});
                             // Go around again.
                             collector.start();
                         } else {
@@ -367,7 +367,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                         await embedMessage.edit(embed.setDescription("Thank you!\nAccount added! You can run `!accounts me` to confirm.").spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
-                        await this.dls.warn(e);
+                        await this.dls.reportException(e, "Error while adding account");
                         embed.setDescription("I'm sorry, that account appears to be registered to another player.")
                             .spliceFields(0, embed.fields.length);
                         await embedMessage.edit(embed);

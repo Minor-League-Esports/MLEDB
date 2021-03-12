@@ -209,9 +209,11 @@ export class BallchasingService implements IBallchasingService {
                 playerStatistics.player = playerAccount.player;
             } catch (e) {
                 console.error(e);
-                throw new Error(`This player does not exist in our database 
-                \`\`\`${JSON.stringify(rawData.id, null, 2)}\`\`\`
-                \`\`\`${JSON.stringify(rawData, null, 2)}\`\`\`
+                throw new Error(`This player does not exist in our database
+                
+                ${JSON.stringify(rawData.id, null, 2)}
+
+                ${JSON.stringify(rawData, null, 2)}
                 `);
             }
             playerCoreStats.score = rawData.stats.core.score;
@@ -274,7 +276,7 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.avgDistanceToBall = rawData.stats.positioning.avg_distance_to_ball;
             playerStatistics.avgDistanceToBallPossession = rawData.stats.positioning.avg_distance_to_ball_possession;
             playerStatistics.avgDistanceToBallNoPossession = rawData.stats.positioning.avg_distance_to_ball_no_possession;
-            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates;
+            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates ?? 0;
             playerStatistics.timeDefensiveThird = rawData.stats.positioning.time_defensive_third;
             playerStatistics.timeNeutralThird = rawData.stats.positioning.time_neutral_third;
             playerStatistics.timeOffensiveThird = rawData.stats.positioning.time_offensive_third;

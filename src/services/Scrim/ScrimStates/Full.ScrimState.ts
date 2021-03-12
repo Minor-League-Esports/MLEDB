@@ -4,16 +4,18 @@ import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { IScrimChannelService } from "../ScrimChannelService";
 import { IScrimInternalService } from "../ScrimInternalService";
-import { IScrimPendingService } from "../ScrimPendingService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
 
 class FullScrimState {
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
-    @lazyInject(TYPES.ScrimPendingService) scrimPendingService: IScrimPendingService;
+    @lazyInject(TYPES.ScrimChannelService) scs: IScrimChannelService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     full = async (scrim: ScrimInternal): Promise<void> => {
         // Delete the player collection message
@@ -34,7 +36,9 @@ class FullScrimState {
         await this.sis.generateLobbyInfo(scrim);
         for (const playerDiscordId of scrim.playerDiscordIds) {
             (await this.discordClient.users.fetch(playerDiscordId))
-                ?.send(await this.scrimPendingService.getLobbyInfoEmbed(scrim, playerDiscordId));
+                ?.send(await this.des.getEmbed(
+                    await this.ses.getOptsLobbyInfo(scrim, playerDiscordId)
+                ));
         }
 
         // If sss is casual then we don't care about replays
@@ -42,8 +46,10 @@ class FullScrimState {
         if (scrim.isCasual) {
             await this.sss.queueJob(scrim, ScrimState.DONE);
         } else {
-            const pendingMessage = await (await this.scrimChannelService.getPendingChannel(scrim.league))
-                .send(await this.scrimPendingService.getPendingEmbed(scrim));
+            const pendingMessage = await (await this.scs.getPendingChannel(scrim.league))
+                .send(await this.des.getEmbed(
+                    await this.ses.getOptsPending(scrim)
+                ));
             await this.sis.setPendingMessage(scrim, pendingMessage);
             await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
         }

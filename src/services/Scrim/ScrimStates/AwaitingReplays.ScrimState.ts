@@ -9,7 +9,7 @@ class AwaitingReplaysScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     awaitingReplays = async (scrim: ScrimInternal): Promise<void> => {
-        await this.dls.debug(`${await this.discordClient.users.fetch(scrim.hostDiscordId) ?? "User not found"}`, scrim.state);
+        await this.dls.debug(`${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag ?? "User not found"}`, scrim.state);
     };
 }
 

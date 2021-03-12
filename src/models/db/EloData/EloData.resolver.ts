@@ -1,15 +1,18 @@
 import {Arg, Mutation, Query, Resolver} from "type-graphql";
 import {EloData} from "./EloData.type";
-import {EloDataInput, EloDataQuery} from "./EloData.inputs";
+import {EloDataQuery} from "./EloData.inputs";
 import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {MikroORM} from "@mikro-orm/core";
+import {IEloService} from "../../../services/Elo/EloService";
+import {League} from "../Enums/League";
 
 
 
 @Resolver(() => EloData)
 export class EloDataResolver {
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.EloService) eloService: IEloService;
 
     // Return all instances of EloData
     @Query(() => [EloData])
@@ -27,18 +30,20 @@ export class EloDataResolver {
         return await this.orm.em.find(EloData, Object.assign(q), {populate: true});
     }
 
-    @Mutation(() => EloData)
-    async createEloData(@Arg("data") data: EloDataInput): Promise<EloData> {
-        const eloData = new EloData(data);
-        await this.orm.em.persistAndFlush([eloData]);
-        return eloData;
+    @Mutation(()=>EloData)
+    async initializePlayer(@Arg("playerId") playerId: number, @Arg("initialElo") initialElo: number): Promise<EloData> {
+        return this.eloService.initializePlayer(playerId, initialElo);
     }
 
-    @Mutation(() => EloData)
-    async updateEloData(@Arg("data") data: EloDataInput, @Arg("id") id: number): Promise<EloData>{
-        let eloData = await this.orm.em.findOneOrFail(EloData, {id});
-        eloData = Object.assign(eloData, data);
-        await this.orm.em.persistAndFlush([eloData]);
-        return eloData;
+    @Query(()=>Number)
+    async getSalaryForEloAndLeague(@Arg("league") league: League, @Arg("elo") elo: number): Promise<number> {
+        return this.eloService.getSalaryByEloAndLeague(elo, league);
+    }
+
+    @Mutation(()=>Boolean)
+    async evalElo(@Arg("replayId") replayId: number): Promise<boolean> {
+        const playerElos = await this.eloService.calculatePlayerElos(replayId);
+        await this.orm.em.persistAndFlush([...playerElos.values()]);
+        return true;
     }
 }

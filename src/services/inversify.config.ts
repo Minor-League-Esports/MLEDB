@@ -1,3 +1,6 @@
+import {EloDbService, IEloDbService} from "./Elo/EloDbService";
+import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
+import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
@@ -47,13 +50,15 @@ import {ILeagueService, LeagueService} from "./League/LeagueService";
 import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheckService";
 import {IScrimInternalService, ScrimInternalService} from "./Scrim/ScrimInternalService";
 import {IScrimStateService, ScrimStateService} from "./Scrim/ScrimStateService";
-import {IScrimSetupService, ScrimSetupService} from "./Scrim/ScrimSetupService";
 import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
-import {IScrimQueuingService, ScrimQueuingService} from "./Scrim/ScrimQueuingService";
 import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
-import {IScrimPendingService, ScrimPendingService} from "./Scrim/ScrimPendingService";
 import {IScrimCollectorService, ScrimCollectorService} from "./Scrim/ScrimCollectorService";
+import {IScrimEmbedService, ScrimEmbedService} from "./Scrim/ScrimEmbedService";
+import {IModeService, ModeService} from "./Mode/ModeService";
 import {IDiscordEmbedService, DiscordEmbedService} from "./DiscordEmbedService/DiscordEmbedService";
+import * as chrono from "chrono-node";
+import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
+import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 
 let initialized = false;
 
@@ -67,6 +72,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbService);
+    myContainer.bind<IEloService>(TYPES.EloService).to(EloService);
     myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
     myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
@@ -94,6 +101,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IPlayerAccountService>(TYPES.PlayerAccountService).to(PlayerAccountService);
     myContainer.bind<ITeamService>(TYPES.TeamService).to(TeamService);
     myContainer.bind<ILeagueService>(TYPES.LeagueService).to(LeagueService);
+    myContainer.bind<IModeService>(TYPES.ModeService).to(ModeService);
     myContainer.bind<IStreamEventService>(TYPES.StreamEventService).to(StreamEventService);
     myContainer.bind<IMatchService>(TYPES.MatchService).to(MatchService);
     myContainer.bind<IPlayerHistoryService>(TYPES.PlayerHistoryService).to(PlayerHistoryService);
@@ -106,14 +114,15 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimInternalService>(TYPES.ScrimInteralService).to(ScrimInternalService);
     myContainer.bind<IScrimStateService>(TYPES.ScrimStateService).to(ScrimStateService);
     myContainer.bind<IScrimCollectorService>(TYPES.ScrimCollectorService).to(ScrimCollectorService);
-    myContainer.bind<IScrimSetupService>(TYPES.ScrimSetupService).to(ScrimSetupService);
     myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
-    myContainer.bind<IScrimQueuingService>(TYPES.ScrimQueuingService).to(ScrimQueuingService);
     myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
-    myContainer.bind<IScrimPendingService>(TYPES.ScrimPendingService).to(ScrimPendingService);
+    myContainer.bind<IScrimEmbedService>(TYPES.ScrimEmbedService).to(ScrimEmbedService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
     myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
+    myContainer.bind<IReportCardsService>(TYPES.ReportCardsService).to(ReportCardsService);
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
+    myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
+    myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -122,6 +131,19 @@ export const initInversify = async (withBot = false): Promise<Container> => {
         console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
+
+    // Customize Chrono to assume Eastern Time
+    const chronoEastern = chrono.casual.clone();
+    chronoEastern.refiners.push({
+        refine: (context, results) => {
+            results.forEach(r => {
+                r.start.imply("timezoneOffset", -300);
+                r.end && r.end.imply("timezoneOffset", -300);
+            });
+            return results;
+        }
+    });
+    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(chronoEastern);
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;

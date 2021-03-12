@@ -5,14 +5,18 @@ import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimManagerService } from "../ScrimManagerService";
-import { IScrimQueuingService } from "../ScrimQueuingService";
+import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IScrimEmbedService} from "../ScrimEmbedService";
+import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
 
 class DoneScrimState {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
-    @lazyInject(TYPES.ScrimQueuingService) scrimQueuingService: IScrimQueuingService;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     done = async (scrim: ScrimInternal): Promise<void> => {
         Promise.all([
@@ -33,16 +37,19 @@ class DoneScrimState {
 
         if (scrim.cancelReason) {
             for (const playerDiscordId of scrim.playerDiscordIds) {
-                (await this.discordClient.users.fetch(playerDiscordId))
-                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, scrim.cancelReason, {
-                        title: "Scrim cancelled."
-                    }));
+                const user = await this.discordClient.users.fetch(playerDiscordId);
+                const embed = await this.des.getGenericEmbed(
+                    "Scrim cancelled.",
+                    scrim.cancelReason,
+                    scrim.league
+                );
+                await this.dhs.safeDm(user, embed);
             }
         }
         else {
             for (const playerDiscordId of scrim.playerDiscordIds) {
                 (await this.discordClient.users.fetch(playerDiscordId))
-                    ?.send(await this.scrimQueuingService.getGenericEmbed(scrim, "Scrim completed."));
+                    ?.send(await this.des.getEmbed(await this.ses.getOptsQueuingWithTitle(scrim, "Scrim completed.")));
             }
         }
 
