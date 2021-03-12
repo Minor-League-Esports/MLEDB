@@ -156,7 +156,6 @@ export abstract class PlayerAccountsCommand {
                                                 await this.dls.warn(results, "Error reporting an account");
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
-                                                break;
                                             }
                                         }
                                         resolve(playerAccount);
