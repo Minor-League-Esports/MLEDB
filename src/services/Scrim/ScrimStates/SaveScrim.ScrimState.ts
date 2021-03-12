@@ -4,7 +4,7 @@ import {TYPES} from "../../types";
 import {IScrimManagerService} from "../ScrimManagerService";
 import {IScrimStateService} from "../ScrimStateService";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {ReportCardQueue} from "../../../jobs/Queues";
+import {EligibilityQueue, ReportCardQueue} from "../../../jobs/Queues";
 import {IEloService} from "../../Elo/EloService";
 import {DiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
@@ -37,8 +37,11 @@ class SaveScrimScrimState {
                     await this.dls.reportException(e, "Error Saving Scrim ELO!");
                 }
             });
+            
             const seriesId = series.id;
+            const dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
             await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+            await EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId});
             await this.sss.queueJob(scrim, ScrimState.DONE);
         } catch (e) {
             await this.dls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
