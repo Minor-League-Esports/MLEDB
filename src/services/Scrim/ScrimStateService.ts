@@ -119,22 +119,15 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     onReady = async (): Promise<void> => {
-        await this.dls.debug("Initializing scrims...");
-
         const scrims = await this.sms.getAllScrims();
         for (const scrim of scrims) {
             try {
-                await this.dls.debug(`Re-starting scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
                 await this.start(scrim);
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))}...`);
+                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag}.`);
                 await this.sms.purgeScrim(scrim);
             }
         }
-
-        scrims.length
-            ? await this.dls.debug("Finished initializing scrims.")
-            : await this.dls.debug("No scrims found.");
     }
 
     start = async (scrim: ScrimInternal): Promise<void> => {
