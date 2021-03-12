@@ -1,10 +1,9 @@
 import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, GuildMember, GuildChannel, Role} from "discord.js";
+import {User, Message, TextChannel, MessageEmbed, MessageOptions} from "discord.js";
 import {inject, injectable} from "inversify";
 import {FranchiseStaff} from "../../models/db/Enums/FranchiseStaff";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {Player} from "../../models/db/Player/Player.type";
-import {Team} from "../../models/db/Team/Team.type";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
@@ -12,24 +11,16 @@ import {TYPES} from "../types";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
-export type MleTeamResolvable = Team | string | number | GuildChannel | Role;
+export type PositionResolvable = string | number;
 
-export type MlePlayerResolvable = Player | string | number | GuildMember | User;
-
-export type MlePositionResolvable = string | number;
-
-export type MleSlotResolvable = Slot | string | number;
+export type SlotResolvable = Slot | string | number;
 
 export interface IDiscordHelperService {
     resolvePlayerId(playerIdentifier: string): Promise<Player>;
 
-    resolvePlayer(data: MlePlayerResolvable, populate?: boolean | Array<string>): Promise<Player | undefined>;
+    resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined>;
 
-    resolveTeam(data: MleTeamResolvable, populate?: boolean | Array<string>): Promise<Team | undefined>;
-
-    resolvePosition(data: MlePositionResolvable): Promise<FranchiseStaff | undefined>;
-
-    resolveSlot(data: MleSlotResolvable): Promise<Slot | undefined>;
+    resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -62,91 +53,7 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
-    async resolvePlayer(data: MlePlayerResolvable, populate = ["team"]): Promise<Player | undefined> {
-        // Players are Players
-        if (data instanceof Player) {
-            console.log(1);
-            console.log(data);
-            return data;
-        }
-        if (data instanceof GuildMember || data instanceof User) {
-            try {
-                console.log(2);
-                console.log(data);
-                return await this.playerService.getPlayerByDiscordId(data.id);
-            } catch {
-                // don't care about this error
-            }
-        }
-
-        // Name, tracker link? 
-        if (isNaN(Number(data)) && typeof data === "string") {
-            try {
-                console.log(3);
-                console.log(data);
-                return await this.playerService.getPlayerByName(data, populate);
-            } catch {
-                // don't care about this error
-            }
-        }
-
-        // MLEID, Discord ID? 
-        if (!isNaN(Number(data))) {
-            try {
-                console.log(4);
-                console.log(data);
-                return await this.playerService.getPlayerByMLEID(data as number);
-            } catch {
-                // don't care about this error
-            }
-            try {
-                console.log(5);
-                console.log(data);
-                return await this.playerService.getPlayerByDiscordId(data as string);
-            } catch {
-                // don't care about this error
-            }
-        }
-    }
-
-    async resolveTeam(data: MleTeamResolvable, populate = false): Promise<Team | undefined> {
-        // Teams are teams
-        if (data instanceof Team) {
-            return data;
-        }
-        if (data instanceof Role || data instanceof GuildChannel) {
-            try {
-                return this.teamService.getTeamByName(data.name);
-            } catch {
-                // don't care about this error
-            }
-        }
-
-        // Name
-        if (isNaN(Number(data)) && typeof data === "string") {
-            try {
-                return this.teamService.getTeamByName(data, populate);
-            } catch {
-                // don't care about this error
-            }
-        }
-
-        // MLEID, Discord ID?
-        if (!isNaN(Number(data))) {
-            try {
-                return this.teamService.getTeamByMLEID(data as number);
-            } catch {
-                // don't care about this error
-            }
-            try {
-                return this.teamService.getTeamByDiscordId(data as string);
-            } catch {
-                // don't care about this error
-            }
-        }
-    }
-
-    async resolvePosition(data: MlePositionResolvable): Promise<FranchiseStaff | undefined> {
+    async resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined> {
         if (typeof data === "string") {
             data = data.toLowerCase();
         }
@@ -185,11 +92,15 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
-    async resolveSlot(data: MleSlotResolvable): Promise<Slot | undefined> {
+    async resolveSlot(data: SlotResolvable): Promise<Slot | undefined> {
         if (typeof data === "string") {
             data = data.toLowerCase();
         }
         switch (data) {
+            case 0:
+            case "none":
+                return Slot.NONE;
+            
             case 1:
             case "a":
             case "playera":

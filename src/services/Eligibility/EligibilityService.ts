@@ -97,8 +97,7 @@ export class EligibilityService implements IEligibilityService {
 
     // TODO: implement this
     async isEligible(player: Player): Promise<boolean> {
-        await this.dls.debug(player.name, "isEligible");
-        return true;
+        return Boolean(player);
         // return await this.getScrimPoints(player) >= 30;
     }
 }

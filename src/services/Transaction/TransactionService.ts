@@ -8,29 +8,33 @@ import {ITeamService} from "../Team/TeamService";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export type Transaction = "LO" | "RELEASE" | "SIGN";
 
 export type ReleaseDestination = "FA" | "RFA" | "Waivers";
 
 export interface ITransactionService {
-    checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string>>;
+    checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string> | undefined>;
 
     signPlayer(player: Player, team: Team, role: Role): Promise<Team>;
 
     releasePlayer(player: Player, type?: ReleaseDestination): Promise<Team>;
 
-    makeOffer(team: Team, player: Player): Promise<ITransactionOffer>;
+    makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer>;
 
     acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
 
-    rejectOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
+    clearOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
 
-    rejectAllOffers(player: Player): Promise<void>;
+    getAllOffers(player: Player): Promise<Array<ITransactionOffer>>;
+
+    clearAllOffers(player: Player): Promise<Array<ITransactionOffer>>;
 }
 
 @injectable()
 export class TransactionService implements ITransactionService {
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.Redis) redis: Redis;
@@ -44,7 +48,7 @@ export class TransactionService implements ITransactionService {
         return `${this.getKey()}:${player.id}`;
     }
 
-    private getOfferKey(player: Player, id: string | number): string {
+    private getOfferKey(player: Player, id: number): string {
         return `${this.getPlayerkey(player)}:${id}`;
     }
 
@@ -55,20 +59,21 @@ export class TransactionService implements ITransactionService {
         return next;
     }
 
-    private async setOffer(key: string, value: ITransactionOffer): Promise<void> {
-        await this.redis.set(key, JSON.stringify(value));
+    private async setOffer(key: string, offer: ITransactionOffer): Promise<void> {
+        await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
+        await this.redis.set(key, JSON.stringify(offer));
     }
 
-    private async getOffer(player: Player, id: string | number): Promise<ITransactionOffer | undefined> {
+    private async getOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         const offer = await this.redis.get(this.getOfferKey(player, id));
-        return offer
-            ? JSON.parse(offer) as ITransactionOffer
-            : undefined;
+        if (offer) {
+            return JSON.parse(offer) as ITransactionOffer;
+        }
     }
 
 
 
-    async checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string>> {
+    async checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string> | undefined> {
         const reasons: Array<string> = [];
         switch (type) {
             case "LO":
@@ -108,7 +113,9 @@ export class TransactionService implements ITransactionService {
                 break;
             }
         }
-        return reasons;
+        return reasons.length
+            ? reasons
+            : undefined;
     }
 
     async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<Team> {        
@@ -135,7 +142,56 @@ export class TransactionService implements ITransactionService {
         return player.team;
     }
 
-    async getOffers(player: Player): Promise<Array<ITransactionOffer>> {
+    async makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer> {
+        const offer: ITransactionOffer = {
+            id: await this.getNewTransactionId(),
+            team: team.name,
+            offerer: offerer.id,
+            signee: signee.id,
+            date: new Date().toUTCString()
+        };
+
+        const errors = await this.checkDestination("SIGN", signee, team);
+        if (errors) {
+            offer.deniedReason = errors;
+            return offer;
+        }
+        else {
+            // save offer to redis
+            await this.setOffer(this.getOfferKey(signee, offer.id), offer);
+            return offer;
+        }
+    }
+
+    // TODO: Need to verify age of offer before finalization
+    async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
+        const offer = await this.getOffer(player, id);
+        if (offer) {
+            const team = await this.teamService.getTeamByName(offer.team);
+            const errors = await this.checkDestination("SIGN", player, team);
+            if (errors) {
+                offer.deniedReason = errors;
+                return offer;
+            }
+            else {
+                // TODO: Need to write a "discern siging role" function
+                await this.signPlayer(player, team, Role.PlayerH);
+                await this.clearOffer(player, offer.id);
+                return offer;
+            }
+        }
+    }
+
+    async clearOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
+        const offer = await this.getOffer(player, id);
+        if (offer) {
+            await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
+            await this.redis.del(this.getOfferKey(player, id));
+            return offer;
+        }
+    }
+
+    async getAllOffers(player: Player): Promise<Array<ITransactionOffer>> {
         return new Promise((resolve) => {
             const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*`});
             const offers: Array<ITransactionOffer> = [];
@@ -156,65 +212,20 @@ export class TransactionService implements ITransactionService {
         });
     }
 
-    async makeOffer(team: Team, player: Player): Promise<ITransactionOffer> {
-        const offer: ITransactionOffer = {
-            id: await this.getNewTransactionId(),
-            team: team.name,
-            player: player.id,
-            date: new Date().toUTCString()
-        };
-
-        const errors = (await this.checkDestination("SIGN", player, team));
-        if (errors) {
-            offer.deniedReason = errors;
-            return offer;
-        }
-        else {
-            // save offer to redis
-            await this.setOffer(this.getOfferKey(player, offer.id), offer);
-            return offer;
-        }
-    }
-
-    // TODO: Need to verify age of offer before finalization
-    async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
-        const offer = await this.getOffer(player, id);
-        if (offer) {
-            const team = await this.teamService.getTeamByName(offer.team);
-            const errors = await this.checkDestination("SIGN", player, team);
-            if (errors.length) {
-                offer.deniedReason = errors;
-                return offer;
-            }
-            else {
-                // TODO: Need to write a "discern siging role" function
-                await this.signPlayer(player, team, Role.PlayerH);
-                await this.rejectAllOffers(player);
-                return offer;
-            }
-        }
-    }
-
-    async rejectOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
-        const offer = await this.getOffer(player, id);
-        if (offer) {
-            await this.redis.del(this.getOfferKey(player, id));
-            return offer;
-        }
-    }
-
-    async rejectAllOffers(player: Player): Promise<void> {
-        const offers = await this.getOffers(player);
+    async clearAllOffers(player: Player): Promise<Array<ITransactionOffer>> {
+        const offers = await this.getAllOffers(player);
         for (const offer of offers) {
-            await this.redis.del(this.getOfferKey(player, offer.id));
+            await this.clearOffer(player, offer.id);
         }
+        return offers;
     }
 }
 
 export interface ITransactionOffer {
     id: number;
     team: string;
-    player: number;
+    offerer: number;
+    signee: number;
     date: string;
     deniedReason?: Array<string>
 }

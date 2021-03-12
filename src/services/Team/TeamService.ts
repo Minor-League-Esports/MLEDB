@@ -6,8 +6,11 @@ import {TYPES} from "../types";
 import {Player} from "../../models/db/Player/Player.type";
 import {League} from "../../models/db/Enums/League";
 import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
-import {Role} from "../../models/db/Enums/Role";
+import {Role as Slot} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
+import {GuildChannel, Role} from "discord.js";
+
+export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
@@ -33,6 +36,8 @@ export interface ITeamService {
     getCaptains(team: Team): Promise<Array<Player>>;
 
     getExtraSalaryCap(team: Team, league: League): Promise<number>;
+
+    resolveTeam(data: TeamResolvable, populate?: Populate<Team>): Promise<Team | undefined>;
 }
 
 @injectable()
@@ -87,7 +92,7 @@ export class TeamService implements ITeamService {
     }
 
     async getPlayers(team: Team, league?: League, includeNonPlaying = false): Promise<Array<Player>> {
-        const players = team.players.getItems().filter(p => p.role !== Role.NONE || includeNonPlaying);
+        const players = team.players.getItems().filter(p => p.role !== Slot.NONE || includeNonPlaying);
         if (league) {
             return players.filter(p => p.league.toLowerCase() === league.toLowerCase());
         } else {
@@ -123,7 +128,6 @@ export class TeamService implements ITeamService {
     async updateTeam(data: TeamInput, name: string): Promise<Team> {
         let team = await this.orm.em.findOneOrFail(Team, {name});
         team = Object.assign(team, data);
-        console.log(team);
         await this.orm.em.persistAndFlush([team]);
         return team;
     }
@@ -132,5 +136,43 @@ export class TeamService implements ITeamService {
         const cap = await this.salaryCapService.getSalaryCapByLeague(league);
         const teamSalary = await this.getTotalSalaryForTeam(team,league);
         return cap - teamSalary;
+    }
+
+    async resolveTeam(data: TeamResolvable, populate = false): Promise<Team | undefined> {
+        // Teams are teams
+        if (data instanceof Team) {
+            return data;
+        }
+        
+        if (data instanceof Role || data instanceof GuildChannel) {
+            try {
+                return this.getTeamByName(data.name);
+            } catch {
+                // don't care about this error
+            }
+        }
+
+        // Name
+        if (isNaN(Number(data)) && typeof data === "string") {
+            try {
+                return this.getTeamByName(data, populate);
+            } catch {
+                // don't care about this error
+            }
+        }
+
+        // MLEID, Discord ID?
+        if (!isNaN(Number(data))) {
+            try {
+                return this.getTeamByMLEID(data as number);
+            } catch {
+                // don't care about this error
+            }
+            try {
+                return this.getTeamByDiscordId(data as string);
+            } catch {
+                // don't care about this error
+            }
+        }
     }
 }

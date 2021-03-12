@@ -13,6 +13,7 @@ import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {ITeamManagementService} from "../../../services/Team/TeamManagementService";
+import {ITeamService} from "../../../services/Team/TeamService";
 import {ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
@@ -25,8 +26,9 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
-    @lazyInject(TYPES.TransactionService) ts: ITransactionService;
+    @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.TeamManagementService) tms: ITeamManagementService;
+    @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
     
     @Command("assign :team :position :mention")
     @Guard(AuthenticationGuard(AuthenticationTier.LO))
@@ -47,14 +49,13 @@ export abstract class TransactionsCommand {
 
         // Parse all the needed args using helper functions
         const [team, position, player] = await Promise.all([
-            this.dhs.resolveTeam(command.args["team"]),
+            this.ts.resolveTeam(command.args["team"]),
             this.dhs.resolvePosition(command.args["position"]),
-            this.dhs.resolvePlayer(command.mentions.users.first() ?? command.args["mention"])
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
         if ([team, position, player].some(e => !e)) {
-            console.log([team, position, player]);
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed("I couldn't figure out some combination of your team / position / mention arguments.")
@@ -106,9 +107,9 @@ export abstract class TransactionsCommand {
 
         // Parse all the needed args using helper functions
         const [team, slot, player] = await Promise.all([
-            this.dhs.resolveTeam(command.args["team"]),
+            this.ts.resolveTeam(command.args["team"]),
             this.dhs.resolveSlot(command.args["slot"]),
-            this.dhs.resolvePlayer(command.mentions.users.first() ?? command.args["mention"])
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
@@ -120,17 +121,17 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const errors = (await this.ts.checkDestination("SIGN", player as Player, team)).join("\n");
+        const errors = await this.transactionService.checkDestination("LO", player as Player, team);
         if (errors) {
             await this.dls.debug("Error while LO signing player.");
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Internal error while attempting to sign player.", errors)
+                await this.des.getGenericEmbed("Internal error while attempting to sign player.", errors.join("\n"))
             );
         }
         else {
             // Ignore undefined because we already checked
-            await this.ts.signPlayer(player as Player, team as Team, slot as Slot);
+            await this.transactionService.signPlayer(player as Player, team as Team, slot as Slot);
 
             // Inform the user of the success.
             await this.dhs.safeDm(
@@ -160,7 +161,7 @@ export abstract class TransactionsCommand {
 
         // Parse all the needed args using helper functions
         const player = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        const signee = await this.dhs.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
         if (!signee) {
             await this.dhs.safeDm(
                 command.author,
@@ -169,31 +170,29 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const offer = await this.ts.makeOffer(player.team, signee);
-        if (offer) {
-            if (offer.deniedReason?.length) {
-                await this.dhs.safeDm(
-                    command.author,
-                    await this.des.getGenericEmbed(
-                        "You are unable to sign this player.",
-                        offer.deniedReason.join("\n"),
-                        signee.league
-                    ));
-            }
-            else {
-                await this.dhs.safeDm(
-                    await this.discordClient.users.fetch(signee.discordId),
-                    await this.des.getGenericEmbed(
-                        `You have been offered an Active Roster position from the ${offer.team}.`,
-                        `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
-                        signee.league
-                    )
-                );
-                await this.dhs.safeDm(
-                    command.author,
-                    await this.des.getGenericEmbed("Offer made.")
-                );
-            }
+        const offer = await this.transactionService.makeOffer(player, signee, player.team);
+        if (offer.deniedReason?.length) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed(
+                    "You are unable to sign this player.",
+                    offer.deniedReason.join("\n"),
+                    signee.league
+                ));
+        }
+        else {
+            await this.dhs.safeDm(
+                await this.discordClient.users.fetch(signee.discordId),
+                await this.des.getGenericEmbed(
+                    `You have been offered an Active Roster position from the ${offer.team}.`,
+                    `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
+                    signee.league
+                )
+            );
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Offer made.")
+            );
         }
     }
 
@@ -215,9 +214,13 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const offer = await this.ts.acceptOffer(player, Number(command.args["code"]));
+        const offer = await this.transactionService.acceptOffer(player, Number(command.args["code"]));
         if (offer) {
+            // if we're at thsi point, this offer needs to be cleared
+            await this.transactionService.clearOffer(player, offer.id);
+            
             if (offer.deniedReason?.length) {
+                // If the offer failed, inform the player.
                 await this.dhs.safeDm(
                     await this.discordClient.users.fetch(player.discordId),
                     await this.des.getGenericEmbed(
@@ -226,16 +229,49 @@ export abstract class TransactionsCommand {
                         player.league
                     )
                 );
+                // Then inform the offerer
+                await this.dhs.safeDm(
+                    await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
+                    await this.des.getGenericEmbed(
+                        `Your Active Roster offer to ${player.name} was rejected for the following reasons.`,
+                        offer.deniedReason.join("\n"),
+                        player.league
+                    )
+                );
             }
             else {
+                // If we succeeded, inform the player.
                 await this.dhs.safeDm(
                     command.author,
                     await this.des.getGenericEmbed(
-                        `You are now an Active Roster player for the ${offer.team}`,
+                        `You are now an Active Roster player for the ${offer.team}.`,
                         undefined,
                         player.league
                     )
                 );
+                // Then inform the offerer
+                await this.dhs.safeDm(
+                    await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
+                    await this.des.getGenericEmbed(
+                        `Your Active Roster offer to ${player.name} was accepted.`,
+                        undefined,
+                        player.league
+                    )
+                );
+
+                // If there are any other currently open offers, yeet them and inform the offerers
+                const offers = await this.transactionService.getAllOffers(player);
+                for (const o of [...offers]) {
+                    await this.dhs.safeDm(
+                        await this.discordClient.users.fetch((await this.ps.getPlayerById(o.offerer)).discordId),
+                        await this.des.getGenericEmbed(
+                            `Your Active Roster offer to ${player.name} was rejected by ${player.name}.`,
+                            undefined,
+                            player.league
+                        )
+                    );
+                    await this.transactionService.clearOffer(player, o.id);
+                }
             }
         }
     }
@@ -257,12 +293,12 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const offer = await this.ts.rejectOffer(player, Number(command.args["code"]));
+        const offer = await this.transactionService.clearOffer(player, Number(command.args["code"]));
         if (offer) {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed(
-                    `You have rejected an Active Roster position on the ${offer.team}`,
+                    `You have rejected an Active Roster position on the ${offer.team}.`,
                     undefined,
                     player.league
                 )
