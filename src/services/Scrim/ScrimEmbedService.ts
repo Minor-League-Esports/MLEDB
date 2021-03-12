@@ -18,6 +18,10 @@ import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimManagerService} from "./ScrimManagerService";
 
 export interface IScrimEmbedService {
+    getOptsFailedToDm(): Promise<IEmbedOpts>;
+
+
+
     getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     getOptsSetupConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
@@ -61,6 +65,13 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+
+    async getOptsFailedToDm(): Promise<IEmbedOpts> {
+        return {
+            title: "I was unable to send you a DM.",
+            desc: "Usually, this means you have disabled DMs from mutual server members.\nUnfortunately, I cannot yet support users with DMs disabled in the scrim funnel.\nPlease enable DMs from mutual server members to play.\n\n`Discord Settings -> Privacy & Safety -> Allow direct messages from server members`"
+        };
+    }
 
     /**
      * SETUP STAGE METHODS
@@ -258,8 +269,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
         if (await this.sis.isFull(scrim)) {
             fields.push({
                 name: "Scrim is full!",
-                text: "This will disappear when the scrim is underway.",
-                inline: true
+                text: "This will disappear when the scrim is underway."
             });
         } else {
             const casualText = scrim.isCasual
@@ -273,8 +283,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
                 : "**Replays required!**";
             fields.push({
                 name: Unicode.ZERO_WIDTH_SPACE,
-                text: [casualText, joinableText, replayText].join("\n"),
-                inline: true
+                text: [casualText, joinableText, replayText].join("\n")
             });
         }
 
@@ -358,16 +367,17 @@ export class ScrimEmbedService implements IScrimEmbedService {
     async getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "Awaiting replays...";
         const fields: Array<IFieldOpts> = [
-            await this.getFieldCurrentOptions(scrim),
             await this.getFieldPendingPlayers(scrim)
         ];
 
         if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            fields.push(await this.getEmbedFieldGameOrder(scrim));
+            fields.push(await this.getFieldGameOrder(scrim));
         } else {
             fields.push(await this.getFieldPendingTeamBlue(scrim));
             fields.push(await this.getFieldPendingTeamOrange(scrim));
         }
+
+        fields.push(await this.getFieldCurrentOptions(scrim));
         
         return {
             title: title,
@@ -382,34 +392,17 @@ export class ScrimEmbedService implements IScrimEmbedService {
             ? "This is a casual scrim, so we **do not** need replays, good luck have fun!"
             : "REMINDER: Always verbally ensure somebody is responsible for saving and uploading replays!\nTo submit replays, DM me with `!qr` to open a submission thread.";
         
-        const fields: Array<IFieldOpts> = [
-            await this.getFieldCurrentOptions(scrim),
-            await this.getFieldPendingPlayers(scrim)
-        ];
-
-        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
-            fields.push(await this.getEmbedFieldGameOrder(scrim));
-        } else {
-            fields.push(await this.getFieldPendingTeamBlue(scrim));
-            fields.push(await this.getFieldPendingTeamOrange(scrim));
-        }
-        
-        fields.push({
-            name: "Lobby Information",
-            text: `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**\n\`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`
-        });
+        const fields: Array<IFieldOpts> = [];
 
         if (playerId === scrim.hostDiscordId) {
             fields.push({
                 name: "You are the scrim creator, so you must create the lobby.",
-                text: "Feel free to contact the members of this scrim once you have created the lobby.",
-                inline: true
+                text: "Feel free to contact the members of this scrim once you have created the lobby."
             });
         } else {
             fields.push({
                 name: "The scrim creator is making the lobby now.",
-                text: "You should be able to join shortly.",
-                inline: true
+                text: "You should be able to join shortly."
             });
         }
 
@@ -417,10 +410,25 @@ export class ScrimEmbedService implements IScrimEmbedService {
         if (player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)) {
             fields.push({
                 name: "You have a PC account, please save replays!",
-                text: "Remember to always verbally ensure somebody is going to save and upload replays!",
-                inline: true
+                text: "Remember to always verbally ensure somebody is going to save and upload replays!"
             });
         }
+
+        fields.push(await this.getFieldPendingPlayers(scrim));
+
+        if (scrim.scrimType === ScrimType.ROUND_ROBIN) {
+            fields.push(await this.getFieldGameOrder(scrim));
+        } else {
+            fields.push(await this.getFieldPendingTeamBlue(scrim));
+            fields.push(await this.getFieldPendingTeamOrange(scrim));
+        }
+
+        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push({
+            name: "Lobby Information",
+            text: `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**\n\`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`,
+            inline: true
+        });
 
         return {
             title: title,
@@ -471,7 +479,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
         };
     }
 
-    private async getEmbedFieldGameOrder(scrim: ScrimInternal): Promise<IFieldOpts> {
+    private async getFieldGameOrder(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Game Order",
             text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}`

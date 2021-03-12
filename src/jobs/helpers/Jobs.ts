@@ -3,4 +3,5 @@ export enum Jobs {
     RFA = "rfa",
     SCRIMS = "scrims",
     REPORT_CARD = "report_card",
+    ELIGIBILITY = "eligibility",
 }
