@@ -1,12 +1,15 @@
-import {injectable} from "inversify";
+import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
-import { Role } from "../../models/db/Enums/Role";
-import {LeagueEmojis, TeamEmojis} from "../../models/internal/Emojis";
+import {Role} from "../../models/db/Enums/Role";
+import {LeagueEmoji} from "../../models/internal/Emojis";
+import {MikroORM, Populate} from "@mikro-orm/core";
+import {TYPES} from "../types";
+import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 
 
 export interface LeagueMetaInfo {
-    color:string;
-    badge:string;
+    color: string;
+    badge: string;
 }
 
 export type LeagueMetaInfos = {
@@ -16,19 +19,29 @@ export type LeagueMetaInfos = {
 
 export interface IBrandingService {
     getMLELogoLink(): Promise<string>;
+
     getColorByLeague(leagueName: League): Promise<string>;
+
     getMLEColors(): Promise<string>;
-    getLeagueBadge(leagueName: League): Promise <string>;
+
+    getLeagueBadge(leagueName: League): Promise<string>;
+
     getRandomFooter(): Promise<string>;
-    toProperCase(input:string): Promise<string>;
-    teamSyntax(input:string): Promise<string>;
-    roleSyntax(input:string): Promise<string>;
-    toLeagueEmoji(input:string): Promise<string>;
-    toTeamEmoji(input:string): Promise<string>;
+
+    toProperCase(input: string): Promise<string>;
+
+    teamSyntax(input: string): Promise<string>;
+
+    roleSyntax(input: string): Promise<string>;
+
+    toLeagueEmoji(league: League): Promise<LeagueEmoji>;
+
+    getTeamBranding(teamName: string): Promise<TeamBranding>;
 }
 
 @injectable()
 export class BrandingService implements IBrandingService {
+    @inject(TYPES.ORM) orm: MikroORM;
     leagueMeta: LeagueMetaInfos;
     footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
         "THIS IS ROCKET LEAGUE.",
@@ -136,18 +149,20 @@ export class BrandingService implements IBrandingService {
         "Riz drinks beanless coffee",
         "You're gonna have to give me a sec..."
     ]
+
     constructor() {
         this.leagueMeta =
-        {
-            [League.UNKNOWN]:{color: "#C2C2C2", badge:"https://i.imgur.com/6anH1sI.png"},
-            [League.FOUNDATION]: {color: "#4EBEEC", badge:"https://i.imgur.com/309BXja.png"},
-            [League.ACADEMY]:{color: "#0085fa", badge:"https://i.imgur.com/6WAJR4f.png"},
-            [League.CHAMPION]:{color: "#7E55CE", badge:"https://i.imgur.com/fstWYDV.png"},
-            [League.MASTER]:{color: "#d10056", badge:"https://i.imgur.com/P09DO4i.png"},
-            [League.PREMIER]:{color: "#E2B22D", badge:"https://i.imgur.com/mtiIj3f.png"}
-        };
+            {
+                [League.UNKNOWN]: {color: "#C2C2C2", badge: "https://i.imgur.com/6anH1sI.png"},
+                [League.FOUNDATION]: {color: "#4EBEEC", badge: "https://i.imgur.com/309BXja.png"},
+                [League.ACADEMY]: {color: "#0085fa", badge: "https://i.imgur.com/6WAJR4f.png"},
+                [League.CHAMPION]: {color: "#7E55CE", badge: "https://i.imgur.com/fstWYDV.png"},
+                [League.MASTER]: {color: "#d10056", badge: "https://i.imgur.com/P09DO4i.png"},
+                [League.PREMIER]: {color: "#E2B22D", badge: "https://i.imgur.com/mtiIj3f.png"}
+            };
 
     }
+
     async getColorByLeague(leagueName: League): Promise<string> {
         return (this.leagueMeta)[leagueName].color;
     }
@@ -165,14 +180,14 @@ export class BrandingService implements IBrandingService {
     }
 
     async getRandomFooter(): Promise<string> {
-        return (this.footer)[Math.floor(Math.random()*this.footer.length)];
+        return (this.footer)[Math.floor(Math.random() * this.footer.length)];
     }
 
     async teamSyntax(input: string): Promise<string> {
-        if(input == "WW"){
+        if (input == "WW") {
             return "Wavier Wire";
         }
-        if(input == "FA"){
+        if (input == "FA") {
             return "Free Agent";
         } else {
             return this.toProperCase(input);
@@ -182,12 +197,12 @@ export class BrandingService implements IBrandingService {
     async roleSyntax(input: string): Promise<string> {
         // Get the string values of the Role enum
         const values: string[] = Object.keys(Role).map(key => Role[key as keyof typeof Role]);
-        if(values.includes(input)){
-            if(input === "NONE"){
+        if (values.includes(input)) {
+            if (input === "NONE") {
                 return "None";
             }
-            const role = await this.toProperCase(input.slice(0,input.length-1));
-            const letter = input.slice(input.length-1);
+            const role = await this.toProperCase(input.slice(0, input.length - 1));
+            const letter = input.slice(input.length - 1);
             return `${role} ${letter}`;
         } else {
             // this should never happen
@@ -196,7 +211,9 @@ export class BrandingService implements IBrandingService {
     }
 
     async toProperCase(input: string): Promise<string> {
-        return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
+        return input.replace(/\w\S*/g, function (txt) {
+            return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+        });
     }
 
 
@@ -208,26 +225,20 @@ export class BrandingService implements IBrandingService {
      * @param input
      */
 
-    async toLeagueEmoji(input: string): Promise<string> {
-        console.log("toLeagueEmoji has received" + input);
-        input = input.toUpperCase();
-        if (["FL", "FOUNDATION", "FOUNDATION LEAGUE"].indexOf(input) >=0){
-            return LeagueEmojis.FL_EM.toString();
-        }
-        else if (["AL", "ACADEMY", "ACADEMY LEAGUE"].indexOf(input) >=0) {
-            return LeagueEmojis.AL_EM.toString();
-        }
-        else if (["CL", "CHAMPION", "CHAMPION LEAGUE"].indexOf(input) >=0){
-            return LeagueEmojis.CL_EM.toString();
-        }
-        else if (["ML", "MASTER", "MASTER LEAGUE"].indexOf(input)>=0) {
-            return LeagueEmojis.ML_EM.toString();
-        }
-        else if (["PL", "PREMIER", "PREMIER LEAGUE"].indexOf(input) >=0){
-            return LeagueEmojis.PL_EM.toString();
-        }
-        else {
-            return "";
+    async toLeagueEmoji(input: League): Promise<LeagueEmoji> {
+        switch(input) {
+            case League.FOUNDATION:
+                return LeagueEmoji.FOUNDATION;
+            case League.ACADEMY:
+                return LeagueEmoji.ACADEMY;
+            case League.CHAMPION:
+                return LeagueEmoji.CHAMPION;
+            case League.MASTER:
+                return LeagueEmoji.MASTER;
+            case League.PREMIER:
+                return LeagueEmoji.PREMIER;
+            default:
+                return LeagueEmoji.UNKNOWN;
         }
     }
 
@@ -238,107 +249,7 @@ export class BrandingService implements IBrandingService {
      * Team Emojis in Emoji.ts
      * @param input
      */
-    async toTeamEmoji(input: string): Promise<string>{
-        input = input.toUpperCase();
-        if (["AVIATOR", "AVIATORS"].indexOf(input) >=0){
-            return TeamEmojis.AVIATORS_EM.toString();
-        }
-        else if (["BEAR", "BEARS"].indexOf(input) >=0){
-            return TeamEmojis.BEARS_EM.toString();
-        }
-        else if (["BLIZZARD", "BLIZARD"].indexOf(input) >=0){
-            return TeamEmojis.BLIZZARD_EM.toString();
-        }
-        else if (["BULLS", "BULL"].indexOf(input) >=0){
-            return TeamEmojis.BULLS_EM.toString();
-        }
-        else if (["THE BEST TEAM", "COMETS"].indexOf(input) >=0){
-            return TeamEmojis.COMETS_EM.toString();
-        }
-        else if (["DEMO", "DEMOS", "DEMOLITION"].indexOf(input) >=0){
-            return TeamEmojis.DEMOLITION_EM.toString();
-        }
-        else if (["DODGERS", "DODGER", "TEAM WITH THE WORST NAME"].indexOf(input) >=0){
-            return TeamEmojis.DODGERS_EM.toString();
-        }
-        else if (["DUCK", "DUCKS", "GOOSE"].indexOf(input) >=0){
-            return TeamEmojis.DUCKS_EM.toString();
-        }
-        else if (["ECLIPSE", "TOTAL ECLIPSE OF MY HEART"].indexOf(input) >=0){
-            return TeamEmojis.ECLIPSE_EM.toString();
-        }
-        else if (["ELITE", "1337", "TEAM PRESUMPTION"].indexOf(input) >=0){
-            return TeamEmojis.ELITE_EM.toString();
-        }
-        else if (["EXPRESS" || "CHOO CHOO" || "THE TEAM THAT CAN THE TEAM THAT CAN"].indexOf(input) >=0){
-            return TeamEmojis.EXPRESS_EM.toString();
-        }
-        else if(["FREE AGENT", "FA", "WILLIAM WALLACE"].indexOf(input) >= 0){
-            return TeamEmojis.FREEAGENT_EM.toString();
-        }
-        else if (["FLAMES", "FLAMEZ", "THATS HOT - PARIS HILTON"].indexOf(input) >=0){
-            return TeamEmojis.FLAMES_EM.toString();
-        }
-        else if (["FOXES", "FOX", "MEGAN", "FABULOUS MR."].indexOf(input) >=0){
-            return TeamEmojis.FOXES_EM.toString();
-        }
-        else if (["HAWKS", "HAWK"].indexOf(input) >=0){
-            return TeamEmojis.HAWKS_EM.toString();
-        }
-        else if (["HIVE", "HIVES", "BZZZZ"].indexOf(input) >=0){
-            return TeamEmojis.HIVE_EM.toString();
-        }
-        else if (["HURRICANES", "KATRINA", "CANES"].indexOf(input) >=0){
-            return TeamEmojis.HURRICANES_EM.toString();
-        }
-        else if (["JETS", "PLANES", "NOT SHARKS"].indexOf(input) >=0){
-            return TeamEmojis.JETS_EM.toString();
-        }
-        else if (["KNIGHTS", "NIGHTS", "KNIGHT"].indexOf(input) >=0){
-            return TeamEmojis.KNIGHTS_EM.toString();
-        }
-        else if (["LIGHTNING", "NOT THUNDER", "ZZZTT OWWW"].indexOf(input) >=0){
-            return TeamEmojis.LIGHTNING_EM.toString();
-        }
-        else if (["OUTLAWS", "NON-LAW ABIDING CITIZENS", "BANDITS", "POLITICIANS"].indexOf(input) >=0){
-            return TeamEmojis.OUTLAWS_EM.toString();
-        }
-        else if (["PANDAS", "PANDA"].indexOf(input) >=0){
-            return TeamEmojis.PANDAS_EM.toString();
-        }
-        else if (["PIRATES", "WATER-TYPE OUTLAWS"].indexOf(input) >=0){
-            return TeamEmojis.PIRATES_EM.toString();
-        }
-        else if (["PUFFINS", "PUFFIN", "PASSIN"].indexOf(input) >=0){
-            return TeamEmojis.PUFFINS_EM.toString();
-        }
-        else if (["RHINOS", "RHINO", "UGLY UNICORNS"].indexOf(input) >=0){
-            return TeamEmojis.RHINOS_EM.toString();
-        }
-        else if (["SABRES", "BIG CATS", "NOT SWORDS"].indexOf(input) >=0){
-            return TeamEmojis.SABRES_EM.toString();
-        }
-        else if (["SHADOW", "DARKNESS"].indexOf(input) >=0){
-            return TeamEmojis.SHADOW_EM.toString();
-        }
-        else if (["SHARKS", "NOT JETS", "DENTISTS OF THE SEA"].indexOf(input) >=0){
-            return TeamEmojis.SHARKS_EM.toString();
-        }
-        else if(["SPARTANS", "ROMAN CITIZEN", "THE MIGHTY BESANDALED"].indexOf(input) >=0){
-            return TeamEmojis.SPARTANS_EM.toString();
-        }
-        else if (["SPECTRE", "GHOSTS", "OooOOOOOooOOo"].indexOf(input) >=0){
-            return TeamEmojis.SPECTRE_EM.toString();
-        }
-        else if (["TYRANTS", "DINOSAURS", "JURASSIC PARK REJECTS"].indexOf(input) >=0){
-            return TeamEmojis.TYRANTS_EM.toString();
-        }
-        else if (["WIZARDS", "GANDALF", "HARRY", "FIZBAN THE FABULOUS"].indexOf(input) >=0){
-            return TeamEmojis.WIZARDS_EM.toString();
-        }
-        else if (["WOLVES", "DOGGO 1.0", "BALL CHASERS"].indexOf(input) >=0){
-            return TeamEmojis.WOLVES_EM.toString();
-        }
-        else return "";
+    async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding> {
+        return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
     }
 }

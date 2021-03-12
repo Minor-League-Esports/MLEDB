@@ -172,7 +172,7 @@ export abstract class FranchiseCommand {
         if(!teamNameValid){
             return;
         }
-        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"], ["franchiseManager"]);
         const player: (Player | undefined) = team.franchiseManager;
 
         if (player == undefined){

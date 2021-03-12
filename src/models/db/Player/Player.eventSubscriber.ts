@@ -8,6 +8,7 @@ import {TYPES} from "../../../services/types";
 import {GraphQLError} from "graphql";
 import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
+import {League} from "../Enums/League";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -33,12 +34,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
-
-
-        const oldTeam = args.changeSet?.originalEntity?.team;
-        const newTeam = args.changeSet?.entity?.team?.name;
-
-        if (oldTeam && newTeam && oldTeam !== newTeam) {
+        if (args?.changeSet?.payload.team) {
+            const newTeam = args.changeSet?.entity?.team?.name;
             if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
                 throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
             }
@@ -50,27 +47,53 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const history = PlayerHistory.create(args.entity);
         const em = args.em.fork(false, false);
         em.nativeInsert(history);
-        const playerName = args.changeSet?.originalEntity?.name;
+
+
         const playerDiscordId = args.changeSet?.originalEntity?.discordId;
+        const oldLeague: League = args.changeSet?.originalEntity?.league;
+        const oldLeagueEmoji = await this.brandingService.toLeagueEmoji(oldLeague);
+
+        const getEmoji = async (newTeam: string): Promise<string> => {
+            if (newTeam && !["RFA", "FA", "Waivers"].includes(newTeam)) {
+                return (await this.brandingService.getTeamBranding(newTeam)).discordEmojiId;
+            } else {
+                return ":money_with_wings:";
+            }
+        };
+
         const oldTeam = args.changeSet?.originalEntity?.team;
-        const oldTeamLogo = await this.brandingService.toTeamEmoji(oldTeam);
-        const newTeam = args.changeSet?.entity?.team?.name;
-        const oldLeague = args.changeSet?.originalEntity?.league;
-        const oldLeagueLogo = await this.brandingService.toLeagueEmoji(oldLeague.toString());
-        const newLeague = args.changeSet?.entity.league;
+        const oldTeamEmoji: string = await getEmoji(oldTeam);
 
+        if (args?.changeSet?.payload?.team) {
+            // Team has changed
+            const newTeam = args.changeSet.payload.team;
+            const newTeamEmoji: string = await getEmoji(newTeam);
 
-        if (oldTeam && newTeam && oldTeam !== newTeam) {
-            //Branding here due to if statement confirming new is defined
-            const newTeamLogo = await this.brandingService.toTeamEmoji(newTeam);
-            console.log(`<@${playerDiscordId}> ${playerName}'s team has been changed from ${oldTeam} ${oldTeamLogo} to ${newTeam} ${newTeamLogo}`);
-            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueLogo}${oldTeamLogo}${newTeamLogo} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`);
+            let message = "";
+            // `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`
+            switch (newTeam) {
+                case "RFA":
+                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on RFA.`;
+                    break;
+                case "FA":
+                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been released to FA.`;
+                    break;
+                case "Waivers":
+                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on the Waiver Wire.`;
+                    break;
+                default:
+                    message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`;
+                    break;
+            }
+            await this.transactionNotificationService.updateTransactionChannel(message);
         }
-        if (oldLeague && newLeague && oldLeague !== newLeague) {
-            //Branding here due to if statement confirming that new is defined
-            const newLeagueLogo = await this.brandingService.toLeagueEmoji(newLeague.toString());
-            console.log(`<@${playerDiscordId}> (${playerName})'s league has been changed from ${oldLeague} ${oldLeagueLogo} to ${newLeague} ${newLeagueLogo}`);
-            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueLogo}${newLeagueLogo}${oldTeamLogo} <@${playerDiscordId}> has been ranked out and will be moved to :money_with_wings:Free Agency:money_with_wings:`);
+
+
+        if (args?.changeSet?.payload?.league) {
+            // Team has changed
+            const newLeague: League = args.changeSet?.entity.league;
+            const newLeagueEmoji = await this.brandingService.toLeagueEmoji(newLeague);
+            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueEmoji}${newLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has moved from ${oldLeagueEmoji} to ${newLeagueEmoji}`);
         }
 
     }

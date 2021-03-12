@@ -33,6 +33,10 @@ export class LeagueBranding extends BaseEntity {
 
     @Property()
     @Field(()=> String)
-    badgeIMGLink: string;
+    badgeImgLink: string;
+
+    @Property({nullable: true})
+    @Field(()=> String, {nullable: true})
+    discordEmojiId: string;
 
 }
