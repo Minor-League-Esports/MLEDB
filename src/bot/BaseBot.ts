@@ -2,7 +2,7 @@ import {ArgsOf, On} from "@typeit/discord";
 import {PlayerInput} from "../models/db/Player/Player.inputs";
 import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
-import {ITransactionService} from "../services/Team/TransactionService";
+import {ITransactionService} from "../services/Transaction/TransactionService";
 import {IPlayerService} from "../services/Player/PlayerService";
 
 export abstract class BaseBot {

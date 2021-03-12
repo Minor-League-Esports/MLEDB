@@ -4,7 +4,7 @@ import {Player} from "../../models/db/Player/Player.type";
 import {Role} from "../../models/db/Enums/Role";
 import {TYPES} from "../types";
 import {IPlayerService} from "../Player/PlayerService";
-import {ITeamService} from "./TeamService";
+import {ITeamService} from "../Team/TeamService";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 
 
