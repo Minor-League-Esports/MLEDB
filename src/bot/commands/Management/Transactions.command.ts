@@ -16,7 +16,7 @@ import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {ITeamManagementService} from "../../../services/Team/TeamManagementService";
 import {ITeamService} from "../../../services/Team/TeamService";
-import {ITransactionService} from "../../../services/Transaction/TransactionService";
+import {ITransactionOffer, ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import { RequestContextGuard } from "../../guards/RequestContextGuard";
@@ -174,7 +174,7 @@ export abstract class TransactionsCommand {
         */
 
         // Parse all the needed args using helper functions
-        const player = await this.ps.getPlayerByDiscordId(command.author.id, true);
+        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
         const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
         if (!signee) {
             await this.dhs.safeDm(
@@ -184,8 +184,8 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const offer = await this.transactionService.makeOffer(player, signee, player.team);
-        if (offer.deniedReason?.length) {
+        const offer = await this.transactionService.makeOffer(offerer, signee, offerer.team);
+        if (offer.deniedReason) {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed(
@@ -243,10 +243,10 @@ export abstract class TransactionsCommand {
         }
         
         const staffThatCanRelease = {
-            [team.franchiseManager?.id ?? '']: FranchiseStaff.FRANCHISE_MANAGER,
-            [team.generalManager?.id ?? '']: FranchiseStaff.GENERAL_MANAGER,
-            [team.standardAssistantGeneralManager?.id ?? '']: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
-            [team.doublesAssistantGeneralManager?.id ?? '']: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+            [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
         };
         const authorPosition = staffThatCanRelease[author.id];
 
@@ -288,7 +288,7 @@ export abstract class TransactionsCommand {
 
         let isConfirmed = false;
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            console.log('Reaction: ', reaction.emoji.name);
+            console.log("Reaction: ", reaction.emoji.name);
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
@@ -326,8 +326,10 @@ export abstract class TransactionsCommand {
 
         confirmationCollector.start();
 
-        confirmationMessage.react(Unicode.CHECKMARK_GREEN);
-        confirmationMessage.react(Unicode.CANCEL);
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
     }
 
     @Command("accept :code")
@@ -342,7 +344,7 @@ export abstract class TransactionsCommand {
         Deny any other open transactions.
         */
         
-        const player = await this.ps.getPlayerByDiscordId(command.author.id);
+        const player = await this.ps.getPlayerByDiscordId(command.author.id, ["team"]);
         if (!command.args["code"] || isNaN(command.args["code"])) {
             await this.dhs.safeDm(
                 command.author,
@@ -351,62 +353,29 @@ export abstract class TransactionsCommand {
             return;
         }
 
+        // If fail to hit an offer, send them a DM listing their offers, or saying they have none. 
+        // Otherwise, process the command.
         const offer = await this.transactionService.acceptOffer(player, Number(command.args["code"]));
-        if (offer) {
+        if (!offer) {
+            await this.dmPlayerOffers(command, player);
+            return;
+        }
+        else {
             // if we're at thsi point, this offer needs to be cleared
             await this.transactionService.clearOffer(player, offer.id);
             
-            if (offer.deniedReason?.length) {
-                // If the offer failed, inform the player.
-                await this.dhs.safeDm(
-                    await this.discordClient.users.fetch(player.discordId),
-                    await this.des.getGenericEmbed(
-                        `You are unable to accept an offer from the ${offer.team} for the following reasons.`,
-                        offer.deniedReason.join("\n"),
-                        player.league
-                    )
-                );
-                // Then inform the offerer
-                await this.dhs.safeDm(
-                    await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
-                    await this.des.getGenericEmbed(
-                        `Your Active Roster offer to ${player.name} was rejected for the following reasons.`,
-                        offer.deniedReason.join("\n"),
-                        player.league
-                    )
-                );
+            if (offer.deniedReason) {
+                await this.dmSigneeDenied(offer, player);
+                await this.dmOffererDenied(offer, player);
             }
             else {
-                // If we succeeded, inform the player.
-                await this.dhs.safeDm(
-                    command.author,
-                    await this.des.getGenericEmbed(
-                        `You are now an Active Roster player for the ${offer.team}.`,
-                        undefined,
-                        player.league
-                    )
-                );
-                // Then inform the offerer
-                await this.dhs.safeDm(
-                    await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
-                    await this.des.getGenericEmbed(
-                        `Your Active Roster offer to ${player.name} was accepted.`,
-                        undefined,
-                        player.league
-                    )
-                );
+                await this.dmSigneeAccepted(offer, player);
+                await this.dmOffererAccepted(offer, player);
 
                 // If there are any other currently open offers, yeet them and inform the offerers
                 const offers = await this.transactionService.getAllOffers(player);
                 for (const o of [...offers]) {
-                    await this.dhs.safeDm(
-                        await this.discordClient.users.fetch((await this.ps.getPlayerById(o.offerer)).discordId),
-                        await this.des.getGenericEmbed(
-                            `Your Active Roster offer to ${player.name} was rejected by ${player.name}.`,
-                            undefined,
-                            player.league
-                        )
-                    );
+                    await this.dmOffererRejection(o, player);
                     await this.transactionService.clearOffer(player, o.id);
                 }
             }
@@ -433,13 +402,104 @@ export abstract class TransactionsCommand {
             return;
         }
 
+        // If fail to hit an offer, send them a DM listing their offers, or saying they have none. 
+        // Otherwise, process the command.
         const offer = await this.transactionService.clearOffer(player, Number(command.args["code"]));
-        if (offer) {
+        if (!offer) {
+            await this.dmPlayerOffers(command, player);
+        }
+        else {
+            await this.dmSigneeRejection(offer, player);
+            await this.dmOffererRejection(offer, player);
+        }
+    }
+
+    async dmSigneeAccepted(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch(player.discordId),
+            await this.des.getGenericEmbed(
+                `You are now an Active Roster player for the ${offer.team}.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmOffererAccepted(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
+            await this.des.getGenericEmbed(
+                `${player.name} has ACCEPTED your Active Roster offer.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmSigneeRejection(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch(player.discordId),
+            await this.des.getGenericEmbed(
+                `You have REJECTED an Active Roster position on the ${offer.team}.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmOffererRejection(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
+            await this.des.getGenericEmbed(
+                `${player.name} has REJECTED your Active Roster offer.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmSigneeDenied(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch(player.discordId),
+            await this.des.getGenericEmbed(
+                `You are unable to accept an offer from the ${offer.team} for the following reasons.`,
+                offer.deniedReason?.join("\n"),
+                player.league
+            )
+        );
+    }
+
+    async dmOffererDenied(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
+            await this.des.getGenericEmbed(
+                `${player.name} was unable to accept your Active Roster offer for the following reasons.`,
+                offer.deniedReason?.join("\n"),
+                player.league
+            )
+        );
+    }
+
+    async dmPlayerOffers(command: CommandMessage, player: Player): Promise<void> {
+        const offers = await this.transactionService.getAllOffers(player);
+        if (!offers.length) {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed(
-                    `You have rejected an Active Roster position on the ${offer.team}.`,
+                    "You do not have any open offers.",
                     undefined,
+                    player.league
+                )
+            );
+        }
+        else {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed(
+                    "You did not provide a valid transaction code.\nHere is a list of your open Active Roster offers.",
+                    `${offers
+                        .map(e => `\`CODE: ${e.id.toString().padStart(5)}\` **${e.team}** *made at ${e.date}*`)
+                        .join("\n\n") + "\n\nRun `!accept [code]` to accept an offer.\nRun `!reject [code]` to deny any offer."}`,
                     player.league
                 )
             );

@@ -15,11 +15,11 @@ export type Transaction = "LO" | "RELEASE" | "SIGN";
 export type ReleaseDestination = "FA" | "RFA" | "Waivers";
 
 export interface ITransactionService {
-    verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string | undefined> | undefined>;
+    verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
 
-    signPlayer(player: Player, team: Team, role: Role): Promise<Team>;
+    signPlayer(player: Player, team: Team, role: Role): Promise<void>;
 
-    releasePlayer(player: Player, type?: ReleaseDestination): Promise<Team>;
+    releasePlayer(player: Player, type?: ReleaseDestination): Promise<void>;
 
     makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer>;
 
@@ -73,7 +73,7 @@ export class TransactionService implements ITransactionService {
 
 
 
-    async verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string | undefined> | undefined> {
+    async verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
         const promises: Array<Promise<string | undefined>> = [];
         switch (type) {
             case "LO":
@@ -100,12 +100,32 @@ export class TransactionService implements ITransactionService {
             }
         }
 
-        return promises.length
-            ? Promise.all(promises)
-            : undefined;
+        let errors = await Promise.all(promises);
+
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log(errors);
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+
+        errors = errors.filter(e => e);
+
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log(errors);
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+        console.log("||||||||||||||||||||||||");
+
+        if (errors.length) {
+            return errors as Array<string>;
+        }
     }
 
-    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<Team> {        
+    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {        
         const playerInput = new PlayerInput();
         const team = player.team;
 
@@ -114,19 +134,15 @@ export class TransactionService implements ITransactionService {
 
         await this.playerService.updatePlayer(playerInput,player.id);
         await team.players.loadItems();
-
-        return (await this.playerService.getPlayerById(player.id)).team;
     }
 
-    async signPlayer(player: Player, team: Team, role: Role): Promise<Team> {        
+    async signPlayer(player: Player, team: Team, role: Role): Promise<void> {        
         const playerInput = new PlayerInput();
         playerInput.team = team.name;
         playerInput.role = role;
 
         await this.playerService.updatePlayer(playerInput, player.id);
         await team.players.loadItems();
-
-        return (await this.playerService.getPlayerById(player.id)).team;
     }
 
     async makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer> {
@@ -140,7 +156,7 @@ export class TransactionService implements ITransactionService {
 
         const errors = await this.verifyTransaction("SIGN", signee, team);
         if (errors) {
-            offer.deniedReason = errors.filter(e => e) as Array<string>;
+            offer.deniedReason = errors;
             return offer;
         }
         else {
@@ -152,10 +168,10 @@ export class TransactionService implements ITransactionService {
     async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         const offer = await this.getOffer(player, id);
         if (offer) {
-            const team = await this.teamService.getTeamByName(offer.team);
+            const team = await this.teamService.getTeamByName(offer.team, ["players"]);
             const errors = await this.verifyTransaction("SIGN", player, team, new Date(offer.date));
             if (errors) {
-                offer.deniedReason = errors.filter(e => e) as Array<string>;
+                offer.deniedReason = errors;
                 return offer;
             }
             else {
