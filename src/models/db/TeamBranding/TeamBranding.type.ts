@@ -39,5 +39,9 @@ export class TeamBranding extends BaseEntity {
 
     @Property()
     @Field(()=> String)
-    logoIMGLink: string;
+    logoImgLink: string;
+
+    @Property({nullable: true})
+    @Field(()=> String, {nullable: true})
+    discordEmojiId: string;
 }
