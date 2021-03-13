@@ -8,7 +8,6 @@ export interface ILeagueService {
 @injectable()
 export class LeagueService implements ILeagueService {
     resolveLeague(leagueName: string): League {
-        // TODO: Change to use enum fanciness @0c370t
         switch (leagueName.toUpperCase()) {
             case "FL":
             case "FOUNDATION":

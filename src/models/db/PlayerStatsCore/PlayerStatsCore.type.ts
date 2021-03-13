@@ -4,11 +4,13 @@ import {PlayerStatsCoreInput} from "./PlayerStatsCore.inputs";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Player} from "../Player/Player.type";
 import {Color} from "../Enums/Color";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerStatsCore {
+export class PlayerStatsCore extends BaseEntity{
     constructor(input?: PlayerStatsCoreInput) {
+        super();
         /*
             Assign all values from your CreatePlayerStatsCoreInput here
         */
@@ -61,7 +63,7 @@ export class PlayerStatsCore {
     @Field(() => Boolean)
     mvp: boolean;
 
-    @Property()
+    @Property({columnType: "real"})
     @Field(() => Number)
     mvpr: number;
 

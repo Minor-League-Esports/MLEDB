@@ -89,7 +89,7 @@ export interface BallchasingApiPlayerStatsPositioning {
     avg_distance_to_ball: number;
     avg_distance_to_ball_possession: number;
     avg_distance_to_ball_no_possession: number;
-    avg_distance_to_mates: number;
+    avg_distance_to_mates?: number;
     time_defensive_third: number;
     time_neutral_third: number;
     time_offensive_third: number;
@@ -126,7 +126,7 @@ export interface BallchasingApiPlayerStats {
 export interface BallchasingApiPlayer {
     start_time: number;
     end_time: number;
-    name: string;
+    name?: string;
     id: BallchasingApiPlayerId;
     mvp: boolean;
     car_id: number;
@@ -253,8 +253,8 @@ export interface BallchasingApiResponse {
     match_type: string;
     team_size: number;
 
-    playlist_id: string;
-    playlist_name: string;
+    playlist_id?: string;
+    playlist_name?: string;
 
     duration: number;
     overtime: boolean;

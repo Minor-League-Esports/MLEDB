@@ -4,13 +4,15 @@ import {PlayerAccountInput} from "./PlayerAccount.inputs";
 import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
 import { PsyonixApiResult } from "../PsyonixApiResult/PsyonixApiResult.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["platformId", "platform"]})
 @Unique({properties: ["tracker"]})
-export class PlayerAccount {
+export class PlayerAccount extends BaseEntity{
     constructor(input: PlayerAccountInput) {
+        super();
         /*
             Assign all values from your CreatePlayerAccountInput here
         */

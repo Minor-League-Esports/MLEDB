@@ -1,12 +1,11 @@
 import {InputType, Field, registerEnumType} from "type-graphql";
 
 export enum ScrimType {
-    COMPETITIVE = "COMPETITIVE",
-    CASUAL = "CASUAL",
+    BEST_OF = "BEST_OF",
     ROUND_ROBIN = "ROUND_ROBIN"
 }
 
-export function scrimTypeToString(scrimType: ScrimType): string { 
+export function scrimTypeToString(scrimType: ScrimType): string {
     return scrimType.toLowerCase().replace(/_/g, " ");
 }
 

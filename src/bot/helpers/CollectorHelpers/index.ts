@@ -47,6 +47,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    max?: number
     opts?: CollectorHelperOptions;
 }
 
@@ -55,6 +56,7 @@ export interface CollectorFunctionInputArgs {
     timeout?: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
+    max?: number;
 }
 
-export type CollectorFinalFunction = (messages: Map<string, Message>) => any;
+export type CollectorFinalFunction = (messages: Map<string, Message>) => Promise<any>;

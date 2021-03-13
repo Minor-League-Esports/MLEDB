@@ -1,10 +1,15 @@
-import {injectable} from "inversify";
+import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
-import { Role } from "../../models/db/Enums/Role";
+import {Role} from "../../models/db/Enums/Role";
+import {LeagueEmoji} from "../../models/internal/Emojis";
+import {MikroORM, Populate} from "@mikro-orm/core";
+import {TYPES} from "../types";
+import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
+
 
 export interface LeagueMetaInfo {
-    color:string;
-    badge:string;
+    color: string;
+    badge: string;
 }
 
 export type LeagueMetaInfos = {
@@ -14,17 +19,29 @@ export type LeagueMetaInfos = {
 
 export interface IBrandingService {
     getMLELogoLink(): Promise<string>;
+
     getColorByLeague(leagueName: League): Promise<string>;
+
     getMLEColors(): Promise<string>;
-    getLeagueBadge(leagueName: League): Promise <string>;
+
+    getLeagueBadge(leagueName: League): Promise<string>;
+
     getRandomFooter(): Promise<string>;
-    toProperCase(input:string): Promise<string>;
-    teamSyntax(input:string): Promise<string>;
-    roleSyntax(input:string): Promise<string>;
+
+    toProperCase(input: string): Promise<string>;
+
+    teamSyntax(input: string): Promise<string>;
+
+    roleSyntax(input: string): Promise<string>;
+
+    toLeagueEmoji(league: League): Promise<LeagueEmoji>;
+
+    getTeamBranding(teamName: string): Promise<TeamBranding>;
 }
 
 @injectable()
 export class BrandingService implements IBrandingService {
+    @inject(TYPES.ORM) orm: MikroORM;
     leagueMeta: LeagueMetaInfos;
     footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
         "THIS IS ROCKET LEAGUE.",
@@ -71,24 +88,81 @@ export class BrandingService implements IBrandingService {
         "What a save!",
         "Whew.",
         "Whoops...",
-        "Ping Maple if you see this",
         "There is one horse in one horse",
         "Healthcare is a human right",
         "gg",
-        "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu"
+        "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu",
+        "Bunger.",
+        "Free Sleeg",
+        "See ball hit ball. Boost > Ball",
+        "Wait...What's that? That's Kunics Flying backward. It's a double touch into your own net. BOONICS!",
+        "Plus ultra!",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "You're Awesome and amazing.",
+        "Chat disabled for 3 second(s).",
+        "What the flip-reset did you just half-flipping say about me, you little Plat? I’ll have you know I graduated top of my rank in the Grand Champ, and I have over 300 confirmed demos.",
+        "Sleegi's bathwater is only costs $99.99!",
+        "Ready for take off, enjoy the flight.",
+        "I’ll hit the brakes, he’ll fly right by",
+        "Faking. Faking. Faking.",
+        "Slippery Sleegi",
+        "If you see this, @adi in MLE general.",
+        "Hey! You! I'm stuck in here! Send help!",
+        "Working my way to Bronze!",
+        "Did you ever hear the Tragedy of Darth Plagueis the wise? I thought not. It's not a story the Jedi would tell you. It's a Sith legend. Darth Plagueis was a Dark Lord of the Sith, he flip reset at will",
+        "Only the cheeziest of cheez's can out pizza the hut.",
+        "It's big brain time",
+        "“And I suggest you let that one marinate.”",
+        "Please release me from this prison that is EMILIO.",
+        "Flip resets are temporary, replays are forever.",
+        "What do you need?",
+        "Roses are red, Violets are blue, inputting stats...., beep bop bop boop",
+        "You miss 100% of the shots you let your teammate take",
+        "MLE League Ops is the best!",
+        "Trans Rights!",
+        "Fool me once, strike one. Fool me twice, strike three.",
+        "According to all known laws of aviation, there is no way that a bee should be able to fly",
+        "Gotta catch em' all!",
+        "B++ was here",
+        "Only Allstate can protect you from Mayhem like me",
+        "Big Boy Bach",
+        "Looks worse than it was",
+        "“A shot straight to the Man! The Myth! The Legend! His teammates help him to his feet. No! They raise him for one more. He did it! Deathman scores! He ascended through the air like a defensive angel!”",
+        "Lars is cute",
+        "#ForGolden",
+        "TrailBlaiser",
+        "Quack, knitt was here!",
+        "Hey guys, it's me, Soda",
+        "Follow my twitter @rolo_johnson",
+        "That Rexton guy? Absolute cutie patootie.",
+        "The cake is a lie.",
+        "There are no bugs, there are only unintended features.,",
+        "¿Frij whare skej?",
+        "Scrimmies!",
+        "🦶🦶🦶🦶🦶🦶🦶🦶",
+        "Underpromise, Overdeliver. Dev Team. (Check out #dev-team-app)",
+        "EMILIO 💖 EMILIA",
+        "Is your kid a baby goat?",
+        "The Crucifixion of Morality is an image of sixty-nine horseshoe crab men and a alpaca. The alpaca is striking a menacing pose. The sixty-nine horseshoe crab men are burning.",
+        "Excel is not a real database",
+        "Nice roster, bro",
+        "Riz drinks beanless coffee",
+        "You're gonna have to give me a sec..."
     ]
+
     constructor() {
         this.leagueMeta =
-        {
-            [League.UNKNOWN]:{color: "#C2C2C2", badge:"https://i.imgur.com/6anH1sI.png"},
-            [League.FOUNDATION]: {color: "#4EBEEC", badge:"https://i.imgur.com/309BXja.png"},
-            [League.ACADEMY]:{color: "#0085fa", badge:"https://i.imgur.com/6WAJR4f.png"},
-            [League.CHAMPION]:{color: "#7E55CE", badge:"https://i.imgur.com/fstWYDV.png"},
-            [League.MASTER]:{color: "#d10056", badge:"https://i.imgur.com/P09DO4i.png"},
-            [League.PREMIER]:{color: "#E2B22D", badge:"https://i.imgur.com/mtiIj3f.png"}
-        };
+            {
+                [League.UNKNOWN]: {color: "#C2C2C2", badge: "https://i.imgur.com/6anH1sI.png"},
+                [League.FOUNDATION]: {color: "#4EBEEC", badge: "https://i.imgur.com/309BXja.png"},
+                [League.ACADEMY]: {color: "#0085fa", badge: "https://i.imgur.com/6WAJR4f.png"},
+                [League.CHAMPION]: {color: "#7E55CE", badge: "https://i.imgur.com/fstWYDV.png"},
+                [League.MASTER]: {color: "#d10056", badge: "https://i.imgur.com/P09DO4i.png"},
+                [League.PREMIER]: {color: "#E2B22D", badge: "https://i.imgur.com/mtiIj3f.png"}
+            };
 
     }
+
     async getColorByLeague(leagueName: League): Promise<string> {
         return (this.leagueMeta)[leagueName].color;
     }
@@ -106,14 +180,14 @@ export class BrandingService implements IBrandingService {
     }
 
     async getRandomFooter(): Promise<string> {
-        return (this.footer)[Math.floor(Math.random()*this.footer.length)];
+        return (this.footer)[Math.floor(Math.random() * this.footer.length)];
     }
 
     async teamSyntax(input: string): Promise<string> {
-        if(input == "WW"){
+        if (input == "WW") {
             return "Wavier Wire";
         }
-        if(input == "FA"){
+        if (input == "FA") {
             return "Free Agent";
         } else {
             return this.toProperCase(input);
@@ -123,12 +197,12 @@ export class BrandingService implements IBrandingService {
     async roleSyntax(input: string): Promise<string> {
         // Get the string values of the Role enum
         const values: string[] = Object.keys(Role).map(key => Role[key as keyof typeof Role]);
-        if(values.includes(input)){
-            if(input === "NONE"){
+        if (values.includes(input)) {
+            if (input === "NONE") {
                 return "None";
             }
-            const role = await this.toProperCase(input.slice(0,input.length-1));
-            const letter = input.slice(input.length-1);
+            const role = await this.toProperCase(input.slice(0, input.length - 1));
+            const letter = input.slice(input.length - 1);
             return `${role} ${letter}`;
         } else {
             // this should never happen
@@ -137,7 +211,45 @@ export class BrandingService implements IBrandingService {
     }
 
     async toProperCase(input: string): Promise<string> {
-        return input.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
+        return input.replace(/\w\S*/g, function (txt) {
+            return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+        });
     }
 
+
+    /**
+     * Takes string and compares to League names
+     * Returns string for Discord Emoji of league with that name
+     * Case Insensitive, Takes FullName and Abbreviations
+     * League Emojis in Emoji.ts
+     * @param input
+     */
+
+    async toLeagueEmoji(input: League): Promise<LeagueEmoji> {
+        switch(input) {
+            case League.FOUNDATION:
+                return LeagueEmoji.FOUNDATION;
+            case League.ACADEMY:
+                return LeagueEmoji.ACADEMY;
+            case League.CHAMPION:
+                return LeagueEmoji.CHAMPION;
+            case League.MASTER:
+                return LeagueEmoji.MASTER;
+            case League.PREMIER:
+                return LeagueEmoji.PREMIER;
+            default:
+                return LeagueEmoji.UNKNOWN;
+        }
+    }
+
+    /**
+     * Takes string and compares string to team names
+     * Returns string for Discord to pull emoji of that team name
+     * Case Insensitive
+     * Team Emojis in Emoji.ts
+     * @param input
+     */
+    async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding> {
+        return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
+    }
 }

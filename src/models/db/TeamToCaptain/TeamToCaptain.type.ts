@@ -4,12 +4,14 @@ import {TeamToCaptainInput} from "./TeamToCaptain.inputs";
 import {Player} from "../Player/Player.type";
 import {Team} from "../Team/Team.type";
 import {League} from "../Enums/League";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["team", "league"]})
-export class TeamToCaptain {
+export class TeamToCaptain extends BaseEntity{
     constructor(input: TeamToCaptainInput) {
+        super();
         /*
             Assign all values from your CreateTeamToCaptainInput here
         */
@@ -24,8 +26,9 @@ export class TeamToCaptain {
     id: number;
 
     @Field(() => Player, {nullable: true})
-    @OneToOne( {entity: () => Player, nullable: true})
-    player: Player;
+    @OneToOne({entity: () => Player, nullable: true})
+    player?: Player | undefined;
+
 
     @Field(() => Team)
     @ManyToOne(() => Team)

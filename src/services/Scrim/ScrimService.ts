@@ -3,6 +3,7 @@ import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {ScrimInput, ScrimQuery} from "../../models/db/Scrim/Scrim.inputs";
 import {TYPES} from "../types";
 import {MikroORM, Populate} from "@mikro-orm/core";
+import {Player} from "../../models/db/Player/Player.type";
 
 
 export interface IScrimService {
@@ -15,6 +16,8 @@ export interface IScrimService {
     createScrim(data: ScrimInput): Promise<Scrim>;
 
     updateScrim(data: ScrimInput, id: number): Promise<Scrim>;
+
+    getPlayersFromScrim(id: number): Promise<Array<Player>>;
 }
 
 @injectable()
@@ -35,15 +38,28 @@ export class ScrimService implements IScrimService {
     }
 
     async createScrim(data: ScrimInput): Promise<Scrim> {
-        const playerStats = new Scrim(data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+        const scrim = new Scrim(data);
+        await this.orm.em.persistAndFlush([scrim]);
+        return scrim;
     }
 
     async updateScrim(data: ScrimInput, id: number): Promise<Scrim> {
-        let playerStats = await this.orm.em.findOneOrFail(Scrim, {id});
-        playerStats = Object.assign(playerStats, data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+        let scrim = await this.orm.em.findOneOrFail(Scrim, {id});
+        scrim = Object.assign(scrim, data);
+        await this.orm.em.persistAndFlush([scrim]);
+        return scrim;
+    }
+
+    async getPlayersFromScrim(id: number): Promise<Array<Player>> {
+        const scrim = await this.getScrimById(id, true);
+        const players: Array<Player> = [];
+        for (const replay of scrim.series.replays) {
+            for (const pcs of replay.playerCoreStats) {
+                if (!players.find(e => e.id === pcs.player.id)) {
+                    players.push(pcs.player);
+                }
+            }
+        }
+        return players;
     }
 }

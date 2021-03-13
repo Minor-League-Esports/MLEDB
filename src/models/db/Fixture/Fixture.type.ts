@@ -4,12 +4,14 @@ import {FixtureInput} from "./Fixture.inputs";
 import {Team} from "../Team/Team.type";
 import {Match} from "../Match/Match.type";
 import {Series} from "../Series/Series.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
 @Unique({properties: ["home", "away", "match"]})
-export class Fixture {
+export class Fixture extends BaseEntity{
     constructor(input: FixtureInput) {
+        super();
         /*
             Assign all values from your CreateFixtureInput here
         */

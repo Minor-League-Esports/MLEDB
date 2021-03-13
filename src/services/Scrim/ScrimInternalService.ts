@@ -1,10 +1,10 @@
-import {Client, DMChannel, Emoji, Message, MessageReaction, Snowflake, TextChannel, User} from "discord.js";
+import {Client, DMChannel, Message, MessageReaction, Snowflake, TextChannel, User} from "discord.js";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Mode, modeToInt} from "../../models/db/Enums/Mode";
 import {Player} from "../../models/db/Player/Player.type";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
+import {Collected, RawCollected, ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {ScrimType} from "../../models/db/Enums/ScrimType";
 import {BallchasingUploadResponse} from "../Ballchasing/BallchasingService";
@@ -14,14 +14,15 @@ import {ISeriesReplayService} from "../SeriesReplay/SeriesReplayService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
+import {Unicode} from "../../models/db/Enums/Unicode";
+import {Platform} from "../../models/db/Enums/Platform";
+import {BallchasingApiResponse} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
+import {Color} from "../../models/db/Enums/Color";
+import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 
-/**
- * Any function that saves the scrim in redis will return a boolean indicating if the save was successful.
- * In a few cases, we use this to determine how we respond to the player.
- * For consistency, I made all functions that touch redis return a boolean,
- * even though we don't necessarily use it every time.
- */
 export interface IScrimInternalService {
+
     setState(scrim: ScrimInternal, state: ScrimState): Promise<boolean>;
 
     /**
@@ -32,8 +33,27 @@ export interface IScrimInternalService {
     /**
      * Set a cancel reason.
      * Any state change will check this field and force-quit the scrim if it exists.
+     * If there is already a cancel reason, this will not overwrite it unless specified to do so.
      */
-    setCancel(scrim: ScrimInternal, reason: string): Promise<boolean>;
+    setCancelReason(scrim: ScrimInternal, reason: string, overwrite?: boolean): Promise<boolean>;
+
+    /**
+     * Collect a reaction and save it to the scrim.
+     * Reciprocate the reaction so later reactions are more user-friendly.
+     * Optionally try to delete the reaction.
+     */
+    collectReaction(scrim: ScrimInternal, remove?: boolean): (reaction: MessageReaction, user: User) => Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Collect a message and save it to the scrim.
+     * Optionally try to delete the message.
+     */
+    collectMessage(scrim: ScrimInternal, remove?: boolean): (message: Message) => Promise<CollectorHelperFunctionOutput>;
+
+    /**
+     * Called on new scrims to safely apply default settings.
+     */
+    applySettings(scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean>;
 
     /**
      * Used to confirm a couple of steps in the scrim funnel.
@@ -79,14 +99,14 @@ export interface IScrimInternalService {
 
     setCreatedTime(scrim: ScrimInternal): Promise<boolean>;
 
-    getCreatedTime(scrim: ScrimInternal): Promise<string>;
+    hasTimedOut(scrim: ScrimInternal): Promise<boolean>;
 
     getAuthor(scrim: ScrimInternal): Promise<Player>;
 
     /**
      * Returns every player in the scrim.
      */
-    getPlayers(scrim: ScrimInternal): Promise<Array<Player>>;
+    getPlayers(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Array<Player>>;
 
     /**
      * Return true if casual, otherwise ensure all leagues match.
@@ -97,6 +117,8 @@ export interface IScrimInternalService {
      * Returns true if the player is queued in the provided scrim.
      */
     isQueued(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    getHost(scrim: ScrimInternal, populate?: boolean | string[]): Promise<Player>;
 
     addPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
 
@@ -117,6 +139,8 @@ export interface IScrimInternalService {
      * Use this instead of removePlayer() because this will ensure the team is also removed.
      */
     removeTeamAndPlayersByPlayer(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    hasPcPlayer(scrim: ScrimInternal): Promise<boolean>;
 
     isFull(scrim: ScrimInternal): Promise<boolean>;
 
@@ -142,36 +166,60 @@ export interface IScrimInternalService {
     getTeamOrange(scrim: ScrimInternal): Promise<Array<Player>>;
 
     /**
-     * Checks scrim.mode and returns the number of games accordingly.
-     * This ignores scrim.numGames unless scrim.mode dictates that the author can choose the number of games.
+     * Prepends scrim.numGames with "Series of" or "Best of" according to scrim.scrimType.
      */
-    getNumGames(scrim: ScrimInternal): Promise<number>;
+    getNumGamesString(scrim: ScrimInternal): Promise<string>;
 
-    setNumGames(scrim: ScrimInternal, number: number): Promise<boolean>;
+    setIsCasualIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
+
+    setNumGamesIfLegal(scrim: ScrimInternal, number: number): Promise<boolean>;
 
     /**
      * ScrimType can't be changed if the mode is set to SOLO.
      */
-    setTypeIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
+    setTypeAndNumGamesIfLegal(scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean>;
 
     /**
      * Mode can't be SOLO if the ScrimType is not casual.
      */
-    setModeIfLegal(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
+    setModeAndNumGamesIfLegal(scrim: ScrimInternal, mode: Mode): Promise<boolean>;
 
     setIsHostedIfLegal(scrim: ScrimInternal, bool: boolean): Promise<boolean>;
+
+    setHost(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    /**
+     * We only need a new host if the current host is no longer on the player list, and the scrim is not hosted by the author.
+     */
+    setRandomHostIfNeeded(scrim: ScrimInternal): Promise<boolean>;
 
     setLeagueIfLegal(scrim: ScrimInternal, league: League): Promise<boolean>;
 
     getNumSpots(scrim: ScrimInternal): Promise<number>;
 
+    setDevMode(scrim: ScrimInternal): Promise<boolean>;
+
     getSpotsRemaining(scrim: ScrimInternal): Promise<number>;
+
+    setExpectedReplayCount(scrim: ScrimInternal, num: number): Promise<boolean>;
+
+    setSubmitter(scrim: ScrimInternal, player: Player): Promise<boolean>;
+
+    getSubmitter(scrim: ScrimInternal): Promise<Player | undefined>;
+
+    getNumReplays(scrim: ScrimInternal): Promise<number>;
 
     pushReplayUploadResponses(scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean>;
 
     getReplayUploadResponses(scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>>;
 
     hasUploadedAllReplays(scrim: ScrimInternal): Promise<boolean>;
+
+    pushReplayDownloadResponses(scrim: ScrimInternal, responses: Array<BallchasingApiResponse>): Promise<boolean>;
+
+    getReplayDownloadResponses(scrim: ScrimInternal): Promise<Array<BallchasingApiResponse>>;
+
+    hasDownloadedAllReplays(scrim: ScrimInternal): Promise<boolean>;
 
     setSeriesReplays(scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean>;
 
@@ -181,25 +229,34 @@ export interface IScrimInternalService {
 
     addReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
 
-    removeReplaysCollected(scrim: ScrimInternal, count: number): Promise<boolean>;
+    setResetReplaysReason(scrim: ScrimInternal, reason: string): Promise<boolean>;
 
     resetReplays(scrim: ScrimInternal): Promise<boolean>;
+
+    setReplaysVerified(scrim: ScrimInternal, bool?: boolean): Promise<boolean>;
 
     /**
      * Uses the ScrimManagerService to create random lobby information.
      */
     generateLobbyInfo(scrim: ScrimInternal): Promise<boolean>;
 
-    setLobbyName(scrim: ScrimInternal, name: string): Promise<boolean>;
+    getCollected(scrim: ScrimInternal): Promise<Array<Collected>>;
 
-    setLobbyPass(scrim: ScrimInternal, pass: string): Promise<boolean>;
+    pushCollected(scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean>;
+
+    clearCollected(scrim: ScrimInternal): Promise<boolean>;
 
     /**
-     * Allow players to requeue after replays are collected.
-     * This way players can continue to queue if we're waiting on Ballchasing.
-     * TODO: Actually implement this.
+     * Get an array of IReplayTeams, showing who was BLUE and ORANGE for each replay.
      */
-    isRequeueAllowed(scrim: ScrimInternal): Promise<boolean>;
+    getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
+
+    setBaseScrimPoints(scrim: ScrimInternal): Promise<boolean>;
+
+    getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>>;
+
+    getPlayerRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>>;
+
 
 
     // These are all the messages we use to find scrims with snowflakes.
@@ -220,23 +277,17 @@ export interface IScrimInternalService {
 
     clearPingsMessage(scrim: ScrimInternal): Promise<boolean>;
 
-    setLobbyMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
-
-    getLobbyMessage(scrim: ScrimInternal): Promise<Message | undefined>;
-
     setPendingMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getPendingMessage(scrim: ScrimInternal): Promise<Message | undefined>;
 
+    setReplayMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
+
+    getReplayMessage(scrim: ScrimInternal): Promise<Message | undefined>;
+
     setReplayErrorMessage(scrim: ScrimInternal, message: Message): Promise<boolean>;
 
     getReplayErrorMessage(scrim: ScrimInternal): Promise<Message | undefined>;
-
-    getCollected(scrim: ScrimInternal): Promise<Collected>;
-
-    setCollected(scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean>;
-    
-    clearCollected(scrim: ScrimInternal): Promise<boolean>;
 }
 
 @injectable()
@@ -249,48 +300,101 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
-        if (scrim.state === state) {
-            return false;
-        }
+        scrim.lastState = scrim.state;
         scrim.state = state;
-        return await this.scrimManagerService.saveScrim(scrim);
+
+        if (scrim.lastState === ScrimState.FULL) {
+            scrim.filledAt = new Date();
+        }
+        return true;
     }
 
     clean = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.isDirty = false;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
-    setCancel = async (scrim: ScrimInternal, reason: string): Promise<boolean> => {
-        scrim.cancel = reason;
-        return await this.scrimManagerService.saveScrim(scrim);
+    setCancelReason = async (scrim: ScrimInternal, reason: string, overwrite = false): Promise<boolean> => {
+        if (!scrim.cancelReason ||
+            (scrim.cancelReason && overwrite)) {
+            scrim.cancelReason = reason;
+        }
+        return true;
+    }
+
+    collectReaction = (scrim: ScrimInternal, remove = true) => async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
+        if (remove && reaction.message.channel.type !== "dm") {
+            reaction.users.remove(user.id);
+        }
+
+        // If the bot hasn't reacted with this emoji
+        if (this.discordClient.user && !reaction.users.cache.get(this.discordClient.user.id)) {
+            // and the emoji is one we know of
+            for (const unicode of Object.values(Unicode)) {
+                if (unicode === `${reaction.emoji.name}`) {
+                    // try to reciprocate the reaction
+                    reaction.message.react(reaction.emoji.name)
+                        .catch(e =>
+                            this.dls.reportException(e, `${scrim.state} Error reciprocating reaction`)
+                        );
+                    break;
+                }
+            }
+        }
+
+        await this.pushCollected(scrim, reaction, user);
+        return [CollectorHelperExitStatus.WAIT];
+    }
+
+    collectMessage = (scrim: ScrimInternal, remove = true) => async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+        if (remove && message.deletable) {
+            message.delete();
+        }
+
+        await this.pushCollected(scrim, undefined, undefined, message);
+        return [CollectorHelperExitStatus.WAIT];
+    }
+
+    applySettings = async (scrim: ScrimInternal, settings: ScrimSettings): Promise<boolean> => {
+        if (Object.prototype.hasOwnProperty.call(settings, "isCasual")) {
+            await this.setIsCasualIfLegal(scrim, settings.isCasual);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "scrimType")) {
+            await this.setTypeAndNumGamesIfLegal(scrim, settings.scrimType);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "mode")) {
+            await this.setModeAndNumGamesIfLegal(scrim, settings.mode);
+            scrim.mode = settings.mode;
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
+            await this.setNumGamesIfLegal(scrim, settings.numGames);
+        }
+        if (Object.prototype.hasOwnProperty.call(settings, "isHosted")) {
+            await this.setIsHostedIfLegal(scrim, settings.isHosted);
+        }
+
+        return true;
     }
 
     setCollectConfirmationFrom = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
         scrim.collectConfirmationFrom = players.map(e => e.discordId);
         scrim.hasConfirmed = [];
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getCollectConfirmationFrom = async (scrim: ScrimInternal): Promise<Array<Player> | undefined> => {
         if (scrim.collectConfirmationFrom.length) {
-            try {
-                return await Promise.all(
-                    scrim.collectConfirmationFrom.map(e => this.playerService.getPlayerByDiscordId(e))
-                );
-            } catch (e) {
-                await this.dls.reportException(e, "Failed to getCollectConfirmationFrom");
-                return;
-            }
+            return await Promise.all(
+                scrim.collectConfirmationFrom.map(e => this.playerService.getPlayerByDiscordId(e))
+            );
         }
     }
     collectConfirmation = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         if (!scrim.collectConfirmationFrom.includes(player.discordId)) {
-            await this.dls.debug(`${player.discordId}`, "DEBUG: collectConfirmation | Could not find this discordId in the collectConfirmationFrom list");
             return false;
         }
         scrim.collectConfirmationFrom = scrim.collectConfirmationFrom.filter(e => e !== player.discordId);
         scrim.hasConfirmed.push(player.discordId);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     clearCollectConfirmationFrom = async (scrim: ScrimInternal): Promise<boolean> => {
         if (!scrim.collectConfirmationFrom.length) {
@@ -298,48 +402,51 @@ export class ScrimInternalService implements IScrimInternalService {
         }
         scrim.collectConfirmationFrom = [];
         scrim.hasConfirmed = [];
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     setLastReactor = async (scrim: ScrimInternal, snowflake: Snowflake): Promise<boolean> => {
         scrim.lastReactor = snowflake;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     clearLastReactor = async (scrim: ScrimInternal): Promise<boolean> => {
         delete scrim.lastReactor;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     setCollectPingsFrom = async (scrim: ScrimInternal, player: Player, asTeam = true): Promise<boolean> => {
         scrim.collectPingsFrom = player.discordId;
         scrim.collectPingsAsTeam = asTeam;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getCollectPingsFrom = async (scrim: ScrimInternal): Promise<Player | undefined> => {
         if (scrim.collectPingsFrom) {
-            try {
-                return await this.playerService.getPlayerByDiscordId(scrim.collectPingsFrom);
-            } catch (e) {
-                await this.dls.reportException(e, "Failed to getCollectPingsFrom");
-                return;
-            }
+            return await this.playerService.getPlayerByDiscordId(scrim.collectPingsFrom);
         }
     }
     clearCollectPingsFrom = async (scrim: ScrimInternal): Promise<boolean> => {
         delete scrim.collectPingsFrom;
         delete scrim.collectPingsAsTeam;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     setCreatedTime = async (scrim: ScrimInternal): Promise<boolean> => {
-        scrim.createdTime = new Date().toDateString();
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    getCreatedTime = async (scrim: ScrimInternal): Promise<string> => {
-        return scrim.createdTime;
+        scrim.createdTime = new Date();
+        return true;
     }
 
-    getAuthor = async (scrim: ScrimInternal): Promise<Player> => {
+    hasTimedOut = async (scrim: ScrimInternal): Promise<boolean> => {
+        // If the scrim has been filled for 2 hours, it has timed out
+        if (scrim.filledAt && await this.isFull(scrim)) {
+            if ((+new Date()) > (+new Date(scrim.filledAt) + (scrim.filledAtTimeOut))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    getAuthor = async (scrim: ScrimInternal): Promise<Player> => { 
         return await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
     }
 
@@ -347,34 +454,38 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.playerDiscordIds.includes(player.discordId);
     }
 
-    getPlayers = async (scrim: ScrimInternal): Promise<Array<Player>> => {
+    getHost = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Player> => { 
+        return this.playerService.getPlayerByDiscordId(scrim.hostDiscordId, populate);
+    }
+
+    getPlayers = async (scrim: ScrimInternal, populate: boolean | string[] = false): Promise<Array<Player>> => {
         return await Promise.all(
-            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))
+            scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e, populate))
         );
     }
 
     isLeagueAllowedToJoin = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
-        if (scrim.scrimType === ScrimType.CASUAL) {return true;}
+        if (scrim.isCasual) {return true;}
         else {return player.league === scrim.league;}
     }
 
     addPlayer = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         scrim.isDirty = true;
         scrim.playerDiscordIds.push(player.discordId);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     addPlayers = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
         scrim.isDirty = true;
         scrim.playerDiscordIds.push(...(players.map(p => p.discordId)));
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     removePlayer = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
         scrim.isDirty = true;
         scrim.playerDiscordIds.splice(scrim.playerDiscordIds.indexOf(player.discordId), 1);
         await this.scrimManagerService.purgeScrimBySnowflake(player.discordId);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     removePlayers = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
@@ -382,7 +493,7 @@ export class ScrimInternalService implements IScrimInternalService {
         const playerIds = players.map(p => p.discordId);
         scrim.playerDiscordIds = scrim.playerDiscordIds.filter(e => !playerIds.includes(e));
         await Promise.all(playerIds.map(async e => this.scrimManagerService.purgeScrimBySnowflake(e)));
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     addPlayersAsTeamIfLegal = async (scrim: ScrimInternal, players: Array<Player>): Promise<boolean> => {
@@ -415,6 +526,18 @@ export class ScrimInternalService implements IScrimInternalService {
         }
     }
 
+    hasPcPlayer = async (scrim: ScrimInternal): Promise<boolean> => { 
+        const playersAndHost = [...await this.getPlayers(scrim, ["accounts"]), await this.getHost(scrim, ["accounts"])];
+        for (const player of playersAndHost) { 
+            const bool = Boolean(player.accounts.getItems()
+                .find(e => e.platform === Platform.STEAM || e.platform === Platform.EPIC));
+            if (bool) { 
+                return true;
+            }
+        }
+        return false;
+    }
+
     isFull = async (scrim: ScrimInternal): Promise<boolean> => {
         return (await this.getSpotsRemaining(scrim)) <= 0;
     }
@@ -436,8 +559,7 @@ export class ScrimInternalService implements IScrimInternalService {
         switch (scrim.scrimType) {
             // Set any pre-arranged teams randomly as team1 and team2.
             // For each vacancy on each team, shuffle the player list and find the first player with no team.
-            case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE: {
+            case ScrimType.BEST_OF: {
                 const team1 = (Math.round(Math.random()) ? scrim.teams.shift() : scrim.teams.pop()) ?? [];
                 const team2 = scrim.teams.pop() ?? [];
                 for (const team of [team1, team2]) {
@@ -452,7 +574,7 @@ export class ScrimInternalService implements IScrimInternalService {
                 break;
             }
         }
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     generateGameOrder = async (scrim: ScrimInternal): Promise<boolean> => {
@@ -496,188 +618,504 @@ export class ScrimInternalService implements IScrimInternalService {
             }
         }
 
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     getTeamBlue = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[0].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[0] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
     getTeamOrange = async (scrim: ScrimInternal): Promise<Array<Player>> => {
         return Promise.all(
-            scrim.teams[1].map(e => this.playerService.getPlayerByDiscordId(e))
+            (scrim.teams[1] || []).map(e => this.playerService.getPlayerByDiscordId(e))
         );
     }
 
-    getNumGames = async (scrim: ScrimInternal): Promise<number> => {
-        switch (scrim.scrimType) {
-            case ScrimType.ROUND_ROBIN:
-                switch (scrim.mode) {
-                    case Mode.STANDARD:
-                        return 4;
-
-                    case Mode.SOLO:
-                    case Mode.DOUBLES:
-                    default:
-                        return 3;
-                }
-
-            case ScrimType.CASUAL:
-            case ScrimType.COMPETITIVE:
-            default:
-                return scrim.numGames;
-        }
+    getNumGamesString = async (scrim: ScrimInternal): Promise<string> => {
+        return `${scrim.scrimType === ScrimType.ROUND_ROBIN ? "Series of" : "Best of"} ${scrim.numGames}`;
     }
 
-    setNumGames = async (scrim: ScrimInternal, num: number): Promise<boolean> => {
+    setNumGamesIfLegal = async (scrim: ScrimInternal, num: number): Promise<boolean> => {
         if (scrim.numGames === num) {
             return false;
         }
+        // Type validations
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF:
+                if (scrim.isCasual &&
+                    num % 2 === 1) {
+                    break;
+                }
+                else if ([5, 7].includes(num)) {
+                    break;
+                }
+                return false;
+            
+            case ScrimType.ROUND_ROBIN:
+                if (scrim.mode === Mode.DOUBLES &&
+                    num === 3) {
+                    break;
+                }
+                if (scrim.mode === Mode.STANDARD &&
+                    num === 4) {
+                    break;
+                }
+                return false;
+        }
+
         scrim.isDirty = true;
         scrim.numGames = num;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true; 
     }
 
-    setTypeIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
+    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
+        if (scrim.isCasual === bool) { 
+            return false;
+        }
+
+        // Set the boolean first because later validations require it
+        scrim.isDirty = true;
+        scrim.isCasual = bool;
+
+        // Competitive validations
+        if (!bool) {
+            // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
+            if (scrim.mode === Mode.SOLO) {
+                await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
+            }
+            if (scrim.scrimType === ScrimType.BEST_OF &&
+                ![5, 7].includes(scrim.numGames)) {
+                await this.setNumGamesIfLegal(scrim, 5);
+            }
+
+            // Set the league if this isn't hosted
+            if (!scrim.isHostedByAuthor) {
+                const author = await this.getAuthor(scrim);
+                await this.setLeagueIfLegal(scrim, author.league);
+            }
+        }
+        else {
+            // Casual scrims have no league.
+            await this.setLeagueIfLegal(scrim, League.UNKNOWN);
+        }
+
+        return true;
+    }
+
+    setTypeAndNumGamesIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
         if (scrim.scrimType === scrimType) {
             return false;
         }
-        if (scrimType === ScrimType.COMPETITIVE &&
-            !(await this.seasonService.getCurrentSeason())) {
-            return false;
-        }
-        if (scrim.mode === Mode.SOLO) {
-            return false;
+        // Type validations
+        switch (scrimType) { 
+            case ScrimType.BEST_OF:
+                // Force casual if this is Best Of and off-season
+                if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
+                    await this.setIsCasualIfLegal(scrim, false);
+                }
+                break;
+            
+            case ScrimType.ROUND_ROBIN:
+                // Force doubles if this is Round Robin and Solos
+                if (scrim.mode === Mode.SOLO) { 
+                    await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
+                }
+                break;
         }
 
         scrim.isDirty = true;
         scrim.scrimType = scrimType;
-        return await this.scrimManagerService.saveScrim(scrim);
+        switch (scrim.scrimType) {
+            // If this is Best Of, and we have an even amount of games, 
+            // or this is competitive and we have a non-Bo5/Bo7,
+            // set numGames to 5.
+            case ScrimType.BEST_OF:
+                if (scrim.numGames % 2 !== 1 ||
+                    (!scrim.isCasual && ![5, 7].includes(scrim.numGames))) {
+                    return await this.setNumGamesIfLegal(scrim, 5);
+                }
+                return false;
+
+            // If this is round robin, ensure numGames is 3 or 4
+            case ScrimType.ROUND_ROBIN:
+                if (scrim.mode === Mode.DOUBLES) {
+                    return await this.setNumGamesIfLegal(scrim, 3);
+                }
+                else if (scrim.mode === Mode.STANDARD) {
+                    return await this.setNumGamesIfLegal(scrim, 4);
+                }
+                else {
+                    return false;
+                }
+
+            default:
+                return false;
+        }
     }
 
-    setModeIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
+    setModeAndNumGamesIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
         if (scrim.mode === mode) {
             return false;
         }
-        if (mode === Mode.SOLO &&
-            scrim.scrimType !== ScrimType.CASUAL) {
-            return false;
+        // Force Casual and Best Of if Mode is SOLOS
+        if (mode === Mode.SOLO) { 
+            await this.setIsCasualIfLegal(scrim, true);
+            await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.BEST_OF);
         }
+
         scrim.isDirty = true;
         scrim.mode = mode;
-        return await this.scrimManagerService.saveScrim(scrim);
+
+        // ScrimType validations
+        switch (scrim.scrimType) { 
+            case ScrimType.ROUND_ROBIN:
+                if (mode === Mode.DOUBLES) {
+                    await this.setNumGamesIfLegal(scrim, 3);
+                }
+                if (mode === Mode.STANDARD) {
+                    await this.setNumGamesIfLegal(scrim, 4);
+                }
+                break;
+            
+            case ScrimType.BEST_OF:
+                if (!scrim.isCasual &&
+                    ![5, 7].includes(scrim.numGames)) { 
+                    await this.setNumGamesIfLegal(scrim, 5);
+                }
+                break;
+        }
+        
+        return true;
     }
 
     setIsHostedIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => {
-        if (scrim.isHosted === bool ||
+        if (scrim.isHostedByAuthor === bool ||
             !scrim.authorCanHost) {
             return false;
         }
+        // If we're switching to hosted, remove the author as a player
+        // Otherwise, add the author as a player and set the league to their league
+        const author = await this.getAuthor(scrim);
+        if (bool) {
+            await this.removePlayer(scrim, author);
+        }
+        else { 
+            if (!await this.isQueued(scrim, author)) {
+                await this.addPlayer(scrim, author);
+            }
+            await this.setLeagueIfLegal(scrim, author.league);
+        }
         scrim.isDirty = true;
-        scrim.isHosted = bool;
-        return await this.scrimManagerService.saveScrim(scrim);
+        scrim.isHostedByAuthor = bool;
+        return true;
     }
-
-    setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => {
-        if (scrim.league !== league && !scrim.isHosted) {
+    
+    setHost = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
+        if (scrim.hostDiscordId === player.discordId) {
             return false;
         }
         scrim.isDirty = true;
+        scrim.hostDiscordId = player.discordId;
+        return true;
+    }
+
+    setRandomHostIfNeeded = async (scrim: ScrimInternal): Promise<boolean> => {
+        if (scrim.isHostedByAuthor ||
+            scrim.playerDiscordIds.includes(scrim.hostDiscordId)) { 
+            return false;
+        }
+
+        const randomPlayer = await this.playerService.getPlayerByDiscordId(
+            scrim.playerDiscordIds[Math.floor(Math.random() * scrim.playerDiscordIds.length)]
+        );
+        return await this.setHost(scrim, randomPlayer);
+    }
+
+    setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => {
+        if (scrim.league === league) {
+            return false;
+        }
+        if (!scrim.isHostedByAuthor && !scrim.isCasual && scrim.league !== League.UNKNOWN) {
+            return false;
+        }
+
+        scrim.isDirty = true;
         scrim.league = league;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     getNumSpots = async (scrim: ScrimInternal): Promise<number> => {
         return modeToInt(scrim.mode) * 2;
     }
 
+    setDevMode = async (scrim: ScrimInternal): Promise<boolean> => {
+        scrim.isDirty = true;
+        scrim.isCasual = false;
+        scrim.numGames = 1;
+        scrim.mode = Mode.SOLO;
+        scrim.scrimType = ScrimType.BEST_OF;
+        scrim.isHostedByAuthor = false;
+        return true;
+    }
+
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
-        scrim.lobbyPass = await this.scrimManagerService.getUniquePassword();
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-
-    setLobbyName = async (scrim: ScrimInternal, name: string): Promise<boolean> => {
-        scrim.lobbyName = name;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-
-    setLobbyPass = async (scrim: ScrimInternal, pass: string): Promise<boolean> => {
-        scrim.lobbyPass = pass;
-        return await this.scrimManagerService.saveScrim(scrim);
+        scrim.lobbyPass = this.pGen.get(await this.scrimManagerService.getScrimCount());
+        return true;
     }
 
     getSpotsRemaining = async (scrim: ScrimInternal): Promise<number> => {
         return await this.getNumSpots(scrim) - scrim.playerDiscordIds.length;
     }
 
+    setExpectedReplayCount = async (scrim: ScrimInternal, num: number): Promise<boolean> => { 
+        scrim.expectedReplayCount = num;
+        return true;
+    }
+
+    setSubmitter = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
+        scrim.submitterDiscordId = player.discordId;
+        return true;
+    }
+    getSubmitter = async (scrim: ScrimInternal): Promise<Player | undefined> => {
+        if (!scrim.submitterDiscordId) {return;}
+        return await this.playerService.getPlayerByDiscordId(scrim.submitterDiscordId);
+    }
+
+    getNumReplays = async (scrim: ScrimInternal): Promise<number> => {
+        await this.dls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`, "getNumReplays");
+        return scrim.expectedReplayCount ?? scrim.numGames;
+    }
+
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.replayFilesCollected === await this.getNumGames(scrim);
+        const expectedNum = await this.getNumReplays(scrim);
+        await this.dls.debug(`Games Collected: ${scrim.replayFilesCollected}\nExpected: ${expectedNum}`, "hasCollectedAllReplays");
+        return scrim.replayFilesCollected === expectedNum;
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
         scrim.replayFilesCollected += count;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    removeReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
-        scrim.replayFilesCollected -= count;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
 
     pushReplayUploadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingUploadResponse>): Promise<boolean> => {
-        scrim.replayUploadResponses.push(...responses.map(e => JSON.stringify(e)));
-        await this.dls.debug(`New Replays
-\`\`\`${JSON.stringify(responses, null, 2)}\`\`\`
-All Replays
-\`\`\`${JSON.stringify(scrim.replayUploadResponses, null, 2)}\`\`\``, "Adding replays to scrim!");
-        return await this.scrimManagerService.saveScrim(scrim);
+        scrim.replayUploadResponses = responses;
+        return true;
     }
-
     getReplayUploadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingUploadResponse>> => {
-        return scrim.replayUploadResponses.map(e => JSON.parse(e)) as Array<BallchasingUploadResponse>;
+        return scrim.replayUploadResponses;
     }
     hasUploadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        const numGames = await this.getNumGames(scrim);
-        await this.dls.debug(`Number of Games expected: ${numGames}
-Number of Games Actual: ${scrim.numGames}
-Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG: hasUploadedAllReplays");
-        return numGames === scrim.replayUploadResponses.length;
+        return scrim.replayUploadResponses.length === await this.getNumReplays(scrim);
+    }
+
+    pushReplayDownloadResponses = async (scrim: ScrimInternal, responses: Array<BallchasingApiResponse>): Promise<boolean> => {
+        scrim.replayDownloadResponses = responses;
+        return true;
+    }
+    getReplayDownloadResponses = async (scrim: ScrimInternal): Promise<Array<BallchasingApiResponse>> => {
+        return scrim.replayDownloadResponses;
+    }
+    hasDownloadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
+        return (scrim.expectedReplayCount ?? scrim.numGames) === scrim.replayDownloadResponses.length;
     }
 
     setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => {
         scrim.seriesReplays = replays;
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getSeriesReplays = async (scrim: ScrimInternal): Promise<Array<SeriesReplay>> => {
-        return scrim.seriesReplays.sort((a, b) => a.played.getTime() - b.played.getTime());
+        try {
+            return scrim.seriesReplays.sort((a, b) => (+new Date(a.played)) - (+new Date(b.played)));
+        }
+        catch { 
+            return scrim.seriesReplays;
+        }
+    }
+
+    setResetReplaysReason = async (scrim: ScrimInternal, reason: string): Promise<boolean> => { 
+        scrim.resetReplaysReason = reason;
+        return true;
     }
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        await this.dls.debug("","DEBUG: Resetting scrim!");
+        await this.dls.debug("Resetting scrim replays.", scrim.state);
+        scrim.seriesReplays = [];
         scrim.replayUploadResponses = [];
         scrim.replayDownloadResponses = [];
-        scrim.seriesReplays = [];
         scrim.replayFilesCollected = 0;
-        return await this.scrimManagerService.saveScrim(scrim);
+        scrim.replaysVerified = false;
+        delete scrim.expectedReplayCount;
+        delete scrim.replayMessageId;
+        delete scrim.replayMessageChannelId;
+        delete scrim.submitterDiscordId;
+        delete scrim.resetReplaysReason;
+        return true;
     }
 
-    isRequeueAllowed = async (scrim: ScrimInternal): Promise<boolean> => {
-        const legalStates = [
-            ScrimState.CHECK_REPLAYS,
-            ScrimState.PULL_REPLAYS,
-            ScrimState.CONFIRM_REPLAYS,
-            ScrimState.DONE,
-            ScrimState.CANCEL
-        ];
-        return legalStates.includes(scrim.state);
+    setReplaysVerified = async (scrim: ScrimInternal, bool = true): Promise<boolean> => { 
+        if (scrim.replaysVerified === bool) { 
+            return false;
+        }
+        scrim.replaysVerified = bool;
+        return true;
+    }
+
+    getCollected = async (scrim: ScrimInternal): Promise<Array<Collected>> => {
+        return Promise.all(scrim.collected.map(async collected => {
+            const col = {} as Collected;
+            if (collected.collectedReactionEmoji) {
+                col.emoji = collected.collectedReactionEmoji;
+            }
+            if (collected.collectedUserId) {
+                const user = this.discordClient.users.cache.get(collected.collectedUserId);
+                if (user) {
+                    col.user = user;
+                }
+            }
+            if (collected.collectedMessageChannelId && collected.collectedMessageId) {
+                const channel = this.discordClient.channels.cache.get(collected.collectedMessageChannelId) as TextChannel;
+                col.message = await channel.messages.fetch(collected.collectedMessageId);
+            }
+            return col;
+        }));
+    }
+    pushCollected = async (scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean> => {
+        const col = {} as RawCollected;
+        if (reaction) {
+            col.collectedReactionEmoji = reaction.emoji;
+        }
+        if (user) {
+            col.collectedUserId = user.id;
+        }
+        if (message) {
+            col.collectedMessageId = message.id;
+            col.collectedMessageChannelId = message.channel.id;
+        }
+
+        scrim.collected.push(col);
+        return true;
+    }
+    clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
+        scrim.collected.length = 0;
+        return true;
+    }
+
+    async getExpectedReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> { 
+        const replayTeams: Array<IReplayTeams> = [];
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF: {
+                const replayTeam: IReplayTeams = {
+                    blue: await this.getTeamBlue(scrim),
+                    orange: await this.getTeamOrange(scrim)
+                };
+                for (let i = 0; i < scrim.replayFilesCollected; i++) { 
+                    replayTeams.push(replayTeam);
+                }
+                break;
+            }
+
+            case ScrimType.ROUND_ROBIN: {
+                const players = await this.getPlayers(scrim);
+                for (const game of scrim.gameOrder) {
+                    replayTeams.push({
+                        blue: players.filter(e => game[0].includes(e.discordId)),
+                        orange: players.filter(e => game[1].includes(e.discordId))
+                    });
+                }
+                break;
+            }
+        }
+        return replayTeams;
+    }
+
+    async getPlayerRecords(scrim: ScrimInternal): Promise<Array<SeriesPlayerRecord>> {
+        const players = await this.getPlayers(scrim);
+        const sprArray = players.map(e => new SeriesPlayerRecord(e));
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected playerCoreStatsArray not found.");
+            }
+
+            for (let i = 0; i < sprArray.length; i++) {
+                const pcs = sr.playerCoreStatsArray.find(e => e.player as unknown as number === sprArray[i].player.id);
+                if (!pcs) {
+                    continue;
+                }
+
+                sprArray[i].goals += pcs.goals;
+                sprArray[i].assists += pcs.assists;
+                sprArray[i].saves += pcs.saves;
+                sprArray[i].shots += pcs.shots;
+
+                sprArray[i].games++;
+                pcs.color === sr.winningColor
+                    ? sprArray[i].wins++
+                    : sprArray[i].losses++;
+            }
+        }
+
+        return sprArray.sort((a, b) => {
+            return b.wins !== a.wins
+                ? b.wins - a.wins
+                : Number(b.mvpr()) - Number(a.mvpr());
+        });
+    }
+
+    async getReplayTeams(scrim: ScrimInternal): Promise<Array<IReplayTeams>> {
+        const replayTeams: Array<IReplayTeams> = [];
+        for (const sr of scrim.seriesReplays) {
+            if (!sr.playerCoreStatsArray) {
+                throw new Error("Expected PlayerCoreStatsArray not found!");
+            }
+
+            const replayTeam: IReplayTeams = {
+                blue: [],
+                orange: []
+            };
+            for (const pcs of sr.playerCoreStatsArray) {
+
+                // For some reason, pcs.player is just a number, but the IDE thinks it's a Player?
+                // No idea why that's happening, probably has to do with the redis serialization issues.
+                // as unknown as number works here
+                const pcsPlayer = await this.playerService.getPlayerById(pcs.player as unknown as number);
+                switch (pcs.color) {
+                    case Color.BLUE:
+                        replayTeam.blue.push(pcsPlayer);
+                        break;
+                    case Color.ORANGE:
+                        replayTeam.orange.push(pcsPlayer);
+                        break;
+                }
+            }
+            replayTeams.push(replayTeam);
+        }
+        return replayTeams;
+    }
+
+    setBaseScrimPoints = async (scrim: ScrimInternal): Promise<boolean> => {
+        switch (scrim.scrimType) {
+            case ScrimType.BEST_OF:
+                scrim.baseScrimPoints = 5;
+                break;
+            
+            case ScrimType.ROUND_ROBIN:
+                scrim.baseScrimPoints = 6;
+                break;
+            
+            default:
+                scrim.baseScrimPoints = 0;
+                break;
+        }
+        return true;
     }
 
     setSetupMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
         scrim.setupMessageChannelId = message.channel.id;
         scrim.setupMessageId = message.id;
         scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getSetupMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.setupMessageChannelId) as DMChannel;
@@ -693,7 +1131,7 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         scrim.queueMessageChannelId = message.channel.id;
         scrim.queueMessageId = message.id;
         scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getQueueMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.queueMessageChannelId) as TextChannel;
@@ -709,7 +1147,7 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         scrim.pingsMessageChannelId = message.channel.id;
         scrim.pingsMessageId = message.id;
         scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getPingsMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         if (!scrim.pingsMessageChannelId || !scrim.pingsMessageId) {
@@ -727,30 +1165,14 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         scrim.messageIds = scrim.messageIds.filter(e => e !== scrim.pingsMessageId);
         delete scrim.pingsMessageId;
         delete scrim.pingsMessageChannelId;
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-
-    setLobbyMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
-        scrim.lobbyMessageChannelId = message.channel.id;
-        scrim.lobbyMessageId = message.id;
-        scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    getLobbyMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
-        const channel = this.discordClient.channels.cache.get(scrim.lobbyMessageChannelId) as TextChannel;
-        try {
-            return await channel?.messages.fetch(scrim.lobbyMessageId);
-        } catch (e) {
-            await this.dls.reportException(e, "Failed to getLobbyMessage");
-            return undefined;
-        }
+        return true;
     }
 
     setPendingMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
         scrim.pendingMessageChannelId = message.channel.id;
         scrim.pendingMessageId = message.id;
         scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getPendingMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.pendingMessageChannelId) as TextChannel;
@@ -762,11 +1184,31 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         }
     }
 
+    setReplayMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
+        scrim.replayMessageId = message.channel.id;
+        scrim.replayMessageChannelId = message.id;
+        scrim.messageIds.push(message.id);
+        return true;
+    }
+    getReplayMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
+        if (!scrim.replayMessageChannelId || !scrim.replayMessageId) {
+            await this.dls.debug("Unable to find a messageChannelId or a messageId!", "getReplayMessage");
+            return;
+        }
+        const channel = this.discordClient.channels.cache.get(scrim.replayMessageChannelId) as TextChannel;
+        try {
+            return await channel?.messages.fetch(scrim.replayMessageId);
+        } catch (e) {
+            await this.dls.reportException(e, "Failed to getReplayMessage");
+            return undefined;
+        }
+    }
+
     setReplayErrorMessage = async (scrim: ScrimInternal, message: Message): Promise<boolean> => {
         scrim.replayErrorMessageId = message.channel.id;
         scrim.replayErrorMessageChannelId = message.id;
         scrim.messageIds.push(message.id);
-        return await this.scrimManagerService.saveScrim(scrim);
+        return true;
     }
     getReplayErrorMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         const channel = this.discordClient.channels.cache.get(scrim.replayErrorMessageChannelId) as TextChannel;
@@ -778,52 +1220,43 @@ Number of Replay Upload Responses: ${scrim.replayUploadResponses.length}`,"DEBUG
         }
     }
 
-    getCollected = async (scrim: ScrimInternal): Promise<Collected> => {
-        const col = new Collected();
-        if (scrim.collectedReactionEmoji) {
-            col.emoji = scrim.collectedReactionEmoji;
-        }
+    private pGen = new PasswordGenerator();
+}
 
-        if (scrim.collectedUserId) {
-            const user = this.discordClient.users.cache.get(scrim.collectedUserId);
-            if (user) {
-                col.user = user;
-            }
-        }
+class PasswordGenerator {
+    private availablePasswords: Array<number>;
 
-        if (scrim.collectedMessageChannelId && scrim.collectedMessageId) {
-            const channel = this.discordClient.channels.cache.get(scrim.collectedMessageChannelId) as TextChannel;
-            col.message = await channel.messages.fetch(scrim.collectedMessageId);
+    constructor() {
+        const tempSet = new Set<number>();
+        while (tempSet.size < 1000) {
+            tempSet.add(Math.floor(Math.random() * 90000) + 10000);
         }
-
-        return col;
+        this.availablePasswords = [...tempSet];
     }
-    setCollected = async (scrim: ScrimInternal, reaction?: MessageReaction, user?: User, message?: Message): Promise<boolean> => {
-        if (reaction) {
-            scrim.collectedReactionEmoji = reaction.emoji;
-        }
-        if (user) {
-            scrim.collectedUserId = user.id;
-        }
-        if (message) {
-            scrim.collectedMessageId = message.id;
-            scrim.collectedMessageChannelId = message.channel.id;
-        }
 
-        return await this.scrimManagerService.saveScrim(scrim);
-    }
-    clearCollected = async (scrim: ScrimInternal): Promise<boolean> => {
-        delete scrim.collectedReactionEmoji;
-        delete scrim.collectedUserId;
-        delete scrim.collectedMessageId;
-        delete scrim.collectedMessageChannelId;
-
-        return await this.scrimManagerService.saveScrim(scrim);
+    get(scrimId: number): string {
+        return this.availablePasswords[scrimId % this.availablePasswords.length].toString();
     }
 }
 
-export class Collected {
-    emoji: Emoji;
-    user: User;
-    message: Message;
+export interface IReplayTeams {
+    blue: Array<Player>;
+    orange: Array<Player>;
+}
+
+export class SeriesPlayerRecord {
+    player: Player;
+    goals = 0;
+    assists = 0;
+    saves = 0;
+    shots = 0;
+    games = 0;
+    wins = 0;
+    losses = 0;
+
+    constructor(player: Player) {
+        this.player = player;
+    }
+
+    mvpr = (): string => ((this.goals + (this.assists * 0.75) + (this.saves * 0.6) + (this.shots / 3)) / this.games).toFixed(3).padStart(6, " ");
 }

@@ -1,18 +1,21 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, Enum, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {SeriesInput} from "./Series.inputs";
 import {League} from "../Enums/League";
 import {Fixture} from "../Fixture/Fixture.type";
 import {StreamEvent} from "../StreamEvent/StreamEvent.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
 import {Scrim} from "../Scrim/Scrim.type";
+import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import {Mode} from "../Enums/Mode";
 
 @Entity()
 @ObjectType()
-@Unique({properties: ["league", "fixture"]})
+@Unique({properties: ["league", "fixture", "mode"]})
 // TODO: Ensure that either a fixture or scrim ID exists ?
-export class Series {
+export class Series extends BaseEntity{
     constructor(input: SeriesInput) {
+        super();
         /*
             Assign all values from your CreateSeriesInput here
         */
@@ -42,6 +45,10 @@ export class Series {
     @Field(() => Boolean)
     fullNcp: boolean;
 
+    @Enum(()=>Mode)
+    @Field(()=>Mode)
+    mode: Mode;
+
     /**
      * A null value for a fixture indicates a scrim
      */
@@ -49,7 +56,7 @@ export class Series {
     @Field(() => Fixture, {nullable: true})
     fixture?: Fixture;
 
-    @OneToOne({type: Scrim, nullable: true, owner: true})
+    @OneToOne({entity: ()=>Scrim, nullable: true, owner: true})
     @Field(()=>Scrim, {nullable: true})
     scrim?: Scrim;
 

@@ -13,6 +13,9 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
+import {IScrimService} from "../../../services/Scrim/ScrimService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -20,6 +23,9 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
     @lazyInject(TYPES.DiscordHelperService) discordHelperService: IDiscordHelperService;
+    @lazyInject(TYPES.ScrimService) ss: IScrimService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
 
     @Command("salary")
@@ -103,8 +109,8 @@ export abstract class PlayerInfoCommand {
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
-            .addField("Peak MMR", player.peakMMR, true)
-            .addField("Role", await this.brandingService.roleSyntax(player.role), true)
+            .addField("Scrim Points", await this.es.getScrimPoints(player), true)
+            .addField("Eligible Until", await this.es.getLapseDate(player), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
             //TODO: See if Player MMR is required and if so include here
             //TODO: Add Scrim points and Eligibility Information when done with issues.
@@ -112,4 +118,25 @@ export abstract class PlayerInfoCommand {
         return salaryEmbed;
     }
 
+    @Command("scrimpoints")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "Get your current Scrim Points total.",
+        documentation: {
+            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims."
+        }
+    })
+    @MLECommand()
+    async scrimPoints(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        await command.reply(await this.des.getGenericEmbed(
+            `You have ${await this.es.getScrimPoints(player)} Scrim Points.`,
+            undefined,
+            player.league
+        ));
+    }
 }

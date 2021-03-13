@@ -15,10 +15,9 @@ import {Color} from "../../models/db/Enums/Color";
 import {TYPES} from "../types";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
-import invariant from "ts-invariant";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
-import error = invariant.error;
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 
 export interface IBallchasingService {
@@ -43,6 +42,7 @@ const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     apiKey: string;
     lastRequest: number;
 
@@ -156,7 +156,12 @@ export class BallchasingService implements IBallchasingService {
             console.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
-            return BallchasingApiResponseFactory(response.body);
+            try {
+                return BallchasingApiResponseFactory(response.body);
+            } catch (e) {
+                await this.dls.reportException(e, "Failed to Parse Replay File");
+                throw new Error(e);
+            }
         }
     }
 
@@ -172,7 +177,7 @@ export class BallchasingService implements IBallchasingService {
 
         seriesReplay.played = new Date(rawStats.date);
 
-        const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<void> => {
+        const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<TeamCoreStats> => {
             const aTeamCoreStats = new TeamCoreStats();
             aTeamCoreStats.color = color;
             //TODO: HANDLE TEAM BY LOOKING THE THING UP IT IS STORED IN rawData.name
@@ -181,29 +186,42 @@ export class BallchasingService implements IBallchasingService {
             aTeamCoreStats.possession_time = rawData.stats.ball.possession_time;
             aTeamCoreStats.time_in_side = rawData.stats.ball.time_in_side;
 
-            seriesReplay.teamStats.add(aTeamCoreStats);
+            return aTeamCoreStats;
         };
-        ParseTeam(rawStats.blue, Color.BLUE);
-        ParseTeam(rawStats.orange, Color.ORANGE);
+        
+        seriesReplay.teamStats.add(await ParseTeam(rawStats.blue, Color.BLUE));
+        seriesReplay.teamStats.add(await ParseTeam(rawStats.orange, Color.ORANGE));
 
         const teams = seriesReplay.teamStats.getItems();
 
         seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
         seriesReplay.winningTeam = await this.teamService.getTeamByName("FA"); //TODO: Winning Team Properly
 
-        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<void> => {
+        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<[PlayerStatsCore,PlayerStats]> => {
             const playerCoreStats = new PlayerStatsCore();
             const playerStatistics = new PlayerStats();
             //player core stats.
             playerCoreStats.color = color;
             try {
+                let platform_id: string;
+                if(rawData.id.platform === "steam" || rawData.id.platform === "epic") {
+                    platform_id = rawData.id.id;
+                } else {
+                    platform_id = rawData.name ?? "";
+                }
                 const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
-                    rawData.id.id
+                    platform_id
                 );
                 playerCoreStats.player = playerAccount.player;
                 playerStatistics.player = playerAccount.player;
             } catch (e) {
-                throw error("This player does not exist in our database");
+                console.error(e);
+                throw new Error(`This player does not exist in our database
+                
+                ${JSON.stringify(rawData.id, null, 2)}
+
+                ${JSON.stringify(rawData, null, 2)}
+                `);
             }
             playerCoreStats.score = rawData.stats.core.score;
             playerCoreStats.shots = rawData.stats.core.shots;
@@ -265,7 +283,7 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.avgDistanceToBall = rawData.stats.positioning.avg_distance_to_ball;
             playerStatistics.avgDistanceToBallPossession = rawData.stats.positioning.avg_distance_to_ball_possession;
             playerStatistics.avgDistanceToBallNoPossession = rawData.stats.positioning.avg_distance_to_ball_no_possession;
-            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates;
+            playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates ?? 0;
             playerStatistics.timeDefensiveThird = rawData.stats.positioning.time_defensive_third;
             playerStatistics.timeNeutralThird = rawData.stats.positioning.time_neutral_third;
             playerStatistics.timeOffensiveThird = rawData.stats.positioning.time_offensive_third;
@@ -312,13 +330,19 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.percent_low_air = rawData.stats.movement.percent_low_air;
             playerStatistics.percent_high_air = rawData.stats.movement.percent_high_air;
 
-            seriesReplay.playerCoreStats.add(playerCoreStats);
-            seriesReplay.playerExtraStats.add(playerStatistics);
-
+            return [playerCoreStats, playerStatistics];
         };
-        rawStats.blue.players.forEach(p => ParsePlayer(p, Color.BLUE));
-        rawStats.orange.players.forEach(p => ParsePlayer(p, Color.ORANGE));
 
+        for (const p of rawStats.blue.players) {
+            const [core, stats] = await ParsePlayer(p, Color.BLUE);
+            seriesReplay.playerCoreStats.add(core);
+            seriesReplay.playerExtraStats.add(stats);
+        }
+        for (const p of rawStats.orange.players) {
+            const [core, stats] = await ParsePlayer(p, Color.ORANGE);
+            seriesReplay.playerCoreStats.add(core);
+            seriesReplay.playerExtraStats.add(stats);
+        }
 
         return Promise.resolve(seriesReplay);
     };

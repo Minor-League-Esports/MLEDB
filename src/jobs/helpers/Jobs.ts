@@ -1,5 +1,7 @@
 export enum Jobs {
     WAIVERS = "waivers",
     RFA = "rfa",
-    SCRIMS = "scrims"
+    SCRIMS = "scrims",
+    REPORT_CARD = "report_card",
+    ELIGIBILITY = "eligibility",
 }

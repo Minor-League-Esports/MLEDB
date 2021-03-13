@@ -102,10 +102,14 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.player = undefined;
         teamToCaptainInput.team = team.name;
         const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        if(!captain){
+        if(!captain || ! captain.player){
             throw new Error(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
         } else {
-            await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
+            try{
+                await this.teamToCaptainService.updateTeamToCaptain(teamToCaptainInput, captain.id);
+            } catch(e) {
+                throw new Error("Player already has a captain position, remove them from their current position before assigning a new one.");
+            }
         }
         await team.captains.loadItems();
         return team;
