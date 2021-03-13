@@ -11,7 +11,7 @@ import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
-import {ITransactionService, TransactionService} from "./Team/TransactionService";
+import {ITransactionService, TransactionService} from "./Transaction/TransactionService";
 import {ISalaryCapService, SalaryCapService} from "./SalaryCap/SalaryCapService";
 import {AuthenticationService, IAuthenticationService} from "./Authentication/AuthenticationService";
 import {ISeriesReplayService, SeriesReplayService} from "./SeriesReplay/SeriesReplayService";

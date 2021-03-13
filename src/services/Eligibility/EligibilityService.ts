@@ -2,6 +2,7 @@ import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
 import {Player} from "../../models/db/Player/Player.type";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
@@ -16,6 +17,8 @@ export interface IEligibilityService {
     getScrimPoints(player: Player): Promise<number>;
 
     getLapseDate(player:Player): Promise<string>;
+    
+    isEligible(player: Player): Promise<boolean>;
 }
 
 @injectable()
@@ -23,6 +26,7 @@ export class EligibilityService implements IEligibilityService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.ScrimService) ss: IScrimService;
     @inject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     
     /**
      * Return the number of players from a scrim a player has already seen.
@@ -119,6 +123,12 @@ export class EligibilityService implements IEligibilityService {
         const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
 
         return lapseDate.toDateString();
+    }
+    
+    // TODO: implement this
+    async isEligible(player: Player): Promise<boolean> {
+        return Boolean(player);
+        // return await this.getScrimPoints(player) >= 30;
     }
 }
 

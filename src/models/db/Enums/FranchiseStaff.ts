@@ -1,0 +1,37 @@
+import {Field, InputType, registerEnumType} from "type-graphql";
+
+export enum FranchiseStaff {
+    FRANCHISE_MANAGER = 1,
+    GENERAL_MANAGER,
+    ASSISTANT_GENERAL_MANAGER,
+    CAPTAIN,
+    PR_SUPPORT,
+    NONE,
+}
+
+export function positionToString(position: FranchiseStaff): string {
+    switch (position) {
+        case FranchiseStaff.FRANCHISE_MANAGER:
+            return "franchise manager";
+        case FranchiseStaff.GENERAL_MANAGER:
+            return "general manager";
+        case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+            return "assistant general manager";
+        case FranchiseStaff.CAPTAIN:
+            return "captain";
+        case FranchiseStaff.PR_SUPPORT:
+            return "pr support";
+        case FranchiseStaff.NONE:
+            return "none";
+    }
+}
+
+@InputType()
+export class FranchiseStaffInput {
+    @Field(() => FranchiseStaff)
+    role: FranchiseStaff;
+}
+
+registerEnumType(FranchiseStaff, {
+    name: "FranchiseStaff"
+});
