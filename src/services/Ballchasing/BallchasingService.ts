@@ -17,6 +17,7 @@ import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
+import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 
 export interface IBallchasingService {
@@ -41,6 +42,7 @@ const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     apiKey: string;
     lastRequest: number;
 
@@ -154,7 +156,12 @@ export class BallchasingService implements IBallchasingService {
             console.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
-            return BallchasingApiResponseFactory(response.body);
+            try {
+                return BallchasingApiResponseFactory(response.body);
+            } catch (e) {
+                await this.dls.reportException(e, "Failed to Parse Replay File");
+                throw new Error(e);
+            }
         }
     }
 

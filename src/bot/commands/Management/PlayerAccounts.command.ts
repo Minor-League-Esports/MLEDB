@@ -88,7 +88,16 @@ export abstract class PlayerAccountsCommand {
                 async () => {
                     // if we were successful
                     if (uploadResult) {
-                        const results: any = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
+                        let results:any;
+                        try {
+                            results = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
+                        }catch(e){
+                            embed.setTitle("Invalid Replay");
+                            embed.setDescription("Please run this command with another replay.");
+                            await embedMessage.edit(embed);
+                            await this.dls.reportException(e,"Failed to get replay stats for adding an account.");
+                            throw new Error(e);
+                        }
                         if (results && results.hasOwnProperty("blue")
                             && results.hasOwnProperty("orange")) {
                             const players: any[] = [];
@@ -147,7 +156,6 @@ export abstract class PlayerAccountsCommand {
                                                 await this.dls.warn(results, "Error reporting an account");
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
-                                                break;
                                             }
                                         }
                                         resolve(playerAccount);
