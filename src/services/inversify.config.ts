@@ -59,6 +59,7 @@ import {IDiscordEmbedService, DiscordEmbedService} from "./DiscordEmbedService/D
 import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
+import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 
 let initialized = false;
 
@@ -123,6 +124,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
+    myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());

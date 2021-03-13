@@ -51,8 +51,9 @@ export const TYPES = {
     DiscordEmbedService: Symbol.for("DiscordEmbedService"),
     EligibilityService: Symbol.for("EligibilityService"),
     EligibilityDataService: Symbol.for("EligibilityDataService"),
-
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
+    FranchiseStaffService: Symbol.for("FranchiseStaffService"),
+
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),

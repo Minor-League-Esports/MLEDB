@@ -9,11 +9,15 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
+import { ITeamService } from "../../../services/Team/TeamService";
 
 @injectable()
 export abstract class WhoAmICommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+    @lazyInject(TYPES.TeamService) teamService: ITeamService;
+    @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
 
     @Command("whoami")
     @Guard(
@@ -37,5 +41,24 @@ export abstract class WhoAmICommand {
             await command.reply("You do not appear to be in MLE!");
             console.log(e);
         }
+    }
+
+    @Command("test")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "For testing"
+    })
+    @MLECommand()
+    async test(command: CommandMessage): Promise<void> {
+        const pandas = await this.teamService.getTeamByName("Pandas");
+        const staff = await this.franchiseStaffService.getAllFranchiseStaff(pandas);
+        console.log(staff);
+
+        const message = staff.map(p => p.id).join(", ");
+        await command.reply(`Staff: ${message}`);
     }
 }
