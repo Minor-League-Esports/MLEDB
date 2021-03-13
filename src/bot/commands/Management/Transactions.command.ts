@@ -197,6 +197,29 @@ export abstract class TransactionsCommand {
         }
     }
 
+    @Command("release :mention")
+    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @MLECommand()
+    async release(command: CommandMessage): Promise<void> {
+        /*
+        Release a player.
+        */
+
+        // Parse all the needed args using helper functions
+        // const player = await this.ps.getPlayerByDiscordId(command.author.id, true);
+        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
+        if (!signee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("I couldn't figure out who you're trying to release.")
+            );
+            return;
+        }
+        else {
+            await this.transactionService.releasePlayer(signee);
+        }
+    }
+
     @Command("accept :code")
     @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
     @MLECommand()
