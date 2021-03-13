@@ -253,8 +253,8 @@ export interface BallchasingApiResponse {
     match_type: string;
     team_size: number;
 
-    playlist_id: string;
-    playlist_name: string;
+    playlist_id?: string;
+    playlist_name?: string;
 
     duration: number;
     overtime: boolean;

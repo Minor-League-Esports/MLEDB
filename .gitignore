@@ -16,3 +16,5 @@ MLEDB.session.sql
 =======
 >>>>>>> Stashed changes
 docker-compose.override.remote-redis.yml
+
+docker-compose.override.prod.yml
