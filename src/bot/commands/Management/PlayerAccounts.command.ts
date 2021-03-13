@@ -26,6 +26,7 @@ import {IPlatformService} from "../../../services/Platform/PlatformService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { Unicode } from "../../../models/db/Enums/Unicode";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -365,59 +366,52 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
-        // TODO: Convert to use global emoji enum from #140
-        const emojis = {
-            ONE: "1️⃣",
-            TWO: "2️⃣",
-            CONFIRM: "✅",
-            CANCEL: "❌"
-        };
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setTitle("Account Reporting Utility")
             .setDescription("Are you reporting with a `tracker` or a `replay`?")
-            .addField("Tracker", emojis.ONE, true)
-            .addField("Replay", emojis.TWO, true);
+            .addField("Tracker", Unicode.NUM_ONE, true)
+            .addField("Replay", Unicode.NUM_TWO, true);
 
         const embedMessage = await command.reply(embed);
-        await embedMessage.react(emojis.ONE);
-        await embedMessage.react(emojis.TWO);
+        await embedMessage.react(Unicode.NUM_ONE);
+        await embedMessage.react(Unicode.NUM_TWO);
         const collector = new MultiMessageCollectorHelper(command);
         await collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
             let account: PlayerAccountInput;
             switch (reaction.emoji.name) {
-                case emojis.TWO: {
-                    await embedMessage.reactions.removeAll();
-                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                    account = await this.reportWithReplay(command, embed, embedMessage);
-                    break;
-                }
-                case emojis.ONE: {
+                case Unicode.NUM_ONE: {
                     await embedMessage.reactions.removeAll();
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     account = await this.reportWithTracker(command, embed, embedMessage);
                     break;
                 }
+                case Unicode.NUM_TWO: {
+                    await embedMessage.reactions.removeAll();
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    account = await this.reportWithReplay(command, embed, embedMessage);
+                    break;
+                }
                 default: {
-                    return [CollectorHelperExitStatus.FAIL];
+                    return [CollectorHelperExitStatus.WAIT];
                 }
             }
             await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
             await embedMessage.reactions.removeAll();
             await embedMessage.edit(
                 embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
-Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${emojis.CONFIRM}, if you want to cancel, react with ${emojis.CANCEL}`)
+Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${Unicode.CHECKMARK_GREEN}, if you want to cancel, react with ${Unicode.REJECT}`)
                     .addField("Tracker Link", account.tracker)
-                    .addField("I am sure", emojis.CONFIRM)
-                    .addField("I am not sure", emojis.CANCEL)
+                    .addField("I am sure", Unicode.CHECKMARK_GREEN)
+                    .addField("I am not sure", Unicode.REJECT)
             );
-            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === emojis.CONFIRM || reaction.emoji.name === emojis.CANCEL);
-            embedMessage.react("✅").then(()=>{embedMessage.react("❌");});
+            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === Unicode.CHECKMARK_GREEN || reaction.emoji.name === Unicode.REJECT);
+            embedMessage.react(Unicode.CHECKMARK_GREEN).then(()=>{embedMessage.react(Unicode.REJECT);});
 
             collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
                 await embedMessage.reactions.removeAll();
                 await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                if (reaction.emoji.name === "✅") {
+                if (reaction.emoji.name === Unicode.CHECKMARK_GREEN) {
                     await embedMessage.reactions.removeAll();
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     try {
@@ -446,7 +440,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
         }, {
             collectorType: CollectorType.REACTION,
             collectorTarget: embedMessage,
-            filter: (arg0: MessageReaction, user: User) => Object.values(emojis).includes(arg0.emoji.name) && user.id === command.author.id
+            filter: (arg0: MessageReaction, user: User) => user.id === command.author.id
         })
             .start();
     }
