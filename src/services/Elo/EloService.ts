@@ -11,6 +11,7 @@ import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IEloDbService} from "./EloDbService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -39,9 +40,7 @@ export interface IEloService {
 
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number): TeamAggregate<number>;
 
-    processRankUp(playerId: number): Promise<EloData>;
-
-    processRankDown(playerId: number): Promise<EloData>;
+    processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 }
 
 type TeamAggregate<T> = {
@@ -54,6 +53,7 @@ export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -244,12 +244,10 @@ export class EloService implements IEloService {
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
 
-    async processRankUp(playerId: number): Promise<EloData> {
-        const chain = await this.eloDbService.getPlayerChain(playerId);
-    }
-
-    async processRankDown(playerId: number): Promise<EloData> {
-        const chain = await this.eloDbService.getPlayerChain(playerId);
+    async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
+        await this.playerService.updatePlayer({league: to}, playerId);
+        const newElo = up ? 1300 : 1700;
+        return await this.initializePlayer(playerId, newElo);
     }
 
 }
