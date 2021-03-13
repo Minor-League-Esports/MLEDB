@@ -121,7 +121,8 @@ export abstract class TransactionsCommand {
             return;
         }
 
-        const errors = await this.transactionService.verifyTransaction("LO", player as Player, team);
+        // Ignore undefined because we already checked
+        const errors = await this.transactionService.verifyTransaction("LO", player as Player, team as Team);
         if (errors) {
             await this.dls.debug("Error while LO signing player.");
             await this.dhs.safeDm(
