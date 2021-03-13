@@ -4,7 +4,7 @@ import {Redis} from "ioredis";
 import {TYPES} from "../../services/types";
 import {Job, Worker} from "bullmq";
 import {WorkerFunction} from "./index";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 
 export abstract class BaseWorker {
@@ -19,7 +19,13 @@ export abstract class BaseWorker {
     constructor() {
         const wrappedHandler: (job: Job) => Promise<any> = async (job: Job) => {
             try {
-                return await this.handler(job);
+                await new Promise((resolve, reject) => RequestContext.create(this.orm.em, async () => {
+                    try {
+                        resolve(await this.handler(job));
+                    } catch (e) {
+                        reject(e);
+                    }
+                }));
             } catch (e) {
                 console.log(e);
                 await this.dls.reportException(e, "Error in job!");

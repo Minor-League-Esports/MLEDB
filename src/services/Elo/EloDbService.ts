@@ -10,10 +10,16 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IEloDbService {
     getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData>;
+
     getPlayerChain(playerId: number): Promise<number>;
+
     getPlayerElo(playerId: number): Promise<EloData>;
+
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
+
     saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
+
+    getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }>;
 }
 
 @injectable()
@@ -33,7 +39,11 @@ export class EloDbService implements IEloDbService {
 
     async getPlayerElo(playerId: number): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
-        return this.orm.em.findOneOrFail(EloData, {player: playerId, nextNode: null, chain: maxChain}, {populate: true});
+        return this.orm.em.findOneOrFail(EloData, {
+            player: playerId,
+            nextNode: null,
+            chain: maxChain
+        }, {populate: true});
     }
 
     async getPlayerChain(playerId: number): Promise<number> {
@@ -59,7 +69,6 @@ export class EloDbService implements IEloDbService {
     }
 
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
-
         const realEm = em ?? this.orm.em;
         if (data instanceof EloData) {
             await this.dls.debug(data.toString(), "Saving Elo...");
@@ -69,5 +78,18 @@ export class EloDbService implements IEloDbService {
             await realEm.persistAndFlush([...data.values()]);
         }
         return data;
+    }
+
+    async getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }> {
+        const chain = await this.getPlayerChain(playerId);
+        const max = await this.orm.em.findOneOrFail(EloData, {
+            player: {id: playerId},
+            chain: chain
+        }, {populate: false, orderBy: {elo: QueryOrder.DESC}});
+        const min = await this.orm.em.findOneOrFail(EloData, {
+            player: {id: playerId},
+            chain: chain
+        }, {populate: false, orderBy: {elo: QueryOrder.DESC}});
+        return {min, max};
     }
 }
