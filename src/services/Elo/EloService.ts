@@ -25,7 +25,7 @@ export interface IEloService {
     /**
      * Create an initial node for a player
      */
-    initializePlayer(playerId: number, initialElo: number): Promise<EloData>;
+    initializePlayer(playerId: number, initialElo: number,league: League): Promise<EloData>;
 
     getSalaryByEloAndLeague(elo: number, league: League): number;
 
@@ -219,10 +219,11 @@ export class EloService implements IEloService {
         };
     }
 
-    async initializePlayer(playerId: number, initialElo: number): Promise<EloData> {
+    async initializePlayer(playerId: number, initialElo: number, league: League): Promise<EloData> {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
-        const newElo = this.eloDbService.getNewElo.call(this, playerId, initialElo, maxChain);
+        const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
+        newElo.league = league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;
     }
@@ -239,5 +240,4 @@ export class EloService implements IEloService {
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
-
 }

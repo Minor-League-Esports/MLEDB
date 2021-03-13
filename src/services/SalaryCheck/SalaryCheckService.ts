@@ -94,7 +94,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 }
                 // When we isolate a bad account, log
                 else {
-                    this.dls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`)
+                    this.dls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`);
                     return [];
                 }
             }
@@ -133,13 +133,13 @@ export class SalaryCheckService implements ISalaryCheckService {
                 for (const chunk of chunks) {
                     await this.orm.em.persistAndFlush(chunk);
                     totalSaved += chunk.length;
-                    await this.dls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`)
+                    await this.dls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`);
                 }
 
             }
             await this.dls.log(`Done saving PsyonixApiResults for ${platform}.`);
         }
-        await this.dls.log(`Done saving PsyonixApiResults.`)
+        await this.dls.log("Done saving PsyonixApiResults.");
     }
 
     async getPsyonixApiResults(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
