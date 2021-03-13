@@ -173,6 +173,11 @@ export class SalaryCheckService implements ISalaryCheckService {
                     continue;
                 }
 
+                // If 2s or 3s, and their playlist skill rating is higher than their PeakMMR, set PeakMMR to this playlist's skill rating
+                if ([11, 12].includes(playlist.playlist) && playlist.skill > playerAccount.player.peakMMR) {
+                    playerAccount.player.peakMMR = playlist.skill;
+                }
+
                 const apiResult = new PsyonixApiResult({
                     playerAccount: playerAccount,
                     timestamp: new Date(),
