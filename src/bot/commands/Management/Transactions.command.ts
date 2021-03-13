@@ -1,7 +1,7 @@
-import {Client, Command, CommandMessage, Guard} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import { MessageReaction } from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {FranchiseStaff, positionToString} from "../../../models/db/Enums/FranchiseStaff";
+import {FranchiseStaff} from "../../../models/db/Enums/FranchiseStaff";
 import {League} from "../../../models/db/Enums/League";
 import {Mode} from "../../../models/db/Enums/Mode";
 import {Role as Slot} from "../../../models/db/Enums/Role";
@@ -33,12 +33,72 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.TeamManagementService) tms: ITeamManagementService;
     @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
+
+    @Command("seeOffers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get a list of all currently open transaction offers.",
+        documentation: {
+            verboseDescription: "Get every currently pending offer and list them in a single embed."
+        }
+    })
+    @MLECommand()
+    async seeOffers(command: CommandMessage): Promise<void> {
+        const offers = await this.transactionService.getAllOffers();
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getGenericEmbed(
+                "Here is a list of all open Active Roster offers.",
+                `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n")}`
+            )
+        );
+    }
+
+    @Command("clearOffers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Clear all pending offers, and view a list of what was cleared.",
+        documentation: {
+            verboseDescription: "Delete every currently pending offer. WARNING: This is not reversible!"
+        }
+    })
+    @MLECommand()
+    async clearOffers(command: CommandMessage): Promise<void> {
+        const offers = await this.transactionService.clearAllOffers();
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getGenericEmbed(
+                "The following open offers have been manually purged.",
+                `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n")}`
+            )
+        );
+    }
     
     @Command("assign :team :position :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
     )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Set a player to a franchise staff position.",
+        documentation: {
+            verboseDescription: "Bypass transaction verification and manually set a player to a position on a franchise. WARNING: This will overwrite things like waivers!",
+            args: {
+                team: "The franchise name (must be properly capitalized)",
+                position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
     @MLECommand()
     async assign(command: CommandMessage): Promise<void> {
         /*
@@ -56,7 +116,7 @@ export abstract class TransactionsCommand {
 
         // Parse all the needed args using helper functions
         const [team, position, player] = await Promise.all([
-            this.ts.resolveTeam(command.args["team"]),
+            this.ts.resolveTeam(command.args["team"], ["captains"]),
             this.dhs.resolvePosition(command.args["position"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
@@ -87,12 +147,8 @@ export abstract class TransactionsCommand {
                 await this.tms.assignCaptain(team as Team, player?.league as League, player);
                 break;
         }
-
-        // Inform the user of the success.
-        await this.dhs.safeDm(
-            command.author,
-            await this.des.getGenericEmbed(`${player?.name} is now a ${await this.bs.toProperCase(positionToString(position as FranchiseStaff))} for the ${team?.name}.`)
-        );
+        
+        await this.dmPlayerUpdated(command, player as Player);
     }
 
     @Command("sign :team :slot :mention")
@@ -100,6 +156,18 @@ export abstract class TransactionsCommand {
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
     )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Set a player to a roster slot.",
+        documentation: {
+            verboseDescription: "Bypass transaction verification and manually set a player to a roster slot on a franchise. WARNING: This will overwrite things like waivers!",
+            args: {
+                team: "The franchise name (must be properly capitalized)",
+                slot: "The slot to which you want to sign the player (ex: a, b, c, none (for inactive))",
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
     @MLECommand()
     async sign(command: CommandMessage): Promise<void> {
         /*
@@ -117,7 +185,7 @@ export abstract class TransactionsCommand {
 
         // Parse all the needed args using helper functions
         const [team, slot, player] = await Promise.all([
-            this.ts.resolveTeam(command.args["team"]),
+            this.ts.resolveTeam(command.args["team"], ["captains"]),
             this.dhs.resolveSlot(command.args["slot"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
@@ -126,8 +194,7 @@ export abstract class TransactionsCommand {
         if ([team, slot, player].some(e => !e)) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out some combination of your team / slot / mention arguments.")
-            );
+                await this.des.getGenericEmbed("I couldn't figure out some combination of your team / slot / mention arguments."));
             return;
         }
 
@@ -137,24 +204,33 @@ export abstract class TransactionsCommand {
             await this.dls.debug("Error while LO signing player.");
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Internal error while attempting to sign player.", errors.join("\n"))
-            );
+                await this.des.getGenericEmbed(
+                    "Internal error while attempting to sign player.",
+                    errors.join("\n"),
+                    player?.league
+                ));
         }
         else {
             // Ignore undefined because we already checked
             await this.transactionService.signPlayer(player as Player, team as Team, slot as Slot);
-
-            // Inform the user of the success.
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed(`${player?.name} is now ${await this.bs.roleSyntax(slot as Slot)} for the ${team?.name}.`)
-            );
+            await this.dmPlayerUpdated(command, player as Player);
         }
     }
 
     // @Command("appoint :position :mention")
     // @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     // @MLECommand()
+    // @Infos({
+    //     authTier: AuthenticationTier.FRANCHISE_STAFF,
+    //     description: "Offer a player a lower franchise staff position than your own.",
+    //     documentation: {
+    //         verboseDescription: "If the player is already on your franchise, this appointment is automatic. Otherwise, they must confirm.",
+    //         args: {
+    //             position: "The position to which you want to assign the player (ex: g, gm, general, general manager)",
+    //             mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+    //         }
+    //     }
+    // })
     // async appoint(command: CommandMessage): Promise<void> {
     //     /*
     //     Appoint somebody to a franchise position that is lower than your own. 
@@ -166,6 +242,16 @@ export abstract class TransactionsCommand {
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
     )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Offer a player an Active Roster slot on your franchise.",
+        documentation: {
+            verboseDescription: "Once you submit this offer, the player will receive a DM and will have 24 hours to accept the offer before it expires.",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
     @MLECommand()
     async offer(command: CommandMessage): Promise<void> {
         /*
@@ -186,27 +272,11 @@ export abstract class TransactionsCommand {
 
         const offer = await this.transactionService.makeOffer(offerer, signee, offerer.team);
         if (offer.deniedReason) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed(
-                    "You are unable to sign this player.",
-                    offer.deniedReason.join("\n"),
-                    signee.league
-                ));
+            await this.dmOffererDenied(offer, signee);
         }
         else {
-            await this.dhs.safeDm(
-                await this.discordClient.users.fetch(signee.discordId),
-                await this.des.getGenericEmbed(
-                    `You have been offered an Active Roster position from the ${offer.team}.`,
-                    `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
-                    signee.league
-                )
-            );
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("Offer made.")
-            );
+            await this.dmOfferMade(command, signee);
+            await this.dmOfferReceived(offer, signee);
         }
     }
 
@@ -215,6 +285,16 @@ export abstract class TransactionsCommand {
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
     )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Release a player from their Active Roster slot.",
+        documentation: {
+            verboseDescription: "Once you submit this release, the player will be moved to waivers. WARNING: This is not reversible!",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
     @MLECommand()
     async release(command: CommandMessage): Promise<void> {
         /*
@@ -261,8 +341,6 @@ export abstract class TransactionsCommand {
             
         // Don't let staff release staff that's higher than them (Captain can't release AGM, AGM can't release GM, etc)
         const releaseePosition = staffThatCanRelease[releasee.id];
-        console.log(authorPosition);
-        console.log(releaseePosition);
         if (authorPosition > releaseePosition) {
             await this.dhs.safeDm(
                 command.author,
@@ -288,14 +366,12 @@ export abstract class TransactionsCommand {
 
         let isConfirmed = false;
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            console.log("Reaction: ", reaction.emoji.name);
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
                     confirmationMessage.edit(cancelledEmbed);
-                    confirmationMessage.reactions.removeAll();
                     return [CollectorHelperExitStatus.SUCCESS];
                 default:
                     return [CollectorHelperExitStatus.WAIT];
@@ -321,7 +397,6 @@ export abstract class TransactionsCommand {
             } else {
                 confirmationMessage.edit(timedOutEmbed);
             }
-            confirmationMessage.reactions.removeAll();
         });
 
         confirmationCollector.start();
@@ -332,11 +407,115 @@ export abstract class TransactionsCommand {
             });
     }
 
+
+
+    @Command("revoke :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Revoke an open Active Roster offer.",
+        documentation: {
+            verboseDescription: "Cancel an offer you previously made.",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async revoke(command: CommandMessage): Promise<void> {
+        // Parse all the needed args using helper functions
+        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
+        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
+        if (!signee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention.")
+            );
+            return;
+        }
+
+        const offer = await this.transactionService.getOfferByTeam(signee, offerer.team);
+        if (offer) {
+            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Revokation", `Please confirm you wish to revoke your open offer <@${signee.discordId}>, or cancel if you don't.`);
+            const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", "Confirmation timed out, please use `!revoke` again.");
+            const cancelledEmbed = await this.des.getGenericEmbed("Revokation Cancelled", `Your Active Roster offer to <@${signee.discordId} remains open.`);
+            const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${signee.discordId}>.`);
+            
+            const safeDmResponse = await this.dhs.safeDm(
+                command.author,
+                confirmationEmbed
+            );
+            if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
+            const confirmationMessage = safeDmResponse.message;
+
+            const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+            let isConfirmed = false;
+            const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                switch (reaction.emoji.name) {
+                    case Unicode.CHECKMARK_GREEN:
+                        isConfirmed = true;
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    case Unicode.CANCEL:
+                        confirmationMessage.edit(cancelledEmbed);
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    default:
+                        return [CollectorHelperExitStatus.WAIT];
+                }
+            };
+
+            // Only let command author confirm the release
+            const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+            confirmationCollector.add(confirmationFunc, {
+                collectorType: CollectorType.REACTION,
+                collectorTarget: confirmationMessage,
+                timeout: 30 * 1000,
+                filter: filterFunc
+            }, {
+                resetTimerOnWait: true
+            });
+
+            confirmationCollector.finally(async () => {
+                if (isConfirmed) {
+                    await this.transactionService.clearOffer(signee, offer.id);
+                    await this.dmSigneeOfferRevoked(offer, signee);
+                    confirmationMessage.edit(confirmedEmbed);
+                } else {
+                    confirmationMessage.edit(timedOutEmbed);
+                }
+            });
+
+            confirmationCollector.start();
+
+            confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+                .then(() => {
+                    confirmationMessage.react(Unicode.CANCEL);
+                });
+        }
+        else {
+            await this.dmOfferNotFound(command, signee);
+        }
+    }
+
     @Command("accept :code")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "Accept the specified Active Roster offer.",
+        documentation: {
+            verboseDescription: "Accept an offer to join a team's Active Roster. Accepting one offer will automatically reject any other open offers.",
+            args: {
+                code: "The transaction code provided in the initial DM. Use `!offers` to view any codes if you have forgotten or lost it."
+            }
+        }
+    })
     @MLECommand()
     async accept(command: CommandMessage): Promise<void> {
         /*
@@ -356,14 +535,10 @@ export abstract class TransactionsCommand {
         // If fail to hit an offer, send them a DM listing their offers, or saying they have none. 
         // Otherwise, process the command.
         const offer = await this.transactionService.acceptOffer(player, Number(command.args["code"]));
-        if (!offer) {
-            await this.dmPlayerOffers(command, player);
-            return;
-        }
-        else {
+        if (offer) {
             // if we're at thsi point, this offer needs to be cleared
             await this.transactionService.clearOffer(player, offer.id);
-            
+
             if (offer.deniedReason) {
                 await this.dmSigneeDenied(offer, player);
                 await this.dmOffererDenied(offer, player);
@@ -373,12 +548,15 @@ export abstract class TransactionsCommand {
                 await this.dmOffererAccepted(offer, player);
 
                 // If there are any other currently open offers, yeet them and inform the offerers
-                const offers = await this.transactionService.getAllOffers(player);
+                const offers = await this.transactionService.getAllOffersByPlayer(player);
                 for (const o of [...offers]) {
                     await this.dmOffererRejection(o, player);
                     await this.transactionService.clearOffer(player, o.id);
                 }
             }
+        }
+        else {
+            await this.dmPlayerOffers(command, player);
         }
     }
 
@@ -387,6 +565,16 @@ export abstract class TransactionsCommand {
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "Reject the specified Active Roster offer.",
+        documentation: {
+            verboseDescription: "Reject an offer to join a team's Active Roster.",
+            args: {
+                code: "The transaction code provided in the initial DM. Use `!offers` to view any codes if you have forgotten or lost it."
+            }
+        }
+    })
     @MLECommand()
     async reject(command: CommandMessage): Promise<void> {
         /*
@@ -405,13 +593,92 @@ export abstract class TransactionsCommand {
         // If fail to hit an offer, send them a DM listing their offers, or saying they have none. 
         // Otherwise, process the command.
         const offer = await this.transactionService.clearOffer(player, Number(command.args["code"]));
-        if (!offer) {
-            await this.dmPlayerOffers(command, player);
-        }
-        else {
+        if (offer) {
             await this.dmSigneeRejection(offer, player);
             await this.dmOffererRejection(offer, player);
         }
+        else {
+            await this.dmPlayerOffers(command, player);
+        }
+    }
+
+    @Command("offers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "View all your current offers.",
+        documentation: {
+            verboseDescription: "Retrieve a list of every offer currently open to you, along with the time it was submitted."
+        }
+    })
+    @MLECommand()
+    async offers(command: CommandMessage): Promise<void> {
+        /*
+        Get a list of offers open to you.
+        */
+
+        const player = await this.ps.getPlayerByDiscordId(command.author.id);
+        await this.dmPlayerOffers(command, player);
+    }
+    
+
+
+    /**
+     * 
+     * 
+     * 
+     * 
+     */
+
+    async dmPlayerUpdated(command: CommandMessage, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getEmbed({
+                title: "Player Updated",
+                league: player.league,
+                fields: [
+                    {
+                        name: "MLEID",
+                        text: player.mleid.toString(),
+                        inline: true
+                    },
+                    {
+                        name: "Name",
+                        text: player.name,
+                        inline: true
+                    },
+                    {
+                        name: "Team",
+                        text: player.team.name,
+                        inline: true
+                    },
+                    {
+                        name: "Salary",
+                        text: player.salary.toPrecision(1),
+                        inline: true
+                    },
+                    {
+                        name: "Positions",
+                        text: `
+                        \`FM  :\` ${player.team.franchiseManager?.id === player.id}
+                        \`FM  :\` ${player.team.generalManager?.id === player.id}
+                        \`AGM :\` ${player.team.doublesAssistantGeneralManager?.id === player.id || player.team.standardAssistantGeneralManager?.id === player.id}
+                        \`Capt:\` ${Boolean(player.team.captains.getItems().find(e => e.id === player.id))}
+                        \`PR  :\` ${player.team.prSupport?.id === player.id}`,
+                        inline: true
+                    },
+                    {
+                        name: "Role",
+                        text: player.role,
+                        inline: true
+                    }
+                ]
+            }
+            )
+        );
     }
 
     async dmSigneeAccepted(offer: ITransactionOffer, player: Player): Promise<void> {
@@ -473,15 +740,59 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
             await this.des.getGenericEmbed(
-                `${player.name} was unable to accept your Active Roster offer for the following reasons.`,
+                `${player.name} is unable to accept your Active Roster offer for the following reasons.`,
                 offer.deniedReason?.join("\n"),
                 player.league
             )
         );
     }
 
+    async dmSigneeOfferRevoked(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch(player.discordId),
+            await this.des.getGenericEmbed(
+                `Your offer from the ${offer.team} has been revoked by the team.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmOfferNotFound(command: CommandMessage, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getGenericEmbed(
+                `${player.name} does not have any open offers from you.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
+    async dmOfferReceived(offer: ITransactionOffer, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            await this.discordClient.users.fetch(player.discordId),
+            await this.des.getGenericEmbed(
+                `You have been offered an Active Roster position from the ${offer.team}.`,
+                `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
+                player.league
+            )
+        );
+    }
+
+    async dmOfferMade(command: CommandMessage, player: Player): Promise<void> {
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getGenericEmbed(
+                `${player.name} has received your Active Roster offer.`,
+                undefined,
+                player.league
+            )
+        );
+    }
+
     async dmPlayerOffers(command: CommandMessage, player: Player): Promise<void> {
-        const offers = await this.transactionService.getAllOffers(player);
+        const offers = await this.transactionService.getAllOffersByPlayer(player);
         if (!offers.length) {
             await this.dhs.safeDm(
                 command.author,
@@ -496,13 +807,16 @@ export abstract class TransactionsCommand {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed(
-                    "You did not provide a valid transaction code.\nHere is a list of your open Active Roster offers.",
-                    `${offers
-                        .map(e => `\`CODE: ${e.id.toString().padStart(5)}\` **${e.team}** *made at ${e.date}*`)
-                        .join("\n\n") + "\n\nRun `!accept [code]` to accept an offer.\nRun `!reject [code]` to deny any offer."}`,
+                    "Here is a list of your open Active Roster offers.",
+                    `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n") + "\n\nRun `!accept [code]` to accept an offer.\nRun `!reject [code]` to deny any offer."}`,
                     player.league
                 )
             );
         }
+    }
+
+    getOfferString = async (offer: ITransactionOffer): Promise<string> => {
+        const name = `**${(await this.ps.getPlayerById(offer.signee)).name}**`;
+        return `\`CODE: ${offer.id.toString().padStart(5)}\` **${offer.team}** -> ${name} [*${new Date(offer.timestamp).toLocaleString()}*]`;
     }
 }
