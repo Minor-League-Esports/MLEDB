@@ -31,8 +31,8 @@ export class EloDataResolver {
     }
 
     @Mutation(()=>EloData)
-    async initializePlayer(@Arg("playerId") playerId: number, @Arg("initialElo") initialElo: number, @Arg("league") league: League): Promise<EloData> {
-        return this.eloService.initializePlayer(playerId, initialElo, league);
+    async initializePlayer(@Arg("playerId") playerId: number, @Arg("initialElo") initialElo: number): Promise<EloData> {
+        return this.eloService.initializePlayer(playerId, initialElo);
     }
 
     @Query(()=>Number)
