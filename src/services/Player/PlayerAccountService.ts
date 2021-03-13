@@ -6,7 +6,8 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import { PlayerAccountInput, PlayerAccountQuery } from "../../models/db/PlayerAccount/PlayerAccount.inputs";
 import { Platform } from "../../models/db/Enums/Platform";
 import { EntityManager } from "@mikro-orm/postgresql";
-
+import { IPsyonixService } from "../Psyonix/PsyonixService";
+import { IDiscordLogService } from "../DiscordLog/DiscordLogService";
 
 export interface IPlayerAccountService {
     getPlayerAccountById(id: number, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
@@ -36,6 +37,8 @@ export interface IPlayerAccountService {
 export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
+    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     async getAllPlayerAccounts(populate = false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, {}, { populate });
@@ -75,6 +78,19 @@ export class PlayerAccountService implements IPlayerAccountService {
 
     async createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount> {
         const playerAccount = new PlayerAccount(input);
+
+        // For non-Steam accounts, try to get account from Psyonix to confirm capitalization for console players
+        if (playerAccount.platform != Platform.STEAM) {
+            const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(playerAccount.platform, [playerAccount]);
+            console.log("Response: ", psyonixApiResponse);
+            if (!psyonixApiResponse.users.length) {
+                this.dls.error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
+                throw new Error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
+            }
+
+            playerAccount.platformId = psyonixApiResponse.users[0].userName;
+        }
+
         await this.orm.em.persistAndFlush([playerAccount]);
         return playerAccount;
     }
