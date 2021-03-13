@@ -115,7 +115,7 @@ export class TransactionService implements ITransactionService {
         await this.playerService.updatePlayer(playerInput,player.id);
         await team.players.loadItems();
 
-        return team;
+        return (await this.playerService.getPlayerById(player.id)).team;
     }
 
     async signPlayer(player: Player, team: Team, role: Role): Promise<Team> {        
@@ -126,7 +126,7 @@ export class TransactionService implements ITransactionService {
         await this.playerService.updatePlayer(playerInput, player.id);
         await team.players.loadItems();
 
-        return player.team;
+        return (await this.playerService.getPlayerById(player.id)).team;
     }
 
     async makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer> {
