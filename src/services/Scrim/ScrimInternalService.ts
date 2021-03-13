@@ -918,7 +918,7 @@ export class ScrimInternalService implements IScrimInternalService {
         return scrim.replayDownloadResponses;
     }
     hasDownloadedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        return scrim.numGames === scrim.replayDownloadResponses.length;
+        return scrim.expectedReplayCount === scrim.replayDownloadResponses.length;
     }
 
     setSeriesReplays = async (scrim: ScrimInternal, replays: Array<SeriesReplay>): Promise<boolean> => {
