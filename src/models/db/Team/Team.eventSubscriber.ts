@@ -23,10 +23,10 @@ export class TeamSubscriber implements EventSubscriber<Team> {
             if(args.changeSet?.payload.hasOwnProperty(property)) {
                 if (args.changeSet?.payload?.[property] === undefined) {
                     const oldFm = await this.playerService.getPlayerById(args.changeSet?.originalEntity?.[property] as number);
-                    await this.transactionNotificationService.updateTransactionChannel(`${teamBranding.discordEmojiId} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                    await this.transactionNotificationService.sendTransactionNotification(`${teamBranding.discordEmojiId} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
                 } else {
                     const newFm = await this.playerService.getPlayerById(args.changeSet.payload?.[property] as number);
-                    await this.transactionNotificationService.updateTransactionChannel(`${teamBranding.discordEmojiId} <@${newFm.discordId}> has stepped up as ${args.entity.name} ${name}`);
+                    await this.transactionNotificationService.sendTransactionNotification(`${teamBranding.discordEmojiId} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
                 }
             }
         };
@@ -35,7 +35,6 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         await staffCheck("generalManager", "General Manager");
         await staffCheck("doublesAssistantGeneralManager", "Assistant General Manager");
         await staffCheck("standardAssistantGeneralManager", "Assistant General Manager");
-
     }
 
 }

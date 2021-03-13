@@ -7,7 +7,7 @@ import {ChannelType} from "../../models/db/Enums/ChannelType";
 
 export interface ITransactionNotificationService {
     getTransactionChannel(): Promise<TextChannel>;
-    updateTransactionChannel(message: string): Promise<void>;
+    sendTransactionNotification(message: string): Promise<void>;
 
 
 
@@ -22,7 +22,7 @@ export class TransactionNotificationService implements ITransactionNotificationS
         const transactionChannelID = await this.channelMapService.getChannelIdByType(ChannelType.TRANSACTIONS);
         return await this.client.channels.fetch(transactionChannelID) as TextChannel;
     }
-    async updateTransactionChannel(message: string): Promise<void>{
+    async sendTransactionNotification(message: string): Promise<void>{
         const transactionChannel = await this.getTransactionChannel();
         await transactionChannel.send(message);
     }

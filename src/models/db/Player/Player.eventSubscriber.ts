@@ -9,6 +9,7 @@ import {GraphQLError} from "graphql";
 import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {League} from "../Enums/League";
+import { Unicode } from "../Enums/Unicode";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -57,7 +58,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             if (newTeam && !["RFA", "FA", "Waivers"].includes(newTeam)) {
                 return (await this.brandingService.getTeamBranding(newTeam)).discordEmojiId;
             } else {
-                return ":money_with_wings:";
+                return Unicode.MONEY_WITH_WINGS;
             }
         };
 
@@ -70,7 +71,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const newTeamEmoji: string = await getEmoji(newTeam);
 
             let message = "";
-            // `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`
             switch (newTeam) {
                 case "RFA":
                     message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on RFA.`;
@@ -85,15 +85,15 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
                     message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeam} from ${oldTeam}`;
                     break;
             }
-            await this.transactionNotificationService.updateTransactionChannel(message);
+            await this.transactionNotificationService.sendTransactionNotification(message);
         }
 
 
         if (args?.changeSet?.payload?.league) {
-            // Team has changed
+            // League has changed
             const newLeague: League = args.changeSet?.entity.league;
             const newLeagueEmoji = await this.brandingService.toLeagueEmoji(newLeague);
-            await this.transactionNotificationService.updateTransactionChannel(`${oldLeagueEmoji}${newLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has moved from ${oldLeagueEmoji} to ${newLeagueEmoji}`);
+            await this.transactionNotificationService.sendTransactionNotification(`${oldLeagueEmoji}${newLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has moved from ${oldLeagueEmoji} to ${newLeagueEmoji}`);
         }
 
     }

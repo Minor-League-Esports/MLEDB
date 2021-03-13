@@ -59,7 +59,7 @@ export class DiscordLogService implements IDiscordLogService {
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
-        await fallbackChannel.send({embed: {
+        fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
@@ -82,7 +82,7 @@ export class DiscordLogService implements IDiscordLogService {
             const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
             const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
             // Using old embed format to get around child process version differences.
-            await fallbackChannel.send({embed: {
+            fallbackChannel.send({embed: {
                 color: "GREY",
                 title: `${title.substring(0, 256)}`,
                 description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
