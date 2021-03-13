@@ -118,7 +118,7 @@ export class EligibilityService implements IEligibilityService {
 
         const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
 
-        return lapseDate.toDateString(); //Test with creating eligibility data with necessary scrim points.
+        return lapseDate.toDateString();
     }
 }
 
