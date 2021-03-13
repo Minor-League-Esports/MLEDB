@@ -15,7 +15,7 @@ export type Transaction = "LO" | "RELEASE" | "SIGN";
 export type ReleaseDestination = "FA" | "RFA" | "Waivers";
 
 export interface ITransactionService {
-    checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string> | undefined>;
+    verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string | undefined> | undefined>;
 
     signPlayer(player: Player, team: Team, role: Role): Promise<Team>;
 
@@ -73,21 +73,14 @@ export class TransactionService implements ITransactionService {
 
 
 
-    async checkDestination(type: Transaction, player: Player, team?: Team): Promise<Array<string> | undefined> {
-        const reasons: Array<string> = [];
+    async verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string | undefined> | undefined> {
+        const promises: Array<Promise<string | undefined>> = [];
         switch (type) {
             case "LO":
                 break;
             
             case "RELEASE": {
-                const special_teams = [
-                    "FA",
-                    "RFA",
-                    "Waivers"
-                ];
-                if (special_teams.includes(player.team.name)) {
-                    reasons.push("Player must not be FA, RFA, or on Waivers");
-                }
+                promises.push(this.verifications.isOnTeam(player));
                 break;
             }
                 
@@ -96,25 +89,19 @@ export class TransactionService implements ITransactionService {
                     break;
                 }
 
-                if (!await this.eligibilityService.isEligible(player)) {
-                    reasons.push(`${player.name} is not eligible`);
+                promises.push(this.verifications.isEligible(player));
+                promises.push(this.verifications.isFa(player));
+                promises.push(this.verifications.isUnderSalary(team, player));
+                if (date) {
+                    promises.push(this.verifications.isBeforeTimeout(player, date));
                 }
 
-                // Must be FA to be signed
-                if (player.team.name !== "FA") {
-                    reasons.push(`${player.name} must be a free agent in order to be signed`);
-                }
-
-                // Must have cap space
-                const extraSalary = await this.teamService.getExtraSalaryCap(team, player.league);
-                if (extraSalary < player.salary) {
-                    reasons.push(`${player.name} is ${player.salary - extraSalary} salary too expensive to be signed by ${team.name}`);
-                }
                 break;
             }
         }
-        return reasons.length
-            ? reasons
+
+        return promises.length
+            ? Promise.all(promises)
             : undefined;
     }
 
@@ -151,26 +138,24 @@ export class TransactionService implements ITransactionService {
             date: new Date().toUTCString()
         };
 
-        const errors = await this.checkDestination("SIGN", signee, team);
+        const errors = await this.verifyTransaction("SIGN", signee, team);
         if (errors) {
-            offer.deniedReason = errors;
+            offer.deniedReason = errors.filter(e => e) as Array<string>;
             return offer;
         }
         else {
-            // save offer to redis
             await this.setOffer(this.getOfferKey(signee, offer.id), offer);
             return offer;
         }
     }
 
-    // TODO: Need to verify age of offer before finalization
     async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         const offer = await this.getOffer(player, id);
         if (offer) {
             const team = await this.teamService.getTeamByName(offer.team);
-            const errors = await this.checkDestination("SIGN", player, team);
+            const errors = await this.verifyTransaction("SIGN", player, team, new Date(offer.date));
             if (errors) {
-                offer.deniedReason = errors;
+                offer.deniedReason = errors.filter(e => e) as Array<string>;
                 return offer;
             }
             else {
@@ -219,6 +204,47 @@ export class TransactionService implements ITransactionService {
         }
         return offers;
     }
+
+    verifications = {
+        isOnTeam: async (player: Player): Promise<string | undefined> => {
+            const special_teams = [
+                "FA",
+                "RFA",
+                "Waivers"
+            ];
+            if (special_teams.includes(player.team.name)) {
+                return `${player.name} must be FA, RFA, or on Waivers`;
+            }
+        },
+
+        isFa: async (player: Player): Promise<string | undefined> => {
+            if (player.team.name !== "FA") {
+                return `${player.name} must be a free agent in order to be signed`;
+            }
+        },
+
+        isEligible: async (player: Player): Promise<string | undefined> => {
+            if (!await this.eligibilityService.isEligible(player)) {
+                return `${player.name} is not eligible`;
+            }
+        },
+
+        isUnderSalary: async (team: Team, player: Player): Promise<string | undefined> => {
+            // Must have cap space
+            const extraSalary = await this.teamService.getExtraSalaryCap(team, player.league);
+            if (extraSalary < player.salary) {
+                return `${player.name} is ${player.salary - extraSalary} salary too expensive to be signed by ${team.name}`;
+            }
+        },
+
+        isBeforeTimeout: async (player: Player, offerDate: Date): Promise<string | undefined> => {
+            const now = new Date();
+            offerDate.setDate(offerDate.getDate() + 1);
+            if (now.getTime() > offerDate.getTime()) {
+                return `${player.name}'s transaction was processed longer than 24 hours later.`;
+            }
+        }
+    };
 }
 
 export interface ITransactionOffer {
