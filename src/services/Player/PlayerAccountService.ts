@@ -22,6 +22,8 @@ export interface IPlayerAccountService {
 
     getPlayerAccountByTrackerLink(trackerLink: string, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
 
+    getPlayerAccountByPlatformAndPlatformId(platform: Platform, platformId: string, populate?: boolean): Promise<PlayerAccount>;
+
     createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount>;
 
     updatePlayerAccount(input: PlayerAccountInput, id: number): Promise<PlayerAccount>;
@@ -70,6 +72,10 @@ export class PlayerAccountService implements IPlayerAccountService {
         return this.orm.em.findOne(PlayerAccount, <any>{ tracker: trackerLink }, { populate });
     }
 
+    async getPlayerAccountByPlatformAndPlatformId(platform: Platform, platformId: string, populate = false): Promise<PlayerAccount> {
+        return this.orm.em.findOne(PlayerAccount, <any>{platformID: platformId, platform: platform}, { populate} );
+    }
+
     async createPlayerAccount(input: PlayerAccountInput): Promise<PlayerAccount> {
         const playerAccount = new PlayerAccount(input);
 
@@ -96,7 +102,16 @@ export class PlayerAccountService implements IPlayerAccountService {
         return playerAccount;
     }
 
-    async getPlayerAccountByPlatformId(platformId: string, populate= false): Promise<PlayerAccount> {
-        return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
+    async getPlayerAccountByPlatformId(platformId: string, ignoreCase = false, populate = false): Promise<PlayerAccount> {
+        // If ignoring case, find platformId without case insensitively (except if we're on steam, then find exact, because those are numbers)
+        if (ignoreCase && !/^\d+$/.test(platformId)) {
+            const qb = (this.orm.em as EntityManager).createQueryBuilder(PlayerAccount);
+            qb.select('*').where({ 'lower(platform_id)': platformId.toLowerCase() }).limit(1);
+            
+            return qb.execute('get');
+        }
+        else {
+            return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
+        }
     }
 }

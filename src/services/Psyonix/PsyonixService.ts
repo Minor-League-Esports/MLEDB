@@ -9,7 +9,7 @@ import superagent from "superagent";
 export interface IPsyonixService {
     getPlatformCode(platform: Platform): Promise<string>;
 
-    getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<Array<string>>;
+    getPlatformIds(accounts: Array<PlayerAccount>): Promise<Array<string>>;
 
     getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse>;
 }
@@ -33,19 +33,21 @@ export class PsyonixService implements IPsyonixService {
             case Platform.XBOX:
                 return "xboxone";
 
+            case Platform.EPIC:
+                return "epic";
+
             default:
                 return "";
         }
     }
 
     /**
-     * Get an array of trackerIds formatted for Psyonix, from PlayerAccounts.
+     * Get an array of platformIds from an array of PlayerAccounts
      * @param accounts 
      */
-    async getTrackerIdsFromPlayerAccounts(accounts: Array<PlayerAccount>): Promise<string[]> {
-        return accounts.map((e) => {
-            const platformId = e.platformId;
-            return platformId;
+    async getPlatformIds(accounts: Array<PlayerAccount>): Promise<string[]> {
+        return accounts.map(account => {
+            return account.platformId;
         });
     }
 
@@ -56,7 +58,7 @@ export class PsyonixService implements IPsyonixService {
      */
     async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
-        const trackerIds = await this.getTrackerIdsFromPlayerAccounts(accounts);
+        const platformIds = await this.getPlatformIds(accounts);
         const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
             // by default, superagent throws an error on any failed request
             // superagent also treats all 4xx and 5xx codes as failures
@@ -67,7 +69,7 @@ export class PsyonixService implements IPsyonixService {
             .ok(res => res.status === 200 || res.status === 400)
             .set("content-type", "application/json")
             .set("Authorization", process.env["psyonix_token"] ?? "")
-            .send({ player_ids: trackerIds });
+            .send({ player_ids: platformIds });
 
         // PsyonixApiResponseFactory expects an array for the body, 
         // but the PsyApi returns an object on 400 codes
