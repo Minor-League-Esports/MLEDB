@@ -104,7 +104,7 @@ export class EligibilityService implements IEligibilityService {
             player: player.id,
             created_at : {$gt:cutoff}
         })).filter(e => e.created_at > cutoff).sort((a, b) => {
-            return b.created_at.getTime() - a.created_at.getTime(); //TODO:tonight.
+            return b.created_at.getTime() - a.created_at.getTime();
         });
 
         let sp = 0;
