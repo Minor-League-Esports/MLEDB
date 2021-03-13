@@ -3,9 +3,10 @@ import {TYPES} from "../types";
 import {MikroORM, QueryOrder} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
-import {EntityManager} from "@mikro-orm/postgresql";
+import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {max} from "class-validator";
 
 
 export interface IEloDbService {
@@ -20,12 +21,21 @@ export interface IEloDbService {
     saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
 
     getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }>;
+
+    getRankOutEligiblePlayerIds(): Promise<number[]>;
 }
 
 @injectable()
 export class EloDbService implements IEloDbService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+
+    getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
+        const qb = (this.orm.em as EntityManager).createQueryBuilder(EloData, "max_chain");
+        return qb.select("*", true)
+            .where({player: {id: playerId}})
+            .orderBy({chain: QueryOrder.DESC}).limit(1);
+    }
 
     async getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData> {
         return this.orm.em.create(EloData, {
@@ -47,13 +57,9 @@ export class EloDbService implements IEloDbService {
     }
 
     async getPlayerChain(playerId: number): Promise<number> {
-        const qb = (this.orm.em as EntityManager).createQueryBuilder(EloData);
         // Select chain from EloData, order by chain descending, take 1
         // This should find the highest chain number for a player. (or 0, if they do not have one)
-        const maxChain = (await qb.select("*", true)
-            .where({player: {id: playerId}})
-            .orderBy({chain: QueryOrder.DESC})
-            .getSingleResult())?.chain ?? 0;
+        const maxChain = (await this.getMaxChainQuery(playerId).getSingleResult())?.chain ?? 0;
         return maxChain;
     }
 
@@ -90,4 +96,23 @@ export class EloDbService implements IEloDbService {
         }, {populate: false, orderBy: {elo: QueryOrder.DESC}});
         return {min, max};
     }
+
+    async getRankOutEligiblePlayerIds(): Promise<number[]> {
+        const qb = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "a");
+        const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
+        const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
+
+        const result: {player:number}[] =  await qb.select("player_id")
+            .where({chain: { $eq: maxChainQuery}})
+            .andWhere({
+                $or: [
+                    {elo: {$gte: 1700}},
+                    {elo: {$lt: 1300}}
+                ]
+            }).execute();
+
+        return result.map(p => p.player);
+    }
+
+
 }

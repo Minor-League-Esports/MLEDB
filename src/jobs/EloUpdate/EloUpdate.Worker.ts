@@ -9,6 +9,9 @@ import {IEloService} from "../../services/Elo/EloService";
 import {ILeagueService} from "../../services/League/LeagueService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {League} from "../../models/db/Enums/League";
+import {Client} from "@typeit/discord";
+import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
+import {DMChannel, TextChannel} from "discord.js";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -16,26 +19,29 @@ class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+    @lazyInject(TYPES.DiscordEmbedService) discordEmbedService: IDiscordEmbedService;
 
     readonly handler = async (): Promise<void> => {
-        const players = await this.playerService.getAllPlayers(false);
+        const playerIds = await this.eloDbService.getRankOutEligiblePlayerIds();
         this.dls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
         const logChannel = await this.dls.getLogChannel();
 
-
+        const interval = Math.floor(playerIds.length / 15);
         const brokenPlayers = [];
         const rankoutPlayers = [];
         let i = 0;
 
-        const progressBar = () => `\`[${i > 1 ? Array(Math.floor((i-1) / 50)).join("=") : ""}${(players.length - i) > 1 ? Array(Math.ceil((players.length - i) / 50)).join(" ") : ""}]\``;
+        const progressBar = () => `\`[${i > 2 ? Array(Math.floor((i-1) / interval)).join("=") : ""}${(playerIds.length - i) > 2 ? Array(Math.ceil((playerIds.length - i) / interval)).join(" ") : ""}]\``;
         const message = await logChannel.send(progressBar());
 
-        for (const player of players) {
-            if (i++ % 50 === 0) {
+        for (const playerId of playerIds) {
+            if (i++ % interval === 0) {
                 await message.edit(progressBar());
             }
             try {
+                const player = await this.playerService.getPlayerById(playerId);
                 const {min, max} = await this.eloDbService.getMinMaxEloDataForPlayer(player.id);
                 try {
                     if (max.elo >= 1700) {
@@ -50,15 +56,20 @@ class EloUpdateWorker extends BaseWorker {
                             await this.dls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
                         }
-                        await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
-                        rankoutPlayers.push(player.id);
+                        try {
+                            const user = await this.client.users.fetch(player.discordId);
+                            const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", "You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rankdown, please run `!rankdown`", this.leagueService.getLeagueDown(player.league));
+                            await user.send(embed);
+                        } catch (e) {
+                            console.warn(e, `Error notifying player ${playerId} of rankdown eligibility`);
+                        }
                     }
                 } catch (e) {
-                    console.warn(e, `Error changing league or initializing elo for ${player.id}`);
+                    console.warn(e, `Error changing league or initializing elo for ${playerId}`);
                 }
             } catch (e) {
-                console.warn(e, `Error processing checking elo for ${player.id}`);
-                brokenPlayers.push(player.id);
+                console.warn(e, `Error processing checking elo for ${playerId}`);
+                brokenPlayers.push(playerId);
             }
         }
         if (brokenPlayers.length) {
