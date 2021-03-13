@@ -7,6 +7,7 @@ import {TYPES} from "../services/types";
 import {Guild, GuildMember, MessageReaction, Role, TextChannel, User} from "discord.js";
 import {DiscordLogService} from "../services/DiscordLog/DiscordLogService";
 import {IScrimStateService} from "../services/Scrim/ScrimStateService";
+import {MikroORM} from "@mikro-orm/core";
 
 @Discord("!", {
     import: [
@@ -21,15 +22,21 @@ export abstract class BetaBot extends BaseBot{
     @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService;
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
+    @lazyInject(TYPES.ORM) orm: MikroORM;
 
     protected constructor() {
         super();
         console.log("Instantiating bot!");
+
     }
 
     @On("ready")
     async onReady(): Promise<void> {
         console.log("Running onReady...");
+        const schemaGenerator = this.orm.getSchemaGenerator();
+
+        await this.dls.log(`<@!112140878637707264>${await schemaGenerator.getUpdateSchemaSQL(false, true)}`, "SQL Update Script");
+
         await this.scrimStateService.onReady();
     }
 
