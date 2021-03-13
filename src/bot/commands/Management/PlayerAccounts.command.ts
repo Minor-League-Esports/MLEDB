@@ -27,6 +27,7 @@ import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
+import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -37,6 +38,7 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
     async reportWithReplay(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
         // eslint-disable-next-line no-async-promise-executor
@@ -194,6 +196,8 @@ export abstract class PlayerAccountsCommand {
             await embedMessage.edit(embed.setDescription("\"Please reply with the tracker url for your new account. (Times out in 1 minute)\""));
             const collector = new MultiMessageCollectorHelper(command);
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                const account = new PlayerAccountInput();
+
                 let content: string;
                 const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL];
                 try {
@@ -208,6 +212,7 @@ export abstract class PlayerAccountsCommand {
                     ) {
                         return INVALID_LINK_TUPLE;
                     }
+                    account.platformId = pathContent[4];
                     content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
                 } catch (e) {
                     await embedMessage.edit(embed.setDescription("That does not appear to be a valid rocket league tracker link, please try again"));
@@ -235,7 +240,6 @@ export abstract class PlayerAccountsCommand {
                 }
 
                 await message.delete();
-                const account = new PlayerAccountInput();
                 const player = await this.playerService.getPlayerByDiscordId(command.author.id);
                 let platformID: any; //
                 switch (content.split("/")[5]) {
