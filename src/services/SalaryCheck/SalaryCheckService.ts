@@ -94,7 +94,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 }
                 // When we isolate a bad account, log
                 else {
-                    this.dls.error(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`)
+                    this.dls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`)
                     return [];
                 }
             }
