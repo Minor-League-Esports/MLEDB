@@ -1,4 +1,4 @@
-import {EntityData, MikroORM} from "@mikro-orm/core";
+import {EntityData, MikroORM, QueryOrder} from "@mikro-orm/core";
 import {Player, PlayerCore} from "../../models/db/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
@@ -32,7 +32,7 @@ export interface IPlayerService {
 
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
 
-    getAllPlayers(): Promise<Array<Player>>;
+    getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
 }
 
@@ -69,8 +69,8 @@ export class PlayerService implements IPlayerService {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 
-    async getAllPlayers(): Promise<Array<Player>> {
-        return await this.orm.em.find(Player, {}, {populate: true});
+    async getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>> {
+        return await this.orm.em.find(Player, {}, {populate, orderBy: {id: QueryOrder.ASC}});
     }
 
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {

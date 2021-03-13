@@ -57,16 +57,14 @@ export class EloDbService implements IEloDbService {
         return maxChain;
     }
 
-    getNewElo(playerId: number, initialElo: number, maxChain: number): EloData {
-        return this.orm.em.create(EloData, {
-            player: playerId,
-            replay: null,
-            elo: initialElo,
-            previousNode: null,
-            nextNode: null,
-            chain: maxChain + 1
-        });
-    }
+    getNewElo = (playerId: number, initialElo: number, maxChain: number): EloData => this.orm.em.create(EloData, {
+        player: playerId,
+        replay: null,
+        elo: initialElo,
+        previousNode: null,
+        nextNode: null,
+        chain: maxChain + 1
+    });
 
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
         const realEm = em ?? this.orm.em;

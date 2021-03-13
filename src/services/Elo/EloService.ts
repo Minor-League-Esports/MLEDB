@@ -245,8 +245,10 @@ export class EloService implements IEloService {
     }
 
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
-        await this.playerService.updatePlayer({league: to}, playerId);
-        const newElo = up ? 1300 : 1700;
+        const newElo = up ? 1399 : 1600;
+        const newSalary = this.getSalaryByEloAndLeague(newElo, to);
+        await this.playerService.updatePlayer({league: to, salary: newSalary}, playerId);
+
         return await this.initializePlayer(playerId, newElo);
     }
 

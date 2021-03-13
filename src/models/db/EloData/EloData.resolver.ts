@@ -6,6 +6,8 @@ import {lazyInject} from "../../../services/inversify.config";
 import {MikroORM} from "@mikro-orm/core";
 import {IEloService} from "../../../services/Elo/EloService";
 import {League} from "../Enums/League";
+import {EloUpdate} from "../../../jobs/EloUpdate/EloUpdate.Queue";
+import {Jobs} from "../../../jobs/helpers";
 
 
 
@@ -44,6 +46,12 @@ export class EloDataResolver {
     async evalElo(@Arg("replayId") replayId: number): Promise<boolean> {
         const playerElos = await this.eloService.calculatePlayerElos(replayId);
         await this.orm.em.persistAndFlush([...playerElos.values()]);
+        return true;
+    }
+
+    @Mutation(()=>Boolean)
+    async runRankouts(): Promise<boolean> {
+        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {});
         return true;
     }
 }
