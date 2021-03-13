@@ -399,6 +399,7 @@ export abstract class PlayerAccountsCommand {
             await embedMessage.edit(
                 embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
 Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${emojis.CONFIRM}, if you want to cancel, react with ${emojis.CANCEL}`)
+                    .addField("Tracker Link", account.tracker)
                     .addField("I am sure", emojis.CONFIRM)
                     .addField("I am not sure", emojis.CANCEL)
             );
