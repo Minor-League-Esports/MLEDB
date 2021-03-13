@@ -19,9 +19,6 @@ export class PsyonixApiResult {
     @Field(() => Number)
     id: number;
 
-    // @Property()
-    // @Field(() => String)
-    // account: string;
     @ManyToOne(() => PlayerAccount)
     @Field(() => PlayerAccount)
     playerAccount: PlayerAccount;

@@ -27,7 +27,7 @@ PlatformId: ${args.entity.platformId}
 ${args.entity.player.name} has updated an account.
 Tracker: ${args.entity.tracker}
 PlatformId: ${args.entity.platformId}
-            `, "New account added!"
+            `, "Account updated."
         );
     }
 }

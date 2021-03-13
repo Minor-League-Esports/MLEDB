@@ -2,7 +2,6 @@ import { MikroORM } from "@mikro-orm/core";
 import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
-import { PsyonixApiResultInput } from "../../models/db/PsyonixApiResult/PsyonixApiResult.inputs";
 import { PsyonixApiResult } from "../../models/db/PsyonixApiResult/PsyonixApiResult.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
