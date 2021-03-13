@@ -1,10 +1,11 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, EntityData, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, EntityData, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 import {League} from "../Enums/League";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["league"]})
 export class LeagueBranding extends BaseEntity {
     constructor(input: EntityData<LeagueBranding>){
         super();
@@ -23,7 +24,7 @@ export class LeagueBranding extends BaseEntity {
 
     @Property()
     @Field(()=> League)
-    league: League
+    league: League;
 
     //Formatted as a hex value with #
     //Example: #C2C2C2
@@ -33,6 +34,10 @@ export class LeagueBranding extends BaseEntity {
 
     @Property()
     @Field(()=> String)
-    badgeIMGLink: string;
+    badgeImgLink: string;
+
+    @Property({nullable: true})
+    @Field(()=> String, {nullable: true})
+    discordEmojiId: string;
 
 }

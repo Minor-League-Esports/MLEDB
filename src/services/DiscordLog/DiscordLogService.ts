@@ -59,7 +59,7 @@ export class DiscordLogService implements IDiscordLogService {
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
-        await fallbackChannel.send({embed: {
+        fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
@@ -74,7 +74,7 @@ export class DiscordLogService implements IDiscordLogService {
         return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
-    async debug(msg: string, title = "DEBUG"): Promise<void> {
+    async debug(msg: string, title: string = "DEBUG"): Promise<void> {
         if(this._debug) {
             const date = new Date();
             console.log(`DEBUG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);

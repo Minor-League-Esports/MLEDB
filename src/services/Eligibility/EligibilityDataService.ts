@@ -1,6 +1,6 @@
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {inject, injectable} from "inversify";
-import {EligibilityDataInput, EligibilityDataQuery} from "../../models/db/EligibilityData/EligibilityData.inputs";
+import {EligibilityDataInput} from "../../models/db/EligibilityData/EligibilityData.inputs";
 import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
 import {TYPES} from "../types";
 
@@ -13,7 +13,7 @@ export interface IEligibilityDataService {
 
     updateEligibilityData(data: EligibilityDataInput, id: number): Promise<EligibilityData>;
 
-    getEligibilityDatas(q: EligibilityDataQuery, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
+    getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
 }
 
 @injectable()
@@ -41,7 +41,7 @@ export class EligibilityDataService implements IEligibilityDataService {
         return eligibilityData;
     }
 
-    async getEligibilityDatas(q: EligibilityDataQuery, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>> {
-        return this.orm.em.find(EligibilityData, Object.assign(q), {populate});
+    async getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>> {
+        return this.orm.em.find(EligibilityData, q, {populate});
     }
 }
