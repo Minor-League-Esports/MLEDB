@@ -11,6 +11,7 @@ import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IEloDbService} from "./EloDbService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -50,6 +51,7 @@ export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -222,7 +224,9 @@ export class EloService implements IEloService {
     async initializePlayer(playerId: number, initialElo: number): Promise<EloData> {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
-        const newElo = this.eloDbService.getNewElo.call(this, playerId, initialElo, maxChain);
+        const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
+        const player = await this.playerService.getPlayerById(playerId);
+        newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;
     }
@@ -239,5 +243,4 @@ export class EloService implements IEloService {
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
-
 }

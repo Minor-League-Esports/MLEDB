@@ -1,7 +1,6 @@
 import {EligibilityDataResolver} from "./db/EligibilityData/EligibilityData.resolver";
 import {EloDataResolver} from "./db/EloData/EloData.resolver";
 import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
-import {PsyonixApiResultResolver} from "./db/PsyonixApiResult/PsyonixApiResult.resolver";
 import {SalaryCapResolver} from "./db/SalaryCap/SalaryCap.resolver";
 import {TeamToCaptainResolver} from "./db/TeamToCaptain/TeamToCaptain.resolver";
 import {PlayerToOrgResolver} from "./db/PlayerToOrg/PlayerToOrg.resolver";
@@ -40,7 +39,6 @@ export const Resolvers: [any, ...any[]] = [
     DivisionResolver,
     PlayerResolver,
     SalaryCapResolver,
-    PsyonixApiResultResolver,
     EloDataResolver,
     EligibilityDataResolver,
     AuthenticationResolver

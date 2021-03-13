@@ -106,9 +106,9 @@ export class PlayerAccountService implements IPlayerAccountService {
         // If ignoring case, find platformId without case insensitively (except if we're on steam, then find exact, because those are numbers)
         if (ignoreCase && !/^\d+$/.test(platformId)) {
             const qb = (this.orm.em as EntityManager).createQueryBuilder(PlayerAccount);
-            qb.select('*').where({ 'lower(platform_id)': platformId.toLowerCase() }).limit(1);
+            qb.select("*").where({ "lower(platform_id)": platformId.toLowerCase() }).limit(1);
             
-            return qb.execute('get');
+            return qb.execute("get");
         }
         else {
             return this.orm.em.findOneOrFail(PlayerAccount, { platformId }, { populate });
