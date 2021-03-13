@@ -1,9 +1,11 @@
 import {Client, Command, CommandMessage, Guard} from "@typeit/discord";
+import { MessageReaction } from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {FranchiseStaff, positionToString} from "../../../models/db/Enums/FranchiseStaff";
 import {League} from "../../../models/db/Enums/League";
 import {Mode} from "../../../models/db/Enums/Mode";
 import {Role as Slot} from "../../../models/db/Enums/Role";
+import { Unicode } from "../../../models/db/Enums/Unicode";
 import {Player} from "../../../models/db/Player/Player.type";
 import {Team} from "../../../models/db/Team/Team.type";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
@@ -17,6 +19,8 @@ import {ITeamService} from "../../../services/Team/TeamService";
 import {ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
+import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 import {MLECommand} from "../../helpers/MLECommand";
 
 export abstract class TransactionsCommand {
@@ -31,7 +35,10 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
     
     @Command("assign :team :position :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.LO))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
     @MLECommand()
     async assign(command: CommandMessage): Promise<void> {
         /*
@@ -89,7 +96,10 @@ export abstract class TransactionsCommand {
     }
 
     @Command("sign :team :slot :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.LO))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
     @MLECommand()
     async sign(command: CommandMessage): Promise<void> {
         /*
@@ -152,7 +162,10 @@ export abstract class TransactionsCommand {
     // }
 
     @Command("offer :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
     @MLECommand()
     async offer(command: CommandMessage): Promise<void> {
         /*
@@ -198,30 +211,130 @@ export abstract class TransactionsCommand {
     }
 
     @Command("release :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
     @MLECommand()
     async release(command: CommandMessage): Promise<void> {
         /*
         Release a player.
         */
 
-        // Parse all the needed args using helper functions
-        // const player = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
-        if (!signee) {
+        const author = await this.ps.getPlayerByDiscordId(command.author.id);
+        const team = await this.ts.getTeamByDiscordId(command.author.id);
+        const releasee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
+        
+        if (!releasee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you're trying to release.")
+                await this.des.getGenericEmbed("Release Failed", "I couldn't figure out who you're trying to release.")
             );
             return;
         }
-        else {
-            await this.transactionService.releasePlayer(signee);
+
+        // Don't let somebody release somebody on another team
+        if (team.name !== releasee.team.name) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", `You cannot release ${releasee.name}, they are not on your team.`)
+            );
+            return;
         }
+        
+        const staffThatCanRelease = {
+            [team.franchiseManager?.id ?? '']: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? '']: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? '']: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? '']: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+        };
+        const authorPosition = staffThatCanRelease[author.id];
+
+        // Only AGM, GM, and FM can release player's
+        if (authorPosition === undefined) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", "Only FMs, GMs, and AGMs can release players.")
+            );
+            return;
+        }
+            
+        // Don't let staff release staff that's higher than them (Captain can't release AGM, AGM can't release GM, etc)
+        const releaseePosition = staffThatCanRelease[releasee.id];
+        console.log(authorPosition);
+        console.log(releaseePosition);
+        if (authorPosition > releaseePosition) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", "You cannot release a player with a higher team staff position than yourself.")
+            );
+            return;
+        }
+
+        // Confirm
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Release", `Please confirm you wish to release <@${releasee.discordId}>, or cancel if you don't.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", "Confirmation timed out, please use !release again.");
+        const cancelledEmbed = await this.des.getGenericEmbed("Release Cancelled", `You cancelled releasing <@${releasee.discordId}.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Player Released", `<@${releasee.discordId}> has been released from your team.`);
+
+        const safeDmResponse = await this.dhs.safeDm(
+            command.author,
+            confirmationEmbed
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to release a player.`);
+        const confirmationMessage = safeDmResponse.message;
+
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            console.log('Reaction: ', reaction.emoji.name);
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    confirmationMessage.edit(cancelledEmbed);
+                    confirmationMessage.reactions.removeAll();
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+
+        // Only let command author confirm the release
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                await this.transactionService.releasePlayer(releasee);
+                confirmationMessage.edit(confirmedEmbed);
+            } else {
+                confirmationMessage.edit(timedOutEmbed);
+            }
+            confirmationMessage.reactions.removeAll();
+        });
+
+        confirmationCollector.start();
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN);
+        confirmationMessage.react(Unicode.CANCEL);
     }
 
     @Command("accept :code")
-    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
     @MLECommand()
     async accept(command: CommandMessage): Promise<void> {
         /*
@@ -301,7 +414,10 @@ export abstract class TransactionsCommand {
     }
 
     @Command("reject :code")
-    @Guard(AuthenticationGuard(AuthenticationTier.PLAYER))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER)
+    )
     @MLECommand()
     async reject(command: CommandMessage): Promise<void> {
         /*
