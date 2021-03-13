@@ -161,7 +161,7 @@ export class ScrimManagerService implements IScrimManagerService {
             mode: scrim.mode,
             author: author.id,
             type: scrim.scrimType,
-            baseScrimPoints: 5,
+            baseScrimPoints: scrim.baseScrimPoints,
             host: host.id
         });
 

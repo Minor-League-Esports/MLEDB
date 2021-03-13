@@ -229,8 +229,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         }
                     }
                 );
-                if (!safeDm.success && safeDm.message?.deletable) {
-                    safeDm.message.delete({timeout: 30000});
+                if (!safeDm.success) {
+                    if (safeDm.message?.deletable) {
+                        safeDm.message.delete({timeout: 30000});
+                    }
+                }
+                else {
+                    await this.sis.addPlayer(scrim, player);
                 }
                 break;
             }
