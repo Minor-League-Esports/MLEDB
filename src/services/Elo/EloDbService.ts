@@ -6,7 +6,6 @@ import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
-import {max} from "class-validator";
 
 
 export interface IEloDbService {
@@ -59,8 +58,7 @@ export class EloDbService implements IEloDbService {
     async getPlayerChain(playerId: number): Promise<number> {
         // Select chain from EloData, order by chain descending, take 1
         // This should find the highest chain number for a player. (or 0, if they do not have one)
-        const maxChain = (await this.getMaxChainQuery(playerId).getSingleResult())?.chain ?? 0;
-        return maxChain;
+        return (await this.getMaxChainQuery(playerId).getSingleResult())?.chain ?? 0;
     }
 
     getNewElo = (playerId: number, initialElo: number, maxChain: number): EloData => this.orm.em.create(EloData, {
@@ -93,7 +91,7 @@ export class EloDbService implements IEloDbService {
         const min = await this.orm.em.findOneOrFail(EloData, {
             player: {id: playerId},
             chain: chain
-        }, {populate: false, orderBy: {elo: QueryOrder.DESC}});
+        }, {populate: false, orderBy: {elo: QueryOrder.ASC}});
         return {min, max};
     }
 
