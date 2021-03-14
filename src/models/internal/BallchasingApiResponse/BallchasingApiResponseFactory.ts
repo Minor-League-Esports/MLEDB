@@ -592,7 +592,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         && data.hasOwnProperty("created")
         && data.hasOwnProperty("uploader")
         && data.hasOwnProperty("status")
-        && data.hasOwnProperty("rocket_league_id")
+        && data.hasOwnProperty("match_guid")
         && data.hasOwnProperty("title")
         //&& data.hasOwnProperty("recorder")
         // && data.hasOwnProperty("map_code")
@@ -614,7 +614,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.created = Date.parse(data.created.toString());
         output.uploader = BallchasingApiUploaderFactory(data.uploader);
         output.status = data.status.toString();
-        output.rocket_league_id = data.rocket_league_id.toString();
+        output.match_guid = data.match_guid.toString();
         output.title = data.title.toString();
         output.recorder = data.recorder?.toString();
         output.map_code = data.map_code?.toString();

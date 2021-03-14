@@ -169,7 +169,7 @@ export class BallchasingService implements IBallchasingService {
     mapReplayStats = async (rawStats: BallchasingApiResponse): Promise<SeriesReplay> => {
         const seriesReplay = new SeriesReplay();
         seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN;
-        seriesReplay.matchGuid = rawStats.rocket_league_id;
+        seriesReplay.matchGuid = rawStats.match_guid;
         seriesReplay.ballchasingId = rawStats.id;
         seriesReplay.duration = rawStats.duration;
         seriesReplay.overtime = rawStats.overtime;
