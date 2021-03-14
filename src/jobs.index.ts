@@ -6,10 +6,7 @@ async function start() {
     if (cluster.isMaster) {
         console.log("Spawning cluster process...");
         cluster.fork();
-        cluster.on("disconnect", () => {
-            console.log("Disconnected, starting a new child process");
-            cluster.fork();
-        });
+        return;
     } else {
         await initInversify(true);
         const workers = await import("./jobs/Workers");

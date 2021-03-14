@@ -216,7 +216,7 @@ export class ScrimManagerService implements IScrimManagerService {
             });
         }));
 
-        await this.orm.em.persistAndFlush([dbSeries, ...seriesReplays]);
+        await this.orm.em.persistAndFlush([dbSeries]);
 
         this.logScrim(scrim, `${scrim.state} Scrim saved to database.`);
         return dbSeries;

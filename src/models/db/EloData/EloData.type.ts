@@ -4,6 +4,7 @@ import {EloDataInput} from "./EloData.inputs";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 import {Player} from "../Player/Player.type";
 import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
+import {League} from "../Enums/League";
 
 @Entity()
 @ObjectType()
@@ -53,4 +54,8 @@ export class EloData extends BaseEntity {
     @Property({default: 0})
     @Field(()=> Number, {defaultValue: 0})
     chain: number;
+
+    @Property({nullable: true})
+    @Field(()=> League, {nullable: true})
+    league: League;
 }

@@ -11,6 +11,7 @@ import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IEloDbService} from "./EloDbService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -38,6 +39,8 @@ export interface IEloService {
     getMvprSumsByTeam(coreStats: PlayerStatsCore[]): TeamAggregate<number>;
 
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number): TeamAggregate<number>;
+
+    processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 }
 
 type TeamAggregate<T> = {
@@ -50,6 +53,7 @@ export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -153,7 +157,8 @@ export class EloService implements IEloService {
             if (!r) throw new Error(`Missing previous elo data for player ${coreStat.player.id} | This should not be possible`);
             const fGd = (Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1);
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
-            const mvprP = (coreStat.mvpr / mvprSumByTeam[coreStat.color]);
+            // If the team has 0 MVPR, we should default to 1 / numPlayers to avoid dividing by 0
+            const mvprP = mvprSumByTeam[coreStat.color] ? (coreStat.mvpr / mvprSumByTeam[coreStat.color]) : 1 / playersPerTeam;
 
             const newElo = (
                 (r.elo) +
@@ -222,7 +227,9 @@ export class EloService implements IEloService {
     async initializePlayer(playerId: number, initialElo: number): Promise<EloData> {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
-        const newElo = this.eloDbService.getNewElo.call(this, playerId, initialElo, maxChain);
+        const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
+        const player = await this.playerService.getPlayerById(playerId);
+        newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;
     }
@@ -238,6 +245,13 @@ export class EloService implements IEloService {
             }
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
+    }
+    async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
+        const newElo = up ? 1399 : 1600;
+        const newSalary = this.getSalaryByEloAndLeague(newElo, to);
+        await this.playerService.updatePlayer({league: to, salary: newSalary}, playerId);
+
+        return await this.initializePlayer(playerId, newElo);
     }
 
 }

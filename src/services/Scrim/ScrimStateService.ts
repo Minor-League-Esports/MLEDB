@@ -170,7 +170,7 @@ export class ScrimStateService implements IScrimStateService {
         await this.sms.saveScrimToRedis(scrim);
 
         await this.scrimQueuePromise;
-        await this.scrimQueue.queue.add(scrim.state, scrim, await this.getJobOpts(scrim.state));
+        this.scrimQueue.queue.add(scrim.state, JSON.stringify(scrim), await this.getJobOpts(scrim.state));
     }
 
     getJobOpts = async (state: ScrimState): Promise<JobsOptions> => {

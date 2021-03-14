@@ -25,7 +25,8 @@ export abstract class RunSalariesCommand {
     })
     @MLECommand()
     async runsalaries(command: CommandMessage): Promise<void> {
-        this.salaryCheckService.pingAllValidPlatforms();
         await command.reply("Salaries are now running.");
+        await this.salaryCheckService.pingAllValidPlatforms();
+        await command.reply("Done running salaries.");
     }
 }
