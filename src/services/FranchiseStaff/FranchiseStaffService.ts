@@ -1,17 +1,10 @@
-
 import {inject, injectable} from "inversify";
-import {Fixture} from "../../models/db/Fixture/Fixture.type";
-import {FixtureInput, FixtureQuery} from "../../models/db/Fixture/Fixture.inputs";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
 import { Player } from "../../models/db/Player/Player.type";
 import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
 import { Team } from "../../models/db/Team/Team.type";
 import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
-import { TeamToCaptainQuery } from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
-import { TeamToCaptain } from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 import { League } from "../../models/db/Enums/League";
-import { TeamMember } from "discord.js";
 import { Mode } from "../../models/db/Enums/Mode";
 import { ITeamService } from "../Team/TeamService";
 
@@ -58,11 +51,11 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     async getCaptains(team: Team): Promise<Array<Player>> {
         const captains = [];
         if (team.captains) {
-            const foundationTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.FOUNDATION);
-            const academyTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.ACADEMY);
-            const championTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.CHAMPION);
-            const masterTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.MASTER);
-            const premierTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.PREMIER);
+            const foundationTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.FOUNDATION).catch(()=>undefined);
+            const academyTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.ACADEMY).catch(()=>undefined);
+            const championTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.CHAMPION).catch(()=>undefined);
+            const masterTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.MASTER).catch(()=>undefined);
+            const premierTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.PREMIER).catch(()=>undefined);
 
             if (foundationTeamToCaptain?.player) captains.push(foundationTeamToCaptain.player);
             if (academyTeamToCaptain?.player) captains.push(academyTeamToCaptain.player);
@@ -108,7 +101,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             const positions = await this.getPositionsByPlayer(team, player);
             for (const position of positions) {
                 console.log(`Removing ${player.name} from ${position}`);
-                this.unassignFranchiseStaff(team, position);
+                await this.unassignFranchiseStaff(team, position);
             }
         }
     }
@@ -137,7 +130,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             }
             default: throw new Error(`Could not unassign franchise staff position ${position} from team ${team} (staffDesignation?=${staffDesignation})`);
         }
-        this.teamService.updateTeam(team, team.name);
+        await this.teamService.updateTeam(team, team.name);
     }
 
     async unassignAssistantGeneralManager(team: Team, mode: Mode): Promise<void> {
@@ -152,36 +145,15 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             }
             default: throw new Error(`Could not unassign assistant general manager from team=${team} and mode=${mode}`);
         }
-        this.teamService.updateTeam(team, team.name);
+        await this.teamService.updateTeam(team, team.name);
     }
 
-    // TODO handle unassigning captains //////////////////////////////////////////////////////////////////////////
     async unassignCaptain(team: Team, league: League): Promise<void> {
-        switch (league) {
-            case League.FOUNDATION: {
-
-                break;
-            }
-            case League.ACADEMY: {
-
-                break;
-            }
-            case League.CHAMPION: {
-
-                break;
-            }
-            case League.MASTER: {
-
-                break;
-            }
-            case League.PREMIER: {
-
-                break;
-            }
-            default: throw new Error(`Could not unassign captain from team=${team} and league=${league}`);
+        const ttc = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        if(ttc) {
+            await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
         }
     }
-    // TODO ////////////////////////////////////////////////////////////////////////////////////////////////////
 }
 
 export type StaffDesignation = Mode | League;
