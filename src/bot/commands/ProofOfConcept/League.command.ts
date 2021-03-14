@@ -34,34 +34,4 @@ export abstract class LeagueCommand {
             await command.reply(this.leagueService.resolveLeague(command.args["league"]));
         }
     }
-
-    @Command("sc :league :cap")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.LO)
-    )
-    @Infos({
-        authTier: AuthenticationTier.LO,
-        description: "No one really knows. Don't worry about it."
-    })
-    @MLECommand()
-    async setSalaryCap(command: CommandMessage): Promise<void> {
-        if (!command.args["league"]) {
-            await command.reply("Missing the league dumbass");
-            return;
-        }
-        if (!command.args["cap"]) {
-            await command.reply("Missing the cap dumbass");
-            return;
-        }
-        if (isNaN(command.args["cap"])) {
-            await command.reply("Cap is a number dumbass");
-            return;
-        }
-
-        await this.salaryCapService.createSalaryCap({
-            league: this.leagueService.resolveLeague(command.args["league"]),
-            maxSalary: Number(command.args["cap"])
-        });
-    }
 }
