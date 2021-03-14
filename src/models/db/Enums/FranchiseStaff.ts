@@ -26,6 +26,23 @@ export function positionToString(position: FranchiseStaff): string {
     }
 }
 
+export function positionToStringAbbr(position: FranchiseStaff): string {
+    switch (position) {
+        case FranchiseStaff.FRANCHISE_MANAGER:
+            return "fm";
+        case FranchiseStaff.GENERAL_MANAGER:
+            return "gm";
+        case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+            return "agm";
+        case FranchiseStaff.CAPTAIN:
+            return "capt";
+        case FranchiseStaff.PR_SUPPORT:
+            return "pr";
+        case FranchiseStaff.NONE:
+            return "none";
+    }
+}
+
 @InputType()
 export class FranchiseStaffInput {
     @Field(() => FranchiseStaff)

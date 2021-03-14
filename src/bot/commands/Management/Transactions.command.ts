@@ -1,7 +1,7 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import { MessageReaction } from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {FranchiseStaff} from "../../../models/db/Enums/FranchiseStaff";
+import {FranchiseStaff, positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
 import {League} from "../../../models/db/Enums/League";
 import {Mode} from "../../../models/db/Enums/Mode";
 import {Role as Slot} from "../../../models/db/Enums/Role";
@@ -54,7 +54,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             command.author,
             await this.des.getGenericEmbed(
-                "Here is a list of all open Active Roster offers.",
+                "Here is a list of all open offers.",
                 `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n")}`
             )
         );
@@ -663,9 +663,8 @@ export abstract class TransactionsCommand {
                         name: "Positions",
                         text: `
                         \`FM  :\` ${player.team.franchiseManager?.id === player.id}
-                        \`FM  :\` ${player.team.generalManager?.id === player.id}
+                        \`GM  :\` ${player.team.generalManager?.id === player.id}
                         \`AGM :\` ${player.team.doublesAssistantGeneralManager?.id === player.id || player.team.standardAssistantGeneralManager?.id === player.id}
-                        \`Capt:\` ${Boolean(player.team.captains.getItems().find(e => e.id === player.id))}
                         \`PR  :\` ${player.team.prSupport?.id === player.id}`,
                         inline: true
                     },
@@ -684,7 +683,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch(player.discordId),
             await this.des.getGenericEmbed(
-                `You are now an Active Roster player for the ${offer.team}.`,
+                `You have accepted an offer from ${offer.team}.`,
                 undefined,
                 player.league
             )
@@ -695,7 +694,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
             await this.des.getGenericEmbed(
-                `${player.name} has ACCEPTED your Active Roster offer.`,
+                `${player.name} has ACCEPTED your offer.`,
                 undefined,
                 player.league
             )
@@ -706,7 +705,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch(player.discordId),
             await this.des.getGenericEmbed(
-                `You have REJECTED an Active Roster position on the ${offer.team}.`,
+                `You have REJECTED an offer from the ${offer.team}.`,
                 undefined,
                 player.league
             )
@@ -717,7 +716,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
             await this.des.getGenericEmbed(
-                `${player.name} has REJECTED your Active Roster offer.`,
+                `${player.name} has REJECTED your offer.`,
                 undefined,
                 player.league
             )
@@ -739,7 +738,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch((await this.ps.getPlayerById(offer.offerer)).discordId),
             await this.des.getGenericEmbed(
-                `${player.name} is unable to accept your Active Roster offer for the following reasons.`,
+                `${player.name} is unable to accept your offer for the following reasons.`,
                 offer.deniedReason?.join("\n"),
                 player.league
             )
@@ -772,7 +771,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             await this.discordClient.users.fetch(player.discordId),
             await this.des.getGenericEmbed(
-                `You have been offered an Active Roster position from the ${offer.team}.`,
+                `You have been offered an position from the ${offer.team}.`,
                 `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
                 player.league
             )
@@ -783,7 +782,7 @@ export abstract class TransactionsCommand {
         await this.dhs.safeDm(
             command.author,
             await this.des.getGenericEmbed(
-                `${player.name} has received your Active Roster offer.`,
+                `${player.name} has received your offer.`,
                 undefined,
                 player.league
             )
@@ -806,7 +805,7 @@ export abstract class TransactionsCommand {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed(
-                    "Here is a list of your open Active Roster offers.",
+                    "Here is a list of your open offers.",
                     `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n") + "\n\nRun `!accept [code]` to accept an offer.\nRun `!reject [code]` to deny any offer."}`,
                     player.league
                 )
@@ -816,6 +815,6 @@ export abstract class TransactionsCommand {
 
     getOfferString = async (offer: ITransactionOffer): Promise<string> => {
         const name = `**${(await this.ps.getPlayerById(offer.signee)).name}**`;
-        return `\`CODE: ${offer.id.toString().padStart(5)}\` **${offer.team}** -> ${name} [*${new Date(offer.timestamp).toLocaleString()}*]`;
+        return `\`CODE: ${offer.id.toString().padStart(5)}\` ${name} as **${offer.team} ${offer.position ? `${positionToStringAbbr(offer.position).toUpperCase()}` : "Player"}**\n--> *made at ${new Date(offer.timestamp).toLocaleString()}*`;
     }
 }

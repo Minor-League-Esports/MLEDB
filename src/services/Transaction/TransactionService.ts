@@ -55,8 +55,8 @@ export class TransactionService implements ITransactionService {
         return `${this.getKey()}:${player.id}`;
     }
 
-    private getTransactionKey(player: Player, id: number, type?: Transaction): string {
-        return `${this.getPlayerkey(player)}:${id}:${type ? `${type}` : "*"}`;
+    private getTransactionKey(player: Player, id: number, type: Transaction): string {
+        return `${this.getPlayerkey(player)}:${id}:${type}`;
     }
 
     private async getNewTransactionId(): Promise<number> {
@@ -71,12 +71,28 @@ export class TransactionService implements ITransactionService {
         await this.redis.set(key, JSON.stringify(offer));
     }
 
-    // TODO: Need to use the stream function to find by regex
-    private async getOfferById(player: Player, id: number, type?: Transaction): Promise<ITransactionOffer | undefined> {
-        const offer = await this.redis.get(this.getTransactionKey(player, id, type));
-        if (offer) {
-            return JSON.parse(offer) as ITransactionOffer;
-        }
+    private async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
+        return new Promise((resolve) => {
+            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:${id}*`});
+            const offers: Array<ITransactionOffer> = [];
+            stream.on("data", async (keys) => {
+                if (keys.length) {
+                    for (const key of keys) {
+                        const serializedOffer = await this.redis.get(key);
+                        if (serializedOffer) {
+                            const offer = JSON.parse(serializedOffer) as ITransactionOffer;
+                            offers.push(offer);
+                        }
+                    }
+                }
+            });
+            stream.on("end", () => {
+                if (offers.length > 1) {
+                    throw new Error("Duplicate Franchise Transactions ID Error");
+                }
+                resolve(offers[0]);
+            });
+        });
     }
 
 
@@ -185,7 +201,7 @@ export class TransactionService implements ITransactionService {
         if (offer) {
             try {
                 await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
-                await this.redis.del(this.getTransactionKey(player, id));
+                await this.redis.del(this.getTransactionKey(player, id, offer.type));
                 return offer;
             }
             catch (e) {
