@@ -25,29 +25,32 @@ class SaveScrimScrimState {
             // Get a fresh identity map
             RequestContext.create(this.orm.em, async () => {
                 try {
+                    console.log(JSON.stringify(scrim));
                     const series = await this.sms.saveScrimToDatabase(scrim);
                     await this.dls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
                     const _series = await this.seriesService.getSeriesById(series.id, true);
                     try {
+                        const seriesId = _series.id;
                         for (const replay of _series.replays.getItems()) {
                             const elos = await this.eloService.calculatePlayerElos(replay.id);
                             await this.eloDbService.saveEloData(elos);
                         }
-                        const seriesId = series.id;
-                        await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
                         const dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
-                        await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
-                        await EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId});
-                        await this.sss.queueJob(scrim, ScrimState.DONE);
+                        ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+                        EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId});
+                        this.sss.queueJob(scrim, ScrimState.DONE);
                         resolve();
+                        return;
                     } catch (e) {
                         await this.dls.reportException(e, "Error Saving Scrim ELO!");
                         throw e;
+                        return;
                     }
                 } catch (e) {
                     await this.dls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
-                    await this.sss.queueJob(scrim, ScrimState.CANCEL);
+                    await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
                     reject(e);
+                    return;
                 }
             });
         });

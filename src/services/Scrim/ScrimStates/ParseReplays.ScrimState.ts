@@ -28,6 +28,7 @@ class ParseReplaysScrimState {
             for (const apiResponse of await this.sis.getReplayDownloadResponses(scrim)) {
                 seriesReplays.push(await this.ballchasingService.mapReplayStats(apiResponse));
             }
+            console.log(JSON.stringify(seriesReplays));
         } catch (e) {
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to map replays.`);
             await this.sis.setResetReplaysReason(scrim, "There was an error while trying to parse replays. Usually this means somebody played on an unreported account.");

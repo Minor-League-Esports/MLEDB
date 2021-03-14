@@ -24,7 +24,7 @@ class ScrimWorker extends BaseWorker {
     }
 
     readonly handler = async (job: Job): Promise<void> => {
-        const scrim = job.data as ScrimInternal;
+        const scrim = JSON.parse(job.data) as ScrimInternal;
         if(!(await this.orm.isConnected())) {
             await this.dls.debug("Don't worry, it's still in play.","Reconnecting Wang");
             await this.orm.connect();
@@ -90,7 +90,7 @@ class ScrimWorker extends BaseWorker {
         }
 
         await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
-        await this.sss.queueJob(scrim, ScrimState.CANCEL);
+        this.sss.queueJob(scrim, ScrimState.CANCEL);
     }
 }
 

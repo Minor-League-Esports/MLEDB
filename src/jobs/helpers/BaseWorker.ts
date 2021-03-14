@@ -21,7 +21,9 @@ export abstract class BaseWorker {
             try {
                 await new Promise((resolve, reject) => RequestContext.create(this.orm.em, async () => {
                     try {
-                        resolve(await this.handler(job));
+                        console.log(`Job ${this.jobType()}|${job.name}|${job.id} Executing...`);
+                        const value = await this.handler(job);
+                        resolve(value);
                     } catch (e) {
                         reject(e);
                     }
