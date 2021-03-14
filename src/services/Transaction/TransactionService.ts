@@ -9,7 +9,8 @@ import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
-import {FranchiseStaff} from "../../models/db/Enums/FranchiseStaff";
+import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
+import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 
 export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
@@ -24,7 +25,7 @@ export interface ITransactionService {
 
     getOfferByTeam(player: Player, team: Team): Promise<ITransactionOffer | undefined>;
 
-    makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer>;
+    makeOffer(offerer: Player, signee: Player, team: Team, type?: Transaction, position?: FranchiseStaff): Promise<ITransactionOffer>;
 
     acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
 
@@ -42,6 +43,7 @@ export interface ITransactionService {
 @injectable()
 export class TransactionService implements ITransactionService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.Redis) redis: Redis;
@@ -106,7 +108,7 @@ export class TransactionService implements ITransactionService {
             case "APPOINT":
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
-                promises.push(this.verifications.isUnderRosterSize(team, player));
+                promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
             
@@ -114,6 +116,7 @@ export class TransactionService implements ITransactionService {
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isUnderRosterSize(team, player));
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
                 
@@ -184,13 +187,19 @@ export class TransactionService implements ITransactionService {
             await this.clearOffer(player, offer.id);
 
             const team = await this.teamService.getTeamByName(offer.team, ["players"]);
-            const errors = await this.verifyTransaction("SIGN", player, team, new Date(offer.timestamp));
+            const errors = await this.verifyTransaction(offer.type, player, team, new Date(offer.timestamp));
             if (errors) {
                 offer.deniedReason = errors;
                 return offer;
             }
             else {
-                await this.signPlayer(player, team, await this.discernRole(team, player));
+                if (offer.position) {
+                    await this.fss.assignFranchiseStaff(team, player, offer.position);
+                    await this.signPlayer(player as Player, team);
+                }
+                else {
+                    await this.signPlayer(player, team, await this.discernRole(team, player));
+                }
                 return offer;
             }
         }
@@ -336,10 +345,9 @@ export class TransactionService implements ITransactionService {
             }
         },
 
-        isUnderRosterSize: async (team: Team, player: Player): Promise<string | undefined> => {
-            const role = await this.discernRole(team, player);
-            if (role === Role.NONE) {
-                return `${team.name} has no vacant slots to sign ${player.name}.`;
+        isFaOrSameTeam: async (team: Team, player: Player): Promise<string | undefined> => {
+            if (player.team.name !== "FA" && player.team.name !== team.name) {
+                return `${player.name} must be a free agent in order to be signed`;
             }
         },
 
@@ -348,6 +356,50 @@ export class TransactionService implements ITransactionService {
             offerDate.setDate(offerDate.getDate() + 1);
             if (now.getTime() > offerDate.getTime()) {
                 return `${player.name}'s transaction was processed longer than 24 hours later.`;
+            }
+        },
+
+        isUnderRosterSize: async (team: Team, player: Player): Promise<string | undefined> => {
+            const role = await this.discernRole(team, player);
+            if (role === Role.NONE) {
+                return `${team.name} has no vacant slots to sign ${player.name}.`;
+            }
+        },
+
+        isUnderPositionSize: async (team: Team, position: FranchiseStaff): Promise<string | undefined> => {
+            switch (position) {
+                case FranchiseStaff.FRANCHISE_MANAGER:
+                    if (team.franchiseManager) {
+                        return `Teams can only have one ${positionToString(position)}.`;
+                    }
+                    break;
+                
+                case FranchiseStaff.GENERAL_MANAGER:
+                    if (team.generalManager) {
+                        return `Teams can only have one ${positionToString(position)}.`;
+                    }
+                    break;
+                
+                case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+                    if ((await this.fss.getAssitantGeneralManagers(team)).length >= 2) {
+                        return `Teams can only have two ${positionToString(position)}s.`;
+                    }
+                    break;
+                
+                case FranchiseStaff.CAPTAIN:
+                    if ((await this.fss.getCaptains(team)).length >= 2) {
+                        return `Teams can only have five ${positionToString(position)}s.`;
+                    }
+                    break;
+                
+                case FranchiseStaff.PR_SUPPORT:
+                    if ((await this.fss.getFranchiseStaffMap(team))[position]) {
+                        return `Teams can only have one ${positionToString(position)}.`;
+                    }
+                    break;
+
+                default:
+                    return `${positionToString(position)} is not a valid position to offer.`;
             }
         },
 

@@ -23,6 +23,8 @@ export interface IFranchiseStaffService {
 
     removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<void>;
 
+    assignFranchiseStaff(team: Team, player: Player, position: FranchiseStaff): Promise<void>;
+
     unassignFranchiseStaff(team: Team, position: FranchiseStaff): Promise<void>;
 
     resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined>;
@@ -109,6 +111,25 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         }
     }
 
+    async assignFranchiseStaff(team: Team, player: Player, position: FranchiseStaff): Promise<void> {
+        switch (position) {
+            case FranchiseStaff.FRANCHISE_MANAGER:
+                team.franchiseManager = player;
+                break;
+            case FranchiseStaff.GENERAL_MANAGER:
+                team.generalManager = player;
+                break;
+            case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+                await this.assignAssistantGeneralManager(team, player);
+                break;
+            case FranchiseStaff.CAPTAIN:
+                await this.assignCaptain(team, player);
+                break;
+        }
+
+        await this.teamService.updateTeam(team, team.name);
+    }
+
     async unassignFranchiseStaff(team: Team, position: FranchiseStaff, staffDesignation?: StaffDesignation): Promise<void> {
         switch (position) {
             case FranchiseStaff.FRANCHISE_MANAGER: {
@@ -136,6 +157,22 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         await this.teamService.updateTeam(team, team.name);
     }
 
+    async assignAssistantGeneralManager(team: Team, player: Player): Promise<Array<Player>> {
+        switch (await this.resolveNewAgmMode(team)) {
+            case Mode.DOUBLES:
+                team.doublesAssistantGeneralManager = player;
+                await this.teamService.updateTeam(team, team.name);
+                break;
+            
+            case Mode.STANDARD:
+                team.standardAssistantGeneralManager = player;
+                await this.teamService.updateTeam(team, team.name);
+                break;
+        }
+
+        return this.getAssitantGeneralManagers(team);
+    }
+
     async unassignAssistantGeneralManager(team: Team, mode: Mode): Promise<void> {
         switch (mode) {
             case Mode.DOUBLES: {
@@ -151,10 +188,53 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         await this.teamService.updateTeam(team, team.name);
     }
 
+    async assignCaptain(team: Team, player: Player): Promise<Array<Player>> {
+        const league = await this.resolveNewCaptainLeague(team);
+        if (league) {
+            await this.teamToCaptainService.createTeamToCaptain({
+                team: team.name,
+                player: player.id,
+                league: league
+            });
+        }
+
+        return this.getCaptains(team);
+    }
+
     async unassignCaptain(team: Team, league: League): Promise<void> {
         const ttc = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if(ttc) {
             await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
+        }
+    }
+
+    async resolveNewCaptainLeague(team: Team): Promise<League | undefined> {
+        const captains = await this.getCaptains(team);
+        switch (true) {
+            case !captains.find(e => e.league === League.PREMIER):
+                return League.PREMIER;
+            
+            case !captains.find(e => e.league === League.MASTER):
+                return League.MASTER;
+            
+            case !captains.find(e => e.league === League.CHAMPION):
+                return League.CHAMPION;
+            
+            case !captains.find(e => e.league === League.ACADEMY):
+                return League.ACADEMY;
+            
+            case !captains.find(e => e.league === League.FOUNDATION):
+                return League.FOUNDATION;
+        }
+    }
+
+    async resolveNewAgmMode(team: Team): Promise<Mode | undefined> {
+        switch (true) {
+            case !team.doublesAssistantGeneralManager:
+                return Mode.DOUBLES;
+            
+            case !team.standardAssistantGeneralManager:
+                return Mode.STANDARD;
         }
     }
 
@@ -182,18 +262,18 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             case "assistant":
             case "assistant general manager":
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
-                return FranchiseStaff.FRANCHISE_MANAGER;
+                return FranchiseStaff.ASSISTANT_GENERAL_MANAGER;
 
             case "c":
             case "captain":
             case FranchiseStaff.CAPTAIN:
-                return FranchiseStaff.FRANCHISE_MANAGER;
+                return FranchiseStaff.CAPTAIN;
 
             case "p":
             case "pr":
             case "pr support":
             case FranchiseStaff.PR_SUPPORT:
-                return FranchiseStaff.FRANCHISE_MANAGER;
+                return FranchiseStaff.PR_SUPPORT;
         }
     }
 }
