@@ -861,7 +861,7 @@ export class ScrimInternalService implements IScrimInternalService {
     setDevMode = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.isDirty = true;
         scrim.isCasual = false;
-        scrim.numGames = 3;
+        scrim.numGames = 1;
         scrim.mode = Mode.SOLO;
         scrim.scrimType = ScrimType.BEST_OF;
         scrim.isHostedByAuthor = false;
