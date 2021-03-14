@@ -11,7 +11,6 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {League} from "../../models/db/Enums/League";
 import {Client} from "@typeit/discord";
 import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
-import {DMChannel, TextChannel} from "discord.js";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;

@@ -3,7 +3,7 @@ import {TYPES } from "../types";
 import {Client} from "@typeit/discord";
 import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {Channel, Message, MessageEmbed, TextChannel} from "discord.js";
+import {TextChannel} from "discord.js";
 
 export interface IDiscordLogService {
     warn(msg: string, title?: string): Promise<void>;

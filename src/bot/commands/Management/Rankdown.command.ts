@@ -35,7 +35,7 @@ export abstract class FranchiseCommand {
             verboseDescription: "If you have received a notification that you are eligible to rank down, use this command to execute the rank down. This rank down will be immediate, and you will be unable to continue playing in the current week",
         }
     })
-    async rankdown(command: CommandMessage) {
+    async rankdown(command: CommandMessage): Promise<void> {
         const playerDiscordId = command.author.id;
         const player = await this.playerService.getPlayerByDiscordId(playerDiscordId);
         const {min} = await this.eloDbService.getMinMaxEloDataForPlayer(player.id);
@@ -54,7 +54,7 @@ export abstract class FranchiseCommand {
             }
         });
         await command.reply(await this.embedService.getGenericEmbed("You are eligible for a rank down",
-`Once you rank down, you may be ineligible for playoff series.
+            `Once you rank down, you may be ineligible for playoff series.
 
 ${Unicode.WARNING} ***You will be ranked down immediately, and will be unable to play in games in your current league for this week*** ${Unicode.WARNING}
 

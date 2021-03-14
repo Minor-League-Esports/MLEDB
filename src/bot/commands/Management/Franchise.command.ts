@@ -441,11 +441,11 @@ export abstract class FranchiseCommand {
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const league: League = await this.leagueService.resolveLeague(command.args["league"]);
-        let playerTTC: TeamToCaptain;
+        let playerTTC: TeamToCaptain | null;
         let player: Player;
         try{
             playerTTC = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name,league);
-            if(playerTTC.player == undefined ){
+            if(playerTTC === null || playerTTC?.player === undefined ){
                 await command.reply(`The ${league} ${team.name} do not have a captain.`);
                 return;
             }

@@ -1,4 +1,4 @@
-import {EntityData, MikroORM, QueryOrder} from "@mikro-orm/core";
+import {EntityData, MikroORM} from "@mikro-orm/core";
 import {Player, PlayerCore} from "../../models/db/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
@@ -9,7 +9,9 @@ import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import {Populate} from "@mikro-orm/core/typings";
 import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
+import {GuildMember, User} from "discord.js";
 
+export type PlayerResolvable = Player | string | number | GuildMember | User;
 
 export interface IPlayerService {
     getPlayerByMLEID(mleid: number, populate?: Populate<Player>): Promise<Player>;
@@ -17,6 +19,8 @@ export interface IPlayerService {
     getPlayerByDiscordId(discordId: string, populate?: Populate<Player>): Promise<Player>;
 
     getPlayerById(id: number, populate?: Populate<Player>): Promise<Player>;
+
+    getPlayerByName(name: string, populate?: Populate<Player>): Promise<Player>;
 
     getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
 
@@ -34,6 +38,7 @@ export interface IPlayerService {
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
+    resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined>;
 }
 
 @injectable()
@@ -69,8 +74,12 @@ export class PlayerService implements IPlayerService {
         return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
     }
 
-    async getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>> {
-        return await this.orm.em.find(Player, {}, {populate, orderBy: {id: QueryOrder.ASC}});
+    async getPlayerByName(name: string, populate = false): Promise<Player> {
+        return await this.orm.em.findOneOrFail(Player, {name}, {populate});
+    }
+
+    async getAllPlayers(): Promise<Array<Player>> {
+        return await this.orm.em.find(Player, {}, {populate: true});
     }
 
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {
@@ -108,4 +117,42 @@ export class PlayerService implements IPlayerService {
         }
     }
 
+
+    async resolvePlayer(data: PlayerResolvable, populate = false): Promise<Player | undefined> {
+        // Players are Players
+        if (data instanceof Player) {
+            return data;
+        }
+
+        if (data instanceof GuildMember || data instanceof User) {
+            try {
+                return await this.getPlayerByDiscordId(data.id);
+            } catch {
+                // don't care about this error
+            }
+        }
+
+        // Name, tracker link? 
+        if (isNaN(Number(data)) && typeof data === "string") {
+            try {
+                return await this.getPlayerByName(data, populate);
+            } catch {
+                // don't care about this error
+            }
+        }
+
+        // MLEID, Discord ID? 
+        if (!isNaN(Number(data))) {
+            try {
+                return await this.getPlayerByMLEID(data as number);
+            } catch {
+                // don't care about this error
+            }
+            try {
+                return await this.getPlayerByDiscordId(data as string);
+            } catch {
+                // don't care about this error
+            }
+        }
+    }
 }

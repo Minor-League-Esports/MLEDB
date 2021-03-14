@@ -11,7 +11,7 @@ import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
 import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
-import {ITransactionService, TransactionService} from "./Team/TransactionService";
+import {ITransactionService, TransactionService} from "./Transaction/TransactionService";
 import {ISalaryCapService, SalaryCapService} from "./SalaryCap/SalaryCapService";
 import {AuthenticationService, IAuthenticationService} from "./Authentication/AuthenticationService";
 import {ISeriesReplayService, SeriesReplayService} from "./SeriesReplay/SeriesReplayService";
@@ -59,6 +59,7 @@ import {IDiscordEmbedService, DiscordEmbedService} from "./DiscordEmbedService/D
 import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
+import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 
 let initialized = false;
 
@@ -123,6 +124,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
+    myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());

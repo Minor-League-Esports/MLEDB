@@ -20,24 +20,24 @@ mockedContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbMockService);
 
 const eloService: IEloService = mockedContainer.get<IEloService>(TYPES.EloService);
 
-describe("EloService", () => {
+describe("EloService", async () => {
 
-    describe("getProbabilitiesByTeam", () => {
-        it("should return 50/50 for equal Elo Values", () => {
+    describe("getProbabilitiesByTeam", async () => {
+        it("should return 50/50 for equal Elo Values", async () => {
             const probabilities = eloService.getProbabilitiesByTeam({
                 [Color.BLUE]: 3000,
                 [Color.ORANGE]: 3000
             }, 2);
             assert.deepStrictEqual(probabilities, {[Color.BLUE]: 0.5, [Color.ORANGE]: 0.5});
         });
-        it("should return 50/50 for equal nonsensical Elo Values", () => {
+        it("should return 50/50 for equal nonsensical Elo Values", async () => {
             const probabilities = eloService.getProbabilitiesByTeam({
                 [Color.BLUE]: 3000000000,
                 [Color.ORANGE]: 3000000000
             }, 2);
             assert.deepStrictEqual(probabilities, {[Color.BLUE]: 0.5, [Color.ORANGE]: 0.5});
         });
-        it("should always return values that total 1", () => {
+        it("should always return values that total 1", async () => {
             it("should return []/[]", () => {
                 const a = 2000 + (Math.random() * 1000), b = 2000 + (Math.random() * 1000);
                 const probabilities = eloService.getProbabilitiesByTeam({
@@ -48,7 +48,7 @@ describe("EloService", () => {
                 assert.deepStrictEqual(probabilities[Color.BLUE] + probabilities[Color.ORANGE], 1);
             });
         });
-        it("should return 0.24/1-0.24 within 1e-6", () => {
+        it("should return 0.24/1-0.24 within 1e-6", async () => {
             const probabilities = eloService.getProbabilitiesByTeam({
                 [Color.BLUE]: 3400,
                 [Color.ORANGE]: 3000
@@ -66,42 +66,42 @@ describe("EloService", () => {
         const replayService = mockedContainer.get<ISeriesReplayService>(TYPES.SeriesReplayService);
         const mockedCoreStats = (await replayService.getSeriesReplayById(0)).playerCoreStats.getItems();
 
-        it("should throw an error if no previous elo data is found", () => {
+        it("should throw an error if no previous elo data is found", async () => {
             const brokenPreviousEloData = new Map<number, any>([
                 [0, {id: 0, elo: 1500, chain: 1}],
                 [1, {id: 1, elo: 1500, chain: 1}],
                 [2, {id: 2, elo: 1500, chain: 1}]
             ]);
-            assert.throws(async () => {
+            assert.throws(() => {
                 eloService.getEloSumByTeam(mockedCoreStats, brokenPreviousEloData);
             });
         });
         it("should return the sum of each players elo (forehead/4head)", async () => {
             const mockedEloData = await eloService.getPreviousEloDatas((await replayService.getSeriesReplayById(0)).playerCoreStats.getItems().map(pcs => pcs.player));
             const sums = eloService.getEloSumByTeam(mockedCoreStats, mockedEloData);
-            assert.deepStrictEqual(sums, {[Color.BLUE]: 3000, [Color.ORANGE]: 3000});
+            assert.deepStrictEqual(sums, {[Color.BLUE]: 3044, [Color.ORANGE]: 2958});
         });
     });
-    describe("getMvprSumByTeam", async() => {
+    describe("getMvprSumByTeam", async () => {
         const mockedCoreStats = (await mockedContainer.get<ISeriesReplayService>(TYPES.SeriesReplayService).getSeriesReplayById(0)).playerCoreStats.getItems();
-        it("should return the sum of each players mvpr (forehead/4head)", () => {
+        it("should return the sum of each players mvpr (forehead/4head)", async () => {
             const sums = eloService.getMvprSumsByTeam(mockedCoreStats);
-            assert.deepStrictEqual(sums, {[Color.BLUE]: 4, [Color.ORANGE]: 4});
+            assert.deepStrictEqual(sums, {[Color.BLUE]: 8.483329999999999, [Color.ORANGE]: 12.45});
         });
     });
-    describe("calculatePlayerElos", () => {
-        it("should be 0 sum", async ()=>{
+    describe("calculatePlayerElos", async () => {
+        it("should be 0 sum", async () => {
             const eloDatas = await eloService.calculatePlayerElos(5);
             let changeSum = 0;
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
-            for(const eloData of [...eloDatas.values()]) {
+            for (const eloData of [...eloDatas.values()]) {
                 changeSum += (eloData.elo - eloData.previousNode.elo);
             }
             assert.strictEqual(Math.abs(changeSum) < 1e-3, true);
 
         });
-        
+
         it("should match specific output", async () => {
             const eloDatas = await eloService.calculatePlayerElos(5);
             // console.log([...eloDatas.values()])
@@ -113,7 +113,7 @@ describe("EloService", () => {
             console.log(player3);
             const player4 = (eloDatas.get(3)?.elo ?? 0);
             console.log(player4);
-            assert.strictEqual( player1- 1514 < 1e-3,true);
+            assert.strictEqual(player1 - 1514 < 1e-3, true);
             assert.strictEqual(player2 - 1466 < 1e-3, true);
             assert.strictEqual(player3 - 1526 < 1e-3, true);
             assert.strictEqual(player4 - 1497 < 1e-3, true);

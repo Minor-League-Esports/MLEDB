@@ -1,4 +1,4 @@
-import {Command, Guard, Infos} from "@typeit/discord";
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
@@ -30,8 +30,8 @@ export abstract class FixPlatformIdsCommand {
         }
     })
     @MLECommand()
-    async syncPlatformIds(): Promise<void> {
-        this.dls.log("Syncing platformIds");
+    async syncPlatformIds(message: CommandMessage): Promise<void> {
+        this.dls.log("Syncing platformIds", message.author.tag);
 
         // Get all accounts for non-Steam platforms
         const accountsByPlatform = {
