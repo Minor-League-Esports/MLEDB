@@ -26,6 +26,8 @@ import {IPlatformService} from "../../../services/Platform/PlatformService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { Unicode } from "../../../models/db/Enums/Unicode";
+import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -36,6 +38,7 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
     async reportWithReplay(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
         // eslint-disable-next-line no-async-promise-executor
@@ -88,7 +91,16 @@ export abstract class PlayerAccountsCommand {
                 async () => {
                     // if we were successful
                     if (uploadResult) {
-                        const results: any = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
+                        let results:any;
+                        try {
+                            results = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
+                        }catch(e){
+                            embed.setTitle("Invalid Replay");
+                            embed.setDescription("Please run this command with another replay.");
+                            await embedMessage.edit(embed);
+                            await this.dls.reportException(e,"Failed to get replay stats for adding an account.");
+                            throw new Error(e);
+                        }
                         if (results && results.hasOwnProperty("blue")
                             && results.hasOwnProperty("orange")) {
                             const players: any[] = [];
@@ -147,7 +159,6 @@ export abstract class PlayerAccountsCommand {
                                                 await this.dls.warn(results, "Error reporting an account");
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
-                                                break;
                                             }
                                         }
                                         resolve(playerAccount);
@@ -185,6 +196,8 @@ export abstract class PlayerAccountsCommand {
             await embedMessage.edit(embed.setDescription("\"Please reply with the tracker url for your new account. (Times out in 1 minute)\""));
             const collector = new MultiMessageCollectorHelper(command);
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                const account = new PlayerAccountInput();
+
                 let content: string;
                 const INVALID_LINK_TUPLE: CollectorHelperFunctionOutput = [CollectorHelperExitStatus.FAIL];
                 try {
@@ -199,6 +212,7 @@ export abstract class PlayerAccountsCommand {
                     ) {
                         return INVALID_LINK_TUPLE;
                     }
+                    account.platformId = pathContent[4];
                     content = `https://rocketleague.tracker.network/rocket-league/profile/${pathContent[3]}/${pathContent[4]}`;
                 } catch (e) {
                     await embedMessage.edit(embed.setDescription("That does not appear to be a valid rocket league tracker link, please try again"));
@@ -226,7 +240,6 @@ export abstract class PlayerAccountsCommand {
                 }
 
                 await message.delete();
-                const account = new PlayerAccountInput();
                 const player = await this.playerService.getPlayerByDiscordId(command.author.id);
                 let platformID: any; //
                 switch (content.split("/")[5]) {
@@ -357,58 +370,52 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
-        // TODO: Convert to use global emoji enum from #140
-        const emojis = {
-            ONE: "1️⃣",
-            TWO: "2️⃣",
-            CONFIRM: "✅",
-            CANCEL: "❌"
-        };
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setTitle("Account Reporting Utility")
             .setDescription("Are you reporting with a `tracker` or a `replay`?")
-            .addField("Tracker", emojis.ONE, true)
-            .addField("Replay", emojis.TWO, true);
+            .addField("Tracker", Unicode.NUM_ONE, true)
+            .addField("Replay", Unicode.NUM_TWO, true);
 
         const embedMessage = await command.reply(embed);
-        await embedMessage.react(emojis.ONE);
-        await embedMessage.react(emojis.TWO);
+        await embedMessage.react(Unicode.NUM_ONE);
+        await embedMessage.react(Unicode.NUM_TWO);
         const collector = new MultiMessageCollectorHelper(command);
         await collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
             let account: PlayerAccountInput;
             switch (reaction.emoji.name) {
-                case emojis.TWO: {
-                    await embedMessage.reactions.removeAll();
-                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                    account = await this.reportWithReplay(command, embed, embedMessage);
-                    break;
-                }
-                case emojis.ONE: {
+                case Unicode.NUM_ONE: {
                     await embedMessage.reactions.removeAll();
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     account = await this.reportWithTracker(command, embed, embedMessage);
                     break;
                 }
+                case Unicode.NUM_TWO: {
+                    await embedMessage.reactions.removeAll();
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    account = await this.reportWithReplay(command, embed, embedMessage);
+                    break;
+                }
                 default: {
-                    return [CollectorHelperExitStatus.FAIL];
+                    return [CollectorHelperExitStatus.WAIT];
                 }
             }
             await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
             await embedMessage.reactions.removeAll();
             await embedMessage.edit(
                 embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
-Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${emojis.CONFIRM}, if you want to cancel, react with ${emojis.CANCEL}`)
-                    .addField("I am sure", emojis.CONFIRM)
-                    .addField("I am not sure", emojis.CANCEL)
+Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${Unicode.CHECKMARK_GREEN}, if you want to cancel, react with ${Unicode.REJECT}`)
+                    .addField("Tracker Link", account.tracker)
+                    .addField("I am sure", Unicode.CHECKMARK_GREEN)
+                    .addField("I am not sure", Unicode.REJECT)
             );
-            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === emojis.CONFIRM || reaction.emoji.name === emojis.CANCEL);
-            embedMessage.react("✅").then(()=>{embedMessage.react("❌");});
+            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === Unicode.CHECKMARK_GREEN || reaction.emoji.name === Unicode.REJECT);
+            embedMessage.react(Unicode.CHECKMARK_GREEN).then(()=>{embedMessage.react(Unicode.REJECT);});
 
             collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
                 await embedMessage.reactions.removeAll();
                 await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                if (reaction.emoji.name === "✅") {
+                if (reaction.emoji.name === Unicode.CHECKMARK_GREEN) {
                     await embedMessage.reactions.removeAll();
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     try {
@@ -437,7 +444,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
         }, {
             collectorType: CollectorType.REACTION,
             collectorTarget: embedMessage,
-            filter: (arg0: MessageReaction, user: User) => Object.values(emojis).includes(arg0.emoji.name) && user.id === command.author.id
+            filter: (arg0: MessageReaction, user: User) => user.id === command.author.id
         })
             .start();
     }

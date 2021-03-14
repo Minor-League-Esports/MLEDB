@@ -27,5 +27,7 @@ export enum Unicode {
     REJECT = "❌",
     ELEVATOR = "🛗",
     ROBOT = "🤖",
-    BLANK = "\u200b"
+    BLANK = "\u200b",
+    MONEY_WITH_WINGS = "💸",
+    WARNING = "⚠"
 }

@@ -14,6 +14,8 @@ export interface IEligibilityService {
     getCutoffDate(date?: Date): Promise<Date>;
 
     getScrimPoints(player: Player): Promise<number>;
+
+    getLapseDate(player:Player): Promise<string>;
 }
 
 @injectable()
@@ -89,6 +91,34 @@ export class EligibilityService implements IEligibilityService {
         })).filter(e => e.created_at > cutoff);
 
         return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);
+    }
+
+    async getLapseDate(player:Player): Promise<string>{ //TODO: create interface that would have EDS for the eligibility period as well as the Lapse Date
+        const currentlyIneligible = await this.getScrimPoints(player) < 30;
+        if (currentlyIneligible){
+            return "*Currently Ineligible*";
+        }
+        const cutoff = await this.getCutoffDate();
+
+        const eds = (await this.eds.getEligibilityDatas({
+            player: player.id,
+            created_at : {$gt:cutoff}
+        })).filter(e => e.created_at > cutoff).sort((a, b) => {
+            return b.created_at.getTime() - a.created_at.getTime();
+        });
+
+        let sp = 0;
+        let lastScrimIndex = -1;
+
+        while (sp < 30){
+            sp += eds[++lastScrimIndex].scrimPoints;
+        }
+
+        const lastEligibleScrimDate = eds[lastScrimIndex].created_at;
+
+        const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
+
+        return lapseDate.toDateString();
     }
 }
 

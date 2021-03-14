@@ -5,7 +5,7 @@ import {lazyInject} from "../../services/inversify.config";
 import {IScrimStateService} from "../../services/Scrim/ScrimStateService";
 import {TYPES} from "../../services/types";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
-import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {MikroORM} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 import {Client} from "@typeit/discord";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
@@ -29,20 +29,18 @@ class ScrimWorker extends BaseWorker {
             await this.dls.debug("Don't worry, it's still in play.","Reconnecting Wang");
             await this.orm.connect();
         }
-        return new Promise<void>((resolve, reject) => {
-            RequestContext.create(this.orm.em, async () => {
-                try {
-                    await this.dls.debug(`Executing ScrimJob ${job.id} in state ${scrim.state}`, "Scrim Worker");
-                    // await this.dls.debug(JSON.stringify(job.data.replayDownloadResponses, null, 2));
-                    const jobHandler = await this.sss.getJobHandler(scrim);
-                    resolve(await jobHandler.bind(this.sss)(scrim));
-                } catch (e) {
-                    if (!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
-                    await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
-                    reject(e ?? new Error("Scrim Job error not received."));
-                }
-            });
-        });
+
+        try {
+            await this.dls.debug(`Executing ScrimJob ${job.id} in state ${scrim.state}`, "Scrim Worker");
+            // await this.dls.debug(JSON.stringify(job.data.replayDownloadResponses, null, 2));
+            const jobHandler = await this.sss.getJobHandler(scrim);
+            return await jobHandler.bind(this.sss)(scrim);
+        } catch (e) {
+            if (!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
+            await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
+            throw e ?? new Error("Scrim Job error not received.");
+        }
+
     }
 
     jobType(): Jobs {

@@ -52,15 +52,10 @@ export const TYPES = {
     EligibilityService: Symbol.for("EligibilityService"),
     EligibilityDataService: Symbol.for("EligibilityDataService"),
 
+    TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     // Singletons
     ORM: Symbol.for("ORM"),
     Redis: Symbol.for("REDIS"),
     DiscordClient: Symbol.for("DISCORDCLIENT"),
     Chrono: Symbol.for("CHRONO")
 };
-
-
-
-
-
-

@@ -1,4 +1,5 @@
 import {Field, InputType} from "type-graphql";
+import {League} from "../Enums/League";
 
 @InputType()
 export class EloDataInput {
@@ -22,6 +23,9 @@ export class EloDataInput {
 
     @Field(() => Number, {nullable: true})
     chain: number;
+
+    @Field(() => League, {nullable: true})
+    league: League;
 
 }
 

@@ -637,8 +637,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         // && data.hasOwnProperty("map_name")
         && data.hasOwnProperty("match_type")
         && data.hasOwnProperty("team_size")
-        && data.hasOwnProperty("playlist_id")
-        && data.hasOwnProperty("playlist_name")
+        //&& data.hasOwnProperty("playlist_id")
+        //&& data.hasOwnProperty("playlist_name")
         && data.hasOwnProperty("duration")
         // && data.hasOwnProperty("overtime")
         && data.hasOwnProperty("season")
@@ -659,8 +659,8 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.map_name = data.map_name?.toString();
         output.match_type = data.match_type.toString();
         output.team_size = Number.parseInt(data.team_size.toString());
-        output.playlist_id = data.playlist_id.toString();
-        output.playlist_name = data.playlist_name.toString();
+        output.playlist_id = data.playlist_id?.toString();
+        output.playlist_name = data.playlist_name?.toString();
         output.duration = Number.parseInt(data.duration.toString());
         output.overtime = data.overtime?.toString().toLowerCase() === "true";
         if (output.overtime) {
