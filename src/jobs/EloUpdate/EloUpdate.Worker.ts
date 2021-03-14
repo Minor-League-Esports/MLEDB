@@ -58,10 +58,10 @@ class EloUpdateWorker extends BaseWorker {
                         }
                         try {
                             const user = await this.client.users.fetch(player.discordId);
-                            const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", "You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rankdown, please run `!rankdown`", this.leagueService.getLeagueDown(player.league));
+                            const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", "You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run `!rank down`", this.leagueService.getLeagueDown(player.league));
                             await user.send(embed);
                         } catch (e) {
-                            console.warn(e, `Error notifying player ${playerId} of rankdown eligibility`);
+                            console.warn(e, `Error notifying player ${playerId} of rank down eligibility`);
                         }
                     }
                 } catch (e) {

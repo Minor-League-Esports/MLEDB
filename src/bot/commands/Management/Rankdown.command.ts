@@ -30,9 +30,9 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Rankdown if you are eligible",
+        description: "rank down if you are eligible",
         documentation: {
-            verboseDescription: "If you have received a notification that you are eligible to rankdown, use this command to execute the rankdown. This rankdown will be immediate, and you will be unable to continue playing in the current week",
+            verboseDescription: "If you have received a notification that you are eligible to rank down, use this command to execute the rank down. This rank down will be immediate, and you will be unable to continue playing in the current week",
         }
     })
     async rankdown(command: CommandMessage) {
@@ -44,7 +44,7 @@ export abstract class FranchiseCommand {
             return;
         }
         const collector = new MultiMessageCollectorHelper(command);
-        const confirmationText =  `${player.name} has accepted a rankdown`;
+        const confirmationText =  `${player.name} has accepted a rank down`;
         collector.add(async (message: Message) => {
             if (message.content === confirmationText) {
                 await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
@@ -58,7 +58,7 @@ export abstract class FranchiseCommand {
 
 ${Unicode.WARNING} ***You will be ranked down immediately, and will be unable to play in games in your current league for this week*** ${Unicode.WARNING}
 
-If you would like to continue with your rankdown, please respond:
+If you would like to continue with your rank down, please respond:
 \`\`\`${confirmationText}\`\`\``));
         collector.start();
 
