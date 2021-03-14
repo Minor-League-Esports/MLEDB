@@ -42,23 +42,4 @@ export abstract class WhoAmICommand {
             console.log(e);
         }
     }
-
-    @Command("test")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
-    @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "For testing"
-    })
-    @MLECommand()
-    async test(command: CommandMessage): Promise<void> {
-        const pandas = await this.teamService.getTeamByName("Pandas");
-        const staff = await this.franchiseStaffService.getAllFranchiseStaff(pandas);
-        console.log(staff);
-
-        const message = staff.map(p => p.id).join(", ");
-        await command.reply(`Staff: ${message}`);
-    }
 }
