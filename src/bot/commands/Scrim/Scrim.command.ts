@@ -50,7 +50,7 @@ export abstract class StartScrimCommand {
             await command.delete();
         }
 
-        const player = await this.playerService.getPlayerByDiscordId(author.id, true);
+        const player = await this.playerService.getPlayerByDiscordId(author.id, ["team"]);
         let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
 
         // If we find a scrim and it should have timed out, tell the player they'll need to retry this command.
