@@ -6,10 +6,12 @@ import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {ISalaryCapService} from "../../../services/SalaryCap/SalaryCapService";
 
 
 export abstract class LeagueCommand {
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+    @lazyInject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
 
     @Command("league :league")
     @Guard(

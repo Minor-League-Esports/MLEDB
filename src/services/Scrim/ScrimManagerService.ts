@@ -173,7 +173,7 @@ export class ScrimManagerService implements IScrimManagerService {
             scrim: dbScrim,
         });
 
-        const seriesReplays = await Promise.all(scrim.seriesReplays.map(async (sr) => {
+        await Promise.all(scrim.seriesReplays.map(async (sr) => {
             if(!sr.teamStatsArray) {
                 console.log("Expected team stats array!");
                 console.log(sr);
