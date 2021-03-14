@@ -157,7 +157,8 @@ export class EloService implements IEloService {
             if (!r) throw new Error(`Missing previous elo data for player ${coreStat.player.id} | This should not be possible`);
             const fGd = (Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1);
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
-            const mvprP = (coreStat.mvpr / mvprSumByTeam[coreStat.color]);
+            // If the team has 0 MVPR, we should default to 1 / numPlayers to avoid dividing by 0
+            const mvprP = mvprSumByTeam[coreStat.color] ? (coreStat.mvpr / mvprSumByTeam[coreStat.color]) : 1 / playersPerTeam;
 
             const newElo = (
                 (r.elo) +
