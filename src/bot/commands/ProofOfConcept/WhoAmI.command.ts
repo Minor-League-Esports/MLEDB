@@ -2,7 +2,6 @@ import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {injectable} from "inversify";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
@@ -12,7 +11,6 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 import { ITeamService } from "../../../services/Team/TeamService";
 
-@injectable()
 export abstract class WhoAmICommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;

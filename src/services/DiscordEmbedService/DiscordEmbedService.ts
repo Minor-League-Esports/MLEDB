@@ -17,6 +17,8 @@ export interface IDiscordEmbedService {
      */
     getEmbed(opts?: IEmbedOpts): Promise<MessageEmbed>;
 
+    getTeamEmbed(team_name: string, opts?: IEmbedOpts): Promise<MessageEmbed>;
+
 }
 
 @injectable()
@@ -72,10 +74,10 @@ export class DiscordEmbedService implements IDiscordEmbedService {
          */
         if (embedOpts.includeBranding) {
             if (embedOpts.includeThumbnail) {
-                embed.setThumbnail(await this.bS.getLeagueBadge(embedOpts.league ?? League.UNKNOWN));
+                embed.setThumbnail(embedOpts.thumbnail ?? await this.bS.getLeagueBadge(embedOpts.league ?? League.UNKNOWN));
             }
             if (embedOpts.includeColor) {
-                embed.setColor(await this.bS.getColorByLeague(embedOpts.league ?? League.UNKNOWN));
+                embed.setColor(embedOpts.color ?? await this.bS.getColorByLeague(embedOpts.league ?? League.UNKNOWN));
             }
             if (embedOpts.includeTimestamp) {
                 embed.setTimestamp();
@@ -94,6 +96,17 @@ export class DiscordEmbedService implements IDiscordEmbedService {
         }
 
         return embed;
+    }
+
+    getTeamEmbed = async (team_name: string, opts?: IEmbedOpts): Promise<MessageEmbed> => {
+        const branding = await this.bS.getTeamBranding(team_name);
+        return await this.getEmbed({
+            ...opts,
+            color: branding.primaryColor,
+            thumbnail: branding.logoImgLink,
+
+        });
+
     }
 }
 
@@ -114,10 +127,13 @@ export interface IEmbedOpts {
     league?: League;
     includeBranding?: boolean;
     includeThumbnail?: boolean;
+    thumbnail?: string;
     includeColor?: boolean;
+    color?: string;
     includeTimestamp?: boolean;
     includeFooter?: boolean;
     includeLogo?: boolean;
+    logo?: string;
 
     fields?: Array<IFieldOpts>;
 }
@@ -137,10 +153,13 @@ class EmbedOpts implements IEmbedOpts {
     league: League = League.UNKNOWN;
     includeBranding = true;
     includeThumbnail = true;
+    thumbnail?: string;
     includeColor = true;
+    color?: string;
     includeTimestamp = true;
     includeFooter = true;
     includeLogo = false;
+    logo?: string;
 
     fields: Array<FieldOpts> = [];
 }

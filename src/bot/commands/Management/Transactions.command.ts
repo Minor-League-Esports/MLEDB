@@ -325,6 +325,7 @@ export abstract class TransactionsCommand {
                             await this.dmOfferReceived(offer, appointee);
                             confirmationMessage.edit(confirmedEmbed);
                         } else {
+                            await this.transactionService.clearOffer(appointee, offer.id);
                             confirmationMessage.edit(timedOutEmbed);
                         }
                     });
@@ -423,6 +424,7 @@ export abstract class TransactionsCommand {
                     await this.dmOfferReceived(offer, signee);
                     confirmationMessage.edit(confirmedEmbed);
                 } else {
+                    await this.transactionService.clearOffer(signee, offer.id);
                     confirmationMessage.edit(timedOutEmbed);
                 }
             });
