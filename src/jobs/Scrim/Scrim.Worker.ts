@@ -98,3 +98,4 @@ const _ScrimWorker = new ScrimWorker();
 export {_ScrimWorker as ScrimWorker};
 
 _ScrimWorker.worker.on("failed", _ScrimWorker.onFailed);
+_ScrimWorker.worker.on("completed", job => console.log(JSON.parse(job.data).state ?? "No State"));

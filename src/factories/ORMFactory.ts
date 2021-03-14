@@ -11,7 +11,7 @@ export async function getORM(): Promise<MikroORM> {
         type: "postgresql",
         clientUrl: process.env["connstring"],
         subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
-        debug: true, // Boolean(process.env.NODE_ENV === "development")
+        debug: false, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {
             expiration: 100,
             options: {}
