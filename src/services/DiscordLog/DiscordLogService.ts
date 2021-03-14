@@ -3,7 +3,7 @@ import {TYPES } from "../types";
 import {Client} from "@typeit/discord";
 import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {TextChannel} from "discord.js";
+import {Channel, Message, MessageEmbed, TextChannel} from "discord.js";
 
 export interface IDiscordLogService {
     warn(msg: string, title?: string): Promise<void>;
@@ -15,6 +15,8 @@ export interface IDiscordLogService {
     reportException(e: Error, title: string): Promise<void>;
 
     debug(msg: string, title?: string): Promise<void>;
+
+    getLogChannel(): Promise<TextChannel>;
 }
 
 @injectable()
@@ -24,6 +26,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     _debug: boolean = process.env.DEBUG === "true";
 
+
     async log(msg: string, title = ""): Promise<void> {
         const date = new Date();
         console.log(`LOG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
@@ -31,12 +34,13 @@ export class DiscordLogService implements IDiscordLogService {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
         // Using old embed format to get around child process version differences.
-        fallbackChannel.send({embed: {
+        const embed = {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
             description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: date
-        }});
+        };
+        fallbackChannel.send({embed});
     }
 
     async warn(msg: string, title = "WARNING"): Promise<void> {
@@ -91,5 +95,9 @@ export class DiscordLogService implements IDiscordLogService {
         } else {
             return Promise.resolve();
         }
+    }
+    async getLogChannel(): Promise<TextChannel> {
+        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+        return await this.client.channels.fetch(fallbackChannelId) as TextChannel;
     }
 }

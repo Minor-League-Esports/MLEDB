@@ -4,4 +4,5 @@ export enum Jobs {
     SCRIMS = "scrims",
     REPORT_CARD = "report_card",
     ELIGIBILITY = "eligibility",
+    ELO_UPDATE = "elo_update"
 }

@@ -80,6 +80,7 @@ export class MultiMessageCollectorHelper {
                     default: {
                         const messageCollector = target.channel.createMessageCollector(funcPair.filter, {
                             time: funcPair.timeout,
+                            idle: funcPair.timeout,
                             max: funcPair.max
                         });
                         messageCollector.on("collect", SingleMessageCollectorHelper({
@@ -92,6 +93,7 @@ export class MultiMessageCollectorHelper {
                     case CollectorType.REACTION: {
                         const reactionCollector = target.createReactionCollector(funcPair.filter, {
                             time: funcPair.timeout,
+                            idle: funcPair.timeout,
                             max: funcPair.max
                         });
                         reactionCollector.on("collect", ReactionCollectorHelper({
