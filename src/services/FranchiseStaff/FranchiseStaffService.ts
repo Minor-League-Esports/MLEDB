@@ -100,15 +100,17 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<void> {
+        console.log(`Removing ${player.name} from ${team.name} franchise staff`);
         const staffMap = await this.getFranchiseStaffMap(team);
 
         // If player is on staff, remove them from every position they have
         if (Object.keys(staffMap).includes(player.id.toString())) {
             const positions = await this.getPositionsByPlayer(team, player);
             for (const position of positions) {
+                console.log(`Removing ${player.name} from ${position}`);
                 this.unassignFranchiseStaff(team, position);
             }
-        }        
+        }
     }
 
     async unassignFranchiseStaff(team: Team, position: FranchiseStaff, staffDesignation?: StaffDesignation): Promise<void> {

@@ -1,4 +1,4 @@
-import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
+import {EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber} from "@mikro-orm/core";
 import {Player} from "./Player.type";
 import {PlayerHistory} from "../PlayerHistory/PlayerHistory.type";
 import {Role} from "../Enums/Role";
@@ -15,6 +15,7 @@ import {Client} from "@typeit/discord";
 import {KnownServers} from "../../internal/KnownServers";
 import {Guild} from "discord.js";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -24,6 +25,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
+    @lazyInject(TYPES.ORM) orm: MikroORM;
 
     getSubscribedEntities(): EntityName<Player>[] {
         return [Player];
@@ -70,12 +73,18 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             }
         };
 
-        const oldTeam = args.changeSet?.originalEntity?.team;
-        const oldTeamEmoji: string = await getEmoji(oldTeam);
+        const oldTeamName = args.changeSet?.originalEntity?.team;
+        const oldTeamEmoji: string = await getEmoji(oldTeamName);
 
         if (args?.changeSet?.payload?.team) {
             // Team has changed
             const newTeamName = args.changeSet.payload.team;
+
+            // Unassign player from staff positions on their old team
+            RequestContext.create(this.orm.em, async () => {
+                const oldTeam = await this.teamService.getTeamByName(oldTeamName);
+                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
+            });
 
             const newTeam = await this.teamService.getTeamByName(newTeamName);
 
@@ -114,7 +123,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
                     message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on the Waiver Wire.`;
                     break;
                 default:
-                    message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeamName} from ${oldTeam}`;
+                    message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeamName} from ${oldTeamName}`;
                     break;
             }
             await this.transactionNotificationService.sendTransactionNotification(message);
