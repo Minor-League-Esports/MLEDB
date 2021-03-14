@@ -137,15 +137,19 @@ export abstract class TransactionsCommand {
         // TODO: Why the fuck are captains tied to league.
         switch (position) {
             case FranchiseStaff.FRANCHISE_MANAGER:
+                await this.transactionService.signPlayer(player as Player, team as Team);
                 await this.tms.assignFranchiseManager(team as Team, player);
                 break;
             case FranchiseStaff.GENERAL_MANAGER:
+                await this.transactionService.signPlayer(player as Player, team as Team);
                 await this.tms.assignGeneralManager(team as Team, player);
                 break;
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+                await this.transactionService.signPlayer(player as Player, team as Team);
                 await this.tms.assignAssistantGeneralManager(team as Team, Mode.DOUBLES, player);
                 break;
             case FranchiseStaff.CAPTAIN:
+                await this.transactionService.signPlayer(player as Player, team as Team);
                 await this.tms.assignCaptain(team as Team, player?.league as League, player);
                 break;
         }

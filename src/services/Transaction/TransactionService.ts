@@ -18,7 +18,7 @@ export type ReleaseDestination = "FA" | "RFA" | "Waivers";
 export interface ITransactionService {
     verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
 
-    signPlayer(player: Player, team: Team, role: Role): Promise<void>;
+    signPlayer(player: Player, team: Team, role?: Role): Promise<void>;
 
     releasePlayer(player: Player, type?: ReleaseDestination): Promise<void>;
 
