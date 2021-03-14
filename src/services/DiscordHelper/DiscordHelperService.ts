@@ -1,7 +1,6 @@
 import {Client} from "@typeit/discord";
 import {User, Message, TextChannel, MessageEmbed, MessageOptions} from "discord.js";
 import {inject, injectable} from "inversify";
-import {FranchiseStaff} from "../../models/db/Enums/FranchiseStaff";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
@@ -11,14 +10,10 @@ import {TYPES} from "../types";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
-export type PositionResolvable = string | number;
-
 export type SlotResolvable = Slot | string | number;
 
 export interface IDiscordHelperService {
     resolvePlayerId(playerIdentifier: string): Promise<Player>;
-
-    resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined>;
 
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
@@ -50,45 +45,6 @@ export class DiscordHelperService implements IDiscordHelperService {
             );
         } else {
             throw new Error("Invalid Player Identifier!");
-        }
-    }
-
-    async resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined> {
-        if (typeof data === "string") {
-            data = data.toLowerCase();
-        }
-        switch (data) {
-            case "f":
-            case "fm":
-            case "franchise":
-            case "franchise manager":
-            case FranchiseStaff.FRANCHISE_MANAGER:
-                return FranchiseStaff.FRANCHISE_MANAGER;
-
-            case "g":
-            case "gm":
-            case "general":
-            case "general manager":
-            case FranchiseStaff.GENERAL_MANAGER:
-                return FranchiseStaff.GENERAL_MANAGER;
-
-            case "a":
-            case "agm":
-            case "assistant":
-            case "assistant general manager":
-            case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
-                return FranchiseStaff.FRANCHISE_MANAGER;
-
-            case "c":
-            case "captain":
-            case FranchiseStaff.CAPTAIN:
-                return FranchiseStaff.FRANCHISE_MANAGER;
-
-            case "p":
-            case "pr":
-            case "pr support":
-            case FranchiseStaff.PR_SUPPORT:
-                return FranchiseStaff.FRANCHISE_MANAGER;
         }
     }
 

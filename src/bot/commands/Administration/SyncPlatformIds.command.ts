@@ -9,7 +9,6 @@ import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
 import { Platform } from "../../../models/db/Enums/Platform";
 import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import { PlayerAccount } from "../../../models/db/PlayerAccount/PlayerAccount.type";
 import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
 
 export abstract class FixPlatformIdsCommand {
@@ -27,12 +26,12 @@ export abstract class FixPlatformIdsCommand {
         authTier: AuthenticationTier.ADMIN,
         description: "Syncs `platformIds` for console players to `userNames` received from Psyonix",
         documentation: {
-            verboseDescription: 'Currently, when console players report accounts using a tracker link, we grab their userName from the end of the URL and set that as their platformId. This means that the userName can have any capitalization and still work in the URL, but Psyonix uses only the correct capitalization. This command takes all of our console (non-Steam) player accounts, asks Psyonix for the skill information for that account, and then sets that player\'s platformId to whatever Psyonix gave us (using the "correct" capitalization that their console username has).'
+            verboseDescription: "Currently, when console players report accounts using a tracker link, we grab their userName from the end of the URL and set that as their platformId. This means that the userName can have any capitalization and still work in the URL, but Psyonix uses only the correct capitalization. This command takes all of our console (non-Steam) player accounts, asks Psyonix for the skill information for that account, and then sets that player's platformId to whatever Psyonix gave us (using the \"correct\" capitalization that their console username has)."
         }
     })
     @MLECommand()
     async syncPlatformIds(message: CommandMessage): Promise<void> {
-        this.dls.log('Syncing platformIds')
+        this.dls.log("Syncing platformIds", message.author.tag);
 
         // Get all accounts for non-Steam platforms
         const accountsByPlatform = {
@@ -41,10 +40,10 @@ export abstract class FixPlatformIdsCommand {
             [Platform.EPIC]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.EPIC)        
         };
 
-        for (let entry of Object.entries(accountsByPlatform)) {
+        for (const entry of Object.entries(accountsByPlatform)) {
             const [platform, accounts] = entry;
             
-            for (let account of accounts) {
+            for (const account of accounts) {
                 const currPlatformId = account.platformId;
 
                 // Hit Psyonix API one-by-one per account because their API is fucking terrible
@@ -56,7 +55,7 @@ export abstract class FixPlatformIdsCommand {
                     this.dls.log(`Getting Psyonix user for platformId=\`${currPlatformId}\` failed`);
                     continue;
                 }
-                if (response.users.length > 1) throw new Error('Psyonix API returned more than 1 user when we gave it 1 account, something is wrong');
+                if (response.users.length > 1) throw new Error("Psyonix API returned more than 1 user when we gave it 1 account, something is wrong");
                 
                 const psyonixUserName = response.users[0].userName;
 

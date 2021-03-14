@@ -8,6 +8,7 @@ import { League } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { ITeamService } from "../Team/TeamService";
 
+export type PositionResolvable = string | number;
 
 export interface IFranchiseStaffService {
     getAllFranchiseStaff(team: Team): Promise<Array<Player>>;
@@ -23,6 +24,8 @@ export interface IFranchiseStaffService {
     removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<void>;
 
     unassignFranchiseStaff(team: Team, position: FranchiseStaff): Promise<void>;
+
+    resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined>;
 }
 
 @injectable()
@@ -154,6 +157,45 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
         }
     }
+
+    async resolvePosition(data: PositionResolvable): Promise<FranchiseStaff | undefined> {
+        if (typeof data === "string") {
+            data = data.toLowerCase();
+        }
+        switch (data) {
+            case "f":
+            case "fm":
+            case "franchise":
+            case "franchise manager":
+            case FranchiseStaff.FRANCHISE_MANAGER:
+                return FranchiseStaff.FRANCHISE_MANAGER;
+
+            case "g":
+            case "gm":
+            case "general":
+            case "general manager":
+            case FranchiseStaff.GENERAL_MANAGER:
+                return FranchiseStaff.GENERAL_MANAGER;
+
+            case "a":
+            case "agm":
+            case "assistant":
+            case "assistant general manager":
+            case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
+                return FranchiseStaff.FRANCHISE_MANAGER;
+
+            case "c":
+            case "captain":
+            case FranchiseStaff.CAPTAIN:
+                return FranchiseStaff.FRANCHISE_MANAGER;
+
+            case "p":
+            case "pr":
+            case "pr support":
+            case FranchiseStaff.PR_SUPPORT:
+                return FranchiseStaff.FRANCHISE_MANAGER;
+        }
+    }
 }
 
 export type StaffDesignation = Mode | League;
@@ -161,4 +203,4 @@ export type StaffDesignation = Mode | League;
 // Player ID -> FranchiseStaff positions
 export interface FranchiseStaffMap {
     [key: number]: FranchiseStaff[];
-};
+}

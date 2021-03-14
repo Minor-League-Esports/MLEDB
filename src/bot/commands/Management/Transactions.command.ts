@@ -12,6 +12,7 @@ import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {IFranchiseStaffService} from "../../../services/FranchiseStaff/FranchiseStaffService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {ITeamManagementService} from "../../../services/Team/TeamManagementService";
@@ -29,6 +30,7 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.TeamManagementService) tms: ITeamManagementService;
@@ -117,7 +119,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [team, position, player] = await Promise.all([
             this.ts.resolveTeam(command.args["team"], ["captains"]),
-            this.dhs.resolvePosition(command.args["position"]),
+            this.fss.resolvePosition(command.args["position"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
