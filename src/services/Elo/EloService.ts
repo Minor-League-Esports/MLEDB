@@ -39,6 +39,8 @@ export interface IEloService {
     getMvprSumsByTeam(coreStats: PlayerStatsCore[]): TeamAggregate<number>;
 
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number): TeamAggregate<number>;
+
+    processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 }
 
 type TeamAggregate<T> = {
@@ -243,4 +245,12 @@ export class EloService implements IEloService {
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
+    async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
+        const newElo = up ? 1399 : 1600;
+        const newSalary = this.getSalaryByEloAndLeague(newElo, to);
+        await this.playerService.updatePlayer({league: to, salary: newSalary}, playerId);
+
+        return await this.initializePlayer(playerId, newElo);
+    }
+
 }
