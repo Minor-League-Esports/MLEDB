@@ -538,9 +538,6 @@ export abstract class TransactionsCommand {
         // Otherwise, process the command.
         const offer = await this.transactionService.acceptOffer(player, Number(command.args["code"]));
         if (offer) {
-            // if we're at thsi point, this offer needs to be cleared
-            await this.transactionService.clearOffer(player, offer.id);
-
             if (offer.deniedReason) {
                 await this.dmSigneeDenied(offer, player);
                 await this.dmOffererDenied(offer, player);

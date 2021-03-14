@@ -9,8 +9,9 @@ import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {FranchiseStaff} from "../../models/db/Enums/FranchiseStaff";
 
-export type Transaction = "LO" | "OFFER" | "SIGN";
+export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
 export type ReleaseDestination = "FA" | "RFA" | "Waivers";
 
@@ -54,8 +55,8 @@ export class TransactionService implements ITransactionService {
         return `${this.getKey()}:${player.id}`;
     }
 
-    private getOfferKey(player: Player, id: number): string {
-        return `${this.getPlayerkey(player)}:${id}`;
+    private getTransactionKey(player: Player, id: number, type?: Transaction): string {
+        return `${this.getPlayerkey(player)}:${id}:${type ? `${type}` : "*"}`;
     }
 
     private async getNewTransactionId(): Promise<number> {
@@ -70,8 +71,9 @@ export class TransactionService implements ITransactionService {
         await this.redis.set(key, JSON.stringify(offer));
     }
 
-    private async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
-        const offer = await this.redis.get(this.getOfferKey(player, id));
+    // TODO: Need to use the stream function to find by regex
+    private async getOfferById(player: Player, id: number, type?: Transaction): Promise<ITransactionOffer | undefined> {
+        const offer = await this.redis.get(this.getTransactionKey(player, id, type));
         if (offer) {
             return JSON.parse(offer) as ITransactionOffer;
         }
@@ -83,6 +85,13 @@ export class TransactionService implements ITransactionService {
         const promises: Array<Promise<string | undefined>> = [];
         switch (type) {
             case "LO":
+                break;
+            
+            case "APPOINT":
+                promises.push(this.verifications.isFa(player));
+                promises.push(this.verifications.isEligible(player));
+                promises.push(this.verifications.isUnderRosterSize(team, player));
+                promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
             
             case "OFFER":
@@ -111,22 +120,19 @@ export class TransactionService implements ITransactionService {
 
     async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {        
         const playerInput = new PlayerInput();
-        const team = player.team;
 
         playerInput.team = to;
         playerInput.role = Role.NONE;
 
         await this.playerService.updatePlayer(playerInput,player.id);
-        await team.players.loadItems();
     }
 
-    async signPlayer(player: Player, team: Team, role: Role): Promise<void> {        
+    async signPlayer(player: Player, team: Team, role: Role = Role.NONE): Promise<void> {        
         const playerInput = new PlayerInput();
         playerInput.team = team.name;
         playerInput.role = role;
 
         await this.playerService.updatePlayer(playerInput, player.id);
-        await team.players.loadItems();
     }
 
     async getOfferByTeam(player: Player, team: Team): Promise<ITransactionOffer | undefined> {
@@ -134,22 +140,24 @@ export class TransactionService implements ITransactionService {
         return offers.filter(e => e.team === team.name)[0];
     }
 
-    async makeOffer(offerer: Player, signee: Player, team: Team): Promise<ITransactionOffer> {
+    async makeOffer(offerer: Player, signee: Player, team: Team, type: Transaction = "OFFER", position?: FranchiseStaff): Promise<ITransactionOffer> {
         const offer: ITransactionOffer = {
             id: await this.getNewTransactionId(),
+            type: type,
             team: team.name,
-            offerer: offerer.id,
             signee: signee.id,
+            offerer: offerer.id,
+            position: position,
             timestamp: new Date().getTime()
         };
 
-        const errors = await this.verifyTransaction("OFFER", signee, team);
+        const errors = await this.verifyTransaction(type, signee, team);
         if (errors) {
             offer.deniedReason = errors;
             return offer;
         }
         else {
-            await this.setOffer(this.getOfferKey(signee, offer.id), offer);
+            await this.setOffer(this.getTransactionKey(signee, offer.id, type), offer);
             return offer;
         }
     }
@@ -157,6 +165,8 @@ export class TransactionService implements ITransactionService {
     async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         const offer = await this.getOfferById(player, id);
         if (offer) {
+            await this.clearOffer(player, offer.id);
+
             const team = await this.teamService.getTeamByName(offer.team, ["players"]);
             const errors = await this.verifyTransaction("SIGN", player, team, new Date(offer.timestamp));
             if (errors) {
@@ -164,9 +174,7 @@ export class TransactionService implements ITransactionService {
                 return offer;
             }
             else {
-                // TODO: Need to write a "discern siging role" function
-                await this.signPlayer(player, team, Role.PlayerH);
-                await this.clearOffer(player, offer.id);
+                await this.signPlayer(player, team, await this.discernRole(team, player));
                 return offer;
             }
         }
@@ -177,7 +185,7 @@ export class TransactionService implements ITransactionService {
         if (offer) {
             try {
                 await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
-                await this.redis.del(this.getOfferKey(player, id));
+                await this.redis.del(this.getTransactionKey(player, id));
                 return offer;
             }
             catch (e) {
@@ -186,9 +194,9 @@ export class TransactionService implements ITransactionService {
         }
     }
 
-    async getAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>> {
+    async getAllOffersByPlayer(player: Player, type?: Transaction): Promise<Array<ITransactionOffer>> {
         return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*`});
+            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*${type ? `:${type}` : ""}`});
             const offers: Array<ITransactionOffer> = [];
             stream.on("data", async (keys) => {
                 if (keys.length) {
@@ -259,6 +267,38 @@ export class TransactionService implements ITransactionService {
         });
     }
 
+    async discernRole(team: Team, player: Player): Promise<Role> {
+        const players = await this.teamService.getPlayers(team, player.league);
+        switch (true) {
+            case !players.find(e => e.role === Role.PlayerA):
+                return Role.PlayerA;
+
+            case !players.find(e => e.role === Role.PlayerB):
+                return Role.PlayerB;
+
+            case !players.find(e => e.role === Role.PlayerC):
+                return Role.PlayerC;
+
+            case !players.find(e => e.role === Role.PlayerD):
+                return Role.PlayerD;
+
+            case !players.find(e => e.role === Role.PlayerE):
+                return Role.PlayerE;
+
+            case !players.find(e => e.role === Role.PlayerF):
+                return Role.PlayerF;
+
+            case !players.find(e => e.role === Role.PlayerG):
+                return Role.PlayerG;
+
+            case !players.find(e => e.role === Role.PlayerH):
+                return Role.PlayerH;
+
+            default:
+                return Role.NONE;
+        }
+    }
+
     verifications = {
         isFa: async (player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA") {
@@ -277,6 +317,13 @@ export class TransactionService implements ITransactionService {
             const extraSalary = await this.teamService.getExtraSalaryCap(team, player.league);
             if (extraSalary < player.salary) {
                 return `${player.name} is ${player.salary - extraSalary} salary too expensive to be signed by ${team.name}`;
+            }
+        },
+
+        isUnderRosterSize: async (team: Team, player: Player): Promise<string | undefined> => {
+            const role = await this.discernRole(team, player);
+            if (role === Role.NONE) {
+                return `${team.name} has no vacant slots to sign ${player.name}.`;
             }
         },
 
@@ -299,9 +346,12 @@ export class TransactionService implements ITransactionService {
 
 export interface ITransactionOffer {
     id: number;
+    type: Transaction;
     team: string;
     signee: number;
     offerer: number;
     timestamp: number;
+
+    position?: FranchiseStaff;
     deniedReason?: Array<string>
 }
