@@ -226,7 +226,9 @@ export class EloService implements IEloService {
     async initializePlayer(playerId: number, initialElo: number): Promise<EloData> {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
-        const newElo = this.eloDbService.getNewElo.call(this, playerId, initialElo, maxChain);
+        const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
+        const player = await this.playerService.getPlayerById(playerId);
+        newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;
     }
@@ -243,7 +245,6 @@ export class EloService implements IEloService {
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
-
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
         const newElo = up ? 1399 : 1600;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
