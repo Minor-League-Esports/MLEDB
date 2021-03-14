@@ -51,6 +51,8 @@ export const TYPES = {
     DiscordEmbedService: Symbol.for("DiscordEmbedService"),
     EligibilityService: Symbol.for("EligibilityService"),
     EligibilityDataService: Symbol.for("EligibilityDataService"),
+    TransactionNotificationService: Symbol.for("TransactionNotificationService"),
+    FranchiseStaffService: Symbol.for("FranchiseStaffService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
@@ -58,9 +60,3 @@ export const TYPES = {
     DiscordClient: Symbol.for("DISCORDCLIENT"),
     Chrono: Symbol.for("CHRONO")
 };
-
-
-
-
-
-

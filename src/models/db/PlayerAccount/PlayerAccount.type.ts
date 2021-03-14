@@ -1,8 +1,9 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {PlayerAccountInput} from "./PlayerAccount.inputs";
 import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
+import { PsyonixApiResult } from "../PsyonixApiResult/PsyonixApiResult.type";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()

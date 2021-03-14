@@ -9,11 +9,15 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
+import { ITeamService } from "../../../services/Team/TeamService";
 
 @injectable()
 export abstract class WhoAmICommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+    @lazyInject(TYPES.TeamService) teamService: ITeamService;
+    @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
 
     @Command("whoami")
     @Guard(

@@ -4,6 +4,7 @@ import {TeamToCaptainInput, TeamToCaptainQuery} from "./TeamToCaptain.inputs";
 import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {ITeamToCaptainService} from "../../../services/TeamToCaptain/TeamToCaptainService";
+import {GraphQLError} from "graphql";
 
 
 @Resolver(() => TeamToCaptain)
@@ -18,7 +19,11 @@ export class TeamToCaptainResolver {
     // Find a single TeamToCaptain
     @Query(() => TeamToCaptain)
     async teamToCaptain(@Arg("id") id: number): Promise<TeamToCaptain> {
-        return this.teamToCaptainService.getTeamToCaptainById(id,true);
+        const ttc = await this.teamToCaptainService.getTeamToCaptainById(id,true);
+        if(ttc)
+            return ttc;
+        else
+            throw new GraphQLError("Object does not exist");
     }
 
     @Query(() => [TeamToCaptain])

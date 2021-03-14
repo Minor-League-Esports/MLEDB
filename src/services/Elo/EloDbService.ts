@@ -13,7 +13,7 @@ export interface IEloDbService {
     getPlayerChain(playerId: number): Promise<number>;
     getPlayerElo(playerId: number): Promise<EloData>;
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
-    saveEloData(data: EloData | BatchEloData): Promise<EloData | BatchEloData>;
+    saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
 }
 
 @injectable()
@@ -58,14 +58,15 @@ export class EloDbService implements IEloDbService {
         });
     }
 
-    async saveEloData(data: EloData | BatchEloData): Promise<EloData | BatchEloData> {
+    async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
 
+        const realEm = em ?? this.orm.em;
         if (data instanceof EloData) {
             await this.dls.debug(data.toString(), "Saving Elo...");
-            await this.orm.em.persistAndFlush(data);
+            await realEm.persistAndFlush(data);
         } else {
             await this.dls.debug(data.toString(), "Saving Elo...");
-            await this.orm.em.persistAndFlush([...data.values()]);
+            await realEm.persistAndFlush([...data.values()]);
         }
         return data;
     }

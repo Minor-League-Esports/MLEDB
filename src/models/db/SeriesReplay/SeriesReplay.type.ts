@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, Enum, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, Enum, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {SeriesReplayInput} from "./SeriesReplay.inputs";
 import {Map} from "../Enums/Map";
 import {Series} from "../Series/Series.type";
@@ -12,6 +12,7 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["matchGuid"]})
 export class SeriesReplay extends BaseEntity{
     constructor(input?: SeriesReplayInput) {
         super();

@@ -3,6 +3,7 @@ import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCards
 import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
+import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
 import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
@@ -58,6 +59,7 @@ import {IDiscordEmbedService, DiscordEmbedService} from "./DiscordEmbedService/D
 import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
+import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 
 let initialized = false;
 
@@ -89,6 +91,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
+    myContainer.bind<ITransactionNotificationService>(TYPES.TransactionNotificationService).to(TransactionNotificationService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
@@ -121,6 +124,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
+    myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -148,6 +152,3 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("Done.");
     return myContainer;
 };
-
-
-

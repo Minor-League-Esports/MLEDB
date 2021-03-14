@@ -1,4 +1,4 @@
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
 import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
@@ -31,7 +31,7 @@ export interface ITeamService {
 
     createTeam(data: TeamInput): Promise<Team>;
 
-    updateTeam(data: TeamInput, name: string): Promise<Team>;
+    updateTeam(data: EntityData<Team>, name: string): Promise<Team>;
 
     getCaptains(team: Team): Promise<Array<Player>>;
 

@@ -172,18 +172,18 @@ export abstract class FranchiseCommand {
         if(!teamNameValid){
             return;
         }
-        const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
-        const player: (Player | undefined) = team.franchiseManager;
+        const team: Team = await this.teamService.getTeamByName(command.args["teamName"], ["franchiseManager"]);
+        const fm: (Player | undefined) = team.franchiseManager;
 
-        if (player == undefined){
+        if (fm == undefined){
             await command.reply(`The ${team.name} do not have a Franchise Manager currently assigned.`);
             return;
         }
-        await command.reply(`Are you sure you would like remove ${(player as Player).name} from the FM position for the ${team.name}? (yes/no)`);
+        await command.reply(`Are you sure you would like remove ${(fm as Player).name} from the FM position for the ${team.name}? (yes/no)`);
         const collector = new MultiMessageCollectorHelper(command);
         collector.add(confirmMove).finally(async () => {
             await this.teamManagementService.removeFranchiseManager(team);
-            await command.reply(`${(player as Player).name} has been removed as the FM of the ${team.name}.`);
+            await command.reply(`${(fm as Player).name} has been removed as the FM of the ${team.name}.`);
         });
         collector.start();
     }
@@ -441,11 +441,11 @@ export abstract class FranchiseCommand {
         }
         const team: Team = await this.teamService.getTeamByName(command.args["teamName"]);
         const league: League = await this.leagueService.resolveLeague(command.args["league"]);
-        let playerTTC: TeamToCaptain;
+        let playerTTC: TeamToCaptain | null;
         let player: Player;
         try{
             playerTTC = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name,league);
-            if(playerTTC.player == undefined ){
+            if(playerTTC === null || playerTTC?.player === undefined ){
                 await command.reply(`The ${league} ${team.name} do not have a captain.`);
                 return;
             }

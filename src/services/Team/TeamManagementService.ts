@@ -86,7 +86,7 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.league = league;
         teamToCaptainInput.player = player.id;
         teamToCaptainInput.team = team.name;
-        const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        const captain: TeamToCaptain | null = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
         if (!captain) {
             await this.teamToCaptainService.createTeamToCaptain(teamToCaptainInput);
         } else {
@@ -101,8 +101,8 @@ export class TeamManagementService implements ITeamManagementService {
         teamToCaptainInput.league = league;
         teamToCaptainInput.player = undefined;
         teamToCaptainInput.team = team.name;
-        const captain: TeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        if(!captain || ! captain.player){
+        const captain: TeamToCaptain | null = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        if(!captain?.player){
             throw new Error(`The ${league.toLowerCase()} ${team.name} do not have a captain.`);
         } else {
             try{

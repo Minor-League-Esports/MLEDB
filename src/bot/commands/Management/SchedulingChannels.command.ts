@@ -62,7 +62,7 @@ export abstract class SchedulingCommand {
     })
     @MLECommand()
     async generate(command: CommandMessage) { 
-        if (!command.args["season"] ||
+        if (command.args["season"] === undefined ||
             isNaN(Number(command.args["season"]))) { 
             await command.reply("You must provide a season number.");
             return;

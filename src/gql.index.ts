@@ -10,6 +10,7 @@ import jwt from "express-jwt";
 import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
 import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
 import {GraphQLError} from "graphql";
+import {IDiscordLogService} from "./services/DiscordLog/DiscordLogService";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -26,7 +27,7 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
         await next();
     } catch (_e) {
         const e: Error = _e;
-        console.error(e);
+        console.warn(e);
         if(e instanceof GraphQLError) {
             return e;
         } else {
@@ -37,35 +38,13 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
 
 class MLEGQLServer {
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
-        if (process.env.NODE_ENV === "development") {
-            console.log("Development mode detected...");
-            console.log("Attempting to update dev database schema to match local definition");
-            // await schemaGenerator.updateSchema(false, true);
-            console.log(`
-============================================================================
-============================================================================
-============================================================================
-${await schemaGenerator.getUpdateSchemaSQL(false, true)} 
-============================================================================
-============================================================================
-============================================================================
-            `);
-        } else {
-            console.log("Production mode...");
-            console.log("SQL Update Script:");
-            console.log(`
-============================================================================
-============================================================================
-============================================================================
-${await schemaGenerator.getUpdateSchemaSQL(false, true)} 
-============================================================================
-============================================================================
-============================================================================
-            `);
-        }
+
+        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(false, true), "SQL Update Script");
+
         const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(
             {
