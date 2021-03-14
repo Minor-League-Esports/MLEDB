@@ -374,10 +374,9 @@ function BallchasingApiTeamBallStatsFactory(input: unknown): BallchasingApiTeamB
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("possession_time")
-        && data.hasOwnProperty("time_in_side")) {
+    if (data.hasOwnProperty("possession_time")) {
         output.possession_time = Number.parseFloat(data.possession_time.toString());
-        output.time_in_side = Number.parseFloat(data.time_in_side.toString());
+        output.time_in_side = Number.parseFloat(data?.time_in_side?.toString() ?? "0");
 
         return output as BallchasingApiTeamBallStats;
     } else {
