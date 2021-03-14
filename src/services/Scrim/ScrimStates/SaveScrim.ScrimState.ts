@@ -26,14 +26,14 @@ class SaveScrimScrimState {
     saveScrim = (scrim: ScrimInternal): Promise<void> => {
         let seriesId: number;
         let dbScrimId: number;
+        const stupidReplays = JSON.parse(JSON.stringify(scrim.seriesReplays));
         return new Promise<void>((resolve, reject) => {
             // Get a fresh identity map
             RequestContext.create(this.orm.em, async () => {
                 try {
-                    console.log(JSON.stringify(scrim));
                     const series = await this.sms.saveScrimToDatabase(scrim);
                     await this.dls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
-                    const _series = await this.seriesService.getSeriesById(series.id, true);
+                    const _series = await this.seriesService.getSeriesById(series.id, false);
                     try {
                         seriesId = series.id;
                         for (const replay of _series.replays.getItems()) {
@@ -41,6 +41,7 @@ class SaveScrimScrimState {
                             await this.eloDbService.saveEloData(elos);
                         }
                         dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
+                        scrim.seriesReplays = stupidReplays;
                         this.sss.queueJob(scrim, ScrimState.DONE);
                         resolve();
                         return;

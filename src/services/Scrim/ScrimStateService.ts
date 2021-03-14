@@ -166,6 +166,7 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     queueJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
+        console.log(JSON.stringify(scrim.seriesReplays?.[0]));
         await this.sis.setState(scrim, state);
         await this.sms.saveScrimToRedis(scrim);
 
