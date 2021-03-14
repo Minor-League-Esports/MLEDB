@@ -6,6 +6,13 @@ import {injectable} from "inversify";
 
 @injectable()
 export class EloDbMockService implements IEloDbService {
+    getMinMaxEloDataForPlayer(playerId: number): Promise<{min: EloData; max: EloData;}> {
+        console.log("ELO DB MOCK SERVICE" + [playerId]);
+        throw new Error("Method not implemented.");
+    }
+    getRankOutEligiblePlayerIds(): Promise<number[]> {
+        throw new Error("Method not implemented.");
+    }
     mockData = new Map<number, any>([
         [0, {id: 0, elo: 1541, chain: 1}],
         [1, {id: 1, elo: 1503, chain: 1}],
@@ -14,6 +21,7 @@ export class EloDbMockService implements IEloDbService {
     ])
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData {
+        console.log("ELO DB MOCK SERVICE" + [playerId, initialElo, maxChain]);
         throw new Error("Not Defined yet!");
     }
 
@@ -36,6 +44,7 @@ export class EloDbMockService implements IEloDbService {
     }
 
     saveEloData(data: EloData | BatchEloData): Promise<EloData | BatchEloData> {
+        console.log("ELO DB MOCK SERVICE" + [data]);
         throw new Error("Not Defined yet!");
     }
 

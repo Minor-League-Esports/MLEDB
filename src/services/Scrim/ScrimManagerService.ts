@@ -173,7 +173,7 @@ export class ScrimManagerService implements IScrimManagerService {
             scrim: dbScrim,
         });
 
-        const seriesReplays = await Promise.all(scrim.seriesReplays.map(async (sr) => {
+        await Promise.all(scrim.seriesReplays.map(async (sr) => {
             if(!sr.teamStatsArray) {
                 console.log("Expected team stats array!");
                 console.log(sr);
@@ -216,7 +216,7 @@ export class ScrimManagerService implements IScrimManagerService {
             });
         }));
 
-        await this.orm.em.persistAndFlush([dbSeries, ...seriesReplays]);
+        await this.orm.em.persistAndFlush([dbSeries]);
 
         this.logScrim(scrim, `${scrim.state} Scrim saved to database.`);
         return dbSeries;

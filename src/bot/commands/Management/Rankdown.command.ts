@@ -1,0 +1,66 @@
+import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {IEloDbService} from "../../../services/Elo/EloDbService";
+import {TYPES} from "../../../services/types";
+import {lazyInject} from "../../../services/inversify.config";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IPlayerService} from "../../../services/Player/PlayerService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {CollectorHelperExitStatus, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
+import {Message} from "discord.js";
+import {Unicode} from "../../../models/db/Enums/Unicode";
+import {ILeagueService} from "../../../services/League/LeagueService";
+import {IEloService} from "../../../services/Elo/EloService";
+import {League} from "../../../models/db/Enums/League";
+
+
+export abstract class FranchiseCommand {
+    @lazyInject(TYPES.EloService) eloService: IEloService;
+    @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @lazyInject(TYPES.DiscordEmbedService) embedService: IDiscordEmbedService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+    @Command("rankdown")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.PLAYER),
+        RateLimitGuard("rankdown", 12)
+    )
+    @Infos({
+        authTier: AuthenticationTier.PLAYER,
+        description: "rank down if you are eligible",
+        documentation: {
+            verboseDescription: "If you have received a notification that you are eligible to rank down, use this command to execute the rank down. This rank down will be immediate, and you will be unable to continue playing in the current week",
+        }
+    })
+    async rankdown(command: CommandMessage): Promise<void> {
+        const playerDiscordId = command.author.id;
+        const player = await this.playerService.getPlayerByDiscordId(playerDiscordId);
+        const {min} = await this.eloDbService.getMinMaxEloDataForPlayer(player.id);
+        if(min.elo > 1300 || player.league === League.FOUNDATION) {
+            await command.reply(await this.embedService.getGenericEmbed("You are not eligible for a rank down", "You may only rank down if you have received a notification from me that you are eligible"));
+            return;
+        }
+        const collector = new MultiMessageCollectorHelper(command);
+        const confirmationText =  `${player.name} has accepted a rank down`;
+        collector.add(async (message: Message) => {
+            if (message.content === confirmationText) {
+                await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
+                return [CollectorHelperExitStatus.SUCCESS];
+            } else {
+                return [CollectorHelperExitStatus.FAIL, `Please respond \`${confirmationText}\` to accept.`];
+            }
+        });
+        await command.reply(await this.embedService.getGenericEmbed("You are eligible for a rank down",
+            `Once you rank down, you may be ineligible for playoff series.
+
+${Unicode.WARNING} ***You will be ranked down immediately, and will be unable to play in games in your current league for this week*** ${Unicode.WARNING}
+
+If you would like to continue with your rank down, please respond:
+\`\`\`${confirmationText}\`\`\``));
+        collector.start();
+
+    }
+}

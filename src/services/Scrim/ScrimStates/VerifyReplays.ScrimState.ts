@@ -7,6 +7,9 @@ import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../../Player/PlayerService";
 import {IScrimEmbedService} from "../ScrimEmbedService";
+import {MikroORM} from "@mikro-orm/core";
+import {EntityManager} from "@mikro-orm/postgresql";
+import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
 
 class VerifyReplaysScrimState {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -14,14 +17,15 @@ class VerifyReplaysScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-
+    @lazyInject(TYPES.ORM) orm: MikroORM;
     verifyReplays = async (scrim: ScrimInternal): Promise<void> => {
         // These functions return a string if they error out,
         // and we end up sending those strings to the player
         const checks = await Promise.all([
             this.generateConfirmationEmbed(scrim),
             this.checkTeams(scrim),
-            this.checkDates(scrim)
+            this.checkDates(scrim),
+            this.checkReplayIds(scrim)
         ]);
         const errors = checks.filter(e => e);
         
@@ -130,6 +134,20 @@ ${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`OR
             if (currentDate - replayDate > 1000 * 60 * 60 * 26) { 
                 return "Your replays appear too old to count for a current scrim.";
             }
+        }
+    }
+
+    private checkReplayIds = async (scrim: ScrimInternal): Promise<string | undefined> => {
+        const replayGuids = scrim.seriesReplays.map(sr => sr.matchGuid);
+        const em: EntityManager = this.orm.em as EntityManager;
+        console.log(replayGuids);
+        const result: string[] = await em.createQueryBuilder(SeriesReplay).select("matchGuid").where({
+            matchGuid: {
+                $in: replayGuids
+            }
+        }).execute();
+        if(result.length) {
+            return "A replay you provided has already been submitted as part of another scrim or league series.";
         }
     }
 }

@@ -27,10 +27,10 @@ export class ScrimInternal {
 
         // TODO: Captains? Not sure how to get them synchronously
         this.authorCanHost =
-            player === player.team.franchiseManager ||
-            player === player.team.generalManager ||
-            player === player.team.doublesAssistantGeneralManager ||
-            player === player.team.standardAssistantGeneralManager;
+            player.id === player.team.franchiseManager?.id ||
+            player.id === player.team.generalManager?.id ||
+            player.id === player.team.doublesAssistantGeneralManager?.id ||
+            player.id === player.team.standardAssistantGeneralManager?.id;
     }
 
     isDirty = false;

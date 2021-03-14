@@ -689,16 +689,11 @@ export class ScrimInternalService implements IScrimInternalService {
                 ![5, 7].includes(scrim.numGames)) {
                 await this.setNumGamesIfLegal(scrim, 5);
             }
-
-            // Set the league if this isn't hosted
-            if (!scrim.isHostedByAuthor) {
-                const author = await this.getAuthor(scrim);
-                await this.setLeagueIfLegal(scrim, author.league);
-            }
         }
-        else {
-            // Casual scrims have no league.
-            await this.setLeagueIfLegal(scrim, League.UNKNOWN);
+
+        // Set the league if this isn't hosted
+        if (!scrim.isHostedByAuthor) {
+            await this.resetLeague(scrim);
         }
 
         return true;
@@ -805,7 +800,7 @@ export class ScrimInternalService implements IScrimInternalService {
             if (!await this.isQueued(scrim, author)) {
                 await this.addPlayer(scrim, author);
             }
-            await this.setLeagueIfLegal(scrim, author.league);
+            await this.resetLeague(scrim);
         }
         scrim.isDirty = true;
         scrim.isHostedByAuthor = bool;
@@ -833,11 +828,24 @@ export class ScrimInternalService implements IScrimInternalService {
         return await this.setHost(scrim, randomPlayer);
     }
 
+    resetLeague = async (scrim: ScrimInternal): Promise<boolean> => {
+        if (scrim.isCasual) {
+            scrim.league = League.UNKNOWN;
+        }
+        else {
+            const host = await this.getHost(scrim);
+            scrim.league = host.league;
+        }
+
+        scrim.isDirty = true;
+        return true;
+    }
+
     setLeagueIfLegal = async (scrim: ScrimInternal, league: League): Promise<boolean> => {
         if (scrim.league === league) {
             return false;
         }
-        if (!scrim.isHostedByAuthor && !scrim.isCasual && scrim.league !== League.UNKNOWN) {
+        if (!scrim.isHostedByAuthor || scrim.isCasual) {
             return false;
         }
 
@@ -853,7 +861,7 @@ export class ScrimInternalService implements IScrimInternalService {
     setDevMode = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.isDirty = true;
         scrim.isCasual = false;
-        scrim.numGames = 1;
+        scrim.numGames = 3;
         scrim.mode = Mode.SOLO;
         scrim.scrimType = ScrimType.BEST_OF;
         scrim.isHostedByAuthor = false;

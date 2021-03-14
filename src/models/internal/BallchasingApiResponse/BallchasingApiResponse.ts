@@ -243,7 +243,7 @@ export interface BallchasingApiResponse {
     created: string;
     uploader: BallchasingApiUploader;
     status: string;
-    rocket_league_id: string;
+    match_guid: string;
     title: string;
     recorder?: string;
 
