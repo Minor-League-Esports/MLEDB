@@ -10,7 +10,6 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {Team} from "../../../models/db/Team/Team.type";
-import {Player} from "../../../models/db/Player/Player.type";
 
 export abstract class WhoAmICommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
