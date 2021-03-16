@@ -29,24 +29,30 @@ export abstract class BaseWorker {
                     }
                 }));
             } catch (e) {
-                console.log(e);
                 await this.dls.reportException(e, "Error in job!");
+                throw e;
             }
         };
 
         this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});
 
-        this.worker.on("waiting", (job: Job) => {
-            console.log(`||||\tA job with ID ${job.id} is WAITING in the ${this.jobType()} queue||||`);
-        });
-
         this.worker.on("completed", (job: Job) => {
-            console.log(`||||\tA job with ID ${job.id} is COMPLETE in the ${this.jobType()} queue||||`);
+            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
+            console.log("||||\t" + Object.keys(job));
+            console.log(`||||\t   ID: ${job.id}`);
+            console.log(`||||\tQUEUE: ${this.jobType()}`);
+            console.log("||||\tSTATE: COMPLETED");
+            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
         });
 
-        this.worker.on("stalled", (job: Job) => {
-            console.log(`||||\tA job with ID ${job.id} is STALLED in the ${this.jobType()} queue||||`);
-            this.dls.error(`||||\tA job with ID ${job.id} is STALLED in the ${this.jobType()} queue||||`, job.failedReason);
+        this.worker.on("failed", (job: Job) => {
+            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
+            console.log("||||\t" + Object.keys(job));
+            console.log(`||||\t   ID: ${job.id}`);
+            console.log(`||||\tQUEUE: ${this.jobType()}`);
+            console.log("||||\tSTATE: FAILED");
+            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
         });
+
     }
 }

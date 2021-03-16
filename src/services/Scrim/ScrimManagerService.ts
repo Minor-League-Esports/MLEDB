@@ -267,14 +267,6 @@ export class ScrimManagerService implements IScrimManagerService {
             (await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))))
                 .map(e => e.name)
                 .join(", ");
-        
-        console.log(`${title}: ${new Date()}
-AUTHOR  : ${author.name}
-LEAGUE  : ${scrim.league}
-HOST    : ${host.name}
-PLAYERS : ${players}
-STATE   : ${scrim.state}
-TYPE    : ${scrim.scrimType}`);
 
         await this.dls.debug(
             `AUTHOR  : ${author.name}
