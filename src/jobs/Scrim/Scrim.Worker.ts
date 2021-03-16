@@ -23,24 +23,19 @@ class ScrimWorker extends BaseWorker {
 
     constructor() {
         super();
-
         this.worker.on("failed", this.onFailed);
     }
 
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
         if(!(await this.orm.isConnected())) {
-            await this.dls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrim state execution)");
+            await this.dls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
             await this.orm.connect();
         }
 
-        await this.dls.debug(`Executing ScrimJob ${job.id} in state ${scrim.state}`, "Scrim Worker");
-
         const jobHandler = await this.sss.getJobHandler(scrim);
         if (!jobHandler) {
-            const e = new Error(`${job.name} Scrim state not found`);
-            await this.dls.error(e.message, `${scrim.state} ID: ${job.id}\nUncaught SCRIMJOB Error!`);
-            throw e;
+            throw new Error(`${job.name} Scrim state not found`);
         }
 
         return await jobHandler.bind(this.sss)(scrim);
@@ -50,14 +45,29 @@ class ScrimWorker extends BaseWorker {
         return Jobs.SCRIMS;
     }
 
+    logTitle = (job: Job) => {
+        return Promise.resolve(`\`WORKER:\` ${this.worker.name}\n\`  NAME:\` ${job.name}\n\`    ID:\` ${job.id}`);
+    };
+
+    logBody = (job: Job) => {
+        return this.sis.getLogString(JSON.parse(job.data) as ScrimInternal);
+    };
+
     onFailed = async (job: Job) => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
 
-        // If the job is meant to retry more, do nothing
+        // If there is a backoff and we have remaining attempts, log that we're retrying a job
         if (job.opts.backoff &&
-            job.opts.attempts !== job.attemptsMade) {
-            
-            // If we've already failed replays a couple of times, let the submitter know we're experiencing issues.
+            job.attemptsMade < (job.opts.attempts ?? 0)) {
+            let retryTimeString;
+            if ((job.opts.backoff as BackoffOptions)?.delay) {
+                retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
+            }
+            await this.dls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
+
+            // If we're pulling replays, 
+            // and we've already failed a couple times,
+            // let the submitter know we're experiencing issues.
             if (scrim.state === ScrimState.PULL_REPLAYS &&
                 job.attemptsMade === 2) {
                 try {
@@ -75,25 +85,11 @@ class ScrimWorker extends BaseWorker {
                     await this.dls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }
-
-            let retryTimeString;
-            if ((job.opts.backoff as BackoffOptions)?.delay) {
-                retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
-            }
-            await this.dls.warn(
-                `Retrying ${retryTimeString ?? ""}...`,
-                `${scrim.state} Retry attempts made: ${job.attemptsMade}`
-            );
-            return;
         }
-        // Otherwise, report the error and clean up
+        // If there is no backoff or we're out of retries, log and cancel the scrim
         else {
-            console.trace("!!! SCRIMJOB FAILED !!!", job);
-            await this.dls.error(
-                `${job.stacktrace.join("\n")}`,
-                `${scrim.state} Uncaught SCRIMJOB Error!\nFailed Reason: ${job.failedReason}`
-            );
-
+            console.trace((await this.logTitle(job)), job);
+            await this.dls.error(job.stacktrace.join("\n"), (await this.logTitle(job)) + `\n\`REASON:\` ${job.failedReason}`);
             await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
             this.sss.queueJob(scrim, ScrimState.CANCEL);
         }

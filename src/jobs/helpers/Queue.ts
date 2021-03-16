@@ -24,7 +24,7 @@ export class ScheduledQueue extends Queue {
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
             console.log("||||\t" + Object.keys(job));
             console.log(`||||\t   ID: ${job.id}`);
-            console.log(`||||\tQUEUE: ${Jobs.SCRIMS}`);
+            console.log(`||||\tQUEUE: ${this.jobType}`);
             console.log("||||\tSTATE: WAITING");
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
         });
@@ -33,7 +33,7 @@ export class ScheduledQueue extends Queue {
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
             console.log("||||\t" + Object.keys(job));
             console.log(`||||\t   ID: ${job.id}`);
-            console.log(`||||\tQUEUE: ${Jobs.SCRIMS}`);
+            console.log(`||||\tQUEUE: ${this.jobType}`);
             console.log("||||\tSTATE: STALLED");
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
         });

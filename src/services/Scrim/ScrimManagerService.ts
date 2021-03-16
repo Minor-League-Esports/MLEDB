@@ -80,7 +80,6 @@ export class ScrimManagerService implements IScrimManagerService {
             this.redis.set(this.getMasterKey(scrim.hostDiscordId), JSON.stringify(scrim)),
             ...this.getKeysFromScrim(scrim).map(e => this.redis.set(this.getKey(e), scrim.hostDiscordId))
         ]);
-        this.logScrim(scrim, `${scrim.state} Scrim saved.`);
         return true;
     }
 
@@ -89,7 +88,6 @@ export class ScrimManagerService implements IScrimManagerService {
             this.redis.del(this.getMasterKey(scrim.hostDiscordId)),
             ...this.getKeysFromScrim(scrim).map(e => this.redis.del(this.getKey(e)))
         ]);
-        this.logScrim(scrim, `${scrim.state} Scrim purged.`);
         return true;
     }
 
@@ -217,8 +215,6 @@ export class ScrimManagerService implements IScrimManagerService {
         }));
 
         await this.orm.em.persistAndFlush([dbSeries]);
-
-        this.logScrim(scrim, `${scrim.state} Scrim saved to database.`);
         return dbSeries;
     }
 
@@ -258,23 +254,5 @@ export class ScrimManagerService implements IScrimManagerService {
 
     private getSettingsKey = (snowflake: Snowflake): string => {
         return `scrimSettings:${snowflake}`;
-    }
-
-    private logScrim = async (scrim: ScrimInternal, title: string) => {
-        const author = await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId);
-        const host = await this.playerService.getPlayerByDiscordId(scrim.hostDiscordId);
-        const players =
-            (await Promise.all(scrim.playerDiscordIds.map(e => this.playerService.getPlayerByDiscordId(e))))
-                .map(e => e.name)
-                .join(", ");
-
-        await this.dls.debug(
-            `AUTHOR  : ${author.name}
-HOST    : ${host.name}
-LEAGUE  : ${scrim.league}
-PLAYERS : ${players}
-STATE   : ${scrim.state}
-TYPE    : ${scrim.scrimType}`, title
-        );
     }
 }

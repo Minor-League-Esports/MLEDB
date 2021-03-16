@@ -15,21 +15,22 @@ export abstract class BaseWorker {
     abstract jobType(): Jobs;
 
     worker: Worker;
+    logTitle: (job: Job) => Promise<string> = async (job: Job) => `\`NAME:\` ${job.name}\n\`  ID:\` ${job.id}`;
+    logBody: (job: Job) => Promise<string> = async (job: Job) => `${job.timestamp}: Attempting to resolve job handler`;
 
     constructor() {
         const wrappedHandler: (job: Job) => Promise<any> = async (job: Job) => {
             try {
                 await new Promise((resolve, reject) => RequestContext.create(this.orm.em, async () => {
                     try {
-                        console.log(`Job ${this.jobType()}|${job.name}|${job.id} Executing...`);
-                        const value = await this.handler(job);
-                        resolve(value);
+                        await this.dls.debug(await this.logBody(job), await this.logTitle(job));
+                        resolve(await this.handler(job));
                     } catch (e) {
                         reject(e);
                     }
                 }));
             } catch (e) {
-                await this.dls.reportException(e, "Error in job!");
+                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\n\` ERROR:\` ${e?.message}`);
                 throw e;
             }
         };
@@ -53,6 +54,5 @@ export abstract class BaseWorker {
             console.log("||||\tSTATE: FAILED");
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
         });
-
     }
 }

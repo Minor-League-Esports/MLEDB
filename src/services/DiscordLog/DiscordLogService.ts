@@ -26,10 +26,15 @@ export class DiscordLogService implements IDiscordLogService {
 
     _debug: boolean = process.env.DEBUG === "true";
 
+    private console(type: "LOG" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
+        const prefix = `[DLS | ${type.padStart(5, " ")}]`;
+        console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
+    }
+
 
     async log(msg: string, title = ""): Promise<void> {
         const date = new Date();
-        console.log(`LOG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        this.console("LOG", msg, title, date);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -45,7 +50,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     async warn(msg: string, title = "WARNING"): Promise<void> {
         const date = new Date();
-        console.log(`WARN | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        this.console("WARN", msg, title, date);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -59,7 +64,7 @@ export class DiscordLogService implements IDiscordLogService {
 
     async error(msg: string, title = "ERROR"): Promise<void> {
         const date = new Date();
-        console.log(`ERROR | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
+        this.console("ERROR", msg, title, date);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -81,13 +86,13 @@ export class DiscordLogService implements IDiscordLogService {
     async debug(msg: string, title = "DEBUG"): Promise<void> {
         if(this._debug) {
             const date = new Date();
-            console.log(`DEBUG | DLS | ${title} ${date.toLocaleTimeString()}\n${msg}`);
+            this.console("DEBUG", msg, title, date);
 
             const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
             const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
             // Using old embed format to get around child process version differences.
             fallbackChannel.send({embed: {
-                color: "GREY",
+                color: "BLUE",
                 title: `${title.substring(0, 256)}`,
                 description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
@@ -96,6 +101,7 @@ export class DiscordLogService implements IDiscordLogService {
             return Promise.resolve();
         }
     }
+
     async getLogChannel(): Promise<TextChannel> {
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         return await this.client.channels.fetch(fallbackChannelId) as TextChannel;
