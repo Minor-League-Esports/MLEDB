@@ -23,7 +23,7 @@ class ScrimWorker extends BaseWorker {
 
     constructor() {
         super();
-        
+
         this.worker.on("failed", this.onFailed);
     }
 
@@ -47,7 +47,7 @@ class ScrimWorker extends BaseWorker {
     }
 
     logTitle = (job: Job) => {
-        return Promise.resolve(`\`WORKER:\` ${this.worker.name}\n\`  NAME:\` ${job.name}\n\`    ID:\` ${job.id}`);
+        return Promise.resolve(`\`    ID:\` ${job.id}\n\`  NAME:\` ${job.name}\n\`WORKER:\` ${this.worker.name}`);
     };
 
     logBody = (job: Job) => {

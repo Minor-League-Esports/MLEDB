@@ -15,7 +15,7 @@ export abstract class BaseWorker {
     abstract jobType(): Jobs;
 
     worker: Worker;
-    logTitle: (job: Job) => Promise<string> = async (job: Job) => `\`NAME:\` ${job.name}\n\`  ID:\` ${job.id}`;
+    logTitle: (job: Job) => Promise<string> = async (job: Job) => `\`    ID:\` ${job.id}\n\`  NAME:\` ${job.name}`;
     logBody: (job: Job) => Promise<string> = async (job: Job) => `${job.timestamp}: Attempting to resolve job handler`;
 
     constructor() {
@@ -31,7 +31,7 @@ export abstract class BaseWorker {
                 }));
             } catch (e) {
                 console.trace((await this.logTitle(job)), job);
-                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\`REASON:\` ${e?.message}`);
+                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
                 throw e;
             }
         };
