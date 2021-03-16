@@ -23,6 +23,7 @@ class ScrimWorker extends BaseWorker {
 
     constructor() {
         super();
+        
         this.worker.on("failed", this.onFailed);
     }
 
@@ -88,8 +89,6 @@ class ScrimWorker extends BaseWorker {
         }
         // If there is no backoff or we're out of retries, log and cancel the scrim
         else {
-            console.trace((await this.logTitle(job)), job);
-            await this.dls.error(job.stacktrace.join("\n"), (await this.logTitle(job)) + `\n\`REASON:\` ${job.failedReason}`);
             await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
             this.sss.queueJob(scrim, ScrimState.CANCEL);
         }

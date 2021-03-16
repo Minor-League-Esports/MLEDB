@@ -31,7 +31,6 @@ export class DiscordLogService implements IDiscordLogService {
         console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
     }
 
-
     async log(msg: string, title = ""): Promise<void> {
         const date = new Date();
         this.console("LOG", msg, title, date);
@@ -80,7 +79,7 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     reportException(e: Error, title: string): Promise<void> {
-        return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
+        return this.error(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
     async debug(msg: string, title = "DEBUG"): Promise<void> {

@@ -30,7 +30,8 @@ export abstract class BaseWorker {
                     }
                 }));
             } catch (e) {
-                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\n\` ERROR:\` ${e?.message}`);
+                console.trace((await this.logTitle(job)), job);
+                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\`REASON:\` ${e?.message}`);
                 throw e;
             }
         };
