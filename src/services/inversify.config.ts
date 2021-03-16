@@ -139,8 +139,11 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     chronoEastern.refiners.push({
         refine: (context, results) => {
             results.forEach(r => {
-                r.start.imply("timezoneOffset", -300);
-                r.end && r.end.imply("timezoneOffset", -300);
+                // TODO find a fix for this. -300=EST, -240=EDT. We need to programmatically detect whether we are in DST or not, and set our assumed timezone accordingly
+                // r.start.imply("timezoneOffset", -300);
+                // r.end && r.end.imply("timezoneOffset", -300);
+                r.start.imply("timezoneOffset", -240);
+                r.end && r.end.imply("timezoneOffset", -240);
             });
             return results;
         }
