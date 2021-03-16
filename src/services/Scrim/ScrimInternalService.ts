@@ -23,6 +23,8 @@ import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 
 export interface IScrimInternalService {
 
+    getLogString(scrim: ScrimInternal): Promise<string>;
+
     setState(scrim: ScrimInternal, state: ScrimState): Promise<boolean>;
 
     /**
@@ -298,6 +300,19 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+
+    getLogString = async (scrim: ScrimInternal): Promise<string> => {
+        const author = await this.getAuthor(scrim);
+        const host = await this.getHost(scrim);
+        const players = await this.getPlayers(scrim);
+
+        return `AUTHOR  : ${author.name}
+HOST    : ${host.name}
+LEAGUE  : ${scrim.league}
+PLAYERS : ${players.map(e => e.name).join(", ")}
+STATE   : ${scrim.state}
+TYPE    : ${scrim.scrimType}`;
+    }
 
     setState = async (scrim: ScrimInternal, state: ScrimState): Promise<boolean> => {
         scrim.lastState = scrim.state;

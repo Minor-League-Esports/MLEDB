@@ -32,7 +32,7 @@ class DoneScrimState {
                 }
             }
         }).catch(async e => {
-            await this.dls.reportException(e, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
+            await this.dls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
         });
 
         if (scrim.cancelReason) {

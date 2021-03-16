@@ -7,95 +7,93 @@ import {TYPES} from "../../services/types";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {MikroORM} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
-import {Client} from "@typeit/discord";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
+import {IDiscordHelperService} from "../../services/DiscordHelper/DiscordHelperService";
+import {Client} from "@typeit/discord";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
     constructor() {
         super();
+
+        this.worker.on("failed", this.onFailed);
     }
 
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
         if(!(await this.orm.isConnected())) {
-            await this.dls.debug("Don't worry, it's still in play.","Reconnecting Wang");
+            await this.dls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
             await this.orm.connect();
         }
 
-        try {
-            await this.dls.debug(`Executing ScrimJob ${job.id} in state ${scrim.state}`, "Scrim Worker");
-            // await this.dls.debug(JSON.stringify(job.data.replayDownloadResponses, null, 2));
-            const jobHandler = await this.sss.getJobHandler(scrim);
-            return await jobHandler.bind(this.sss)(scrim);
-        } catch (e) {
-            if (!e.hasOwnProperty("message")) e.message = "Scrim Job error. Missing Message.";
-            await this.dls.reportException(e ?? new Error("Scrim Job error not received."), `Scrim State: \`${job.name}\``);
-            throw e ?? new Error("Scrim Job error not received.");
+        const jobHandler = await this.sss.getJobHandler(scrim);
+        if (!jobHandler) {
+            throw new Error(`${job.name} Scrim state not found`);
         }
 
+        return await jobHandler.bind(this.sss)(scrim);
     }
 
     jobType(): Jobs {
         return Jobs.SCRIMS;
     }
 
+    logTitle = (job: Job) => {
+        return Promise.resolve(`\`    ID:\` ${job.id}\n\`  NAME:\` ${job.name}\n\`WORKER:\` ${this.worker.name}`);
+    };
+
+    logBody = (job: Job) => {
+        return this.sis.getLogString(JSON.parse(job.data) as ScrimInternal);
+    };
+
     onFailed = async (job: Job) => {
-        console.trace("!!! SCRIMJOB FAILED !!!", job);
+        const scrim = JSON.parse(job.data) as ScrimInternal;
 
-        const scrim = job.data as ScrimInternal;
-        const host = await this.discordClient.users.fetch(scrim.hostDiscordId);
-        await this.dls.warn(
-            `${host.tag}\n${job.stacktrace.join("\n").substring(0, 2000)}`,
-            `${scrim.state} ScrimJob Error\n${job.failedReason}`
-        );
-
-        // If the job is meant to retry more, do nothing
-        if (job.opts.attempts &&
-            job.opts.attempts !== job.attemptsMade) {
-            const submitter = await this.discordClient.users.fetch(scrim.submitterDiscordId || "");
+        // If there is a backoff and we have remaining attempts, log that we're retrying a job
+        if (job.opts.backoff &&
+            job.attemptsMade < (job.opts.attempts ?? 0)) {
             let retryTimeString;
-            if ((job.opts.backoff as BackoffOptions)?.delay) { 
+            if ((job.opts.backoff as BackoffOptions)?.delay) {
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
             }
+            await this.dls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
 
-            // If we've already failed replays a couple of times, let the submitter know we're experiencing issues.
+            // If we're pulling replays, 
+            // and we've already failed a couple times,
+            // let the submitter know we're experiencing issues.
             if (scrim.state === ScrimState.PULL_REPLAYS &&
-                job.attemptsMade === 2) { 
+                job.attemptsMade === 2) {
                 try {
-                    const embed = await this.des.getGenericEmbed(
-                        "Attempting to re-parse replays...",
-                        "I encountered an error while attempting to parse replays. Usually, this means Ballchasing is experiences high usage rates and is taking time to respond.\nI will automatically retry this stage a handful of times before quitting, and I will DM you when I quit.\nThis should take 15-20 minutes at most.",
-                        scrim.league
-                    );
-                    await submitter.send(embed);
+                    const submitter = await this.sis.getSubmitter(scrim);
+                    if (submitter) {
+                        const embed = await this.des.getGenericEmbed(
+                            "Attempting to re-parse replays...",
+                            "I encountered an error while attempting to parse replays. Usually, this means Ballchasing is experiences high usage rates and is taking time to respond.\nI will automatically retry this stage a handful of times before quitting, and I will DM you when I quit.\nThis should take 15-20 minutes at most.",
+                            scrim.league
+                        );
+                        await this.dhs.safeDm(await this.discordClient.users.fetch(submitter.discordId), embed);
+                    }
                 }
-                catch (e) { 
+                catch (e) {
                     await this.dls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }
-
-            await this.dls.warn(
-                `${submitter ?? "User not found"} Retrying ${retryTimeString ?? ""}...`,
-                `${scrim.state ?? "state not found"} Retry attempts made: ${job.attemptsMade}`
-            );
-            return;
         }
-
-        await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
-        this.sss.queueJob(scrim, ScrimState.CANCEL);
+        // If there is no backoff or we're out of retries, log and cancel the scrim
+        else {
+            await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
+            this.sss.queueJob(scrim, ScrimState.CANCEL);
+        }
     }
 }
 
 const _ScrimWorker = new ScrimWorker();
 export {_ScrimWorker as ScrimWorker};
-
-_ScrimWorker.worker.on("failed", _ScrimWorker.onFailed);
-_ScrimWorker.worker.on("completed", job => console.log(JSON.parse(job.data).state ?? "No State"));

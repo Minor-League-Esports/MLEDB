@@ -185,7 +185,30 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         await this.sis.setLastReactor(scrim, collected.user.id);
-        const player = await this.playerService.getPlayerByDiscordId(collected.user.id, ["accounts"]);
+        let player: Player;
+        // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
+        // We don't want to kill the scrim process if that fails, we just want to go back to collecting reactions.
+        try {
+            player = await this.playerService.getPlayerByDiscordId(collected.user.id, ["accounts"]);
+        }
+        catch (e) {
+            const safeDm = await this.dhs.safeDm(
+                collected.user,
+                await this.des.getGenericEmbed("You must be a Free Agent to join scrims."),
+                {
+                    channel: await this.scs.getScrimChannel(scrim.league),
+                    message: {
+                        content: `${collected.user}`,
+                        embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
+                    }
+                }
+            );
+            if (!safeDm.success && safeDm.message?.deletable) {
+                safeDm.message.delete({timeout: 30000});
+            }
+            return await this.sis.clearCollected(scrim);
+        }
+
         switch (collected.emoji.name) {
             // Solo-queue
             case `${Unicode.CHECKMARK_GREEN}`: {
