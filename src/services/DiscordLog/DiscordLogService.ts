@@ -79,7 +79,7 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     reportException(e: Error, title: string): Promise<void> {
-        return this.error(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
+        return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
     async debug(msg: string, title = "DEBUG"): Promise<void> {

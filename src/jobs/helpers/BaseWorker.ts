@@ -23,15 +23,14 @@ export abstract class BaseWorker {
             try {
                 await new Promise((resolve, reject) => RequestContext.create(this.orm.em, async () => {
                     try {
-                        await this.dls.debug(await this.logBody(job), await this.logTitle(job));
+                        await this.dls.debug(await this.logBody(job), (await this.logTitle(job)) + "\n\nAttempting to resolve job handler...");
                         resolve(await this.handler(job));
                     } catch (e) {
                         reject(e);
                     }
                 }));
             } catch (e) {
-                console.trace((await this.logTitle(job)), job);
-                await this.dls.reportException(e, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
+                await this.dls.error(e?.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
                 throw e;
             }
         };
