@@ -15,6 +15,13 @@ export async function getORM(): Promise<MikroORM> {
         resultCache: {
             expiration: 100,
             options: {}
+        },
+        pool: {
+            min: 0,
+            max: 2,
+            softIdleTimeoutMillis: 500,
+            refreshIdle: true,
+            afterCreate: () => console.log("Established new connection in pool.")
         }
     });
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
