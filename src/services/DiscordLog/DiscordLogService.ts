@@ -27,7 +27,7 @@ export class DiscordLogService implements IDiscordLogService {
     _debug: boolean = process.env.DEBUG === "true";
 
     private console(type: "LOG" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
-        const prefix = `[DLS | ${type.padStart(5, " ")}]`;
+        const prefix = `[DLS | ${type}]`;
         console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
     }
 

@@ -68,6 +68,7 @@ export const myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
 export const initInversify = async (withBot = false): Promise<Container> => {
+    console.log("initInversify - START");
 
     if (initialized) return myContainer;
 
@@ -152,6 +153,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("Done.");
+    console.log("initInversify - COMPLETE");
     return myContainer;
 };
