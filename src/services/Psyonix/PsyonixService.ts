@@ -45,9 +45,9 @@ export class PsyonixService implements IPsyonixService {
      * Get an array of platformIds from an array of PlayerAccounts
      * @param accounts 
      */
-    async getPlatformIds(accounts: Array<PlayerAccount>): Promise<string[]> {
+    async getPlatformIds(accounts: Array<PlayerAccount>, forPsyonix = false): Promise<string[]> {
         return accounts.map(account => {
-            if(account.platform === Platform.EPIC) {
+            if(account.platform === Platform.EPIC && forPsyonix) {
                 return account.tracker.split("/")[6]
             }
             return account.platformId;
@@ -61,7 +61,7 @@ export class PsyonixService implements IPsyonixService {
      */
     async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
-        const platformIds = await this.getPlatformIds(accounts);
+        const platformIds = await this.getPlatformIds(accounts, true);
         const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
             // by default, superagent throws an error on any failed request
             // superagent also treats all 4xx and 5xx codes as failures
