@@ -124,6 +124,7 @@ export class TransactionService implements ITransactionService {
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isUnderRosterSize(team, player));
                 if (date) {
                     promises.push(this.verifications.isBeforeTimeout(player, date));
                 }
