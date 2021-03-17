@@ -15,6 +15,12 @@ export async function getORM(): Promise<MikroORM> {
         resultCache: {
             expiration: 100,
             options: {}
+        },
+        pool: {
+            min: 2,
+            max: 10,
+            idleTimeoutMillis: 500,
+            reapIntervalMillis: 1000
         }
     });
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {

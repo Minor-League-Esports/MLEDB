@@ -38,7 +38,7 @@ export interface IScrimStateService {
     /**
      * Get retry logic for any given scrim state.
      */
-    getJobOpts: (state: ScrimState) => Promise<JobsOptions>;
+    getJobOpts: (state: ScrimState) => Promise<JobsOptions | undefined>;
 
     /**
      * Get the job handler for any given scrim state.
@@ -124,7 +124,7 @@ export class ScrimStateService implements IScrimStateService {
             try {
                 await this.start(scrim);
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag}.`);
+                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
                 await this.sms.purgeScrim(scrim);
             }
         }
@@ -173,23 +173,19 @@ export class ScrimStateService implements IScrimStateService {
         this.scrimQueue.queue.add(scrim.state, JSON.stringify(scrim), await this.getJobOpts(scrim.state));
     }
 
-    getJobOpts = async (state: ScrimState): Promise<JobsOptions> => {
+    getJobOpts = async (state: ScrimState): Promise<JobsOptions | undefined> => {
         switch (state) {
             // 10 attempts at 30 seconds exponential back off means we'll try for about 4 hours and 20 minutes.
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
             // I promise the 4:20 thing was a coincidence.
             case ScrimState.PULL_REPLAYS:
                 return {
+                    removeOnComplete: true,
                     attempts: 10,
                     backoff: {
                         type: "exponential",
                         delay: 30000
-                    }
-                };
-
-            default:
-                return {
-                    attempts: 0
+                    },
                 };
         }
     }
