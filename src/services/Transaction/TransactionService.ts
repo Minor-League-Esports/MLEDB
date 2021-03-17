@@ -11,6 +11,7 @@ import {Redis} from "ioredis";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
+import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
 export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
@@ -48,6 +49,7 @@ export class TransactionService implements ITransactionService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.TeamService) teamService: ITeamService;
+    @inject(TYPES.SalaryCapService) scs: ISalaryCapService;
 
     private getKey(): string {
         return "transactions";
@@ -106,7 +108,6 @@ export class TransactionService implements ITransactionService {
                 break;
             
             case "APPOINT":
-                promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
@@ -328,27 +329,32 @@ export class TransactionService implements ITransactionService {
     verifications = {
         isFa: async (player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA") {
-                return `${player.name} must be a free agent in order to be signed`;
+                return `${player.name} must be a Free Agent.`;
             }
         },
 
         isEligible: async (player: Player): Promise<string | undefined> => {
             if (!await this.eligibilityService.isEligible(player)) {
-                return `${player.name} is not eligible`;
+                return `${player.name} is not eligible.`;
             }
         },
 
         isUnderSalary: async (team: Team, player: Player): Promise<string | undefined> => {
-            // Must have cap space
-            const extraSalary = await this.teamService.getExtraSalaryCap(team, player.league);
-            if (extraSalary < player.salary) {
-                return `${player.name} is ${player.salary - extraSalary} salary too expensive to be signed by ${team.name}`;
+            // Check to see if the team's cap hit is over the cap after the signing, 
+            // and if yes, check to see if the player increased the cap hit.
+            const salaryCap = await this.scs.getSalaryCapByLeague(player.league);
+            const capHit = await this.scs.getCapHit(team, player.league);
+            const newCapHit = await this.scs.getNewCapHit(team, player);
+            if (newCapHit > salaryCap &&
+                newCapHit > capHit) {
+                const overBy = newCapHit - capHit;
+                return `${player.name} is ${overBy.toFixed(1)} salary too expensive for the ${team.name}.`;
             }
         },
 
         isFaOrSameTeam: async (team: Team, player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA" && player.team.name !== team.name) {
-                return `${player.name} must be a free agent in order to be signed`;
+                return `${player.name} must be on your team or a Free Agent.`;
             }
         },
 
@@ -363,7 +369,7 @@ export class TransactionService implements ITransactionService {
         isUnderRosterSize: async (team: Team, player: Player): Promise<string | undefined> => {
             const role = await this.discernRole(team, player);
             if (role === Role.NONE) {
-                return `${team.name} has no vacant slots to sign ${player.name}.`;
+                return `The ${team.name} have no vacant slots for ${player.name}.`;
             }
         },
 
