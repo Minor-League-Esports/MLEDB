@@ -167,7 +167,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             
             // ez replay testing
             case `${Unicode.ROBOT}`: {
-                const developers = ["112140878637707264", "190866782926536704"];
+                const developers = ["112140878637707264", "190866782926536704", "353194025995730945"];
                 if (developers.includes(scrim.authorDiscordId)) {
                     await this.sis.setDevMode(scrim);
                 }

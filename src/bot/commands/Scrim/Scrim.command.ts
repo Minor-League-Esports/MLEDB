@@ -150,50 +150,6 @@ export abstract class StartScrimCommand {
 
         await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
 
-        // if (scrim.scrimType === ScrimType.BEST_OF) {
-        //     const embed = await this.des.getGenericEmbed(
-        //         "How many replays are you about to submit?",
-        //         `Please say any number from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`,
-        //         scrim.league
-        //     );
-        //     const numGamesMessage = await author.send(embed);
-        //     const collector = new MultiMessageCollectorHelper(numGamesMessage);
-        //     collector.add(async (msg: Message) => {
-        //         const number = Number(msg.content);
-        //         if (msg.deletable) {
-        //             msg.delete();
-        //         }
-        //
-        //         if (isNaN(number)) {
-        //             await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", "I couldn't figure out what number you said.", scrim.league));
-        //         }
-        //         else if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
-        //             await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`, scrim.league));
-        //         }
-        //         else {
-        //             await this.scrimInternalService.setExpectedReplayCount(scrim, number);
-        //         }
-        //
-        //         return [CollectorHelperExitStatus.SUCCESS];
-        //     }, {
-        //         collectorType: CollectorType.MESSAGE,
-        //         filter: (m: Message) => m.author.id === player.discordId,
-        //         timeout: 90000, // 90 seconds
-        //         max: 1
-        //     });
-        //     collector.finally(async () => {
-        //         if (numGamesMessage.deletable) {
-        //             await numGamesMessage.delete();
-        //         }
-        //     });
-        //     await collector.start();
-
-        //     if (!scrim.expectedReplayCount) {
-        //         await this.scrimStateService.queueJob(scrim, ScrimState.AWAITING_REPLAYS);
-        //         return;
-        //     }
-        // }
-
         const replayMessage = await author.send(
             await this.des.getGenericEmbed(
                 "Please post your replays.",
@@ -214,22 +170,20 @@ export abstract class StartScrimCommand {
                 switch(scrim.scrimType){
                     case ScrimType.ROUND_ROBIN:
                         if(number !== scrim.numGames){
-                            await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`, scrim.league));
-                            await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);
-                            return [CollectorHelperExitStatus.FAIL];
+                            scrim.resetReplaysReason = `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`;
+                            return [CollectorHelperExitStatus.DIE];
                         }else{
                             return [CollectorHelperExitStatus.SUCCESS];
                         }
                     case ScrimType.BEST_OF:
                         if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
-                            await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`, scrim.league));
-                            await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);
-                            return [CollectorHelperExitStatus.FAIL];
+                            scrim.resetReplaysReason = `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
+                            return [CollectorHelperExitStatus.DIE];
                         }else{
                             return [CollectorHelperExitStatus.SUCCESS];
                         }
                 }
-            }
+            }//TODO: The thing below needs to chang please.
             if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
                 for (const attachment of message.attachments.values()) {
@@ -245,7 +199,7 @@ export abstract class StartScrimCommand {
                     return [CollectorHelperExitStatus.WAIT];
                 }
             }
-            return [CollectorHelperExitStatus.FAIL, "Please attach a file!"];
+            return [CollectorHelperExitStatus.FAIL, "You have either reached the maximum amount of replays allotted for this submission *or* have not attached a file. If its the first please say `continue` otherwise please attatch a file."];
         }, {
             timeout: 90000,
             filter: (arg0: Message) => {
