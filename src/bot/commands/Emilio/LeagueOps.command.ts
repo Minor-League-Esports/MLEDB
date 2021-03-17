@@ -8,6 +8,7 @@ import {TYPES} from "../../../services/types";
 import {Redis} from "ioredis";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {Unicode} from "../../../models/db/Enums/Unicode";
 
 export abstract class LeagueOpsCommand {
     @lazyInject(TYPES.DiscordClient) client: Client;
@@ -46,7 +47,29 @@ export abstract class LeagueOpsCommand {
             }
         }
     }
-    
+
+    @Command("adi :number")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("lo:adi", 5)
+    )
+    @Infos({
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        description: "brick by boring brick",
+    })
+    @MLECommand()
+    async adi(command: CommandMessage): Promise<void> {
+        const key = this.getRedisKey("adi");
+        const key2 = this.getRedisKey("adi2");
+        let count = Number(await this.redis.get(key));
+        await this.redis.get(key2)
+            ? await this.redis.set(key, Math.max(--count, 1))
+            : await this.redis.set(key, Math.min(++count, 199));
+        if (count >= 199) await this.redis.set(key2, +true);
+        if (count <= 1) await this.redis.del(key2);
+        command.channel.send(Unicode.BRICK.repeat(count));
+    }
+
     @Command("bw")
     @Guard(
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
@@ -60,7 +83,7 @@ export abstract class LeagueOpsCommand {
     async bw(command: CommandMessage): Promise<void> {
         const key = this.getRedisKey("bw");
         const bool = Boolean(await this.redis.get(key));
-        await this.redis.set(key, bool ? 0 : 1);
+        await this.redis.set(key, bool ? +false : +true);
         bool
             ? command.reply("KISSEWDAKHTKISS")
             : command.reply("Keep it Simple Stupid Except We Don't Actually Know How To Keep It Simple Stupid");

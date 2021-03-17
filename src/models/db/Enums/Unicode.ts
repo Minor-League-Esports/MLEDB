@@ -31,5 +31,6 @@ export enum Unicode {
     MONEY_WITH_WINGS = "💸",
     WARNING = "⚠",
     FIRE = "🔥",
-    HEART = "❤️"
+    HEART = "❤️",
+    BRICK = "🧱"
 }
