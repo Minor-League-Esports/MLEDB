@@ -12,4 +12,7 @@ SalaryCheckQueue.on("waiting", (job) => {
 // TODO: change this to be time zone accurate
 // needs to fire at 10am and 10pm Eastern
 // currently it's in PDT
-SalaryCheckQueue.add("salarycheck", {}, { repeat: { cron: "0 7,19 * * *" } });
+// Disable when not on production to save our poor home PCs
+if(process.env.PRODUCTION) {
+    SalaryCheckQueue.add("salarycheck", {}, { repeat: { cron: "0 1 * * *" } });
+}
