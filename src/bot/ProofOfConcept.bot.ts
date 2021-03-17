@@ -10,6 +10,8 @@ import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
 @Discord("!", {
     import: [
         Path.join(__dirname, "commands", "ProofOfConcept", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Emilio", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Emilia", `*.command${fileExtension}`),
 
         Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`),
