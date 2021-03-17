@@ -184,6 +184,9 @@ export abstract class StartScrimCommand {
                         }
                 }
             }
+            if (uploadDataPromises.length === scrim.numGames){
+                return [CollectorHelperExitStatus.WAIT, "You have reached the maximum amount of replays allotted for this submission. Please say `continue`"];
+            }
             if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
                 for (const attachment of message.attachments.values()) {
@@ -199,7 +202,7 @@ export abstract class StartScrimCommand {
                     return [CollectorHelperExitStatus.WAIT];
                 }
             }
-            return [CollectorHelperExitStatus.FAIL, "You have either reached the maximum amount of replays allotted for this submission *or* have not attached a file. If its the first please say `continue` otherwise please attatch a file."];
+            return [CollectorHelperExitStatus.FAIL, "Please attach a valid replay file."];
         }, {
             timeout: 90000,
             filter: (arg0: Message) => {
