@@ -183,7 +183,7 @@ export abstract class StartScrimCommand {
                             return [CollectorHelperExitStatus.SUCCESS];
                         }
                 }
-            }//TODO: The thing below needs to chang please.
+            }
             if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
                 for (const attachment of message.attachments.values()) {
