@@ -33,7 +33,8 @@ export abstract class StartScrimCommand {
         "Riz is the nicest guy in MLE",
         "vim",
         "Soviet is good at coming up with lies",
-        "The spartans are going to win a championship this season"
+        "The spartans are going to win a championship this season",
+        "🐸 ₕₑₗₚ🐸🐸"
     ];
 
 
@@ -45,7 +46,7 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Try it and find out",
+        description: "Try it and find out...",
     })
     @MLECommand()
     async lie(command: CommandMessage): Promise<void> {

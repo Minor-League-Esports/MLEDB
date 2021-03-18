@@ -281,14 +281,12 @@ export abstract class PlayerAccountsCommand {
 
     }
 
-    //TODO: below is the implemetaion for a parameter. Use for ticket #166.
-    // @Command("accounts :mleid")
     @Command ("accounts")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Get all linked tracker accounts for yourself",
+        description: "Get all the accounts you have reported for yourself",
         documentation: {
-            verboseDescription: "Get all linked tracker accounts for yourself",
+            verboseDescription: "Get all the accounts (trackers links, https://rocketleague.tracker.network) you have reported for yourself. To report a new account, use !addAccount",
         }
     })
     @Guard(
@@ -357,10 +355,7 @@ export abstract class PlayerAccountsCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Report a new account to League Operations",
         documentation: {
-            verboseDescription: "Report a Steam/Xbox/PSN account to League Operations to be used for salary calculation",
-            args: {
-                // TODO Should this command have arguments? Looks like the parsing in the function uses message.content instead of commands, gross
-            }
+            verboseDescription: "Report a Steam/Xbox/PSN account to League Operations to be used for salary calculation"
         }
     })
     @Guard(

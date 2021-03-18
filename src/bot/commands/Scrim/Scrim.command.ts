@@ -40,7 +40,10 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to set up a new scrim and enter the queue."
+        description: "Enter the scrim queue",
+        documentation: {
+            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+        }
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
@@ -90,11 +93,15 @@ export abstract class StartScrimCommand {
     @Command("qr")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("qr", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to submit replays for your scrim.",
+        description: "Submit replays for a completed scrim",
+        documentation: {
+            verboseDescription: "Submit replays once you have completed a competitive scrim. Statistics will be extracted from the scrim and used to update your MLELO and scrim points, which affects eligibility."
+        }
     })
     @MLECommand()
     async queueReplays(command: CommandMessage): Promise<void> {
@@ -225,7 +232,7 @@ export abstract class StartScrimCommand {
         }).start();
     }
 
-    @Command("qReset")
+    @Command("qReset :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)

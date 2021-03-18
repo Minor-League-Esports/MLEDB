@@ -22,12 +22,12 @@ export abstract class GiveScrimPointsCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "ADMIN ONLY HERE CHIEF. DO NOT USE",
+        description: "Manually gives a player scrim points",
         documentation: {
-            verboseDescription: "Gives a player scrim points by both point value and days ago",
+            verboseDescription: "Gives a player scrim points by specifying both point value and days ago they should have received the points",
             args: {
                 identification: "The player you'd like to give scrim points to by MLE ID",
-                pointValue: "The amount of points.",
+                pointValue: "The amount of points",
             }
         }
     })

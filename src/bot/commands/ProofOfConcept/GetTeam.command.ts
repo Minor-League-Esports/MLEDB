@@ -8,6 +8,7 @@ import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
 
 export abstract class GetTeam {
     @lazyInject(TYPES.TeamService) teamService: TeamService;
@@ -15,6 +16,7 @@ export abstract class GetTeam {
     @Command("team :mleid")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("team", 10),
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @Infos({

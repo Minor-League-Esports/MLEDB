@@ -24,13 +24,13 @@ export abstract class WipeRedisCommand {
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("requestQueueWipe", 360000)
+        RateLimitGuard("requestQueueWipe", 300) // 5 minutes
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Request to wipe all current scrim information from the queue",
         documentation: {
-            verboseDescription: "This command will ask a developer to approve clearing the scrim queue, you can use it if you are stuck",
+            verboseDescription: "This command will ask a developer to approve clearing the scrim queue, you can use it if you are experiencing problems trying to queue for scrims",
         }
     })
     async requestQueueWipe(message: CommandMessage): Promise<void> {

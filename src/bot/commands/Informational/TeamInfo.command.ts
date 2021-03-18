@@ -35,11 +35,11 @@ export abstract class TeamInfoCommand {
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Gets some roster info about the specified team",
+        description: "Get roster info about a team",
         documentation: {
-            verboseDescription: "Tells you who they players and staff are on a franchise.",
+            verboseDescription: "Shows all players on a team's roster, including their league and any staff positions they hold",
             args: {
-                team_name: "The name of the team (case sensitive) that you would like to look up"
+                team_name: "The name of the team that you would like to look up"
             }
         }
     })
@@ -96,12 +96,12 @@ export abstract class TeamInfoCommand {
     )
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Gets detailed information on your roster for a specific league.",
+        description: "Get detailed eligibility information on your roster for a specific league.",
         documentation: {
-            verboseDescription: "Displays Salary, Scrim Points, Eligibility Lapse Date, and Slot for all players on your team in a given league",
+            verboseDescription: "Displays player slot, salary, scrim points, eligibility lapse date for all players on your team in a given league",
             args: {
-                league: "The name of the league that you would like to look up (FL, AL, etc.)",
-                team_name: "Optional parameter, if unspecified, your own team, otherwise the team you are looking up (Sharks, Pandas, etc.)"
+                league: "The name of the league that you would like to look up",
+                team_name: "The name of the team you would like to look up; if unspecified, will default to your team"
             }
         }
     })
@@ -172,10 +172,10 @@ export abstract class TeamInfoCommand {
         //TODO: Show Slot usages here. Make sure to modify the things below to reflect that.
 
         const infoAsString = `
-\`Slot:  \` ${slot}
-\`Salary:\` ${salary}       
-\`Points:\` ${scrimPoints}
-\`Until: \` ${lapseDate}
+\`Slot:   \` ${slot}
+\`Salary: \` ${salary}       
+\`Points: \` ${scrimPoints}
+\`Until:  \` ${lapseDate}
 `;
         return {name: player.name,value:infoAsString, inline: true};
     }

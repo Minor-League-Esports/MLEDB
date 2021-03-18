@@ -20,6 +20,7 @@ import {ITeamService} from "../../../services/Team/TeamService";
 import {ITransactionOffer, ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
 import {MLECommand} from "../../helpers/MLECommand";
@@ -43,9 +44,9 @@ export abstract class TransactionsCommand {
     )
     @Infos({
         authTier: AuthenticationTier.LO,
-        description: "Get a list of all currently open transaction offers.",
+        description: "Get a list of all currently open transaction offers",
         documentation: {
-            verboseDescription: "Get every currently pending offer and list them in a single embed."
+            verboseDescription: "Get a list of every currently pending transaction offer in the league"
         }
     })
     @MLECommand()
@@ -67,9 +68,9 @@ export abstract class TransactionsCommand {
     )
     @Infos({
         authTier: AuthenticationTier.LO,
-        description: "Clear all pending offers, and view a list of what was cleared.",
+        description: "Clear all pending transaction offers",
         documentation: {
-            verboseDescription: "Delete every currently pending offer. WARNING: This is not reversible!"
+            verboseDescription: "Delete every currently pending transaction offer in the league. **WARNING**: This is not reversible!"
         }
     })
     @MLECommand()
@@ -93,7 +94,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.LO,
         description: "Set a player to a franchise staff position.",
         documentation: {
-            verboseDescription: "Bypass transaction verification and manually set a player to a position on a franchise. WARNING: This will overwrite things like waivers!",
+            verboseDescription: "Bypass transaction verification and manually set a player to a position on a franchise. **WARNING**: This will overwrite things like waivers!",
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
@@ -166,7 +167,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.LO,
         description: "Set a player to a roster slot.",
         documentation: {
-            verboseDescription: "Bypass transaction verification and manually set a player to a roster slot on a franchise. WARNING: This will overwrite things like waivers!",
+            verboseDescription: "Bypass transaction verification and manually set a player to a roster slot on a franchise. **WARNING**: This will overwrite things like waivers!",
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 slot: "The slot to which you want to sign the player (ex: a, b, c, none (for inactive))",
@@ -224,7 +225,10 @@ export abstract class TransactionsCommand {
     }
 
     @Command("appoint :position :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
     @MLECommand()
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
@@ -350,7 +354,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Offer a player an Active Roster slot on your franchise.",
         documentation: {
-            verboseDescription: "Once you submit this offer, the player will receive a DM and will have 24 hours to accept the offer before it expires.",
+            verboseDescription: "Offer a player an Active Roster slot on your franchise. Once you submit this offer, the player will receive a DM and will have 24 hours to accept the offer before it expires.",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
@@ -447,7 +451,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Release a player from their Active Roster slot.",
         documentation: {
-            verboseDescription: "Once you submit this release, the player will be moved to waivers. WARNING: This is not reversible!",
+            verboseDescription: "Release a player from their Active Roster slot. Once you submit this release, the player will be moved to waivers. **WARNING**: This is not reversible!",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
@@ -574,9 +578,9 @@ export abstract class TransactionsCommand {
     )
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Revoke an open Active Roster offer.",
+        description: "Revoke an open Active Roster offer you have made previously.",
         documentation: {
-            verboseDescription: "Cancel an offer you previously made.",
+            verboseDescription: "Revoke an open Active Roster offer you have made previously. Will notify the player that was offered a spot that the offer has been revoked.",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
@@ -662,11 +666,12 @@ export abstract class TransactionsCommand {
     @Command("accept :code")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("accept", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Accept the specified Active Roster offer.",
+        description: "Accept a specified Active Roster offer.",
         documentation: {
             verboseDescription: "Accept an offer to join a team's Active Roster. Accepting one offer will automatically reject any other open offers.",
             args: {
@@ -715,13 +720,14 @@ export abstract class TransactionsCommand {
     @Command("reject :code")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("reject", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Reject the specified Active Roster offer.",
+        description: "Reject a specified Active Roster offer.",
         documentation: {
-            verboseDescription: "Reject an offer to join a team's Active Roster.",
+            verboseDescription: "Reject an offer to join a team's Active Roster. **WARNING**: This is irreversible, once rejected you will not be able to accept an offer unless a new one is sent from the team.",
             args: {
                 code: "The transaction code provided in the initial DM. Use `!offers` to view any codes if you have forgotten or lost it."
             }
@@ -754,6 +760,7 @@ export abstract class TransactionsCommand {
     @Command("offers")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("offers", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
@@ -773,16 +780,6 @@ export abstract class TransactionsCommand {
         await this.dmPlayerOffers(command, player);
     }
     
-
-
-    /**
-     * 
-     * 
-     * 
-     * 
-     */
-
-
     async dmPlayerUpdated(command: CommandMessage, player: Player): Promise<void> {
         await this.dhs.safeDm(
             command.author,
