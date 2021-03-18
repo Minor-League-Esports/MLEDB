@@ -48,7 +48,7 @@ export class PsyonixService implements IPsyonixService {
     async getPlatformIds(accounts: Array<PlayerAccount>, forPsyonix = false): Promise<string[]> {
         return accounts.map(account => {
             if(account.platform === Platform.EPIC && forPsyonix) {
-                return account.tracker.split("/")[6]
+                return account.tracker.split("/")[6];
             }
             return account.platformId;
         });
