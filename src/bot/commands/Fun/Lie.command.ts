@@ -34,7 +34,8 @@ export abstract class StartScrimCommand {
         "vim",
         "Soviet is good at coming up with lies",
         "The spartans are going to win a championship this season",
-        "🐸 ₕₑₗₚ🐸🐸"
+        "🐸 ₕₑₗₚ🐸🐸",
+        "I am very happy doing my job"
     ];
 
 
