@@ -355,7 +355,7 @@ export abstract class PlayerAccountsCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Report a new account to League Operations",
         documentation: {
-            verboseDescription: "Report a Steam/Xbox/PSN account to League Operations to be used for salary calculation"
+            verboseDescription: "Report a Steam/Xbox/PSN/Epic account to League Operations, using either a tracker link or replay file."
         }
     })
     @Guard(
