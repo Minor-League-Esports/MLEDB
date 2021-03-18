@@ -6,16 +6,15 @@ import {IRosterLockService} from "../../../services/RosterLock/RosterLockService
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {GraphQLError} from "graphql";
-import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
+import {ITransactionNotificationService} from "../../../services/Transaction/TransactionNotificationService";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {League} from "../Enums/League";
 import { Unicode } from "../Enums/Unicode";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {Client} from "@typeit/discord";
-import {KnownServers} from "../../internal/KnownServers";
-import {Guild} from "discord.js";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -25,6 +24,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
@@ -81,23 +81,14 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const newTeamName = args.changeSet.payload.team;
 
             // Unassign player from staff positions on their old team
+            const oldTeam = await this.teamService.getTeamByName(oldTeamName);
             RequestContext.create(this.orm.em, async () => {
-                const oldTeam = await this.teamService.getTeamByName(oldTeamName);
                 await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
             });
 
             const newTeam = await this.teamService.getTeamByName(newTeamName);
 
-            const allServers = this.client.guilds.cache.map(g => g.id);
-            let server: Guild | undefined = undefined;
-            // TODO: Make this a function
-            if(allServers.includes(KnownServers.MLE_MAIN)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
-            } else if (allServers.includes(KnownServers.MLE_BETA)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_BETA);
-            } else if (allServers.includes(KnownServers.MLE_DEV)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_DEV);
-            }
+            const server = await this.dhs.getMainServer();
             if(server) {
                 const member = await server.members.fetch(args.entity.discordId);
                 if(member) {
@@ -109,23 +100,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
                 }
             }
 
-            const newTeamEmoji: string = await getEmoji(newTeamName);
+            let message = await this.transactionNotificationService.getTransactionVerbiage(args.entity, oldTeam, newTeam);
 
-            let message = "";
-            switch (newTeamName) {
-                case "RFA":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on RFA.`;
-                    break;
-                case "FA":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been released to FA.`;
-                    break;
-                case "Waivers":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on the Waiver Wire.`;
-                    break;
-                default:
-                    message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeamName} from ${oldTeamName}`;
-                    break;
-            }
             await this.transactionNotificationService.sendTransactionNotification(message);
 
         }

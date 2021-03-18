@@ -5,6 +5,7 @@ import {Player} from "../Player/Player.type";
 import {Division} from "../Division/Division.type";
 import {TeamToCaptain} from "../TeamToCaptain/TeamToCaptain.type";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import {TeamBranding} from "../TeamBranding/TeamBranding.type";
 
 @Entity()
 @ObjectType()
@@ -65,4 +66,8 @@ export class Team extends BaseEntity{
     @Property({default: ""})
     @Field(() => String, {defaultValue: ""})
     callsign: string;
+
+    @OneToOne( {nullable: true, entity: ()=>TeamBranding})
+    @Field(()=>TeamBranding, {nullable: true})
+    branding?: TeamBranding;
 }

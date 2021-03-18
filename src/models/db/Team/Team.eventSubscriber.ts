@@ -3,7 +3,7 @@ import {Team} from "./Team.type";
 import {lazyInject} from "../../../services/inversify.config";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {TYPES} from "../../../services/types";
-import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
+import {ITransactionNotificationService} from "../../../services/Transaction/TransactionNotificationService";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 
 @Subscriber()

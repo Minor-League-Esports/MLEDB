@@ -3,11 +3,15 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {TYPES} from "../types";
 import {Client, TextChannel} from "discord.js";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
+import {Team} from "../../models/db/Team/Team.type";
+import {Player} from "../../models/db/Player/Player.type";
+import {Unicode} from "../../models/db/Enums/Unicode";
 
 
 export interface ITransactionNotificationService {
     getTransactionChannel(): Promise<TextChannel>;
     sendTransactionNotification(message: string): Promise<void>;
+    getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): string;
 
 
 
@@ -25,5 +29,19 @@ export class TransactionNotificationService implements ITransactionNotificationS
     async sendTransactionNotification(message: string): Promise<void>{
         const transactionChannel = await this.getTransactionChannel();
         await transactionChannel.send(message);
+    }
+
+    getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): string {
+        const oldTeamEmoji = oldTeam?.branding?.discordEmojiId ?? Unicode.MONEY_WITH_WINGS;
+        switch (newTeam.name) {
+            case "RFA":
+                return `${oldLeagueEmoji}${oldTeamEmoji} <@${player.discordId}> has been placed on RFA.`;
+            case "FA":
+                return `${oldLeagueEmoji}${oldTeamEmoji} <@${player.discordId}> has been released to FA.`;
+            case "Waivers":
+                return `${oldLeagueEmoji}${oldTeamEmoji} <@${player.discordId}> has been placed on the Waiver Wire.`;
+            default:
+                return `${oldLeagueEmoji}${oldTeamEmoji}${newTeam.branding.discordEmojiId} <@${player.discordId}> has been signed to ${newTeam.name} from ${oldTeam.name}`;
+        }
     }
 }
