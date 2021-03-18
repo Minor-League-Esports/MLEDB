@@ -130,7 +130,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
  */
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
-const APPROVAL_TIMEOUT_MINUTES = 0.5;
+const APPROVAL_TIMEOUT_MINUTES = 5;
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;

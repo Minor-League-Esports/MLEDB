@@ -24,10 +24,12 @@ import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/Repla
 import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) scrimEmbedService: IScrimEmbedService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
@@ -72,13 +74,12 @@ export abstract class StartScrimCommand {
                 await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
                 return;
             } else {
-                await author.send(
-                    await this.des.getGenericEmbed(
-                        "You may only join one scrim at a time.",
-                        undefined,
-                        scrim.league
-                    )
-                );
+                await author.send(await this.des.getEmbed({
+                    title: "You may only join one scrim at a time.",
+                    desc: "Here are your current scrim's settings.",
+                    league: scrim.league,
+                    fields: [await this.scrimEmbedService.getFieldCurrentOptions(scrim)]
+                }));
                 return;
             }
         } else {
