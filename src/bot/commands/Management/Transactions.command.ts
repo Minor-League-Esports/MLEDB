@@ -227,17 +227,6 @@ export abstract class TransactionsCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Offer a player a staff position on your franchise.",
-        documentation: {
-            verboseDescription: "If the player is already on your franchise, this will appoint them automatically. If not, once you submit this offer, the player will receive a DM and will have 24 hours to accept the offer before it expires.",
-            args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
-            }
-        }
-    })
-    @MLECommand()
-    @Infos({
-        authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Offer a player a lower franchise staff position than your own.",
         documentation: {
             verboseDescription: "If the player is already on your franchise, this appointment is automatic. Otherwise, they must confirm.",
@@ -247,6 +236,7 @@ export abstract class TransactionsCommand {
             }
         }
     })
+    @MLECommand()
     async appoint(command: CommandMessage): Promise<void> {
         /*
         Appoint somebody to a franchise position that is lower than your own. 
