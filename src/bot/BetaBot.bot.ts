@@ -5,7 +5,7 @@ import {BaseBot} from "./BaseBot";
 import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
 import {Guild, GuildMember, MessageReaction, Role, TextChannel, User} from "discord.js";
-import {DiscordLogService} from "../services/DiscordLog/DiscordLogService";
+import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
 import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 import {MikroORM} from "@mikro-orm/core";
 
@@ -20,7 +20,7 @@ import {MikroORM} from "@mikro-orm/core";
 })
 export abstract class BetaBot extends BaseBot{
     @lazyInject(TYPES.DiscordClient) client: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 

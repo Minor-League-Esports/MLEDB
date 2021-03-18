@@ -53,6 +53,10 @@ export interface IScrimEmbedService {
     getOptsPendingReplayConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     prepMessagePendingReplayConfirm(message: Message): Promise<void>;
+
+
+
+    getOptsSavingReplays(scrim: ScrimInternal): Promise<IEmbedOpts>;
 }
 
 @injectable()
@@ -466,6 +470,18 @@ export class ScrimEmbedService implements IScrimEmbedService {
         }
         return;
     }
+
+
+
+    async getOptsSavingReplays(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        return {
+            title: "Attempting to save your scrim...",
+            desc: "I am now attempting to save your scrim internally. This process may take upwards of a few minutes, thank you for your patience.\nIf more than 5 minutes pass in this state, please contact a developer.",
+            league: scrim.league
+        };
+    }
+
+
 
     private async getReactionsPendingReplayConfirm(): Promise<Array<string>> {
         return [`${Unicode.CHECKMARK_GREEN}`, `${Unicode.CANCEL}`];
