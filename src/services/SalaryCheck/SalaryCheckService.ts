@@ -11,6 +11,8 @@ import { IPlayerService } from "../Player/PlayerService";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
 import { TYPES } from "../types";
 
+const PEAK_MMR_DISPARITY_THRESHOLD = 100;
+
 export interface ISalaryCheckService {
     getValidPlatforms(): Promise<Array<Platform>>;
 
@@ -161,23 +163,31 @@ export class SalaryCheckService implements ISalaryCheckService {
                 platformId = userName;
             }
             
+            let playerAccount;
+            try {
+                playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
+            } catch (e) {
+                await this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
+                continue;
+            }
+
             for (const playlist of playlists) {
                 // If not 1s, 2s, or 3s -> don't save rank data
                 if (![10, 11, 12].includes(playlist.playlist)) continue;
 
-                let playerAccount;
-                try {
-                    playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
-                } catch (e) {
-                    await this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
-                    continue;
-                }
-
                 // If 2s or 3s, and their playlist skill rating is higher than their PeakMMR, set PeakMMR to this playlist's skill rating
-                if ([11, 12].includes(playlist.playlist) && playlist.skill > playerAccount.player.peakMMR) {
-                    playerAccount.player.peakMMR = playlist.skill;
+                const currPeakMMR = playerAccount.player.peakMMR;
+                if ([11, 12].includes(playlist.playlist) && playlist.skill > currPeakMMR) {
+                    // Check for disparity
+                    const newPeakMMR = playlist.skill;
+                    const diff = newPeakMMR - currPeakMMR;
+                    if (diff > PEAK_MMR_DISPARITY_THRESHOLD) this.dls.warn(`name=${playerAccount.player.name}\nMLEID=${playerAccount.player.mleid}\nPeak MMR has increased by ${diff}, from ${currPeakMMR} to ${newPeakMMR} (playlist=${playlist.playlist})`, 'Peak MMR Disparity');
+
+                    // Update peak MMR
+                    playerAccount.player.peakMMR = newPeakMMR;
                 }
 
+                // Create apiResult for this player/playlist to save in the DB
                 const apiResult = new PsyonixApiResult({
                     playerAccount: playerAccount,
                     timestamp: new Date(),
@@ -190,7 +200,6 @@ export class SalaryCheckService implements ISalaryCheckService {
                     sigma: playlist.sigma,
                     mu: playlist.mu
                 });
-
                 apiResults.push(apiResult);
             }
         }
