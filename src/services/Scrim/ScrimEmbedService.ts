@@ -20,8 +20,6 @@ import {IScrimManagerService} from "./ScrimManagerService";
 export interface IScrimEmbedService {
     getOptsFailedToDm(): Promise<IEmbedOpts>;
 
-
-
     getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     getOptsSetupConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
@@ -31,8 +29,6 @@ export interface IScrimEmbedService {
     prepMessageSetup(scrim: ScrimInternal, message: Message): Promise<void>;
 
     prepMessageSetupConfirm(message: Message): Promise<void>;
-
-
 
     getOptsQueuing(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -44,7 +40,7 @@ export interface IScrimEmbedService {
 
     prepMessageQueuingConfirmPings(message: Message): Promise<void>;
 
-
+    getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts>
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -53,8 +49,6 @@ export interface IScrimEmbedService {
     getOptsPendingReplayConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     prepMessagePendingReplayConfirm(message: Message): Promise<void>;
-
-
 
     getOptsSavingReplays(scrim: ScrimInternal): Promise<IEmbedOpts>;
 }
@@ -242,7 +236,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
         };
     }
 
-    private async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+    async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
         const title = "Current Settings";
         const text =
             `\`Mode    :\` **${modeToString(scrim.mode)}**
