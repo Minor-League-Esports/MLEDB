@@ -160,19 +160,24 @@ export class DiscordHelperService implements IDiscordHelperService {
     async getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean> {
         const safeDmResponse = await this.safeDm(
             user,
-            opts.init.embed
+            opts.init.message
         );
         if (!safeDmResponse.success || !safeDmResponse.message) {
             throw new Error(`Could not send safeDm to <@${user.id}>.`);
         }
         const confirmationMessage = safeDmResponse.message;
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
 
         if (opts.init.callback) {
             try {
                 await opts.init.callback();
             } catch (e) {
                 await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
-                confirmationMessage.edit(opts.cancelled.embed);
+                confirmationMessage.edit(opts.onCancel.message);
+                return false;
             }
         }
 
@@ -184,15 +189,15 @@ export class DiscordHelperService implements IDiscordHelperService {
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
-                    if (opts.cancelled.callback) {
+                    if (opts.onCancel.callback) {
                         try {
-                            await opts.cancelled.callback();
+                            await opts.onCancel.callback();
                         } catch (e) {
                             await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                             // no edit of message here because we're failing anyway
                         }
                     }
-                    confirmationMessage.edit(opts.cancelled.embed);
+                    confirmationMessage.edit(opts.onCancel.message);
                     return [CollectorHelperExitStatus.DIE];
                 default:
                     return [CollectorHelperExitStatus.WAIT];
@@ -210,32 +215,29 @@ export class DiscordHelperService implements IDiscordHelperService {
 
         confirmationCollector.finally(async () => {
             if (isConfirmed) {
-                if (opts.confirmed.callback) {
+                if (opts.onConfirm.callback) {
                     try {
-                        await opts.confirmed.callback();
+                        await opts.onConfirm.callback();
                     } catch (e) {
                         await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
-                        confirmationMessage.edit(opts.cancelled.embed);
+                        confirmationMessage.edit(opts.onCancel.message);
+                        return false;
                     }
                 }
-                confirmationMessage.edit(opts.confirmed.embed);
+                confirmationMessage.edit(opts.onConfirm.message);
             } else {
-                if (opts.timedOut.callback) {
+                if (opts.onTimeOut.callback) {
                     try {
-                        await opts.timedOut.callback();
+                        await opts.onTimeOut.callback();
                     } catch (e) {
                         await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
-                        confirmationMessage.edit(opts.cancelled.embed);
+                        confirmationMessage.edit(opts.onCancel.message);
+                        return false;
                     }
                 }
-                confirmationMessage.edit(opts.timedOut.embed);
+                confirmationMessage.edit(opts.onTimeOut.message);
             }
         });
-
-        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
-            .then(() => {
-                confirmationMessage.react(Unicode.CANCEL);
-            });
 
         await confirmationCollector.start();
         return isConfirmed;
@@ -254,14 +256,38 @@ export interface SafeDmResponse {
 }
 
 export interface QuickConfirmationStep {
-    embed: MessageEmbed;
+    message: SafeDmResolvable;
+
+    /**
+     * Await this function in a try...catch.
+     * If it throws an error, edit the message to onCancel and return false.
+     */
     callback?: CallableFunction;
 }
 
 export interface QuickConfirmationOpts {
+    /**
+     * Defaults to 30 seconds.
+     */
     timeout?: number;
+
+    /**
+     * Send this message, then edit it on confirmation, cancellation, or time out. 
+     */
     init: QuickConfirmationStep;
-    confirmed: QuickConfirmationStep;
-    cancelled: QuickConfirmationStep;
-    timedOut: QuickConfirmationStep;
+
+    /**
+     * If confirmed, update the init message to this.
+     */
+    onConfirm: QuickConfirmationStep;
+
+    /**
+     * If cancelled, update the init message to this.
+     */
+    onCancel: QuickConfirmationStep;
+
+    /**
+     * If timed out, update the init message to this.
+     */
+    onTimeOut: QuickConfirmationStep;
 }

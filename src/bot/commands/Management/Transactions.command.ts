@@ -148,9 +148,9 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Assignment Confirmed", `<@${appointee.discordId}> is now ${positionToStringAbbr(position).toUpperCase()} of the ${team.name}.`);
 
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, appointee, team, "LO", position);
                     if (offer.deniedReason) {
@@ -165,8 +165,8 @@ export abstract class TransactionsCommand {
                     }
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -246,9 +246,9 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Signing Confirmed", `<@${signee.discordId}> is now ${slot} on the ${team.name}.`);        
         
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, signee, team, "LO");
                     if (offer.deniedReason) {
@@ -262,8 +262,8 @@ export abstract class TransactionsCommand {
                     }
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -364,9 +364,9 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Appointment Offer Received", `<@${appointee.discordId}> has received your ${positionToStringAbbr(position).toUpperCase()} offer.`);
 
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, appointee, team, "APPOINT", position);
                     if (offer.deniedReason) {
@@ -387,8 +387,8 @@ export abstract class TransactionsCommand {
                     }
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -475,9 +475,9 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Discharge Received", `<@${dischargee.discordId}> has been discharged from their staff position.`);
 
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     await this.fss.removePlayerFromFranchiseStaff(dischargee, team);
                     if (dischargee.role === Role.NONE) {
@@ -485,8 +485,8 @@ export abstract class TransactionsCommand {
                     }
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -548,9 +548,9 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Received", `<@${signee.discordId}> has received your Active Roster offer.`, signee.league);
 
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, signee, team);
                     if (offer.deniedReason) {
@@ -561,8 +561,8 @@ export abstract class TransactionsCommand {
                     }
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -653,15 +653,15 @@ export abstract class TransactionsCommand {
         const confirmedEmbed = await this.des.getGenericEmbed("Player Released", `<@${releasee.discordId}> has been released from your team.`, releasee.league);
 
         await this.dhs.getQuickConfirmation(command.author, {
-            init: {embed: confirmationEmbed},
-            confirmed: {
-                embed: confirmedEmbed,
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
                 callback: async () => {
                     await this.transactionService.releasePlayer(releasee, releaseePosition ? releasee.team : undefined);
                 }
             },
-            cancelled: {embed: cancelledEmbed},
-            timedOut: {embed: timedOutEmbed}
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
         });
     }
 
@@ -720,16 +720,16 @@ export abstract class TransactionsCommand {
             const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${revokee.discordId}>.`, revokee.league);
             
             await this.dhs.getQuickConfirmation(command.author, {
-                init: {embed: confirmationEmbed},
-                confirmed: {
-                    embed: confirmedEmbed,
+                init: {message: confirmationEmbed},
+                onConfirm: {
+                    message: confirmedEmbed,
                     callback: async () => {
                         await this.transactionService.clearOffer(revokee, offer.id);
                         await this.dmSigneeOfferRevoked(offer, revokee);
                     }
                 },
-                cancelled: {embed: cancelledEmbed},
-                timedOut: {embed: timedOutEmbed}
+                onCancel: {message: cancelledEmbed},
+                onTimeOut: {message: timedOutEmbed}
             });
         }
     }
