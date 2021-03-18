@@ -6,6 +6,7 @@ import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {IDateTimeService} from "../DateTime/DateTimeService";
 
 
 export interface IEloDbService {
@@ -22,12 +23,15 @@ export interface IEloDbService {
     getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }>;
 
     getRankOutEligiblePlayerIds(): Promise<number[]>;
+
+    getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<Record<number, number>>;
 }
 
 @injectable()
 export class EloDbService implements IEloDbService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
         const qb = (this.orm.em as EntityManager).createQueryBuilder(EloData, "max_chain");
@@ -100,7 +104,7 @@ export class EloDbService implements IEloDbService {
         const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
         const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
 
-        const result: {player:number}[] =  await qb.select("player_id")
+        const result: {player:number}[] =  await qb.select("player_id", true)
             .where({chain: { $eq: maxChainQuery}})
             .andWhere({
                 $or: [
@@ -110,6 +114,31 @@ export class EloDbService implements IEloDbService {
             }).execute();
 
         return result.map(p => p.player);
+    }
+
+    async getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<Record<number, number>> {
+        const targetDate = this.dts.getPreviousMondayForDate(new Date());
+        const qb = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "a");
+        const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
+        const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
+
+        const result: {player:number, elo: number}[] = await qb.select(["player_id", "elo"], true)
+            .where( {chain: {$eq: maxChainQuery}})
+            .andWhere({
+                created_at: {
+                    $gte: targetDate
+                }
+            }).execute();
+        return result.reduce<Record<number,number>>(
+            (c, v) => {
+                if(!c.hasOwnProperty(v.player)) {
+                    c[v.player] = v.elo
+                } else if (c[v.player] < v.elo) {
+                    c[v.player] = v.elo
+                }
+                return c;
+            }, {} as Record<number,number>
+        );
     }
 
 
