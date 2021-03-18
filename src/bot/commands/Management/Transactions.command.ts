@@ -254,7 +254,8 @@ export abstract class TransactionsCommand {
         await this.dhs.getQuickConfirmation(command.author, {
             init: {embed: confirmationEmbed},
             confirmed: {
-                embed: confirmedEmbed, callback: async () => {
+                embed: confirmedEmbed,
+                callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, signee, team, "LO");
                     if (offer.deniedReason) {
                         await this.dmOffererDenied(offer, signee);
@@ -371,7 +372,8 @@ export abstract class TransactionsCommand {
         await this.dhs.getQuickConfirmation(command.author, {
             init: {embed: confirmationEmbed},
             confirmed: {
-                embed: confirmedEmbed, callback: async () => {
+                embed: confirmedEmbed,
+                callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, appointee, team, "APPOINT", position);
                     if (offer.deniedReason) {
                         await this.dmOffererDenied(offer, appointee);
@@ -481,7 +483,8 @@ export abstract class TransactionsCommand {
         await this.dhs.getQuickConfirmation(command.author, {
             init: {embed: confirmationEmbed},
             confirmed: {
-                embed: confirmedEmbed, callback: async () => {
+                embed: confirmedEmbed,
+                callback: async () => {
                     await this.fss.removePlayerFromFranchiseStaff(dischargee, team);
                     if (dischargee.role === Role.NONE) {
                         await this.transactionService.releasePlayer(dischargee, "FA");
@@ -553,7 +556,8 @@ export abstract class TransactionsCommand {
         await this.dhs.getQuickConfirmation(command.author, {
             init: {embed: confirmationEmbed},
             confirmed: {
-                embed: confirmedEmbed, callback: async () => {
+                embed: confirmedEmbed,
+                callback: async () => {
                     const offer = await this.transactionService.makeOffer(author, signee, team);
                     if (offer.deniedReason) {
                         await this.dmOffererDenied(offer, signee);
@@ -657,7 +661,8 @@ export abstract class TransactionsCommand {
         await this.dhs.getQuickConfirmation(command.author, {
             init: {embed: confirmationEmbed},
             confirmed: {
-                embed: confirmedEmbed, callback: async () => {
+                embed: confirmedEmbed,
+                callback: async () => {
                     await this.transactionService.releasePlayer(releasee, releaseePosition ? releasee.team : undefined);
                 }
             },
@@ -723,7 +728,8 @@ export abstract class TransactionsCommand {
             await this.dhs.getQuickConfirmation(command.author, {
                 init: {embed: confirmationEmbed},
                 confirmed: {
-                    embed: confirmedEmbed, callback: async () => {
+                    embed: confirmedEmbed,
+                    callback: async () => {
                         await this.transactionService.clearOffer(revokee, offer.id);
                         await this.dmSigneeOfferRevoked(offer, revokee);
                     }
