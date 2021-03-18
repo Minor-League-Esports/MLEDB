@@ -37,7 +37,6 @@ export abstract class FixPlatformIdsCommand {
         const accountsByPlatform = {
             [Platform.PS4]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.PS4),
             [Platform.XBOX]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.XBOX),
-            [Platform.EPIC]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.EPIC)        
         };
 
         for (const entry of Object.entries(accountsByPlatform)) {
