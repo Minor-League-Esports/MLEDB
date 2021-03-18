@@ -36,14 +36,21 @@ export abstract class QueueInfoCommand {
     })
     @MLECommand()
     async queueInfo(command: CommandMessage): Promise<void> {
+        let scrim;
         const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
         if (!player) {
-            await command.channel.send(
-                await this.des.getGenericEmbed("I couldn't figure out who you mentioned.")
-            );
+            scrim = await this.sms.getScrimBySnowflake(command.args["mention"]);
+            if (!scrim) {
+                await command.channel.send(
+                    await this.des.getGenericEmbed("I couldn't figure out which player or scrim you mentioned.")
+                );
+            }
             return;
         }
-        const scrim = await this.sms.getScrimBySnowflake(player.discordId);
+        else {
+            scrim = await this.sms.getScrimBySnowflake(player.discordId);
+        }
+
         if (!scrim) {
             await command.channel.send(
                 await this.des.getGenericEmbed(`${player.name} is not queued.`)
