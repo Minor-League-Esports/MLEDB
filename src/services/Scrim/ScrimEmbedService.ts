@@ -86,8 +86,8 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
-            fields.push({inline: true});
             fields.push(await this.getFieldLeagues());
+            fields.push({inline: true});
         }
 
         fields.push(await this.getFieldMode());
