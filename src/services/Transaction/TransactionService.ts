@@ -16,7 +16,7 @@ import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
 export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
-export type ReleaseDestination = "FA" | "RFA" | "Waivers";
+export type ReleaseDestination = "FA" | "RFA" | "Waivers" | Team | false;
 
 export interface ITransactionService {
     verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
@@ -118,18 +118,18 @@ export class TransactionService implements ITransactionService {
                 break;
             
             case "OFFER":
-                promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isUnderRosterSize(team, player));
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
                 
             case "SIGN": {
-                promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isUnderRosterSize(team, player));
                 if (date) {
@@ -148,7 +148,18 @@ export class TransactionService implements ITransactionService {
     async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {        
         const playerInput = new PlayerInput();
 
-        playerInput.team = to;
+        let destination;
+        if (typeof to === "string") {
+            destination = to;
+        }
+        if (to instanceof Team) {
+            destination = to.name;
+        }
+        if (to === false) {
+            destination = player.team.name;
+        }
+
+        playerInput.team = destination;
         playerInput.role = Role.NONE;
 
         await this.playerService.updatePlayer(playerInput,player.id);
