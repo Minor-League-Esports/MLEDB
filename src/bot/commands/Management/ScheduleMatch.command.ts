@@ -130,7 +130,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
  */
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
-const APPROVAL_TIMEOUT_MINUTES = 0.5;
+const APPROVAL_TIMEOUT_MINUTES = 5;
 
 export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
@@ -512,7 +512,7 @@ export abstract class ScheduleMatchCommand {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else if (await this.redisGet(redisKey)) {
                     approvalMessage.reactions.removeAll();
-                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`!scheduleApprove\` command when you're ready to approve. For help, use \`!help scheduleApprove\`.`);
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`!scheduleApprove\` command when you're ready to approve, or use \`!scheduleReject\` if you'd like to reject the proposed time. For help, use \`!help <command>\`.`);
                     approvalMessage.edit(approvalEmbed);
                 }
             });
@@ -547,7 +547,7 @@ export abstract class ScheduleMatchCommand {
         authTier:AuthenticationTier.CAPTAIN,
         description:"Approve a proposed series time",
         documentation: {
-            verboseDescription: `Approve a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (${APPROVAL_TIMEOUT_MINUTES} minutes)`,
+            verboseDescription: `Approve a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (after ${APPROVAL_TIMEOUT_MINUTES} minutes)`,
             args: {
                 league: "The league for which to approve the proposed time",
                 mode: "The mode for which to approve the proposed time",
@@ -634,7 +634,7 @@ export abstract class ScheduleMatchCommand {
         authTier:AuthenticationTier.CAPTAIN,
         description:"Reject a proposed series time",
         documentation: {
-            verboseDescription: `Reject a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (${APPROVAL_TIMEOUT_MINUTES} minutes)`,
+            verboseDescription: `Reject a proposed series time for a given league/mode combination. Using this command is required when the reactions on the "Approve Series Scheduling" embed time out (after ${APPROVAL_TIMEOUT_MINUTES} minutes)`,
             args: {
                 league: "The league for which to reject the proposed time",
                 mode: "The mode for which to reject the proposed time"

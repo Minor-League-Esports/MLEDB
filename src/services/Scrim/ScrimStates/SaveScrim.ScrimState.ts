@@ -6,7 +6,7 @@ import {IScrimStateService} from "../ScrimStateService";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {EligibilityQueue, ReportCardQueue} from "../../../jobs/Queues";
 import {IEloService} from "../../Elo/EloService";
-import {DiscordLogService} from "../../DiscordLog/DiscordLogService";
+import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {ISeriesService} from "../../Series/SeriesService";
 import {IEloDbService} from "../../Elo/EloDbService";
@@ -15,7 +15,7 @@ import {IScrimInternalService} from "../ScrimInternalService";
 class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
-    @lazyInject(TYPES.DiscordLogService) dls: DiscordLogService;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
@@ -48,7 +48,6 @@ class SaveScrimScrimState {
                     } catch (e) {
                         await this.dls.reportException(e, "Error Saving Scrim ELO!");
                         throw e;
-                        return;
                     }
                 } catch (e) {
                     await this.dls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
