@@ -24,7 +24,7 @@ export abstract class WipeRedisCommand {
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("requestQueueWipe", 300) // 5 minutes
+        RateLimitGuard("requestQueueWipe", 1200) // 5 minutes
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
