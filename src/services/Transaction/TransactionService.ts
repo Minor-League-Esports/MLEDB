@@ -11,6 +11,7 @@ import {Redis} from "ioredis";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
+import {IRosterLockService} from "../RosterLock/RosterLockService";
 
 export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
@@ -47,6 +48,7 @@ export class TransactionService implements ITransactionService {
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.RosterLockService) rls: IRosterLockService;
     @inject(TYPES.TeamService) teamService: ITeamService;
 
     private getKey(): string {
@@ -103,12 +105,14 @@ export class TransactionService implements ITransactionService {
         const promises: Array<Promise<string | undefined>> = [];
         switch (type) {
             case "LO":
+                promises.push(this.verifications.isNotRosterLock());
                 break;
             
             case "APPOINT":
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isFaOrSameTeam(team, player));
+                promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
             
@@ -116,6 +120,7 @@ export class TransactionService implements ITransactionService {
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isUnderRosterSize(team, player));
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
                 break;
@@ -124,6 +129,7 @@ export class TransactionService implements ITransactionService {
                 promises.push(this.verifications.isFa(player));
                 promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isNotRosterLock());
                 if (date) {
                     promises.push(this.verifications.isBeforeTimeout(player, date));
                 }
@@ -348,6 +354,12 @@ export class TransactionService implements ITransactionService {
         isFaOrSameTeam: async (team: Team, player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA" && player.team.name !== team.name) {
                 return `${player.name} must be a free agent in order to be signed`;
+            }
+        },
+
+        isNotRosterLock: async (): Promise<string | undefined> => {
+            if (await this.rls.isRosterLocked()) {
+                return "Rosters are currently locked.";
             }
         },
 
