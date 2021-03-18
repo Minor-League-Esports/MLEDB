@@ -3,14 +3,11 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {FranchiseStaff, positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
 import {Role} from "../../../models/db/Enums/Role";
 import {Player} from "../../../models/db/Player/Player.type";
-import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import {IFranchiseStaffService} from "../../../services/FranchiseStaff/FranchiseStaffService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
-import {ITeamManagementService} from "../../../services/Team/TeamManagementService";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {ITransactionOffer, ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
@@ -19,15 +16,12 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 
 export abstract class TransactionsCommand {
-    @lazyInject(TYPES.BrandingService) bs: IBrandingService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
-    @lazyInject(TYPES.TeamManagementService) tms: ITeamManagementService;
     @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
 
     @Command("seeOffers")
@@ -87,7 +81,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.LO,
         description: "Set a player to a franchise staff position.",
         documentation: {
-            verboseDescription: "Bypass transaction verification and manually set a player to a position on a franchise. WARNING: This will overwrite things like waivers!",
+            verboseDescription: "Assign a player to a staff position on a franchise. WARNING: This will overwrite things like waivers!",
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
@@ -185,7 +179,7 @@ export abstract class TransactionsCommand {
         authTier: AuthenticationTier.LO,
         description: "Set a player to a roster slot.",
         documentation: {
-            verboseDescription: "Bypass transaction verification and manually set a player to a roster slot on a franchise. WARNING: This will overwrite things like waivers!",
+            verboseDescription: "Sign a player to a roster. Use this for moving players to FA as well. WARNING: This will overwrite things like waivers!",
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 slot: "The slot to which you want to sign the player (ex: a, b, c, none (for inactive))",
