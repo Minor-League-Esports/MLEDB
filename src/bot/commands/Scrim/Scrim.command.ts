@@ -22,6 +22,8 @@ import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalServic
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
 import {ScrimType} from "../../../models/db/Enums/ScrimType";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 
 export abstract class StartScrimCommand {
@@ -31,7 +33,9 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("q")
@@ -79,12 +83,24 @@ export abstract class StartScrimCommand {
                 return;
             }
         } else {
-            scrim = new ScrimInternal(player);
-            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-            if (settings) {
-                await this.scrimInternalService.applySettings(scrim, settings);
+            const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
+            if (!accounts.length) {
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "It appears you have not reported any accounts!",
+                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        player.league
+                    ));
+                return;
             }
-            await this.scrimStateService.start(scrim);
+            else {
+                scrim = new ScrimInternal(player);
+                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+                if (settings) {
+                    await this.scrimInternalService.applySettings(scrim, settings);
+                }
+                await this.scrimStateService.start(scrim);
+            }
         }
     }
 
