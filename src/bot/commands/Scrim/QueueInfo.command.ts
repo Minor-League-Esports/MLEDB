@@ -31,31 +31,30 @@ export abstract class QueueInfoCommand {
         authTier: AuthenticationTier.ADMIN,
         description: "Get information about the queue a player is in.",
         documentation: {
-            verboseDescription: "Useful for debug."
+            verboseDescription: "Get information about the queue a player is in. If passing a discord Id, please prefix it with any random non-number because numbers are weird."
         }
     })
     @MLECommand()
     async queueInfo(command: CommandMessage): Promise<void> {
         let scrim;
-        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"].slice(1));
         if (!player) {
-            scrim = await this.sms.getScrimBySnowflake(command.args["mention"]);
+            scrim = await this.sms.getScrimBySnowflake(command.args["mention"].slice(1));
             if (!scrim) {
                 await command.channel.send(
                     await this.des.getGenericEmbed("I couldn't figure out which player or scrim you mentioned.")
                 );
+                return;
             }
-            return;
         }
         else {
             scrim = await this.sms.getScrimBySnowflake(player.discordId);
-        }
-
-        if (!scrim) {
-            await command.channel.send(
-                await this.des.getGenericEmbed(`${player.name} is not queued.`)
-            );
-            return;
+            if (!scrim) {
+                await command.channel.send(
+                    await this.des.getGenericEmbed(`${player.name} is not queued.`)
+                );
+                return;
+            }
         }
 
         await this.dhs.safeDm(
