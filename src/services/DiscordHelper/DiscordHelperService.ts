@@ -1,8 +1,11 @@
 import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions} from "discord.js";
+import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction} from "discord.js";
 import {inject, injectable} from "inversify";
+import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
+import {Unicode} from "../../models/db/Enums/Unicode";
 import {Player} from "../../models/db/Player/Player.type";
+import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
@@ -23,6 +26,11 @@ export interface IDiscordHelperService {
      * Useful for catching users who have bot DMs disabled.
      */
     safeDm(user: User, msg: SafeDmResolvable, fallback?: SafeDmFallbackOpts): Promise<SafeDmResponse>;
+
+    /**
+     * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
+     */
+    getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean>;
 }
 
 @injectable()
@@ -31,6 +39,7 @@ export class DiscordHelperService implements IDiscordHelperService {
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
+    @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     async resolvePlayerId(playerIdentifier: string): Promise<Player>{
         if(playerIdentifier.length === 5) {
@@ -147,6 +156,92 @@ export class DiscordHelperService implements IDiscordHelperService {
             }
         }
     }
+
+    async getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean> {
+        const safeDmResponse = await this.safeDm(
+            user,
+            opts.init.message
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) {
+            throw new Error(`Could not send safeDm to <@${user.id}>.`);
+        }
+        const confirmationMessage = safeDmResponse.message;
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
+
+        if (opts.init.callback) {
+            try {
+                await opts.init.callback();
+            } catch (e) {
+                await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                confirmationMessage.edit(opts.onCancel.message);
+                return false;
+            }
+        }
+
+        let isConfirmed = false;
+        const confirmationCollector = new MultiMessageCollectorHelper(confirmationMessage);
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    if (opts.onCancel.callback) {
+                        try {
+                            await opts.onCancel.callback();
+                        } catch (e) {
+                            await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                            // no edit of message here because we're failing anyway
+                        }
+                    }
+                    confirmationMessage.edit(opts.onCancel.message);
+                    return [CollectorHelperExitStatus.DIE];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: opts.timeout || 30 * 1000,
+            filter: (msg, u) => u.id === user.id
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                if (opts.onConfirm.callback) {
+                    try {
+                        await opts.onConfirm.callback();
+                    } catch (e) {
+                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        confirmationMessage.edit(opts.onCancel.message);
+                        return false;
+                    }
+                }
+                confirmationMessage.edit(opts.onConfirm.message);
+            } else {
+                if (opts.onTimeOut.callback) {
+                    try {
+                        await opts.onTimeOut.callback();
+                    } catch (e) {
+                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        confirmationMessage.edit(opts.onCancel.message);
+                        return false;
+                    }
+                }
+                confirmationMessage.edit(opts.onTimeOut.message);
+            }
+        });
+
+        await confirmationCollector.start();
+        return isConfirmed;
+    }
 }
 
 export interface SafeDmFallbackOpts {
@@ -158,4 +253,41 @@ export interface SafeDmResponse {
     success: boolean;
     user: User;
     message?: Message;
+}
+
+export interface QuickConfirmationStep {
+    message: SafeDmResolvable;
+
+    /**
+     * Await this function in a try...catch.
+     * If it throws an error, edit the message to onCancel and return false.
+     */
+    callback?: CallableFunction;
+}
+
+export interface QuickConfirmationOpts {
+    /**
+     * Defaults to 30 seconds.
+     */
+    timeout?: number;
+
+    /**
+     * Send this message, then edit it on confirmation, cancellation, or time out. 
+     */
+    init: QuickConfirmationStep;
+
+    /**
+     * If confirmed, update the init message to this.
+     */
+    onConfirm: QuickConfirmationStep;
+
+    /**
+     * If cancelled, update the init message to this.
+     */
+    onCancel: QuickConfirmationStep;
+
+    /**
+     * If timed out, update the init message to this.
+     */
+    onTimeOut: QuickConfirmationStep;
 }
