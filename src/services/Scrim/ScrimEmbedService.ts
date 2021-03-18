@@ -86,6 +86,8 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
+            fields.push(await this.getFieldLeagues());
+            fields.push({inline: true});
         }
 
         fields.push(await this.getFieldMode());
@@ -123,7 +125,19 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
     async prepMessageSetup(scrim: ScrimInternal, message: Message): Promise<void> {
         try {
-            for (const reaction of await this.getSetupReactions(scrim)) {
+            const leagueReacts = [
+                Unicode.LETTER_P,
+                Unicode.LETTER_M,
+                Unicode.LETTER_C,
+                Unicode.LETTER_A,
+                Unicode.LETTER_F
+            ];
+            const reactions = [...(await this.getSetupReactions(scrim))];
+            if (scrim.authorCanHost) {
+                reactions.push(...leagueReacts);
+            }
+
+            for (const reaction of reactions) {
                 await message.react(reaction);
             }
         } catch (e) {
@@ -202,7 +216,25 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldCanHost(): Promise<IFieldOpts> {
         return {
             name: `${Unicode.PERSON_SILHOUETTE} - Host a Scrim`,
-            text: "Host this scrim without playing in it. Useful for try outs."
+            text: "Host this scrim without playing in it. Useful for try outs.",
+            inline: true
+        };
+    }
+
+    private async getFieldLeagues(): Promise<IFieldOpts> {
+        const title = "Leagues";
+        const text = [
+            `${Unicode.LETTER_P} Premier`,
+            `${Unicode.LETTER_M} Master`,
+            `${Unicode.LETTER_C} Champion`,
+            `${Unicode.LETTER_A} Academy`,
+            `${Unicode.LETTER_F} Foundation`,
+        ];
+
+        return {
+            name: title,
+            text: text.join("\n"),
+            inline: true
         };
     }
 
@@ -474,7 +506,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldPendingPlayers(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Players",
-            text: (await this.sis.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
+            text: (await this.sis.getPlayers(scrim)).map(p => p.name).sort().join("\n") || "No players",
             inline: true
         };
     }
@@ -482,14 +514,14 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldGameOrder(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Game Order",
-            text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}`
+            text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}` || "No games"
         };
     }
 
     private async getFieldPendingTeamBlue(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Blue Team",
-            text: (await this.sis.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
+            text: (await this.sis.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
             inline: true
         };
     }
@@ -497,7 +529,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldPendingTeamOrange(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Orange Team",
-            text: (await this.sis.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
+            text: (await this.sis.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
             inline: true
         };
     }
