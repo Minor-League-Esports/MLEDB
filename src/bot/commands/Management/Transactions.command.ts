@@ -341,6 +341,117 @@ export abstract class TransactionsCommand {
         }
     }
 
+    @Command("relieve :mention")
+    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Relieve a staff member from their staff position on your franchise.",
+        documentation: {
+            verboseDescription: "Relieve a staff member from your franchise. Does not remove them from the roster.",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async relieve(command: CommandMessage): Promise<void> {
+        /*
+        Appoint somebody to a franchise position that is lower than your own. 
+        */
+
+        // Only one mention please
+        if (command.mentions.users.size > 1) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("You may only ping one player per command usage.")
+            );
+        }
+
+        // Parse all the needed args using helper functions
+        const [releasee] = await Promise.all([
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!releasee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", "I couldn't figure out who you're trying to release.")
+            );
+            return;
+        }
+
+        // Assign the position, ignoring potential undefineds because we already checked
+        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
+        if (offerer.team.name !== releasee?.team.name) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", "I couldn't figure out who you're trying to release.")
+            );
+            return;
+        }
+
+        if (offerer.team.name === releasee?.team.name) {
+            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Release", `Please confirm your release of <@${releasee.discordId}> from their staff position, or cancel if you don't.`);
+            const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", "Confirmation timed out, please use `!relieve` again.");
+            const cancelledEmbed = await this.des.getGenericEmbed("Release Cancelled", `Your release of <@${releasee.discordId} has been cancelled.`);
+            const confirmedEmbed = await this.des.getGenericEmbed("Release Received", `<@${releasee.discordId}> has been relieved from their staff position.`);
+
+            const safeDmResponse = await this.dhs.safeDm(
+                command.author,
+                confirmationEmbed
+            );
+            if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
+            const confirmationMessage = safeDmResponse.message;
+
+            const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+            let isConfirmed = false;
+            const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+                switch (reaction.emoji.name) {
+                    case Unicode.CHECKMARK_GREEN:
+                        isConfirmed = true;
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    case Unicode.CANCEL:
+                        confirmationMessage.edit(cancelledEmbed);
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    default:
+                        return [CollectorHelperExitStatus.WAIT];
+                }
+            };
+
+            // Only let command author confirm the release
+            const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+            confirmationCollector.add(confirmationFunc, {
+                collectorType: CollectorType.REACTION,
+                collectorTarget: confirmationMessage,
+                timeout: 30 * 1000,
+                filter: filterFunc
+            }, {
+                resetTimerOnWait: true
+            });
+
+            confirmationCollector.finally(async () => {
+                if (isConfirmed) {
+                    await this.fss.removePlayerFromFranchiseStaff(releasee, offerer.team);
+                    confirmationMessage.edit(confirmedEmbed);
+                } else {
+                    confirmationMessage.edit(timedOutEmbed);
+                }
+            });
+
+            confirmationCollector.start();
+
+            confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+                .then(() => {
+                    confirmationMessage.react(Unicode.CANCEL);
+                });
+
+
+        }
+    }
+
     @Command("offer :mention")
     @Guard(
         RequestContextGuard,
