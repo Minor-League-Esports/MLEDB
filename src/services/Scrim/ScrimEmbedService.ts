@@ -474,7 +474,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldPendingPlayers(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Players",
-            text: (await this.sis.getPlayers(scrim)).map(p => p.name).sort().join("\n"),
+            text: (await this.sis.getPlayers(scrim)).map(p => p.name).sort().join("\n") || "No players",
             inline: true
         };
     }
@@ -482,14 +482,14 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldGameOrder(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Game Order",
-            text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}`
+            text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}` || "No games"
         };
     }
 
     private async getFieldPendingTeamBlue(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Blue Team",
-            text: (await this.sis.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string,
+            text: (await this.sis.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
             inline: true
         };
     }
@@ -497,7 +497,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldPendingTeamOrange(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Orange Team",
-            text: (await this.sis.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string,
+            text: (await this.sis.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
             inline: true
         };
     }

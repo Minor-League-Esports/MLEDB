@@ -40,6 +40,7 @@ export class ScrimInternal {
     filledAtTimeOut = 1000 * 60 * 60 * 2;
     cancelReason: string;
     createdTime: Date;
+    logTitle: string;
 
     league: League;
     authorDiscordId: Snowflake;
