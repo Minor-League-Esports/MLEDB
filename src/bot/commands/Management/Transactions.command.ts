@@ -2,12 +2,8 @@ import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MessageReaction} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {FranchiseStaff, positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
-import {League} from "../../../models/db/Enums/League";
-import {Mode} from "../../../models/db/Enums/Mode";
-import {Role as Slot} from "../../../models/db/Enums/Role";
 import {Unicode} from "../../../models/db/Enums/Unicode";
 import {Player} from "../../../models/db/Player/Player.type";
-import {Team} from "../../../models/db/Team/Team.type";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
@@ -117,44 +113,108 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [team, position, player] = await Promise.all([
-            this.ts.resolveTeam(command.args["team"], ["captains"]),
+        const [author, team, position, appointee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.resolveTeam(command.args["team"], ["players", "captains"]),
             this.fss.resolvePosition(command.args["position"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
-        if ([team, position, player].some(e => !e)) {
+        if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out some combination of your team / position / mention arguments.")
+                await this.des.getGenericEmbed("Assignment Failed", "You are not a player. How did you become LO?")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out the team you specified.")
+            );
+            return;
+        }
+        if (!position) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to assign.")
+            );
+            return;
+        }
+        if (!appointee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you're trying to assign.")
             );
             return;
         }
 
-        // Assign the position, ignoring potential undefineds because we already checked
-        // TODO: Why the fuck did we make a DOUBLES and STANDARD AGM split.
-        // TODO: Why the fuck are captains tied to league.
-        switch (position) {
-            case FranchiseStaff.FRANCHISE_MANAGER:
-                await this.transactionService.signPlayer(player as Player, team as Team);
-                await this.tms.assignFranchiseManager(team as Team, player);
-                break;
-            case FranchiseStaff.GENERAL_MANAGER:
-                await this.transactionService.signPlayer(player as Player, team as Team);
-                await this.tms.assignGeneralManager(team as Team, player);
-                break;
-            case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
-                await this.transactionService.signPlayer(player as Player, team as Team);
-                await this.tms.assignAssistantGeneralManager(team as Team, Mode.DOUBLES, player);
-                break;
-            case FranchiseStaff.CAPTAIN:
-                await this.transactionService.signPlayer(player as Player, team as Team);
-                await this.tms.assignCaptain(team as Team, player?.league as League, player);
-                break;
-        }
-        
-        await this.dmPlayerUpdated(command, player as Player);
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Assignment Offer", `Please confirm you wish to assign <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name}, or cancel if you don't.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Assignment Offer Timed Out", "Confirmation timed out, please use `!assign` again.");
+        const cancelledEmbed = await this.des.getGenericEmbed("Assignment Offer Cancelled", `Your assignment of <@${appointee.discordId} to ${positionToStringAbbr(position).toUpperCase()} of the ${team.name} has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Assignment Confirmed", `<@${appointee.discordId}> is now ${positionToStringAbbr(position).toUpperCase()} of the ${team.name}.`);
+
+        const safeDmResponse = await this.dhs.safeDm(
+            command.author,
+            confirmationEmbed
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to assign.`);
+        const confirmationMessage = safeDmResponse.message;
+
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    confirmationMessage.edit(cancelledEmbed);
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+
+        // Only let command author confirm the appointment
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                const offer = await this.transactionService.makeOffer(author, appointee, team, "LO", position);
+                if (offer.deniedReason) {
+                    await this.dmOffererDenied(offer, appointee);
+                }
+                else {
+                    await this.transactionService.clearOffer(appointee, offer.id);
+                    await this.transactionService.signPlayer(appointee, team);
+                    await this.fss.assignFranchiseStaff(team, appointee, position);
+                    await this.dmSigneeAccepted(offer, appointee);
+                    await this.dmPlayerUpdated(command, appointee);
+                    confirmationMessage.edit(confirmedEmbed);
+                }
+            } else {
+                confirmationMessage.edit(timedOutEmbed);
+            }
+        });
+
+        confirmationCollector.start();
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
     }
 
     @Command("sign :team :slot :mention")
@@ -180,7 +240,7 @@ export abstract class TransactionsCommand {
         As LO set somebody to the specified roster slot.
         This is a powerful command because LO knows what they're doing panDerp
         */
-
+        
         // Only one mention please
         if (command.mentions.users.size > 1) {
             await this.dhs.safeDm(
@@ -190,37 +250,107 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [team, slot, player] = await Promise.all([
-            this.ts.resolveTeam(command.args["team"], ["captains"]),
+        const [author, team, slot, signee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.resolveTeam(command.args["team"], ["players", "captains"]),
             this.dhs.resolveSlot(command.args["slot"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
-        if ([team, slot, player].some(e => !e)) {
+        if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out some combination of your team / slot / mention arguments."));
+                await this.des.getGenericEmbed("Assignment Failed", "You are not a player. How did you become LO?")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out the team you specified.")
+            );
+            return;
+        }
+        if (!slot) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to assign.")
+            );
+            return;
+        }
+        if (!signee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you're trying to assign.")
+            );
             return;
         }
 
-        // Ignore undefined because we already checked
-        const errors = await this.transactionService.verifyTransaction("LO", player as Player, team as Team);
-        if (errors) {
-            await this.dls.debug("Error while LO signing player.");
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed(
-                    "Internal error while attempting to sign player.",
-                    errors.join("\n"),
-                    player?.league
-                ));
-        }
-        else {
-            // Ignore undefined because we already checked
-            await this.transactionService.signPlayer(player as Player, team as Team, slot as Slot);
-            await this.dmPlayerUpdated(command, player as Player);
-        }
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Signing", `Please confirm you wish to sign <@${signee.discordId}> to the ${team.name} as ${slot}, or cancel if you don't.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Signing Timed Out", "Confirmation timed out, please use `!sign` again.");
+        const cancelledEmbed = await this.des.getGenericEmbed("Signing Cancelled", `Your assignment of <@${signee.discordId} to the ${team.name} as ${slot} has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Signing Confirmed", `<@${signee.discordId}> is now ${slot} on the ${team.name}.`);
+
+        const safeDmResponse = await this.dhs.safeDm(
+            command.author,
+            confirmationEmbed
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to assign.`);
+        const confirmationMessage = safeDmResponse.message;
+
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    confirmationMessage.edit(cancelledEmbed);
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+
+        // Only let command author confirm the appointment
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                const offer = await this.transactionService.makeOffer(author, signee, team, "LO");
+                if (offer.deniedReason) {
+                    await this.dmOffererDenied(offer, signee);
+                }
+                else {
+                    await this.transactionService.clearOffer(signee, offer.id);
+                    await this.transactionService.signPlayer(signee, team);
+                    await this.dmSigneeAccepted(offer, signee);
+                    await this.dmPlayerUpdated(command, signee);
+                    confirmationMessage.edit(confirmedEmbed);
+                }
+            } else {
+                confirmationMessage.edit(timedOutEmbed);
+            }
+        });
+
+        confirmationCollector.start();
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
     }
 
     @Command("appoint :position :mention")
@@ -251,110 +381,156 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [position, appointee] = await Promise.all([
-            this.fss.resolvePosition(command.args["position"]),
-            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        const [author, team, appointee, position] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]),
+            this.fss.resolvePosition(command.args["position"])
         ]);
 
         // Make sure everything is defined
-        if (!position || !appointee) {
+        if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out some combination of your position / mention arguments.")
+                await this.des.getGenericEmbed("Appointment Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which team you're on.")
+            );
+            return;
+        }
+        if (!position) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to appoint.")
+            );
+            return;
+        }
+        if (!appointee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you mentioned.")
             );
             return;
         }
 
-        // Assign the position, ignoring potential undefineds because we already checked
-        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        if (offerer.team.name === appointee?.team.name) {
-            await this.fss.assignFranchiseStaff(offerer.team, appointee, position as FranchiseStaff);
+        // Only teammates and FAs can be appointed
+        if (![team.name, "FA"].includes(appointee.team.name)) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", `You cannot appoint ${appointee.name}, they are not either on your team, or a Free Agent.`)
+            );
+            return;
         }
-        else {
-            const offer = await this.transactionService.makeOffer(offerer, appointee, offerer.team, "APPOINT", position);
-            if (offer.deniedReason) {
-                await this.dmOffererDenied(offer, appointee);
+
+        const staffWhoCanAppoint = {
+            [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+        };
+        const authorPosition = staffWhoCanAppoint[author.id];
+
+        // Don't let staff appoint staff that's higher than them (Captain can't appoint AGM, AGM can't appoint GM, etc)
+        if (authorPosition > position) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "You cannot appoint a player to a higher team staff position than yourself.")
+            );
+            return;
+        }
+
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Appointment Offer", `Please confirm you wish to offer <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position, or cancel if you don't.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Appointment Offer Timed Out", "Confirmation timed out, please use `!appoint` again.");
+        const cancelledEmbed = await this.des.getGenericEmbed("Appointment Offer Cancelled", `Your ${positionToStringAbbr(position).toUpperCase()} offer to <@${appointee.discordId} has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Appointment Offer Received", `<@${appointee.discordId}> has received your ${positionToStringAbbr(position).toUpperCase()} offer.`);
+
+        const safeDmResponse = await this.dhs.safeDm(
+            command.author,
+            confirmationEmbed
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
+        const confirmationMessage = safeDmResponse.message;
+
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    confirmationMessage.edit(cancelledEmbed);
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
             }
-            else {
+        };
+
+        // Only let command author confirm the appointment
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                const offer = await this.transactionService.makeOffer(author, appointee, team, "APPOINT", position);
                 if (offer.deniedReason) {
                     await this.dmOffererDenied(offer, appointee);
                 }
                 else {
-                    const confirmationEmbed = await this.des.getGenericEmbed("Confirm Appointment Offer", `Please confirm you wish to offer <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position, or cancel if you don't.`);
-                    const timedOutEmbed = await this.des.getGenericEmbed("Appointment Offer Timed Out", "Confirmation timed out, please use `!appoint` again.");
-                    const cancelledEmbed = await this.des.getGenericEmbed("Appointment Offer Cancelled", `Your ${positionToStringAbbr(position).toUpperCase()} offer to <@${appointee.discordId} has been cancelled.`);
-                    const confirmedEmbed = await this.des.getGenericEmbed("Appointment Offer Received", `<@${appointee.discordId}> has received your ${positionToStringAbbr(position).toUpperCase()} offer.`);
-
-                    const safeDmResponse = await this.dhs.safeDm(
-                        command.author,
-                        confirmationEmbed
-                    );
-                    if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
-                    const confirmationMessage = safeDmResponse.message;
-
-                    const confirmationCollector = new MultiMessageCollectorHelper(command);
-
-                    let isConfirmed = false;
-                    const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                        switch (reaction.emoji.name) {
-                            case Unicode.CHECKMARK_GREEN:
-                                isConfirmed = true;
-                                return [CollectorHelperExitStatus.SUCCESS];
-                            case Unicode.CANCEL:
-                                confirmationMessage.edit(cancelledEmbed);
-                                return [CollectorHelperExitStatus.SUCCESS];
-                            default:
-                                return [CollectorHelperExitStatus.WAIT];
-                        }
-                    };
-
-                    // Only let command author confirm the release
-                    const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
-
-                    confirmationCollector.add(confirmationFunc, {
-                        collectorType: CollectorType.REACTION,
-                        collectorTarget: confirmationMessage,
-                        timeout: 30 * 1000,
-                        filter: filterFunc
-                    }, {
-                        resetTimerOnWait: true
-                    });
-
-                    confirmationCollector.finally(async () => {
-                        if (isConfirmed) {
-                            await this.dmOfferReceived(offer, appointee);
-                            confirmationMessage.edit(confirmedEmbed);
-                        } else {
-                            await this.transactionService.clearOffer(appointee, offer.id);
-                            confirmationMessage.edit(timedOutEmbed);
-                        }
-                    });
-
-                    confirmationCollector.start();
-
-                    confirmationMessage.react(Unicode.CHECKMARK_GREEN)
-                        .then(() => {
-                            confirmationMessage.react(Unicode.CANCEL);
-                        });
+                    // If they're already on the team, just do the thing and clear the offer
+                    if (team.name === appointee.team.name) {
+                        await this.transactionService.clearOffer(appointee, offer.id);
+                        await this.transactionService.signPlayer(appointee, team);
+                        await this.fss.assignFranchiseStaff(team, appointee, position);
+                        await this.dmSigneeAccepted(offer, appointee);
+                    }
+                    // Otherwise we need to confirm
+                    else {
+                        await this.dmOfferReceived(offer, appointee);
+                    }
                 }
+                confirmationMessage.edit(confirmedEmbed);
+            } else {
+                confirmationMessage.edit(timedOutEmbed);
             }
-        }
+        });
+
+        confirmationCollector.start();
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
+            });
     }
 
-    @Command("relieve :mention")
+    @Command("discharge :mention")
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Relieve a staff member from their staff position on your franchise.",
+        description: "Discharge a staff member from their staff position on your franchise.",
         documentation: {
-            verboseDescription: "Relieve a staff member from your franchise. Does not remove them from the roster.",
+            verboseDescription: "Discharge a staff member from your franchise. Does not remove them from the roster.",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
     @MLECommand()
-    async relieve(command: CommandMessage): Promise<void> {
+    async discharge(command: CommandMessage): Promise<void> {
         /*
         Appoint somebody to a franchise position that is lower than your own. 
         */
@@ -368,34 +544,61 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [releasee] = await Promise.all([
+        const [author, team, dischargee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
-        if (!releasee) {
+        if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Release Failed", "I couldn't figure out who you're trying to release.")
+                await this.des.getGenericEmbed("Discharge Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!dischargee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Discharge Failed", "I couldn't figure out who you're trying to discharge.")
             );
             return;
         }
 
-        // Assign the position, ignoring potential undefineds because we already checked
-        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        if (offerer.team.name !== releasee?.team.name) {
+        // Don't let somebody discharge somebody on another team
+        if (team.name !== dischargee.team.name) {
+            console.log([team.name, dischargee.team.name]);
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Release Failed", "I couldn't figure out who you're trying to release.")
+                await this.des.getGenericEmbed("Discharge Failed", `You cannot discharge ${dischargee.name}, they are not on your team.`)
             );
             return;
         }
 
-        if (offerer.team.name === releasee?.team.name) {
-            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Release", `Please confirm your release of <@${releasee.discordId}> from their staff position, or cancel if you don't.`);
-            const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", "Confirmation timed out, please use `!relieve` again.");
-            const cancelledEmbed = await this.des.getGenericEmbed("Release Cancelled", `Your release of <@${releasee.discordId} has been cancelled.`);
-            const confirmedEmbed = await this.des.getGenericEmbed("Release Received", `<@${releasee.discordId}> has been relieved from their staff position.`);
+        const staffThatCanDischarge = {
+            [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+        };
+        const authorPosition = staffThatCanDischarge[author.id];
+
+        // Don't let staff discharge staff that's higher than them (Captain can't discharge AGM, AGM can't discharge GM, etc)
+        const dischargeePosition = staffThatCanDischarge[dischargee.id];
+        if (authorPosition > dischargeePosition) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Discharge Failed", "You cannot discharge a player with a higher team staff position than yourself.")
+            );
+            return;
+        }
+
+        if (team.name === dischargee.team.name) {
+            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Discharge", `Please confirm your discharge of <@${dischargee.discordId}> from their staff position, or cancel.`);
+            const timedOutEmbed = await this.des.getGenericEmbed("Discharge Timed Out", "Confirmation timed out, please use `!discharge` again.");
+            const cancelledEmbed = await this.des.getGenericEmbed("Discharge Cancelled", `Your discharge of <@${dischargee.discordId} has been cancelled.`);
+            const confirmedEmbed = await this.des.getGenericEmbed("Discharge Received", `<@${dischargee.discordId}> has been discharged from their staff position.`);
 
             const safeDmResponse = await this.dhs.safeDm(
                 command.author,
@@ -420,7 +623,7 @@ export abstract class TransactionsCommand {
                 }
             };
 
-            // Only let command author confirm the release
+            // Only let command author confirm the discharge
             const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
 
             confirmationCollector.add(confirmationFunc, {
@@ -434,7 +637,7 @@ export abstract class TransactionsCommand {
 
             confirmationCollector.finally(async () => {
                 if (isConfirmed) {
-                    await this.fss.removePlayerFromFranchiseStaff(releasee, offerer.team);
+                    await this.fss.removePlayerFromFranchiseStaff(dischargee, team);
                     confirmationMessage.edit(confirmedEmbed);
                 } else {
                     confirmationMessage.edit(timedOutEmbed);
@@ -475,78 +678,96 @@ export abstract class TransactionsCommand {
         */
 
         // Parse all the needed args using helper functions
-        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
+        const [author, team, signee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Offer Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Offer Failed", "I couldn't figure out which team you're on.")
+            );
+            return;
+        }
         if (!signee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you're trying to offer a position.")
+                await this.des.getGenericEmbed("Offer Failed", "I couldn't figure out who you're trying to offer.")
             );
             return;
         }
 
-        const offer = await this.transactionService.makeOffer(offerer, signee, offerer.team);
-        if (offer.deniedReason) {
-            await this.dmOffererDenied(offer, signee);
-        }
-        else {
-            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Offer", `Please confirm you wish to offer <@${signee.discordId}> a ${signee.league} Active Roster position, or cancel if you don't.`, signee.league);
-            const timedOutEmbed = await this.des.getGenericEmbed("Offer Timed Out", "Confirmation timed out, please use `!offer` again.", signee.league);
-            const cancelledEmbed = await this.des.getGenericEmbed("Offer Cancelled", `Your Active Roster offer to <@${signee.discordId} has been cancelled.`, signee.league);
-            const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Received", `<@${signee.discordId}> has received your Active Roster offer.`, signee.league);
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Offer", `Please confirm you wish to offer <@${signee.discordId}> a ${signee.league} Active Roster position, or cancel if you don't.`, signee.league);
+        const timedOutEmbed = await this.des.getGenericEmbed("Offer Timed Out", "Confirmation timed out, please use `!offer` again.", signee.league);
+        const cancelledEmbed = await this.des.getGenericEmbed("Offer Cancelled", `Your Active Roster offer to <@${signee.discordId} has been cancelled.`, signee.league);
+        const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Received", `<@${signee.discordId}> has received your Active Roster offer.`, signee.league);
 
-            const safeDmResponse = await this.dhs.safeDm(
-                command.author,
-                confirmationEmbed
-            );
-            if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
-            const confirmationMessage = safeDmResponse.message;
+        const safeDmResponse = await this.dhs.safeDm(
+            command.author,
+            confirmationEmbed
+        );
+        if (!safeDmResponse.success || !safeDmResponse.message) throw new Error(`Could not send confirmation safeDm to ${command.author} when trying to revoke an offer.`);
+        const confirmationMessage = safeDmResponse.message;
 
-            const confirmationCollector = new MultiMessageCollectorHelper(command);
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
 
-            let isConfirmed = false;
-            const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                switch (reaction.emoji.name) {
-                    case Unicode.CHECKMARK_GREEN:
-                        isConfirmed = true;
-                        return [CollectorHelperExitStatus.SUCCESS];
-                    case Unicode.CANCEL:
-                        confirmationMessage.edit(cancelledEmbed);
-                        return [CollectorHelperExitStatus.SUCCESS];
-                    default:
-                        return [CollectorHelperExitStatus.WAIT];
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.CANCEL:
+                    confirmationMessage.edit(cancelledEmbed);
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+
+        // Only let command author confirm the offer
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: 30 * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                const offer = await this.transactionService.makeOffer(author, signee, team);
+                if (offer.deniedReason) {
+                    await this.dmOffererDenied(offer, signee);
                 }
-            };
-
-            // Only let command author confirm the release
-            const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
-
-            confirmationCollector.add(confirmationFunc, {
-                collectorType: CollectorType.REACTION,
-                collectorTarget: confirmationMessage,
-                timeout: 30 * 1000,
-                filter: filterFunc
-            }, {
-                resetTimerOnWait: true
-            });
-
-            confirmationCollector.finally(async () => {
-                if (isConfirmed) {
+                else {
                     await this.dmOfferReceived(offer, signee);
                     confirmationMessage.edit(confirmedEmbed);
-                } else {
-                    await this.transactionService.clearOffer(signee, offer.id);
-                    confirmationMessage.edit(timedOutEmbed);
                 }
+            } else {
+                confirmationMessage.edit(timedOutEmbed);
+            }
+        });
+
+        confirmationCollector.start();
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN)
+            .then(() => {
+                confirmationMessage.react(Unicode.CANCEL);
             });
-
-            confirmationCollector.start();
-
-            confirmationMessage.react(Unicode.CHECKMARK_GREEN)
-                .then(() => {
-                    confirmationMessage.react(Unicode.CANCEL);
-                });
-        }
     }
 
     @Command("release :mention")
@@ -570,10 +791,21 @@ export abstract class TransactionsCommand {
         Release a player.
         */
 
-        const author = await this.ps.getPlayerByDiscordId(command.author.id);
-        const team = await this.ts.getTeamByDiscordId(command.author.id);
-        const releasee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
-        
+        // Parse all the needed args using helper functions
+        const [author, team, releasee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Release Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
         if (!releasee) {
             await this.dhs.safeDm(
                 command.author,
@@ -695,24 +927,43 @@ export abstract class TransactionsCommand {
     })
     @MLECommand()
     async revoke(command: CommandMessage): Promise<void> {
+        /*
+        Revoke an offer.
+        */
+
         // Parse all the needed args using helper functions
-        const offerer = await this.ps.getPlayerByDiscordId(command.author.id, true);
-        const signee = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]);
-        if (!signee) {
+        const [author, team, revokee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention.")
+                await this.des.getGenericEmbed("Revokation Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!revokee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Revokation Failed", "I couldn't figure out who you're trying to offer.")
             );
             return;
         }
 
-        const offer = await this.transactionService.getOfferByTeam(signee, offerer.team);
-        if (offer) {
-            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Revokation", `Please confirm you wish to revoke your open offer <@${signee.discordId}>, or cancel if you don't.`, signee.league);
-            const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", "Confirmation timed out, please use `!revoke` again.", signee.league);
-            const cancelledEmbed = await this.des.getGenericEmbed("Revokation Cancelled", `Your Active Roster offer to <@${signee.discordId} remains open.`, signee.league);
-            const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${signee.discordId}>.`, signee.league);
-            
+        const offer = await this.transactionService.getOfferByTeam(revokee, team);
+        if (!offer) {
+            await this.dmOfferNotFound(command, revokee);
+        }
+        else {
+            const confirmationEmbed = await this.des.getGenericEmbed("Confirm Revokation", `Please confirm you wish to revoke your open offer <@${revokee.discordId}>, or cancel if you don't.`, revokee.league);
+            const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", "Confirmation timed out, please use `!revoke` again.", revokee.league);
+            const cancelledEmbed = await this.des.getGenericEmbed("Revokation Cancelled", `Your Active Roster offer to <@${revokee.discordId} remains open.`, revokee.league);
+            const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${revokee.discordId}>.`, revokee.league);
+
             const safeDmResponse = await this.dhs.safeDm(
                 command.author,
                 confirmationEmbed
@@ -736,7 +987,7 @@ export abstract class TransactionsCommand {
                 }
             };
 
-            // Only let command author confirm the release
+            // Only let command author confirm the revokation
             const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
 
             confirmationCollector.add(confirmationFunc, {
@@ -750,8 +1001,8 @@ export abstract class TransactionsCommand {
 
             confirmationCollector.finally(async () => {
                 if (isConfirmed) {
-                    await this.transactionService.clearOffer(signee, offer.id);
-                    await this.dmSigneeOfferRevoked(offer, signee);
+                    await this.transactionService.clearOffer(revokee, offer.id);
+                    await this.dmSigneeOfferRevoked(offer, revokee);
                     confirmationMessage.edit(confirmedEmbed);
                 } else {
                     confirmationMessage.edit(timedOutEmbed);
@@ -764,9 +1015,6 @@ export abstract class TransactionsCommand {
                 .then(() => {
                     confirmationMessage.react(Unicode.CANCEL);
                 });
-        }
-        else {
-            await this.dmOfferNotFound(command, signee);
         }
     }
 
