@@ -22,14 +22,20 @@ import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalServic
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
 import {ScrimType} from "../../../models/db/Enums/ScrimType";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) scrimEmbedService: IScrimEmbedService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("q")
@@ -40,7 +46,10 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to set up a new scrim and enter the queue."
+        description: "Enter the scrim queue",
+        documentation: {
+            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+        }
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
@@ -68,33 +77,48 @@ export abstract class StartScrimCommand {
                 await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
                 return;
             } else {
-                await author.send(
-                    await this.des.getGenericEmbed(
-                        "You may only join one scrim at a time.",
-                        undefined,
-                        scrim.league
-                    )
-                );
+                await author.send(await this.des.getEmbed({
+                    title: "You may only join one scrim at a time.",
+                    desc: "Here are your current scrim's settings.",
+                    league: scrim.league,
+                    fields: [await this.scrimEmbedService.getFieldCurrentOptions(scrim)]
+                }));
                 return;
             }
         } else {
-            scrim = new ScrimInternal(player);
-            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-            if (settings) {
-                await this.scrimInternalService.applySettings(scrim, settings);
+            const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
+            if (!accounts.length) {
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "It appears you have not reported any accounts!",
+                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        player.league
+                    ));
+                return;
             }
-            await this.scrimStateService.start(scrim);
+            else {
+                scrim = new ScrimInternal(player);
+                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+                if (settings) {
+                    await this.scrimInternalService.applySettings(scrim, settings);
+                }
+                await this.scrimStateService.start(scrim);
+            }
         }
     }
 
     @Command("qr")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("qr", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to submit replays for your scrim.",
+        description: "Submit replays for a completed scrim",
+        documentation: {
+            verboseDescription: "Submit replays once you have completed a competitive scrim. Statistics will be extracted from the scrim and used to update your MLELO and scrim points, which affects eligibility."
+        }
     })
     @MLECommand()
     async queueReplays(command: CommandMessage): Promise<void> {
@@ -225,7 +249,7 @@ export abstract class StartScrimCommand {
         }).start();
     }
 
-    @Command("qReset")
+    @Command("qReset :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)

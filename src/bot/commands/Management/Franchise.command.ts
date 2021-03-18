@@ -418,7 +418,7 @@ export abstract class FranchiseCommand {
     )
     @Infos({
         authTier:AuthenticationTier.LO,
-        description:"Remove a captain",
+        description:"Remove a Captain",
         documentation: {
             verboseDescription: "Remove a Captain from a team",
             args: {

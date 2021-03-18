@@ -17,10 +17,10 @@ export abstract class WhoAmICommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
 
-    @Command("whoami")
+    @Command("mleid")
     @Guard(
         RequestContextGuard,
-        RateLimitGuard("whoami", 10),
+        RateLimitGuard("mleid", 10),
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
     )
     @Infos({
@@ -31,7 +31,7 @@ export abstract class WhoAmICommand {
         }
     })
     @MLECommand()
-    async whoami(command: CommandMessage): Promise<void> {
+    async mleid(command: CommandMessage): Promise<void> {
         try {
             const player = await this.playerService.getPlayerByDiscordId(command.author.id);
             await command.reply(`You are ${player.name} and your MLEID is ${player.mleid}. Your authentication level is ${await this.authService.getPermissionLevelByDiscordId(command.author.id)}`);

@@ -38,7 +38,10 @@ export abstract class ReplayUploadCommand {
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Uploads a Replay File. Takes channel it is posted in for context."
+        description: "Submit replays to report a match outcome",
+        documentation: {
+            verboseDescription: "Submit replays to report a match outcome. The match and team's involved will be taken from the channel you use the command in."
+        }
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {

@@ -1,8 +1,8 @@
-import {EntityData, MikroORM} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM} from "@mikro-orm/core";
 import {Player, PlayerCore} from "../../models/db/Player/Player.type";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {PlayerInput, PlayerQuery} from "../../models/db/Player/Player.inputs";
+import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {PubSubEngine} from "graphql-subscriptions";
 import {Platform} from "../../models/db/Enums/Platform";
 import {OrgTeam} from "../../models/db/Enums/OrgTeam";
@@ -22,7 +22,7 @@ export interface IPlayerService {
 
     getPlayerByName(name: string, populate?: Populate<Player>): Promise<Player>;
 
-    getPlayers(q: PlayerQuery, populate?: Populate<Player>): Promise<Array<Player>>;
+    getPlayers(q: FilterQuery<Player>, populate?: Populate<Player>): Promise<Array<Player>>;
 
     createPlayer(data: PlayerInput): Promise<Player>;
 
@@ -49,8 +49,8 @@ export class PlayerService implements IPlayerService {
         return this.orm.em.findOneOrFail(Player, {id}, {populate});
     }
 
-    async getPlayers(q: PlayerQuery, populate = false): Promise<Array<Player>> {
-        return this.orm.em.find(Player, Object.assign(q), {populate});
+    async getPlayers(q: FilterQuery<Player>, populate = false): Promise<Array<Player>> {
+        return this.orm.em.find(Player, q, {populate});
     }
 
     async createPlayer(data: PlayerInput): Promise<Player> {

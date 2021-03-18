@@ -20,8 +20,6 @@ import {IScrimManagerService} from "./ScrimManagerService";
 export interface IScrimEmbedService {
     getOptsFailedToDm(): Promise<IEmbedOpts>;
 
-
-
     getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     getOptsSetupConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
@@ -31,8 +29,6 @@ export interface IScrimEmbedService {
     prepMessageSetup(scrim: ScrimInternal, message: Message): Promise<void>;
 
     prepMessageSetupConfirm(message: Message): Promise<void>;
-
-
 
     getOptsQueuing(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -44,7 +40,7 @@ export interface IScrimEmbedService {
 
     prepMessageQueuingConfirmPings(message: Message): Promise<void>;
 
-
+    getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts>
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -53,6 +49,8 @@ export interface IScrimEmbedService {
     getOptsPendingReplayConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     prepMessagePendingReplayConfirm(message: Message): Promise<void>;
+
+    getOptsSavingReplays(scrim: ScrimInternal): Promise<IEmbedOpts>;
 }
 
 @injectable()
@@ -86,6 +84,8 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
+            fields.push(await this.getFieldLeagues());
+            fields.push({inline: true});
         }
 
         fields.push(await this.getFieldMode());
@@ -123,7 +123,19 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
     async prepMessageSetup(scrim: ScrimInternal, message: Message): Promise<void> {
         try {
-            for (const reaction of await this.getSetupReactions(scrim)) {
+            const leagueReacts = [
+                Unicode.LETTER_P,
+                Unicode.LETTER_M,
+                Unicode.LETTER_C,
+                Unicode.LETTER_A,
+                Unicode.LETTER_F
+            ];
+            const reactions = [...(await this.getSetupReactions(scrim))];
+            if (scrim.authorCanHost) {
+                reactions.push(...leagueReacts);
+            }
+
+            for (const reaction of reactions) {
                 await message.react(reaction);
             }
         } catch (e) {
@@ -202,11 +214,29 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldCanHost(): Promise<IFieldOpts> {
         return {
             name: `${Unicode.PERSON_SILHOUETTE} - Host a Scrim`,
-            text: "Host this scrim without playing in it. Useful for try outs."
+            text: "Host this scrim without playing in it. Useful for try outs.",
+            inline: true
         };
     }
 
-    private async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+    private async getFieldLeagues(): Promise<IFieldOpts> {
+        const title = "Leagues";
+        const text = [
+            `${Unicode.LETTER_P} Premier`,
+            `${Unicode.LETTER_M} Master`,
+            `${Unicode.LETTER_C} Champion`,
+            `${Unicode.LETTER_A} Academy`,
+            `${Unicode.LETTER_F} Foundation`,
+        ];
+
+        return {
+            name: title,
+            text: text.join("\n"),
+            inline: true
+        };
+    }
+
+    async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
         const title = "Current Settings";
         const text =
             `\`Mode    :\` **${modeToString(scrim.mode)}**
@@ -466,6 +496,18 @@ export class ScrimEmbedService implements IScrimEmbedService {
         }
         return;
     }
+
+
+
+    async getOptsSavingReplays(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        return {
+            title: "Attempting to save your scrim...",
+            desc: "I am now attempting to save your scrim internally. This process may take upwards of a few minutes, thank you for your patience.\nIf more than 5 minutes pass in this state, please contact a developer.",
+            league: scrim.league
+        };
+    }
+
+
 
     private async getReactionsPendingReplayConfirm(): Promise<Array<string>> {
         return [`${Unicode.CHECKMARK_GREEN}`, `${Unicode.CANCEL}`];

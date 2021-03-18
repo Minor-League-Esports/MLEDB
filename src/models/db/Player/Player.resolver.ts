@@ -9,6 +9,7 @@ import {OrgTeam} from "../Enums/OrgTeam";
 import {AuthenticationTier} from "../Enums/AuthenticationTier";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
+import {FilterQuery} from "@mikro-orm/core";
 
 @Resolver(() => PlayerCore)
 export class PlayerCoreResolver {
@@ -54,7 +55,7 @@ export class PlayerResolver extends PlayerCoreResolver {
 
     @Query(() => [Player])
     async players(@Arg("q") q: PlayerQuery): Promise<Array<Player>> {
-        return this.playerService.getPlayers(q, true);
+        return this.playerService.getPlayers(q as FilterQuery<Player>, true);
     }
 
     @Query(() => AuthenticationTier)
