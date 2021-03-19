@@ -32,7 +32,7 @@ export interface IScrimEmbedService {
 
     getOptsQueuing(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
-    getOptsQueuingWithTitle(scrim: ScrimInternal, title: string): Promise<IEmbedOpts>;
+    getOptsQueuingWithTitle(scrim: ScrimInternal, title: string, desc?: string): Promise<IEmbedOpts>;
 
     getOptsQueuingConfirmPings(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -331,9 +331,10 @@ export class ScrimEmbedService implements IScrimEmbedService {
         };
     }
 
-    async getOptsQueuingWithTitle(scrim: ScrimInternal, title: string): Promise<IEmbedOpts> {
+    async getOptsQueuingWithTitle(scrim: ScrimInternal, title: string, desc?: string): Promise<IEmbedOpts> {
         return {
             title: title,
+            desc: desc || undefined,
             fields: [await this.getFieldQueuingOptions(scrim)],
             league: scrim.league
         };

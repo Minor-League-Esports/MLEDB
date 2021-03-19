@@ -244,10 +244,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     return await this.sis.clearCollected(scrim);
                 }
 
+                const msgUrl = await this.sis.getQueueMessage(scrim);
                 const safeDm = await this.dhs.safeDm(
                     collected.user,
                     await this.des.getEmbed(
-                        await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                        await this.ses.getOptsQueuingWithTitle(
+                            scrim,
+                            "You have joined this scrim.",
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\nYour scrim message -> ${msgUrl?.url}` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),
@@ -459,6 +463,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             
             const safeDmPromises: Array<Promise<SafeDmResponse>> = [];
 
+            const msgUrl = await this.sis.getQueueMessage(scrim);
             for (const col of collected) {
                 if (!col.emoji || !col.user) {
                     continue;
@@ -468,7 +473,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     this.dhs.safeDm(
                         col.user,
                         await this.des.getEmbed(
-                            await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                            await this.ses.getOptsQueuingWithTitle(
+                                scrim,
+                                "You have joined this scrim.",
+                                `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\nYour scrim message -> ${msgUrl?.url}` : ""}`)
                         ),
                         {
                             channel: await this.scs.getScrimChannel(scrim.league),
