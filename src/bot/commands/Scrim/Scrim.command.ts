@@ -25,6 +25,7 @@ import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -91,7 +92,7 @@ export abstract class StartScrimCommand {
                 await this.dhs.safeDm(command.author,
                     await this.des.getGenericEmbed(
                         "It appears you have not reported any accounts!",
-                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        `Rocket League is more fun with accounts. Please report your accounts using \`${BotPrefixes.EMILIO}addaccount\`.`,
                         player.league
                     ));
                 return;
