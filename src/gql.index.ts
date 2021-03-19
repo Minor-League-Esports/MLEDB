@@ -43,7 +43,19 @@ class MLEGQLServer {
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
 
-        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(false, true), "SQL Update Script");
+        const createSchema = await schemaGenerator.getCreateSchemaSQL(false);
+        const chunks = createSchema.split(/\n\n/).reduce<string[]>((c,v)=>{
+            if(!c.length || c[c.length-1].length + v.length > 2000) {
+                c.push(v + "\n");
+                return c;
+            } else {
+                c[c.length-1] = c[c.length-1] + "\n" + v;
+            }
+            return c;
+        }, []);
+        for(const chunk of chunks) {
+            await this.dls.log(chunk, "SQL Create Script");
+        }
 
         const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(

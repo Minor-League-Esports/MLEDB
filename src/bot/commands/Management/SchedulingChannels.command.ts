@@ -110,9 +110,9 @@ export abstract class SchedulingCommand {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Deletes scheduling channels",
+        description: "Delete scheduling channels",
         documentation: {
-            verboseDescription: "Deletes scheduling channels",
+            verboseDescription: "Delete scheduling channels",
             args: {
                 season: "The season for which to delete schedling channels"
             }

@@ -22,16 +22,19 @@ export abstract class SuspendPlayerCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
 
-    @Command("suspend :mleid")
-    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.LO))
+    @Command("suspend :mleid :datetime")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
     @Infos({
         authTier: AuthenticationTier.LO,
         description: "Move a player to RFA until the specified date",
         documentation: {
-            verboseDescription: "Move a player to RFA until 12:00pm ET on the specified date",
+            verboseDescription: "Move a player to RFA until the specified date",
             args: {
-                mleid: "The player to suspend"
-                // TODO the date is parsed out of the command using message.content. An argument should be added here to make its usage more clear
+                mleid: "The player to suspend",
+                datetime: "The date/time when they should be un-suspended; this argument has no specific format, whatever you type will be parsed behind the scenes"
             }
         }
     })

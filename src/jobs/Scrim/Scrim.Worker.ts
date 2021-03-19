@@ -39,6 +39,7 @@ class ScrimWorker extends BaseWorker {
             throw new Error(`${job.name} Scrim state not found`);
         }
 
+        await this.sis.setLogTitle(scrim, await this.logTitle(job));
         return await jobHandler.bind(this.sss)(scrim);
     }
 

@@ -18,6 +18,10 @@ export interface IFranchiseStaffService {
 
     getCaptains(team: Team): Promise<Array<Player>>;
 
+    getModeByAgm(player: Player): Promise<Mode | undefined>;
+
+    getLeagueByCaptain(player: Player): Promise<League | undefined>;
+
     getPositionsByPlayer(team: Team, player: Player): Promise<Array<FranchiseStaff>>;
     
     getFranchiseStaffMap(team: Team): Promise<FranchiseStaffMap>;
@@ -70,6 +74,24 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             if (premierTeamToCaptain?.player) captains.push(premierTeamToCaptain.player);
         }
         return captains;
+    }
+
+    async getModeByAgm(player: Player): Promise<Mode | undefined> {
+        if (player.id === player.team.doublesAssistantGeneralManager?.id) {
+            return Mode.DOUBLES;
+        }
+        if (player.id === player.team.standardAssistantGeneralManager?.id) {
+            return Mode.STANDARD;
+        }
+    }
+
+    async getLeagueByCaptain(player: Player): Promise<League | undefined> {
+        for (const league of [League.PREMIER, League.MASTER, League.CHAMPION, League.ACADEMY, League.FOUNDATION]) {
+            const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(player.team.name, League.FOUNDATION).catch(() => undefined);
+            if (captain && captain.id === player.id) {
+                return league;
+            }
+        }
     }
 
     async getPositionsByPlayer(team: Team, player: Player): Promise<Array<FranchiseStaff>> {

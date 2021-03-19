@@ -8,6 +8,7 @@ import {lazyInject} from "../../../services/inversify.config";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
 
 
 export class GetPlayerSalary {
@@ -29,14 +30,18 @@ export class GetPlayerSalary {
 
     // TODO: At some point, write a notnull argument guard
 
-    @Command("PlayerSalary :mleid")
+    @Command("playerSalary :mleid")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("playerSalary", 10),
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Get Salary for a given MLEID"
+        description: "Get the salary of a player in MLE",
+        args: {
+            mleid: "The MLEID of the player to check"
+        }
     })
     @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {

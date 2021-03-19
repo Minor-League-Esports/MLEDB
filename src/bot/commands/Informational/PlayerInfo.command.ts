@@ -38,7 +38,7 @@ export abstract class PlayerInfoCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Shows your salary card and basic information",
         documentation: {
-            verboseDescription: "Shows your salary information including MLE Name, League, Team, Salary, Peak MMR, MLEID, and Team Role"
+            verboseDescription: "Shows your salary information including MLE Name, MLEID, League, Team, Salary, Scrim Points, and Eligibility"
         }
     })
     @MLECommand()
@@ -62,7 +62,7 @@ export abstract class PlayerInfoCommand {
         authTier: AuthenticationTier.LO,
         description: "Shows a player's salary card and information",
         documentation: {
-            verboseDescription: "Shows a player's salary information including their MLE Name, League, Team, Salary, Peak MMR, and Team Role",
+            verboseDescription: "Shows a player's salary information including MLE Name, MLEID, League, Team, Salary, Scrim Points, and Eligibility",
             args: {
                 identification: "The player to see information for; can either be their MLEID, or an @ mention"
             }

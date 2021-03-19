@@ -8,20 +8,22 @@ import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
 
 export abstract class TeamAvgSalCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
 
-    @Command("TeamAvgSalary :team :league") // TeamAvgSalary is what will be called in discord, team is just a descriptor of a parameter
+    @Command("teamAvgSalary :team :league")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("teamAvgSalary", 10),
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
     )
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Get the average salary for a team",
         documentation: {
-            verboseDescription: "Get the average salary of all players on a team",
+            verboseDescription: "Get the average of the salary of all players on a team",
             args: {
                 team: "The team to get the average salary for",
                 league: "The league within that team to get the average salary for (optional)"

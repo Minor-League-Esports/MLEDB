@@ -1,4 +1,6 @@
 import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
+import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
+import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
 import {EloDbService, IEloDbService} from "./Elo/EloDbService";
 import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";
@@ -40,7 +42,6 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../factories/IORedisFactory";
-import {ITeamManagementService, TeamManagementService} from "./Team/TeamManagementService";
 import {IPsyonixService, PsyonixService} from "./Psyonix/PsyonixService";
 import {Client} from "@typeit/discord";
 import {getDiscordClient} from "../factories/DiscordClientFactory";
@@ -69,11 +70,14 @@ export const myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
 export const initInversify = async (withBot = false): Promise<Container> => {
+    console.log("initInversify - START");
 
     if (initialized) return myContainer;
 
 
     // Service bindings
+    myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
+    myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
     myContainer.bind<ITransactionUpdateService>(TYPES.TransactionUpdateService).to(TransactionUpdateService);
     myContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbService);
     myContainer.bind<IEloService>(TYPES.EloService).to(EloService);
@@ -89,7 +93,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
-    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
@@ -154,6 +157,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("Done.");
+    console.log("initInversify - COMPLETE");
     return myContainer;
 };

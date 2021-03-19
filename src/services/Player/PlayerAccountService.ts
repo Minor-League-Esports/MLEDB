@@ -80,7 +80,8 @@ export class PlayerAccountService implements IPlayerAccountService {
         const playerAccount = new PlayerAccount(input);
 
         // For non-Steam accounts, try to get account from Psyonix to confirm capitalization for console players
-        if (playerAccount.platform != Platform.STEAM) {
+        // Don't do this for Epic accounts, since we need their platformId to be the Epic ID
+        if (![Platform.STEAM, Platform.EPIC].includes(playerAccount.platform)) {
             const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(playerAccount.platform, [playerAccount]);
             console.log("Response: ", psyonixApiResponse);
             if (!psyonixApiResponse.users.length) {

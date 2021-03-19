@@ -15,7 +15,7 @@ export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
 
-    getTeamByDiscordId(discordId: string): Promise<Team>;
+    getTeamByDiscordId(discordId: string, populate?: Populate<Team>): Promise<Team>;
 
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
 
@@ -51,9 +51,9 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByDiscordId(discordId: string): Promise<Team> {
+    async getTeamByDiscordId(discordId: string, populate = false): Promise<Team> {
         const player = await this.playerService.getPlayerByDiscordId(discordId, ["team"]);
-        return player.team;
+        return this.getTeamByName(player.team.name, populate);
     }
 
     async getTeamByName(teamName: string, populate = false): Promise<Team> {

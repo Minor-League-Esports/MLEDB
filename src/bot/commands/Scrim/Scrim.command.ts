@@ -14,23 +14,28 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,
-    CollectorType,
     MultiMessageCollectorHelper
 } from "../../helpers/CollectorHelpers";
 import {Message} from "discord.js";
 import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
-import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
+import {ScrimType} from "../../../models/db/Enums/ScrimType";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) scrimEmbedService: IScrimEmbedService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("q")
@@ -41,7 +46,10 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to set up a new scrim and enter the queue."
+        description: "Enter the scrim queue",
+        documentation: {
+            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+        }
     })
     @MLECommand()
     async queue(command: CommandMessage): Promise<void> {
@@ -68,36 +76,49 @@ export abstract class StartScrimCommand {
                 await this.scrimInternalService.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
                 await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
                 return;
-            }
-            else {
-                await author.send(
-                    await this.des.getGenericEmbed(
-                        "You may only join one scrim at a time.",
-                        undefined,
-                        scrim.league
-                    )
-                );
+            } else {
+                await author.send(await this.des.getEmbed({
+                    title: "You may only join one scrim at a time.",
+                    desc: "Here are your current scrim's settings.",
+                    league: scrim.league,
+                    fields: [await this.scrimEmbedService.getFieldCurrentOptions(scrim)]
+                }));
                 return;
             }
-        }
-        else { 
-            scrim = new ScrimInternal(player);
-            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-            if (settings) {
-                await this.scrimInternalService.applySettings(scrim, settings);
+        } else {
+            const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
+            if (!accounts.length) {
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "It appears you have not reported any accounts!",
+                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        player.league
+                    ));
+                return;
             }
-            await this.scrimStateService.start(scrim);
+            else {
+                scrim = new ScrimInternal(player);
+                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+                if (settings) {
+                    await this.scrimInternalService.applySettings(scrim, settings);
+                }
+                await this.scrimStateService.start(scrim);
+            }
         }
     }
 
     @Command("qr")
     @Guard(
         RequestContextGuard,
+        RateLimitGuard("qr", 10),
         AuthenticationGuard(AuthenticationTier.PLAYER)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Open a thread to submit replays for your scrim.",
+        description: "Submit replays for a completed scrim",
+        documentation: {
+            verboseDescription: "Submit replays once you have completed a competitive scrim. Statistics will be extracted from the scrim and used to update your MLELO and scrim points, which affects eligibility."
+        }
     })
     @MLECommand()
     async queueReplays(command: CommandMessage): Promise<void> {
@@ -117,7 +138,7 @@ export abstract class StartScrimCommand {
         switch (scrim.state) {
             case ScrimState.AWAITING_REPLAYS:
                 break;
-            
+
             case ScrimState.CHECK_REPLAYS:
             case ScrimState.COLLECT_REPLAYS:
             case ScrimState.CONFIRM_REPLAYS:
@@ -139,7 +160,7 @@ export abstract class StartScrimCommand {
                     )
                 );
                 return;
-            
+
             default:
                 await author.send(
                     await this.des.getGenericEmbed(
@@ -153,54 +174,10 @@ export abstract class StartScrimCommand {
 
         await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
 
-        if (scrim.scrimType === ScrimType.BEST_OF) { 
-            const embed = await this.des.getGenericEmbed(
-                "How many replays are you about to submit?",
-                `Please say any number from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`,
-                scrim.league
-            );
-            const numGamesMessage = await author.send(embed);
-            const collector = new MultiMessageCollectorHelper(numGamesMessage);
-            collector.add(async (msg: Message) => { 
-                const number = Number(msg.content);
-                if (msg.deletable) { 
-                    msg.delete();
-                }
-
-                if (isNaN(number)) {
-                    await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", "I couldn't figure out what number you said.", scrim.league));
-                }
-                else if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
-                    await author.send(await this.des.getGenericEmbed("Replay submission cancelled.", `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.`, scrim.league));
-                }
-                else { 
-                    await this.scrimInternalService.setExpectedReplayCount(scrim, number);
-                }
-
-                return [CollectorHelperExitStatus.SUCCESS];
-            }, {
-                collectorType: CollectorType.MESSAGE,
-                filter: (m: Message) => m.author.id === player.discordId,
-                timeout: 90000, // 90 seconds
-                max: 1
-            });
-            collector.finally(async () => {
-                if (numGamesMessage.deletable) { 
-                    await numGamesMessage.delete();
-                }
-            });
-            await collector.start();
-
-            if (!scrim.expectedReplayCount) {
-                await this.scrimStateService.queueJob(scrim, ScrimState.AWAITING_REPLAYS);
-                return;
-            }
-        }
-
         const replayMessage = await author.send(
             await this.des.getGenericEmbed(
                 "Please post your replays.",
-                "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, I will try to download and parse the replays.\nI will DM you again once the replays are ready for verification.",
+                "Once you have posted all the replays, I will start reacting one by one as I upload them.\nOnce I have reacted to every replay, please let me know to go on by saying `continue`.",
                 scrim.league
             )
         );
@@ -211,23 +188,29 @@ export abstract class StartScrimCommand {
         const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
         const expectedScrimNum = await this.scrimInternalService.getNumReplays(scrim);
         await new MultiMessageCollectorHelper(replayMessage).add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
-            if(message.content === "continue") {
-                if(uploadDataPromises.length === expectedScrimNum) {
-                    return [CollectorHelperExitStatus.SUCCESS];
-                } else {
-                    const remaining = uploadDataPromises.length - expectedScrimNum;
-                    if(remaining === 1) {
-                        return [CollectorHelperExitStatus.WAIT, "Please upload 1 more replay!"];
-                    } else {
-                        return [CollectorHelperExitStatus.WAIT, `Please upload ${remaining} more replays!`];
-                    }
+            if (message.content === "continue") {
+                const number = uploadDataPromises.length;
+                await this.scrimInternalService.setExpectedReplayCount(scrim,number);
+                switch(scrim.scrimType){
+                    case ScrimType.ROUND_ROBIN:
+                        if(number !== scrim.numGames){
+                            scrim.resetReplaysReason = `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`;
+                            return [CollectorHelperExitStatus.DIE];
+                        }else{
+                            return [CollectorHelperExitStatus.SUCCESS];
+                        }
+                    case ScrimType.BEST_OF:
+                        if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
+                            scrim.resetReplaysReason = `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
+                            return [CollectorHelperExitStatus.DIE];
+                        }else{
+                            return [CollectorHelperExitStatus.SUCCESS];
+                        }
                 }
             }
-
-            if(uploadDataPromises.length === expectedScrimNum) {
-                return [CollectorHelperExitStatus.WAIT, "You have uploaded enough replays, if I have reacted to the correct ones, say `continue`, otherwise, say `cancel` to start over"];
+            if (uploadDataPromises.length === scrim.numGames){
+                return [CollectorHelperExitStatus.WAIT, "You have reached the maximum amount of replays allotted for this submission. Please say `continue`"];
             }
-
             if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
                 const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
                 for (const attachment of message.attachments.values()) {
@@ -240,14 +223,10 @@ export abstract class StartScrimCommand {
                         await message.react("✅");
                     }
 
-                    if(uploadDataPromises.length === expectedScrimNum) {
-                        return [CollectorHelperExitStatus.WAIT, "You have uploaded enough replays, if I have reacted to the correct ones, say `continue`, otherwise, say `cancel` to start over"];
-                    }
-
                     return [CollectorHelperExitStatus.WAIT];
                 }
             }
-            return [CollectorHelperExitStatus.FAIL, "Please attach a file!"];
+            return [CollectorHelperExitStatus.FAIL, "Please attach a valid replay file."];
         }, {
             timeout: 90000,
             filter: (arg0: Message) => {
@@ -270,7 +249,7 @@ export abstract class StartScrimCommand {
         }).start();
     }
 
-    @Command("qReset")
+    @Command("qReset :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -282,12 +261,12 @@ export abstract class StartScrimCommand {
     @MLECommand()
     async queueReset(command: CommandMessage): Promise<void> {
         const member = command.mentions.users?.first();
-        if (!member) { 
+        if (!member) {
             await command.reply("You must ping someone.");
             return;
         }
         const player = await this.playerService.getPlayerByDiscordId(member.id, true);
-        if (!player) { 
+        if (!player) {
             await command.reply("Player not found.");
             return;
         }
