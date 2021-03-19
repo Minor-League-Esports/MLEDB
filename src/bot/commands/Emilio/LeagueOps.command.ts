@@ -183,4 +183,16 @@ export abstract class LeagueOpsCommand {
     async zb(command: CommandMessage): Promise<void> {
         command.channel.send("https://tinyurl.com/rmblmv8");
     }
+
+    @Command("soviet")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("lo:sov", 5)
+    )
+    @Infos({
+        authTier:AuthenticationTier.ADMIN
+    })
+    async sov(command: CommandMessage): Promise<void> {
+        command.reply("***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* https://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png");
+    }
 }
