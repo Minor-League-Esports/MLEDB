@@ -6,7 +6,6 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {Team} from "discord.js";
 
 
 export interface LeagueMetaInfo {
@@ -38,9 +37,9 @@ export interface IBrandingService {
 
     toLeagueEmoji(league: League): Promise<LeagueEmoji>;
 
-    getTeamBranding(teamName: string): Promise<TeamBranding>;
+    getTeamBranding(teamName: string): Promise<TeamBranding | undefined>;
 
-    getEmoji(team: Team): Promise<string>;
+    getEmoji(teamName: string): Promise<string>;
 }
 
 @injectable()
@@ -253,17 +252,22 @@ export class BrandingService implements IBrandingService {
      * Team Emojis in Emoji.ts
      * @param input
      */
-    async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding> {
+    async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
         console.trace();
-        return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
+
+        if (!["RFA", "FA", "Waivers"].includes(teamName)) {
+            return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
+        }        
     }
 
-    async getEmoji(team: Team): Promise<string> {
-        console.log(team);
-        if (!["RFA", "FA", "Waivers"].includes(team.name)) {
-            return (await this.getTeamBranding(team.name)).discordEmojiId;
-        } else {
-            return Unicode.MONEY_WITH_WINGS;
+    async getEmoji(teamName: string): Promise<string> {
+        let str: string = Unicode.MONEY_WITH_WINGS;
+        if (!["RFA", "FA", "Waivers"].includes(teamName)) {
+            const tB = await this.getTeamBranding(teamName);
+            if (tB && tB.discordEmojiId) {
+                str = tB.discordEmojiId;
+            }
         }
+        return str;
     }
 }
