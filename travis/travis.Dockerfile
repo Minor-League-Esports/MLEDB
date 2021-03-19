@@ -12,7 +12,6 @@ RUN    npm i --no-progress yarn \
     && yarn cache clean
 
 # aws-sdk is fucking huge, we literally just need s3
-RUN cd /app/node_modules/@aws-sdk && rm -r $(ls | grep -v s3)
 # RUN npm run build
 
 FROM node:erbium-alpine AS APP_IMAGE
