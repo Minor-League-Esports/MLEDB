@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property,EntityData} from "@mikro-orm/core";
+import {Entity, ManyToOne, PrimaryKey, Property, EntityData} from "@mikro-orm/core";
 import { PlayerAccount } from "../PlayerAccount/PlayerAccount.type";
 
 @Entity()

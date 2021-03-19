@@ -121,10 +121,8 @@ export class EligibilityService implements IEligibilityService {
         const lastEligibleScrimDate = eds[lastScrimIndex].created_at;
 
         const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
-        
-        const options = {month:"2-digit", day: "2-digit", year: "2-digit"};
 
-        return lapseDate.toLocaleDateString("en-US",options);
+        return lapseDate.toLocaleDateString("en-US", {month:"2-digit", day: "2-digit", year: "2-digit"});
     }
     
     // TODO: implement this

@@ -41,7 +41,6 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../factories/IORedisFactory";
-import {ITeamManagementService, TeamManagementService} from "./Team/TeamManagementService";
 import {IPsyonixService, PsyonixService} from "./Psyonix/PsyonixService";
 import {Client} from "@typeit/discord";
 import {getDiscordClient} from "../factories/DiscordClientFactory";
@@ -91,7 +90,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
-    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
