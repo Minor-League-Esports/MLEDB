@@ -263,7 +263,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async resolveCaptainLeague(team: Team, player: Player): Promise<League | undefined> {
-        const ttcs = await this.teamToCaptainService.getTeamToCaptains({team: team.name});
+        const ttcs = await this.teamToCaptainService.getTeamToCaptains({team: {name: team.name}});
         return ttcs.find(e => e.player?.id === player.id)?.league;
     }
 
