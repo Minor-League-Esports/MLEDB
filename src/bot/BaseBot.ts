@@ -3,9 +3,22 @@ import {PlayerInput} from "../models/db/Player/Player.inputs";
 import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
 import {IPlayerService} from "../services/Player/PlayerService";
+import {ActivityType} from "discord.js";
 
 export abstract class BaseBot {
-    @lazyInject(TYPES.PlayerService) playerService:IPlayerService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+
+    status: {
+        name: string,
+        type: ActivityType
+    };
+
+    constructor() {
+        this.status = {
+            name: "Pocket League",
+            type: "PLAYING"
+        };
+    }
 
     @On("guildMemberRemove")
     async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">): Promise<void> {
