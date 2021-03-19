@@ -28,4 +28,4 @@ FROM $BASE_IMAGE AS GQL_IMAGE
 CMD node ./dist/gql.index.js
 
 FROM $BASE_IMAGE AS WORKER_IMAGE
-CMD node ./dist/bot.index.js
+CMD node ./dist/worker.index.js
