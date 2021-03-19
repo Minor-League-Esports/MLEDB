@@ -8,6 +8,13 @@ export enum League {
     PREMIER = "PREMIER",
     UNKNOWN = "UNKNOWN"
 }
+export const LeagueOrdinals = [
+    League.PREMIER,
+    League.MASTER,
+    League.CHAMPION,
+    League.ACADEMY,
+    League.FOUNDATION
+];
 
 @InputType()
 export class LeagueInput {

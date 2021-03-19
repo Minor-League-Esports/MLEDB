@@ -1,5 +1,7 @@
 export const TYPES = {
     // Services
+    DateTimeService: Symbol.for("DateTimeService"),
+    EloWorkerService: Symbol.for("EloWorkerService"),
     EloDbService: Symbol.for("EloDbService"),
     EloService: Symbol.for("EloService"),
     PlatformService: Symbol.for("PlatformService"),
@@ -14,7 +16,6 @@ export const TYPES = {
     HelpCommandService: Symbol.for("HelpCommandService"),
     BrandingService: Symbol.for("BrandingService"),
     TeamToCaptainService: Symbol.for("TeamToCaptainService"),
-    TeamManagementService: Symbol.for("TeamManagementService"),
     ChannelMapService: Symbol.for("ChannelMapService"),
     GuidService: Symbol.for("GuidService"),
     FileStorageService: Symbol.for("FileStorageService"),

@@ -5,6 +5,7 @@ import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
 import {ITeamToCaptainService} from "../../../services/TeamToCaptain/TeamToCaptainService";
 import {GraphQLError} from "graphql";
+import {FilterQuery} from "@mikro-orm/core";
 
 
 @Resolver(() => TeamToCaptain)
@@ -28,7 +29,7 @@ export class TeamToCaptainResolver {
 
     @Query(() => [TeamToCaptain])
     async teamToCaptains(@Arg("q") q: TeamToCaptainQuery): Promise<Array<TeamToCaptain>> {
-        return this.teamToCaptainService.getTeamToCaptains(q, true);
+        return this.teamToCaptainService.getTeamToCaptains(q as FilterQuery<TeamToCaptain>, true);
 
     }
 

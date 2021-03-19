@@ -10,15 +10,16 @@ import {IScrimStateService} from "../ScrimStateService";
 import {Snowflake} from "discord.js";
 import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IScrimEmbedService} from "../ScrimEmbedService";
 
 class CheckReplaysScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
 
     checkReplays = async (scrim: ScrimInternal): Promise<void> => {
@@ -114,6 +115,8 @@ class CheckReplaysScrimState {
         // Otherwise, start the replay process over again.
         if (scrim.hasConfirmed.length) {
             await this.sis.clearCollectConfirmationFrom(scrim);
+            await (await this.discordClient.users.fetch(scrim.submitterDiscordId as Snowflake))
+                ?.send(await this.des.getEmbed(await this.ses.getOptsSavingReplays(scrim)));
             await this.sss.queueJob(scrim, ScrimState.SAVE_SCRIM);
             return;
         } else {

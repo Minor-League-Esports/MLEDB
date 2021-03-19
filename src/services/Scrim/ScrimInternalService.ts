@@ -23,6 +23,8 @@ import {ScrimSettings} from "../../models/internal/Scrim/ScrimSettings";
 
 export interface IScrimInternalService {
 
+    setLogTitle(scrim: ScrimInternal, title: string): Promise<boolean>;
+
     getLogString(scrim: ScrimInternal): Promise<string>;
 
     setState(scrim: ScrimInternal, state: ScrimState): Promise<boolean>;
@@ -301,6 +303,11 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
+    setLogTitle = async (scrim: ScrimInternal, title: string): Promise<boolean> => {
+        scrim.logTitle = title;
+        return true;
+    }
+
     getLogString = async (scrim: ScrimInternal): Promise<string> => {
         const author = await this.getAuthor(scrim);
         const host = await this.getHost(scrim);
@@ -383,9 +390,6 @@ TYPE    : ${scrim.scrimType}`;
         }
         if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
             await this.setNumGamesIfLegal(scrim, settings.numGames);
-        }
-        if (Object.prototype.hasOwnProperty.call(settings, "isHosted")) {
-            await this.setIsHostedIfLegal(scrim, settings.isHosted);
         }
 
         return true;

@@ -122,7 +122,7 @@ export class EligibilityService implements IEligibilityService {
 
         const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
 
-        return lapseDate.toDateString();
+        return lapseDate.toLocaleDateString("en-US", {month:"2-digit", day: "2-digit", year: "2-digit"});
     }
     
     // TODO: implement this

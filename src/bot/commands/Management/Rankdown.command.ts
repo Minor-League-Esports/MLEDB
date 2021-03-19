@@ -22,17 +22,18 @@ export abstract class FranchiseCommand {
     @lazyInject(TYPES.DiscordEmbedService) embedService: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+
     @Command("rankdown")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("rankdown", 12)
+        RateLimitGuard("rankdown", 10)
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "rank down if you are eligible",
+        description: "Accept a rank down if you are eligible",
         documentation: {
-            verboseDescription: "If you have received a notification that you are eligible to rank down, use this command to execute the rank down. This rank down will be immediate, and you will be unable to continue playing in the current week",
+            verboseDescription: "If you have received a notification that you are eligible to rank down, use this command to execute the rank down. This rank down will be **immediate**, and you will be unable to play any more MLE matches in the current week",
         }
     })
     async rankdown(command: CommandMessage): Promise<void> {

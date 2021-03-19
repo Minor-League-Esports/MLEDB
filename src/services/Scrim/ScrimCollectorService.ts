@@ -17,6 +17,7 @@ import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "./ScrimEmbedService";
 import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
 import {IScrimChannelService} from "./ScrimChannelService";
+import {IPlayerAccountService} from "../Player/PlayerAccountService";
 
 export interface IScrimCollectorService {
     
@@ -58,6 +59,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
@@ -219,6 +221,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 
                 const checks = (await Promise.all([
                     this.verifications.isQueued(player),
+                    this.verifications.hasAccounts(player),
                     this.verifications.isLeagueLocked(scrim, player),
                     this.verifications.requiresPcPlayer(scrim, player)
                 ]));
@@ -392,6 +395,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isScrimTooFull(scrim, players),
             this.verifications.isTeamTooConsole(scrim, players),
             ...players.map(p => this.verifications.isQueued(p)),
+            ...players.map(p => this.verifications.hasAccounts(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
         ]));
         const errors = checks.filter(e => e);
@@ -654,6 +658,13 @@ export class ScrimCollectorService implements IScrimCollectorService {
         isLeagueLocked: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
             if (!(await this.sis.isLeagueAllowedToJoin(scrim, player))) {
                 return `${player.name} may only join scrims of their own league.`;
+            }
+        },
+
+        hasAccounts: async (player: Player): Promise<string | undefined> => {
+            const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
+            if (!accounts.length) {
+                return `${player.name} has no reported accounts.`;
             }
         },
 
