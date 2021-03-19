@@ -47,9 +47,9 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Enter the scrim queue",
+        description: "Create a new scrim and join it",
         documentation: {
-            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+            verboseDescription: "Create a new scrim, configure it to your preference, and open it for others to join. Once enough players have joined, you will be DMed lobby info and teams for your scrim."
         }
     })
     @MLECommand()
