@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {League} from "../../models/db/Enums/League";
 
 
@@ -13,7 +13,7 @@ export interface ITeamToCaptainService {
 
     getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: Populate<TeamToCaptain>): Promise<TeamToCaptain | null>;
 
-    getTeamToCaptains(query: TeamToCaptainQuery, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>;
+    getTeamToCaptains(query: FilterQuery<TeamToCaptain>, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>
 
     createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain>;
 
@@ -38,7 +38,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
         return this.orm.em.findOne<TeamToCaptain>(TeamToCaptain, <any>{team: teamName, league}, {populate});
     }
 
-    async getTeamToCaptains(query: TeamToCaptainQuery, populate = false): Promise<Array<TeamToCaptain>> {
+    async getTeamToCaptains(query: FilterQuery<TeamToCaptain>, populate = false): Promise<Array<TeamToCaptain>> {
         return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 

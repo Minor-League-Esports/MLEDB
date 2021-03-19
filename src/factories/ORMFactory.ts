@@ -1,4 +1,4 @@
-import {MikroORM} from "@mikro-orm/core";
+import {Connection, IDatabaseDriver, MikroORM} from "@mikro-orm/core";
 
 let orm: MikroORM;
 
@@ -23,6 +23,7 @@ export async function getORM(): Promise<MikroORM> {
             reapIntervalMillis: 1000
         }
     });
+
     console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
         return `${name} | ${meta.tableName}`;
     }).join("\n\t"));
@@ -30,6 +31,7 @@ export async function getORM(): Promise<MikroORM> {
     // This should prevent cold start errors
     setInterval(async () => {
         if (!await orm.isConnected()){
+            await orm.close();
             await orm.connect();
         }
     }, 60000);
