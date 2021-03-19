@@ -727,7 +727,7 @@ TYPE    : ${scrim.scrimType}`;
             case ScrimType.BEST_OF:
                 // Force casual if this is Best Of and off-season
                 if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
-                    await this.setIsCasualIfLegal(scrim, false);
+                    await this.setIsCasualIfLegal(scrim, true);
                 }
                 break;
             
