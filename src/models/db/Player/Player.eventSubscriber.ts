@@ -6,25 +6,26 @@ import {IRosterLockService} from "../../../services/RosterLock/RosterLockService
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {GraphQLError} from "graphql";
-import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
+import {ITransactionNotificationService} from "../../../services/Transaction/TransactionNotificationService";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {League} from "../Enums/League";
-import { Unicode } from "../Enums/Unicode";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {Client} from "@typeit/discord";
-import {KnownServers} from "../../internal/KnownServers";
-import {Guild} from "discord.js";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {ITransactionUpdateService} from "../../../services/Transaction/TransactionUpdateService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.RosterLockService) rosterLockService: IRosterLockService;
     @lazyInject(TYPES.TransactionNotificationService) transactionNotificationService: ITransactionNotificationService;
+    @lazyInject(TYPES.TransactionUpdateService) transactionUpdateService: ITransactionUpdateService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
@@ -65,69 +66,25 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const oldLeague: League = args.changeSet?.originalEntity?.league;
         const oldLeagueEmoji = await this.brandingService.toLeagueEmoji(oldLeague);
 
-        const getEmoji = async (newTeam: string): Promise<string> => {
-            if (newTeam && !["RFA", "FA", "Waivers"].includes(newTeam)) {
-                return (await this.brandingService.getTeamBranding(newTeam)).discordEmojiId;
-            } else {
-                return Unicode.MONEY_WITH_WINGS;
-            }
-        };
-
         const oldTeamName = args.changeSet?.originalEntity?.team;
-        const oldTeamEmoji: string = await getEmoji(oldTeamName);
+        const oldTeamEmoji: string = await this.brandingService.getEmoji(oldTeamName);
 
         if (args?.changeSet?.payload?.team) {
             // Team has changed
             const newTeamName = args.changeSet.payload.team;
+            const newTeam = await this.teamService.getTeamByName(newTeamName, ["branding"]);
 
             // Unassign player from staff positions on their old team
+            const oldTeam = await this.teamService.getTeamByName(oldTeamName);
             RequestContext.create(this.orm.em, async () => {
-                const oldTeam = await this.teamService.getTeamByName(oldTeamName);
                 await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
             });
 
-            const newTeam = await this.teamService.getTeamByName(newTeamName);
+            await this.transactionUpdateService.updatePlayerName(args.entity, newTeam);
+            await this.transactionUpdateService.updatePlayerRoles(args.entity, newTeam, oldTeam);
 
-            const allServers = this.client.guilds.cache.map(g => g.id);
-            let server: Guild | undefined = undefined;
-            // TODO: Make this a function
-            if(allServers.includes(KnownServers.MLE_MAIN)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
-            } else if (allServers.includes(KnownServers.MLE_BETA)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_BETA);
-            } else if (allServers.includes(KnownServers.MLE_DEV)) {
-                server = await this.client.guilds.fetch(KnownServers.MLE_DEV);
-            }
-            if(server) {
-                const member = await server.members.fetch(args.entity.discordId);
-                if(member) {
-                    try {
-                        await member.setNickname(`${newTeam.callsign} | ${args.entity.name}`, "Automated transaction update");
-                    } catch (e) {
-                        await this.dls.reportException(e, "Failed to update nickname");
-                    }
-                }
-            }
-
-            const newTeamEmoji: string = await getEmoji(newTeamName);
-
-            let message = "";
-            switch (newTeamName) {
-                case "RFA":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on RFA.`;
-                    break;
-                case "FA":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been released to FA.`;
-                    break;
-                case "Waivers":
-                    message = `${oldLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has been placed on the Waiver Wire.`;
-                    break;
-                default:
-                    message = `${oldLeagueEmoji}${oldTeamEmoji}${newTeamEmoji} <@${playerDiscordId}> has been signed to ${newTeamName} from ${oldTeamName}`;
-                    break;
-            }
+            const message = await this.transactionNotificationService.getTransactionVerbiage(args.entity, oldTeam, newTeam);
             await this.transactionNotificationService.sendTransactionNotification(message);
-
         }
 
 
@@ -137,6 +94,5 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const newLeagueEmoji = await this.brandingService.toLeagueEmoji(newLeague);
             await this.transactionNotificationService.sendTransactionNotification(`${oldLeagueEmoji}${newLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has moved from ${oldLeagueEmoji} to ${newLeagueEmoji}`);
         }
-
     }
 }
