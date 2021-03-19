@@ -279,4 +279,35 @@ export abstract class StartScrimCommand {
         await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
         await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
     }
+
+    @Command("qReplayReset :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Reset a scrim's replays and set it to await the `!qr` command.",
+    })
+    @MLECommand()
+    async replayReset(command: CommandMessage): Promise<void> {
+        const member = command.mentions.users?.first();
+        if (!member) {
+            await command.reply("You must ping someone.");
+            return;
+        }
+        const player = await this.playerService.getPlayerByDiscordId(member.id, true);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        if (!scrim) {
+            await command.reply("Player not queued.");
+            return;
+        }
+
+        await this.scrimInternalService.setResetReplaysReason(scrim, "A developer reset the replays for your scrim.");
+        await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);
+    }
 }
