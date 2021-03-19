@@ -19,19 +19,19 @@ install:
 script:
   - echo "Beginning Build"
   - echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
-  - docker build -t mle-cr/bot:$TRAVIS_BRANCH    --target BOT_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
-  - docker build -t mle-cr/gql:$TRAVIS_BRANCH    --target GQL_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
-  - docker build -t mle-cr/worker:$TRAVIS_BRANCH --target WORKER_IMAGE --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - docker build -t actualsovietshark/bot:$TRAVIS_BRANCH    --target BOT_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - docker build -t actualsovietshark/gql:$TRAVIS_BRANCH    --target GQL_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - docker build -t actualsovietshark/worker:$TRAVIS_BRANCH --target WORKER_IMAGE --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
   - echo "Done Building"
   - echo "Pushing to Docker.com"
-  - docker push mle-cr/bot:$TRAVIS_BRANCH
-  - docker push mle-cr/gql:$TRAVIS_BRANCH
-  - docker push mle-cr/worker:$TRAVIS_BRANCH
+  - docker push actualsovietshark/bot:$TRAVIS_BRANCH
+  - docker push actualsovietshark/gql:$TRAVIS_BRANCH
+  - docker push actualsovietshark/worker:$TRAVIS_BRANCH
   - echo "Done pushing to docker.com"
   - echo "Pushing to caprover"
-  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-bot --imageName mle-cr/bot:$TRAVIS_BRANCH
-  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-worker --imageName mle-cr/bot:$TRAVIS_BRANCH\
-  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-gql --imageName mle-cr/bot:$TRAVIS_BRANCH
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-bot --imageName actualsovietshark/bot:$TRAVIS_BRANCH
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-worker --imageName actualsovietshark/bot:$TRAVIS_BRANCH\
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-gql --imageName actualsovietshark/bot:$TRAVIS_BRANCH
   - echo "Done pushing to caprover"
 
 after_success:
