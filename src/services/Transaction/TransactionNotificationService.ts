@@ -7,6 +7,7 @@ import {Team} from "../../models/db/Team/Team.type";
 import {Player} from "../../models/db/Player/Player.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {LeagueEmoji} from "../../models/internal/Emojis";
+import {IBrandingService} from "../Branding/BrandingService";
 
 
 export interface ITransactionNotificationService {
@@ -14,13 +15,14 @@ export interface ITransactionNotificationService {
 
     sendTransactionNotification(message: string): Promise<void>;
 
-    getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): string;
+    getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): Promise<string>;
 }
 
 @injectable()
 export class TransactionNotificationService implements ITransactionNotificationService {
     @inject(TYPES.DiscordClient) client: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @inject(TYPES.BrandingService) brandingService: IBrandingService;
 
     async getTransactionChannel(): Promise<TextChannel>{
         const transactionChannelID = await this.channelMapService.getChannelIdByType(ChannelType.TRANSACTIONS);
@@ -32,7 +34,7 @@ export class TransactionNotificationService implements ITransactionNotificationS
         await transactionChannel.send(message);
     }
 
-    getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): string {
+    async getTransactionVerbiage(player: Player, oldTeam: Team, newTeam: Team): Promise<string> {
         const leagueEmoji = LeagueEmoji[player.league];
         const oldTeamEmoji = oldTeam?.branding?.discordEmojiId ?? Unicode.MONEY_WITH_WINGS;
         switch (newTeam.name) {
@@ -42,8 +44,13 @@ export class TransactionNotificationService implements ITransactionNotificationS
                 return `${leagueEmoji}${oldTeamEmoji} <@${player.discordId}> has been released to FA.`;
             case "Waivers":
                 return `${leagueEmoji}${oldTeamEmoji} <@${player.discordId}> has been placed on the Waiver Wire.`;
-            default:
-                return `${leagueEmoji}${oldTeamEmoji}${newTeam?.branding?.discordEmojiId} <@${player.discordId}> has been signed to ${newTeam.name} from ${oldTeam.name}`;
+            default: {
+                let emojiId = newTeam?.branding?.discordEmojiId;
+                if (!emojiId) {
+                    emojiId = (await this.brandingService.getTeamBranding(newTeam.name))?.discordEmojiId;
+                }
+                return `${leagueEmoji}${oldTeamEmoji}${emojiId} <@${player.discordId}> has been signed to ${newTeam.name} from ${oldTeam.name}`;
+            }
         }
     }
 }
