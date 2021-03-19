@@ -1,4 +1,4 @@
-import {TransactionUpdateService, ITransactionUpdateService} from "./TransactionUpdate/TransactionUpdateService";
+import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloDbService, IEloDbService} from "./Elo/EloDbService";
 import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";

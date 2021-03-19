@@ -167,7 +167,6 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
         }
         throw new Error("Did not find any expected servers!");
-
     }
 }
 

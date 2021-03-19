@@ -5,6 +5,8 @@ import {LeagueEmoji} from "../../models/internal/Emojis";
 import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
+import {Unicode} from "../../models/db/Enums/Unicode";
+import {Team} from "discord.js";
 
 
 export interface LeagueMetaInfo {
@@ -37,6 +39,8 @@ export interface IBrandingService {
     toLeagueEmoji(league: League): Promise<LeagueEmoji>;
 
     getTeamBranding(teamName: string): Promise<TeamBranding>;
+
+    getEmoji(team: Team): Promise<string>;
 }
 
 @injectable()
@@ -250,6 +254,16 @@ export class BrandingService implements IBrandingService {
      * @param input
      */
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding> {
+        console.trace();
         return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
+    }
+
+    async getEmoji(team: Team): Promise<string> {
+        console.log(team);
+        if (!["RFA", "FA", "Waivers"].includes(team.name)) {
+            return (await this.getTeamBranding(team.name)).discordEmojiId;
+        } else {
+            return Unicode.MONEY_WITH_WINGS;
+        }
     }
 }
