@@ -85,7 +85,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
             fields.push(await this.getFieldLeagues());
-            fields.push({inline: true});
+            fields.push({name:"**PLEASE NOTE**", text: `If you plan on hosting this for a specific league make sure to select the ${Unicode.HANDS_MUSCLE} Competitive mode first.`, inline: true});
         }
 
         fields.push(await this.getFieldMode());

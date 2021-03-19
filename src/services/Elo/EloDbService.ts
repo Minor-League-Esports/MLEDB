@@ -132,9 +132,9 @@ export class EloDbService implements IEloDbService {
         return result.reduce<Record<number,number>>(
             (c, v) => {
                 if(!c.hasOwnProperty(v.player)) {
-                    c[v.player] = v.elo
+                    c[v.player] = v.elo;
                 } else if (c[v.player] < v.elo) {
-                    c[v.player] = v.elo
+                    c[v.player] = v.elo;
                 }
                 return c;
             }, {} as Record<number,number>

@@ -2,15 +2,10 @@ import {BaseWorker, Jobs} from "../helpers";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 import {IEloDbService} from "../../services/Elo/EloDbService";
-import {IPlayerService} from "../../services/Player/PlayerService";
 import {MikroORM} from "@mikro-orm/core";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {IEloService} from "../../services/Elo/EloService";
-import {ILeagueService} from "../../services/League/LeagueService";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {League} from "../../models/db/Enums/League";
-import {Client} from "@typeit/discord";
-import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
 
 class EloUpdateWorker extends BaseWorker {

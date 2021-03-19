@@ -391,9 +391,6 @@ TYPE    : ${scrim.scrimType}`;
         if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
             await this.setNumGamesIfLegal(scrim, settings.numGames);
         }
-        if (Object.prototype.hasOwnProperty.call(settings, "isHosted")) {
-            await this.setIsHostedIfLegal(scrim, settings.isHosted);
-        }
 
         return true;
     }

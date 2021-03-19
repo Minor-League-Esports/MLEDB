@@ -42,12 +42,12 @@ export class EloWorkerService implements IEloWorkerService {
             const full = i > 1
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
-            console.log(full)
+            console.log(full);
             const empty = (playerIds.length - i) > 1
                 ? Array(Math.abs(Math.ceil((playerIds.length - i) / interval))).join(" ")
                 : "";
-            console.log(empty)
-            return `\`[${full}${empty}]\``
+            console.log(empty);
+            return `\`[${full}${empty}]\``;
         };
         const message = await logChannel.send(progressBar());
 
