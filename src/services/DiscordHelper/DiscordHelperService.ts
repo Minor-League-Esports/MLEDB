@@ -1,5 +1,5 @@
 import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction} from "discord.js";
+import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
@@ -10,6 +10,7 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
+import {KnownServers} from "../../models/internal/KnownServers";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -26,6 +27,13 @@ export interface IDiscordHelperService {
      * Useful for catching users who have bot DMs disabled.
      */
     safeDm(user: User, msg: SafeDmResolvable, fallback?: SafeDmFallbackOpts): Promise<SafeDmResponse>;
+
+    /**
+     * Because the bot operates in a number of places, we need to identify which is the "main" one
+     *  This works via a tier list right now, if the current identity is in MLE Main, use that, if Beta, use that
+     *      else use the dev server.
+     */
+    getMainServer(): Promise<Guild>;
 
     /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
@@ -241,6 +249,19 @@ export class DiscordHelperService implements IDiscordHelperService {
 
         await confirmationCollector.start();
         return isConfirmed;
+    }
+
+    async getMainServer(): Promise<Guild> {
+        const allServers = this.discordClient.guilds.cache.map(g => g.id);
+        // TODO: Make this a function
+        if(allServers.includes(KnownServers.MLE_MAIN)) {
+            return await this.discordClient.guilds.fetch(KnownServers.MLE_MAIN);
+        } else if (allServers.includes(KnownServers.MLE_BETA)) {
+            return await this.discordClient.guilds.fetch(KnownServers.MLE_BETA);
+        } else if (allServers.includes(KnownServers.MLE_DEV)) {
+            return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
+        }
+        throw new Error("Did not find any expected servers!");
     }
 }
 

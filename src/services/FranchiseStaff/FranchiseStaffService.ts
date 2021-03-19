@@ -7,6 +7,7 @@ import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
 import { League } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { ITeamService } from "../Team/TeamService";
+import {EntityData} from "@mikro-orm/core";
 
 export type PositionResolvable = string | number;
 
@@ -128,15 +129,16 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             const positions = await this.getPositionsByPlayer(team, player);
             for (const position of positions) {
                 console.log(`Removing ${player.name} from ${position}`);
-                let staffDesignation;
-                if (position === FranchiseStaff.ASSISTANT_GENERAL_MANAGER) {
-                    staffDesignation = await this.getModeByAgm(player);
-                }
-                if (position === FranchiseStaff.CAPTAIN) {
-                    staffDesignation = await this.getLeagueByCaptain(player);
-                }
 
-                await this.unassignFranchiseStaff(team, position, staffDesignation);
+                if (position === FranchiseStaff.ASSISTANT_GENERAL_MANAGER) {
+                    await this.unassignFranchiseStaff(team, position, await this.resolveAgmMode(team, player));
+                }
+                else if (position === FranchiseStaff.CAPTAIN) {
+                    await this.unassignFranchiseStaff(team, position, await this.resolveCaptainLeague(team, player));
+                }
+                else {
+                    await this.unassignFranchiseStaff(team, position);
+                }
             }
         }
     }
@@ -161,30 +163,47 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async unassignFranchiseStaff(team: Team, position: FranchiseStaff, staffDesignation?: StaffDesignation): Promise<void> {
+        const teamInput: EntityData<Team> = {};
+        
         switch (position) {
             case FranchiseStaff.FRANCHISE_MANAGER: {
-                team.franchiseManager = undefined;
+                console.log("UNASSIGN FM");
+                teamInput.franchiseManager = undefined;
                 break;
             }
             case FranchiseStaff.GENERAL_MANAGER: {
-                team.generalManager = undefined;
+                console.log("UNASSIGN GM");
+                teamInput.generalManager = undefined;
                 break;
             }
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER: {
-                await this.unassignAssistantGeneralManager(team, staffDesignation as Mode);
+                console.log("UNASSIGN AGM");
+                switch (staffDesignation) {
+                    case Mode.DOUBLES: {
+                        teamInput.doublesAssistantGeneralManager = undefined;
+                        break;
+                    }
+                    case Mode.STANDARD: {
+                        teamInput.standardAssistantGeneralManager = undefined;
+                        break;
+                    }
+                    default: throw new Error(`Could not unassign assistant general manager from team=${team} and mode=${staffDesignation}`);
+                }
                 break;
             }
             case FranchiseStaff.CAPTAIN: {
+                console.log("UNASSIGN CAPT");
                 await this.unassignCaptain(team, staffDesignation as League);
                 break;
             }
             case FranchiseStaff.PR_SUPPORT: {
+                console.log("UNASSIGN PR");
                 team.prSupport = undefined;
                 break;
             }
             default: throw new Error(`Could not unassign franchise staff position ${position} from team ${team} (staffDesignation?=${staffDesignation})`);
         }
-        await this.teamService.updateTeam(team, team.name);
+        await this.teamService.updateTeam(teamInput, team.name);
     }
 
     async assignAssistantGeneralManager(team: Team, player: Player): Promise<Array<Player>> {
@@ -201,21 +220,6 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         }
 
         return this.getAssitantGeneralManagers(team);
-    }
-
-    async unassignAssistantGeneralManager(team: Team, mode: Mode): Promise<void> {
-        switch (mode) {
-            case Mode.DOUBLES: {
-                team.doublesAssistantGeneralManager = undefined;
-                break;
-            }
-            case Mode.STANDARD: {
-                team.standardAssistantGeneralManager = undefined;
-                break;
-            }
-            default: throw new Error(`Could not unassign assistant general manager from team=${team} and mode=${mode}`);
-        }
-        await this.teamService.updateTeam(team, team.name);
     }
 
     async assignCaptain(team: Team, player: Player): Promise<Array<Player>> {
@@ -243,27 +247,42 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         switch (true) {
             case !captains.find(e => e.league === League.PREMIER):
                 return League.PREMIER;
-            
+
             case !captains.find(e => e.league === League.MASTER):
                 return League.MASTER;
-            
+
             case !captains.find(e => e.league === League.CHAMPION):
                 return League.CHAMPION;
-            
+
             case !captains.find(e => e.league === League.ACADEMY):
                 return League.ACADEMY;
-            
+
             case !captains.find(e => e.league === League.FOUNDATION):
                 return League.FOUNDATION;
         }
+    }
+
+    async resolveCaptainLeague(team: Team, player: Player): Promise<League | undefined> {
+        const ttcs = await this.teamToCaptainService.getTeamToCaptains({team: team.name});
+        return ttcs.find(e => e.player?.id === player.id)?.league;
     }
 
     async resolveNewAgmMode(team: Team): Promise<Mode | undefined> {
         switch (true) {
             case !team.doublesAssistantGeneralManager:
                 return Mode.DOUBLES;
-            
+
             case !team.standardAssistantGeneralManager:
+                return Mode.STANDARD;
+        }
+    }
+
+    async resolveAgmMode(team: Team, player: Player): Promise<Mode | undefined> {
+        switch (true) {
+            case team.doublesAssistantGeneralManager?.id === player.id:
+                return Mode.DOUBLES;
+
+            case team.standardAssistantGeneralManager?.id === player.id:
                 return Mode.STANDARD;
         }
     }

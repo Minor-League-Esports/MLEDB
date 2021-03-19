@@ -1,11 +1,12 @@
-import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
+import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
+import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
 import {EloDbService, IEloDbService} from "./Elo/EloDbService";
 import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
-import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
+import {TransactionNotificationService, ITransactionNotificationService} from "./Transaction/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
 import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
@@ -75,8 +76,9 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
-    myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
+    myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
+    myContainer.bind<ITransactionUpdateService>(TYPES.TransactionUpdateService).to(TransactionUpdateService);
     myContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbService);
     myContainer.bind<IEloService>(TYPES.EloService).to(EloService);
     myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
