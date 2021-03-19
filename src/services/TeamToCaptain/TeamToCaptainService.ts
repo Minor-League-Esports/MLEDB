@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
-import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
+import {TeamToCaptainInput} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
 import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {League} from "../../models/db/Enums/League";
