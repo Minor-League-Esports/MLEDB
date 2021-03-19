@@ -15,7 +15,6 @@ export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     constructor(player: Player) {
-        this.league = player.league;
         this.authorDiscordId = player.discordId;
         this.playerDiscordIds = [player.discordId];
         this.lastReactor = player.discordId;
@@ -42,7 +41,7 @@ export class ScrimInternal {
     createdTime: Date;
     logTitle: string;
 
-    league: League;
+    league: League = League.UNKNOWN;
     authorDiscordId: Snowflake;
     playerDiscordIds: Array<Snowflake>;
     lastReactor?: Snowflake;

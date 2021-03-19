@@ -315,6 +315,7 @@ export class ScrimInternalService implements IScrimInternalService {
 
         return `AUTHOR  : ${author.name}
 HOST    : ${host.name}
+CASUAL  : ${scrim.isCasual}
 LEAGUE  : ${scrim.league}
 PLAYERS : ${players.map(e => e.name).join(", ")}
 STATE   : ${scrim.state}
@@ -484,8 +485,12 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     isLeagueAllowedToJoin = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
-        if (scrim.isCasual) {return true;}
-        else {return player.league === scrim.league;}
+        if (scrim.isCasual) {
+            return true;
+        }
+        else {
+            return player.league === scrim.league;
+        }
     }
 
     addPlayer = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
