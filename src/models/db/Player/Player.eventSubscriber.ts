@@ -61,14 +61,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const em = args.em.fork(false, false);
         em.nativeInsert(history);
 
-        console.log("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-        console.log("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-        console.log(args.changeSet?.payload);
-        console.log("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-        console.log(args.changeSet?.originalEntity);
-        console.log("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-        console.log("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-
 
         const playerDiscordId = args.changeSet?.originalEntity?.discordId;
         const oldLeague: League = args.changeSet?.originalEntity?.league;
@@ -85,7 +77,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             // Unassign player from staff positions on their old team
             const oldTeam = await this.teamService.getTeamByName(oldTeamName);
             RequestContext.create(this.orm.em, async () => {
-                console.log("FOOOOOOOOOOOOOOOOOOOOOOOOOO");
                 await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
             });
 

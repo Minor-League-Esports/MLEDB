@@ -17,24 +17,11 @@ export class TeamSubscriber implements EventSubscriber<Team> {
     }
 
     async afterUpdate(args: EventArgs<Team>): Promise<void> {
-        console.log("||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||||||||||||||");
-        console.trace();
-
         const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
         const staffCheck = async (property: string, name: string) => {
             if (args.changeSet?.payload.hasOwnProperty(property)) {
                 const newStaff = args.changeSet?.payload?.[property];
                 const oldStaff = args.changeSet?.originalEntity?.[property];
-
-                console.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-                console.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-                console.log(args.changeSet?.payload);
-                console.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-                console.log(args.changeSet?.originalEntity);
-                console.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-                console.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
 
                 // If there is a change
                 if (newStaff !== oldStaff) {
