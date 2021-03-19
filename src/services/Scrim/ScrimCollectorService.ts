@@ -251,7 +251,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         await this.ses.getOptsQueuingWithTitle(
                             scrim,
                             "You have joined this scrim.",
-                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\nYour scrim message -> ${msgUrl?.url}` : ""}`)
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),
@@ -476,7 +476,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                             await this.ses.getOptsQueuingWithTitle(
                                 scrim,
                                 "You have joined this scrim.",
-                                `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\nYour scrim message -> ${msgUrl?.url}` : ""}`)
+                                `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                         ),
                         {
                             channel: await this.scs.getScrimChannel(scrim.league),
