@@ -4,6 +4,7 @@ branches:
   only:
     - staging
     - beta-master
+    - master
 services:
   - docker
 
