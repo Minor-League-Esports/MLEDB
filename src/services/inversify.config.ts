@@ -53,6 +53,7 @@ import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheck
 import {IScrimInternalService, ScrimInternalService} from "./Scrim/ScrimInternalService";
 import {IScrimStateService, ScrimStateService} from "./Scrim/ScrimStateService";
 import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
+import {IScrimRoleService, ScrimRoleService} from "./Scrim/ScrimRoleService";
 import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
 import {IScrimCollectorService, ScrimCollectorService} from "./Scrim/ScrimCollectorService";
 import {IScrimEmbedService, ScrimEmbedService} from "./Scrim/ScrimEmbedService";
@@ -121,6 +122,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimStateService>(TYPES.ScrimStateService).to(ScrimStateService);
     myContainer.bind<IScrimCollectorService>(TYPES.ScrimCollectorService).to(ScrimCollectorService);
     myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
+    myContainer.bind<IScrimRoleService>(TYPES.ScrimRoleService).to(ScrimRoleService);
     myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
     myContainer.bind<IScrimEmbedService>(TYPES.ScrimEmbedService).to(ScrimEmbedService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);

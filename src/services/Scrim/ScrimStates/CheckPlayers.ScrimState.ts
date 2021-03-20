@@ -9,12 +9,14 @@ import {IScrimStateService} from "../ScrimStateService";
 import {League} from "../../../models/db/Enums/League";
 import {IScrimEmbedService} from "../ScrimEmbedService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IScrimRoleService} from "../ScrimRoleService";
 
 class CheckPlayersScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimRoleService) srs: IScrimRoleService;
     @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
@@ -22,8 +24,18 @@ class CheckPlayersScrimState {
         // We need to prep the queue message if it doesn't exist
         let queueMessage = await this.sis.getQueueMessage(scrim);
         if (!queueMessage) {
-            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-                .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            // If we can find a scrim role, we want to ping it
+            // Otherwise just send a regular ol' embed
+            const role = await this.srs.getScrimRole(scrim);
+            if (role) {
+                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
+                    .send(`${role}`, await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            }
+            else {
+                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
+                    .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            }
+            
             await this.sis.setQueueMessage(scrim, queueMessage);
             this.ses.prepMessageQueuing(scrim, queueMessage);
         }
@@ -63,6 +75,9 @@ class CheckPlayersScrimState {
 
         // Update the queue message if necessary.
         if (scrim.isDirty) {
+            // we're not editing the message to have the role ping because it won't matter after the initial post
+            // you only get pinged one time regardless
+            // Added bonus: Fresh scrims will have the ping highlight, might look nice panShrug
             await queueMessage.edit(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
             await this.sis.clean(scrim);
         }
