@@ -27,7 +27,7 @@ class CollectPlayersScrimState {
         });
         collector.finally(async () => {
             if (!scrim.collected.length) {
-                await this.sis.setCancelReason(scrim, "Timed out while waiting for players to join.");
+                await this.sis.setCancelReason(scrim, "Timed out while waiting for players to join.\nPlease feel free to re-queue.");
                 await this.sss.queueJob(scrim, ScrimState.CANCEL);
             }
             else {
