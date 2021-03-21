@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
 import {StreamEvent} from "../../models/db/StreamEvent/StreamEvent.type";
 import {StreamEventInput, StreamEventQuery} from "../../models/db/StreamEvent/StreamEvent.inputs";
 
@@ -15,6 +15,8 @@ export interface IStreamEventService {
     createStreamEvent(data: StreamEventInput): Promise<StreamEvent>;
 
     updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent>;
+
+    createStreamEvent(data: EntityData<StreamEvent>): Promise<StreamEvent>;
 }
 
 @injectable()
@@ -33,10 +35,10 @@ export class StreamEventService implements IStreamEventService {
         return this.orm.em.find(StreamEvent, <any>query, {populate});
     }
 
-    async createStreamEvent(data: StreamEventInput): Promise<StreamEvent> {
-        const playerStats = new StreamEvent(data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+    async createStreamEvent(data: EntityData<StreamEvent>): Promise<StreamEvent> {
+        const streamEvent = await this.orm.em.create(StreamEvent, data);
+        await this.orm.em.persistAndFlush([streamEvent]);
+        return streamEvent;
     }
 
     async updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent> {

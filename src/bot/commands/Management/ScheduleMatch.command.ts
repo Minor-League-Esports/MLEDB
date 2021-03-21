@@ -10,7 +10,7 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { Collection, Message, MessageEmbed, MessageReaction, Role, User } from "discord.js";
+import { Client, Collection, Message, MessageEmbed, MessageReaction, Role, TextChannel, User } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
@@ -23,6 +23,8 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { SeriesInput } from "../../../models/db/Series/Series.inputs";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
 
 /**
   * UX TESTING
@@ -141,6 +143,8 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
+    @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -277,11 +281,11 @@ export abstract class ScheduleMatchCommand {
         const input = new SeriesInput();
         input.scheduled_time = datetime.toDate();
 
-        const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
-        if (!toUpdate) {
+        const series = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
+        if (!series) {
             throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
         }
-        this.seriesService.updateSeries(input, toUpdate.id);
+        this.seriesService.updateSeries(input, series.id);
 
         this.redisDel(new RedisKey(league, mode, command.channel.id));
 
@@ -313,6 +317,14 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+        const matchTimesChannel = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+        const channel = this.discordClient.channels.cache.get(matchTimesChannel) as TextChannel;
+        approvedEmbed
+            .setTitle(`${Unicode.VIDEO_CAMERA} New Match Available for Streaming ${Unicode.VIDEO_CAMERA}`)
+            .setDescription(`To claim this match for your stream, please use \`${command.prefix}stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`)
+            .addField("Claim ID", series.id, true);
+        await channel.send(approvedEmbed);
     }
 
     @Command("schedule :league :mode :datetime")
