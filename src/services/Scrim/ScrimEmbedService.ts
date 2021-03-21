@@ -86,21 +86,37 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         
         const fields: Array<IFieldOpts> = [];
 
+        // Three fields in a row, only for hosts
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
             fields.push(await this.getFieldLeagues());
-            fields.push({name:"**PLEASE NOTE**", text: `If you plan on hosting this for a specific league make sure to select the ${Unicode.HANDS_MUSCLE} Competitive mode first.`, inline: true});
+            fields.push({inline: true});
         }
 
+        // Three fields in a row, where the middle might be blank
         fields.push(await this.getFieldMode());
-
         if (scrim.scrimType === ScrimType.BEST_OF) {
             fields.push(await this.getFieldNumGames());
         }
+        else {
+            fields.push({inline: true});
+        }
+        fields.push({inline: true});
 
+        // One field in row
         fields.push(await this.getFieldScrimType());
+
+        // Three fields in a row
         fields.push(await this.getFieldCurrentOptions(scrim));
         fields.push(await this.getFieldPleaseNoteDms());
+
+        if (scrim.authorCanHost) {
+            fields.push({
+                name: "Please Note",
+                text: `Scrims must be set to\n${Unicode.HANDS_MUSCLE} - Competitive\nto be hosted for a specific league.`,
+                inline: true
+            });
+        }
 
         return {
             title: "MLE Scrim Setup",
@@ -224,7 +240,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     }
 
     private async getFieldLeagues(): Promise<IFieldOpts> {
-        const title = "Leagues";
+        const title = "League";
         const text = [
             `${Unicode.LETTER_P} Premier`,
             `${Unicode.LETTER_M} Master`,
