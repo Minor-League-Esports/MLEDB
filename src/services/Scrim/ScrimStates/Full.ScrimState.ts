@@ -24,9 +24,6 @@ class FullScrimState {
             queueMessage.delete();
         }
 
-        // We use sss later
-        await this.sis.clearLastReactor(scrim);
-
         // Generate teams and game order
         await this.sis.generateTeams(scrim);
         await this.sis.generateGameOrder(scrim);

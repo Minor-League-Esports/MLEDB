@@ -77,18 +77,6 @@ export interface IScrimInternalService {
     clearCollectConfirmationFrom(scrim: ScrimInternal): Promise<boolean>;
 
     /**
-     * Used to break out of the player collection loop.
-     * If this field isn't set at checkFull(), then the collector timed out.
-     * Returns true if the scrim successfully saves.
-     */
-    setLastReactor(scrim: ScrimInternal, snowflake: Snowflake): Promise<boolean>;
-
-    /**
-     * Called at the start of every collectPlayers() call.
-     */
-    clearLastReactor(scrim: ScrimInternal): Promise<boolean>;
-
-    /**
      * Used to break out of the collect players loop.
      * If this is set at checkFull(), then we want to get pings from this player.
      */
@@ -422,15 +410,6 @@ TYPE    : ${scrim.scrimType}`;
         }
         scrim.collectConfirmationFrom = [];
         scrim.hasConfirmed = [];
-        return true;
-    }
-
-    setLastReactor = async (scrim: ScrimInternal, snowflake: Snowflake): Promise<boolean> => {
-        scrim.lastReactor = snowflake;
-        return true;
-    }
-    clearLastReactor = async (scrim: ScrimInternal): Promise<boolean> => {
-        delete scrim.lastReactor;
         return true;
     }
 

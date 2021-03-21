@@ -102,21 +102,9 @@ class CheckPlayersScrimState {
             return;
         }
 
-        // lastReactor gets set whenever someone joins or leaves,
-        // If lastReactor is not set when we reach sss, that means the
-        // COLLECT_PLAYERS collector timed out, and we want to cancel
-        if (scrim.lastReactor) {
-            await this.sis.clearLastReactor(scrim);
-            await this.sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
-            return;
-        }
-
-        // If we're here, that means the collector timed out and ran .finally()
-        // Since it timed out, we stop.
-        await this.sis.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
-        await this.sss.queueJob(scrim, ScrimState.CANCEL);
+        // We need MOAR PLAYERS
+        await this.sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
     };
-
 }
 
 const _scrimStateFunc = new CheckPlayersScrimState();

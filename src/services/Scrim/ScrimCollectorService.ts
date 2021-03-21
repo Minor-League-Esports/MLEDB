@@ -186,7 +186,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return await this.sis.clearCollected(scrim);
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         let player: Player;
         // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
         // We don't want to kill the scrim process if that fails, we just want to go back to collecting reactions.
@@ -352,7 +351,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!collected || !collected.message) {
             return await this.cleanCollectPings(scrim, collected?.message);
         }
-        await this.sis.setLastReactor(scrim, collected.message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
         const playerDiscordIds = collected.message.mentions.members?.map(e => e.id);
@@ -531,7 +529,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             await this.sis.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(collected.user.id));
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         return await this.sis.clearCollected(scrim);
     }
 

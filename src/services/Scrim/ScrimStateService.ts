@@ -141,8 +141,6 @@ export class ScrimStateService implements IScrimStateService {
             case ScrimState.COLLECT_PINGS:
             case ScrimState.FULL:
             case ScrimState.EMPTY:
-                // We set this because it has to be set to something in order to not time out the collector
-                await this.sis.setLastReactor(scrim, scrim.hostDiscordId);
                 return await this.queueJob(scrim, ScrimState.CHECK_PLAYERS);
 
             case ScrimState.CHECK_REPLAYS:
