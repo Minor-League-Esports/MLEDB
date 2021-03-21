@@ -64,10 +64,23 @@ export interface IScrimManagerService {
      * Get the current scrim number incremented by 1, save it, and return it.
      */
     getScrimCount(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    setScrimToggle(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    getScrimToggle(): Promise<number>;
 }
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
+    toggleScrimCreation(): Promise<boolean> {
+        throw new Error("Method not implemented.");
+    }
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -226,6 +239,16 @@ export class ScrimManagerService implements IScrimManagerService {
         const next = Number(current) + 1;
         await this.redis.set("scrimId:", next);
         return next;
+    }
+
+    getScrimToggle = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimToggle") || 1);
+    }
+
+    setScrimToggle = async (): Promise<number> => {
+        const num = await this.getScrimToggle();
+        await this.redis.set("scrimToggle", num ? 0 : 1);
+        return await this.getScrimToggle();
     }
 
     /**
