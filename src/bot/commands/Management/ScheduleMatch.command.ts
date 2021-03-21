@@ -285,9 +285,9 @@ export abstract class ScheduleMatchCommand {
         if (!series) {
             throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
         }
-        this.seriesService.updateSeries(input, series.id);
+        await this.seriesService.updateSeries(input, series.id);
 
-        this.redisDel(new RedisKey(league, mode, command.channel.id));
+        await this.redisDel(new RedisKey(league, mode, command.channel.id));
 
         // Update embeds
         approvalMessage.reactions.removeAll();
@@ -324,7 +324,10 @@ export abstract class ScheduleMatchCommand {
             .setTitle(`${Unicode.VIDEO_CAMERA} New Match Available for Streaming ${Unicode.VIDEO_CAMERA}`)
             .setDescription(`To claim this match for your stream, please use \`${command.prefix}stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`)
             .addField("Claim ID", series.id, true);
-        await channel.send(approvedEmbed);
+        const offerMessage = await channel.send(approvedEmbed);
+        const input2 = new SeriesInput();
+        input2.stream_event_message_id = offerMessage.id;
+        await this.seriesService.updateSeries(input2, series.id);
     }
 
     @Command("schedule :league :mode :datetime")

@@ -84,8 +84,6 @@ export abstract class HelpCommand {
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.REJECT:
-                    reaction.message.edit(`${command.author}, Confirmation cancelled. Please use \`${command.prefix}stream [id]\` again.`);
-                    reaction.message.reactions.removeAll();
                     return [CollectorHelperExitStatus.SUCCESS];
                 default:
                     return [CollectorHelperExitStatus.WAIT];
@@ -97,11 +95,12 @@ export abstract class HelpCommand {
 
         // When approved, do this
         const approvalLogic = async () => {
+            
             const streamEvent = this.streamEventService.createStreamEvent({
                 channel: 'https://google.com',
                 series: series,
                 event_time: series.scheduled_time,
-                description: 'description',
+                description: `${command.author.username} is streaming the ${properLeague} League ${properMode} ${away} @ ${home} match.`,
                 format: StreamType.COMPETITIVE
             });
 
@@ -113,7 +112,7 @@ export abstract class HelpCommand {
             if (isConfirmed) {
                 await approvalLogic();
             } else {
-                confirmationMessage.edit(`${command.author}, Sorry, confirmation was cancelled or timed out. Please propose your date/time again.`);
+                confirmationMessage.edit(`${command.author}, Confirmation was cancelled or timed out. Please propose your date/time again.`);
                 confirmationMessage.reactions.removeAll();
             }
         });
