@@ -220,7 +220,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 
                 const checks = (await Promise.all([
-                    this.verifications.isQueued(player),
+                    this.verifications.isQueued(scrim, player),
                     this.verifications.hasAccounts(player),
                     this.verifications.isLeagueLocked(scrim, player),
                     this.verifications.requiresPcPlayer(scrim, player)
@@ -398,7 +398,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooBig(scrim, players, pingerWillPlay),
             this.verifications.isScrimTooFull(scrim, players),
             this.verifications.isTeamTooConsole(scrim, players),
-            ...players.map(p => this.verifications.isQueued(p)),
+            ...players.map(p => this.verifications.isQueued(scrim, p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
         ]));
@@ -637,7 +637,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     private verifications = {
-        isQueued: async (player: Player): Promise<string | undefined> => {
+        isQueued: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
+            if (await this.sis.isQueued(scrim, player)) {
+                return `${player.name} is already in this scrim.`;
+            }
             if (await this.sms.getScrimBySnowflake(player.discordId)) {
                 return `${player.name} may only join one scrim at a time.`;
             }
