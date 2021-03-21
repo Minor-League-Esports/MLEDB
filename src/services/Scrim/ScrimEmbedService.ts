@@ -76,9 +76,13 @@ export class ScrimEmbedService implements IScrimEmbedService {
      */
 
     async getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts> {
-        const desc = `Set your queue preferences.
-                Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
-                Press ${Unicode.CANCEL} to cancel.`;
+        const desc = `
+Set your queue preferences.
+Press the corresponding reactions to toggle options.
+
+Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
+Press ${Unicode.CANCEL} to cancel.
+${Unicode.ZERO_WIDTH_SPACE}`;
         
         const fields: Array<IFieldOpts> = [];
 
@@ -238,12 +242,12 @@ export class ScrimEmbedService implements IScrimEmbedService {
 
     async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
         const title = "Current Settings";
-        const text =
-            `\`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
-            ${scrim.isCasual
+        const text = `
+\`Mode    :\` **${modeToString(scrim.mode)}**
+\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
+${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
         : `${Unicode.HANDS_MUSCLE} **Competitive**\n*Will affect elo*\n*Will affect eligibility*`}`;
         return {
@@ -375,11 +379,11 @@ export class ScrimEmbedService implements IScrimEmbedService {
     }
 
     private async getFieldQueuingOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
-        const text =
-            `\`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-             \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.sis.getNumSpots(scrim)}**`;
+        const text = `
+\`Mode    :\` **${modeToString(scrim.mode)}**
+\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+\`Players :\` **${scrim.playerDiscordIds.length} / ${await this.sis.getNumSpots(scrim)}**`;
         return {
             name: "Settings",
             text: text,
