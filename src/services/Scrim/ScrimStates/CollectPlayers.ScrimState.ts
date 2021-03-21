@@ -21,7 +21,7 @@ class CollectPlayersScrimState {
         const collector = new MultiMessageCollectorHelper(queueMessage);
         collector.add(this.sis.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
-            timeout: 1000 * 60 * 0.5, // 20 minutes
+            timeout: 1000 * 60 * 20, // 20 minutes
             max: 1,
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
