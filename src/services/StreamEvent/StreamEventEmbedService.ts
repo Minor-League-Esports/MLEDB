@@ -28,7 +28,6 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
 
         embed.setTitle(`${Unicode.VIDEO_CAMERA} New Match Available for Streaming ${Unicode.VIDEO_CAMERA}`);
         embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
-        embed.setColor(Colors.GREEN);
         embed.addField("Claim ID", series.id, true);
 
         return embed;
@@ -47,6 +46,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
 
     private async getStreamEventEmbed(series: Series): Promise<MessageEmbed> {
         const embed = await this.des.getEmbed({
+            includeColor: true,
             includeTimestamp: true,
             includeFooter: true,
             includeLogo: true

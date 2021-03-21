@@ -63,9 +63,7 @@ export abstract class StreamCommand {
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
-        if (command.deletable) {
-            await command.delete();
-        }
+        if (command.deletable) await command.delete();
 
         const {id} = command.args;
         if (!id) {
@@ -152,9 +150,10 @@ export abstract class StreamCommand {
             if (isConfirmed) {
                 await approvalLogic();
             } else {
-                confirmationMessage.edit(`${command.author}, Confirmation was cancelled or timed out. Please propose your date/time again.`);
-                confirmationMessage.reactions.removeAll();
+                await this.dhs.safeDm(command.author, `Confirmation on streaming series \`${series.id}\` timed out. If you still want to stream this match, please run \`${command.prefix}stream ${series.id}\` again.`);
             }
+
+            if (confirmationMessage.deletable) await confirmationMessage.delete();
         });
 
         // Add collector to message
