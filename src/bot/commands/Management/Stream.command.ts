@@ -7,10 +7,10 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
-import {MessageEmbed, MessageReaction, User} from "discord.js";
+import {Client, MessageEmbed, MessageReaction, User} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
-import { IBrandingService } from "../../../services/Branding/BrandingService";
+import { Colors, IBrandingService } from "../../../services/Branding/BrandingService";
 import { League } from "../../../models/db/Enums/League";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
@@ -24,10 +24,15 @@ import { DiscordRole } from "../../../models/db/Enums/DiscordRole";
 import { StreamEvent } from "../../../models/db/StreamEvent/StreamEvent.type";
 import { IStreamEventService } from "../../../services/StreamEvent/StreamEventService";
 import { StreamType } from "../../../models/db/Enums/StreamType";
+import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { Color } from "../../../models/db/Enums/Color";
+import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
+import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
+import { Series } from "../../../models/db/Series/Series.type";
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
 
-export abstract class HelpCommand {
+export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
     @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
@@ -36,6 +41,10 @@ export abstract class HelpCommand {
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.StreamEventService) streamEventService: IStreamEventService;
+    @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     @Command("stream :id")
     @Infos({
@@ -54,16 +63,22 @@ export abstract class HelpCommand {
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            await command.delete();
+        }
+
         const {id} = command.args;
         if (!id) {
-            await command.reply("\`id\` is missing. Please use format \`!stream [id]\`");
+            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id]\`");
             return;
         }
 
-        const series = await this.seriesService.getSeriesById(id);
-        if (!series) {
-            const msg = await command.reply(`Sorry, I couldn't find a series with id=${id}. Make sure you entered it correctly, or ping ${DiscordRole.BOT_TEAM}.`)
-            this.dls.warn(`Error finding series with id=${id} when claiming for stream.\n[Message](${msg.url})`);
+        let series: Series;
+        try {
+            series = await this.seriesService.getSeriesById(id, ["fixture"]);
+        } catch {
+            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
+            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
@@ -73,7 +88,22 @@ export abstract class HelpCommand {
         const {home, away} = fixture;
         const properLeague = await this.brandingService.toProperCase(series.league);
         const properMode = await this.brandingService.toProperCase(series.mode);
-        const confirmationMessage = await command.reply(`You are offering to stream\n${properLeague} League ${properMode}, ${home} vs. ${away} at **${series.scheduled_time}**\nPlease confirm.`);
+        const homeRole = await this.dhs.getTeamRole(home);
+        const awayRole = await this.dhs.getTeamRole(away);
+
+        // Check if series is already being streamed
+        const prev = (await this.streamEventService.getStreamEvent({series}))[0];
+        if(prev) {
+            await this.dhs.safeDm(command.author, `Sorry, you cannot stream series \`${series.id}\` because it has already been claimed and will be streamed on ${prev.channel}.`);
+            return;
+        }
+
+        if (!series.scheduled_time) {
+            await this.dhs.safeDm(command.author, `You cannot stream series \`${series.id}\` because it has not been scheduled yet.`);
+            return;
+        }
+
+        const confirmationMessage = await command.reply(`You are offering to stream\n${properLeague} League ${properMode}, ${homeRole} vs. ${awayRole} at ${await this.brandingService.getDateTimeString(series.scheduled_time)}\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -95,8 +125,8 @@ export abstract class HelpCommand {
 
         // When approved, do this
         const approvalLogic = async () => {
-            
-            const streamEvent = this.streamEventService.createStreamEvent({
+
+            const streamEvent = await this.streamEventService.createStreamEvent({
                 channel: 'https://google.com',
                 series: series,
                 event_time: series.scheduled_time,
@@ -104,7 +134,17 @@ export abstract class HelpCommand {
                 format: StreamType.COMPETITIVE
             });
 
-            await command.reply("Success");
+            // DM the claimant
+            const claimedEmbed = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent);
+            await this.dhs.safeDm(command.author, claimedEmbed);
+
+            // Edit original embed to mark it as claimed
+            if (streamEvent.series.stream_event_message_id) {
+                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+                await msg.edit(claimedEmbed);
+            } else {
+                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+            }
         };
 
         // When user confirms or confirmation collector times out

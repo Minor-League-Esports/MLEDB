@@ -1,5 +1,5 @@
 import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild} from "discord.js";
+import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
@@ -11,6 +11,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
 import {KnownServers} from "../../models/internal/KnownServers";
+import { Team } from "../../models/db/Team/Team.type";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -20,6 +21,8 @@ export interface IDiscordHelperService {
     resolvePlayerId(playerIdentifier: string): Promise<Player>;
 
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
+
+    getTeamRole(team: Team): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -122,6 +125,18 @@ export class DiscordHelperService implements IDiscordHelperService {
             case Slot.PlayerH:
                 return Slot.PlayerH;
         }
+    }
+
+    async getTeamRole(team: Team): Promise<Role> {
+        const server = await this.getMainServer();
+        console.log(server);
+        const serverRoles = server.roles.cache;
+        console.log(serverRoles);
+        if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+        const role = serverRoles.find(role => role.name === team.name);
+        if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
+
+        return role;
     }
 
     private async sendMessage(target: User | TextChannel, msg: SafeDmResolvable): Promise<Message> {

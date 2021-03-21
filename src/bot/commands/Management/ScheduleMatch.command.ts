@@ -25,6 +25,7 @@ import { SeriesInput } from "../../../models/db/Series/Series.inputs";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
+import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
 
 /**
   * UX TESTING
@@ -144,6 +145,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.Chrono) chrono: Chrono;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
@@ -318,15 +320,15 @@ export abstract class ScheduleMatchCommand {
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
 
-        const matchTimesChannel = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
-        const channel = this.discordClient.channels.cache.get(matchTimesChannel) as TextChannel;
-        approvedEmbed
-            .setTitle(`${Unicode.VIDEO_CAMERA} New Match Available for Streaming ${Unicode.VIDEO_CAMERA}`)
-            .setDescription(`To claim this match for your stream, please use \`${command.prefix}stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`)
-            .addField("Claim ID", series.id, true);
-        const offerMessage = await channel.send(approvedEmbed);
+        // Notify match times channel so affiliate streamers can pick it up
+        const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+        const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+
+        const streamEventEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(series);
+        const streamEventMessage = await matchTimesChannel.send(streamEventEmbed);
+
         const input2 = new SeriesInput();
-        input2.stream_event_message_id = offerMessage.id;
+        input2.stream_event_message_id = streamEventMessage.id;
         await this.seriesService.updateSeries(input2, series.id);
     }
 
