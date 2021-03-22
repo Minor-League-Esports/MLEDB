@@ -18,6 +18,8 @@ import {IScrimEmbedService} from "./ScrimEmbedService";
 import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
+import {IScrimStateService} from "./ScrimStateService";
 
 export interface IScrimCollectorService {
     
@@ -56,6 +58,7 @@ export interface IScrimCollectorService {
 export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @inject(TYPES.ScrimStateService) sss: IScrimStateService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -630,8 +633,16 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     private verifications = {
         isQueued: async (player: Player): Promise<string | undefined> => {
-            if (await this.sms.getScrimBySnowflake(player.discordId)) {
-                return `${player.name} may only join one scrim at a time.`;
+            const pScrim = await this.sms.getScrimBySnowflake(player.discordId);
+            if (pScrim) {
+                if (await this.sis.hasTimedOut(pScrim)) {
+                    await this.sis.setCancelReason(pScrim, "Your scrim has timed out while waiting for replays.");
+                    await this.sss.queueJob(pScrim, ScrimState.CANCEL);
+                    return `${player.name}'s previous scrim has timed out. Please wait for their Scrim Cancelled DM before attempting to requeue.`;
+                }
+                else {
+                    return `${player.name} may only join one scrim at a time.`;
+                }
             }
         },
 
