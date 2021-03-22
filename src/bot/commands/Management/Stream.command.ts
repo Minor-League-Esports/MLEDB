@@ -99,7 +99,7 @@ export abstract class StreamCommand {
             return;
         }
 
-        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*\nPlease confirm.`);
+        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*.\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -126,8 +126,9 @@ export abstract class StreamCommand {
                 channel: 'https://google.com',
                 series: series,
                 event_time: series.scheduled_time,
-                description: `${command.author.username} is streaming the ${properLeague} League ${properMode} ${away} @ ${home} match.`,
-                format: StreamType.COMPETITIVE
+                description: `${command.author.username} is streaming the ${properLeague} League ${properMode} ${away.name} @ ${home.name} match.`,
+                format: StreamType.COMPETITIVE,
+                discordId: command.author.id
             });
 
             // DM the claimant
@@ -168,7 +169,6 @@ export abstract class StreamCommand {
         confirmationMessage.react(Unicode.REJECT);
 
         confirmationCollector.start();
-
     }
 
     @Command("unstream :id")
@@ -198,7 +198,7 @@ export abstract class StreamCommand {
 
         let series: Series;
         try {
-            series = await this.seriesService.getSeriesById(id, ["fixture"]);
+            series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
             this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
@@ -206,9 +206,87 @@ export abstract class StreamCommand {
         }
 
         let streamEvent = series.stream_event;
-        // TODO need to check that the unstreamer is the streamer so they can unstream it
-        if (!streamEvent) {
+        // Check that the unstreamer is the streamer so they can unstream it
+        if (!streamEvent || streamEvent.discordId !== command.author.id) {
             await this.dhs.safeDm(command.author, `You have not claimed this stream, therefore you cannot unstream it.`);
+            return;
         }
+
+        const fixture = series.fixture;
+        if (!fixture) throw new Error(`Could not find fixture on series with id=${id}`);
+
+        if (!series.scheduled_time) throw new Error(`Series with id=${series.id} has no scheduled time (${series.scheduled_time}), but was available to be unstreamed`);
+
+        const {home, away} = fixture;
+        const properLeague = await this.brandingService.toProperCase(series.league);
+        const properMode = await this.brandingService.toProperCase(series.mode);
+        const confirmationMessage = await command.reply(`You **do not want to stream** ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*.\nPlease confirm.`);
+        
+        const confirmationCollector = new MultiMessageCollectorHelper(command);
+        
+        let isConfirmed = false;
+        const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            switch (reaction.emoji.name) {
+                case Unicode.CHECKMARK_GREEN:
+                    isConfirmed = true;
+                    return [CollectorHelperExitStatus.SUCCESS];
+                case Unicode.REJECT:
+                    return [CollectorHelperExitStatus.SUCCESS];
+                default:
+                    return [CollectorHelperExitStatus.WAIT];
+            }
+        };
+        
+        // Only let proposer confirm the time
+        const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
+
+        // When approved, do this
+        const approvalLogic = async () => {
+
+            if (!streamEvent) throw new Error(`streamEvent undefined inside ${command.prefix}unstream approval logic, something bad happened`);
+
+            // Delete StreamEvent entry
+            await this.streamEventService.deleteStreamEvent(streamEvent.id);
+
+            // Edit original embed to mark it as not claimed
+            const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(streamEvent.series);
+            if (streamEvent.series.stream_event_message_id) {
+                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+                await msg.edit(availableEmbed);
+            } else {
+                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+            }
+            
+            // DM the claimant
+            const dm = availableEmbed.setTitle(`Series Un-Claimed`).setDescription(`You are no longer streaming this series, and the teams have been notified. If you wish to stream this series again, please use \`${command.prefix}stream ${streamEvent.series.id}\`.`)
+            await this.dhs.safeDm(command.author, dm);    
+
+        };
+
+        // When user confirms or confirmation collector times out
+        confirmationCollector.finally(async () => {
+            if (isConfirmed) {
+                await approvalLogic();
+            } else {
+                await this.dhs.safeDm(command.author, `Confirmation on un-streaming series \`${series.id}\` timed out. If you still want to **un-stream** this match, please run \`${command.prefix}unstream ${series.id}\` again.`);
+            }
+
+            if (confirmationMessage.deletable) await confirmationMessage.delete();
+        });
+
+        // Add collector to message
+        confirmationCollector.add(confirmationFunc, {
+            collectorType: CollectorType.REACTION,
+            collectorTarget: confirmationMessage,
+            timeout: CONFIRMATION_TIMEOUT_SECONDS * 1000,
+            filter: filterFunc
+        }, {
+            resetTimerOnWait: true
+        });
+
+        confirmationMessage.react(Unicode.CHECKMARK_GREEN);
+        confirmationMessage.react(Unicode.REJECT);
+
+        confirmationCollector.start();
     }
 }

@@ -17,6 +17,8 @@ export interface IStreamEventService {
     updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent>;
 
     createStreamEvent(data: EntityData<StreamEvent>): Promise<StreamEvent>;
+
+    deleteStreamEvent(id: number): Promise<StreamEvent | null>;
 }
 
 @injectable()
@@ -46,5 +48,11 @@ export class StreamEventService implements IStreamEventService {
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;
+    }
+
+    async deleteStreamEvent(id: number): Promise<StreamEvent | null> {
+        const streamEvent = await this.getStreamEventById(id);
+        if (streamEvent) await this.orm.em.removeAndFlush(streamEvent);
+        return streamEvent;
     }
 }

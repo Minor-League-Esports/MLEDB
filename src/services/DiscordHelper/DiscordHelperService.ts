@@ -129,9 +129,7 @@ export class DiscordHelperService implements IDiscordHelperService {
 
     async getTeamRole(team: Team): Promise<Role> {
         const server = await this.getMainServer();
-        console.log(server);
         const serverRoles = server.roles.cache;
-        console.log(serverRoles);
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name === team.name);
         if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
