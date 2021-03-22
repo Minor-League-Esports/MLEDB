@@ -39,7 +39,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         const embed = await this.getStreamEventEmbed(streamEvent.series);
 
         embed.setTitle(`${Unicode.VIDEO_CAMERA} Series Streamed ${Unicode.VIDEO_CAMERA}`);
-        embed.setDescription(`This series will be streamed on ${streamEvent.channel}. ${forPlayers ? '\nMake sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit)' : ''}`);
+        embed.setDescription(`This series will be streamed on ${streamEvent.channel}. ${forPlayers ? '\nMake sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit).' : ''}`);
         embed.setColor(Colors.TWITCH_PURPLE);
         embed.setThumbnail("https://cdn.mlesports.dev/public/img/Twitch-Icon.png");
 
