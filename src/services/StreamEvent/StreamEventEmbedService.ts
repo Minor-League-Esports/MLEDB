@@ -14,7 +14,9 @@ import { TYPES } from "../types";
 export interface IStreamEventEmbedService {
     getStreamEventAvailableEmbed(series: Series): Promise<MessageEmbed>;
 
-    getStreamEventClaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed>;
+    getStreamEventClaimedEmbed(streamEvent: StreamEvent, forPlayers?: boolean): Promise<MessageEmbed>;
+
+    getStreamEventUnclaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed>;
 }
 
 @injectable()
@@ -26,20 +28,29 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     async getStreamEventAvailableEmbed(series: Series): Promise<MessageEmbed> {
         const embed = await this.getStreamEventEmbed(series);
 
-        embed.setTitle(`${Unicode.VIDEO_CAMERA} New Series Available for Streaming ${Unicode.VIDEO_CAMERA}`);
+        embed.setTitle(`${Unicode.QUESTION} Series Available ${Unicode.QUESTION}`);
         embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
         embed.addField("Claim ID", series.id, true);
 
         return embed;
     }
 
-    async getStreamEventClaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed> {
+    async getStreamEventClaimedEmbed(streamEvent: StreamEvent, forPlayers = false): Promise<MessageEmbed> {
         const embed = await this.getStreamEventEmbed(streamEvent.series);
 
-        embed.setTitle("Series Claimed");
-        embed.setDescription(`This series will be streamed on ${streamEvent.channel}`);
+        embed.setTitle(`${Unicode.VIDEO_CAMERA} Series Streamed ${Unicode.VIDEO_CAMERA}`);
+        embed.setDescription(`This series will be streamed on ${streamEvent.channel}. ${forPlayers ? '\nMake sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit)' : ''}`);
         embed.setColor(Colors.TWITCH_PURPLE);
         embed.setThumbnail("https://cdn.mlesports.dev/public/img/Twitch-Icon.png");
+
+        return embed;
+    }
+
+    async getStreamEventUnclaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed> {
+        const embed = await this.getStreamEventEmbed(streamEvent.series);
+
+        embed.setTitle(`${Unicode.REJECT} Series Not Streamed ${Unicode.REJECT}`);
+        embed.setDescription(`This series will no longer be streamed on ${streamEvent.channel}.`);
 
         return embed;
     }
