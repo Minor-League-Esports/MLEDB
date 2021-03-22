@@ -136,22 +136,22 @@ export abstract class PlayerAccountsCommand {
 
                                         switch (platform) {
                                             case Platform.EPIC: {
-                                                playerAccount.tracker = `${baseTrackerLink}epic/${player.name}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}epic/${player.name}](${baseTrackerLink}epic/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.STEAM: {
-                                                playerAccount.tracker = `${baseTrackerLink}steam/${player.id.id}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}steam/${player.name}](${baseTrackerLink}steam/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.PS4: {
-                                                playerAccount.tracker = `${baseTrackerLink}psn/${player.id.id}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}psn/${player.name}](${baseTrackerLink}psn/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.XBOX: {
-                                                playerAccount.tracker = `${baseTrackerLink}xbl/${player.name}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}xbl/${player.name}](${baseTrackerLink}xbl/${player.name})`;
                                                 playerAccount.platformId = player.name;
                                                 break;
                                             }
