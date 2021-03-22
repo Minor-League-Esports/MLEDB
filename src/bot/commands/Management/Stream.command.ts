@@ -7,7 +7,7 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
 import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
-import {Client, MessageEmbed, MessageReaction, User} from "discord.js";
+import {Client, MessageEmbed, MessageReaction, TextChannel, User} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 import { Colors, IBrandingService } from "../../../services/Branding/BrandingService";
@@ -46,14 +46,15 @@ export abstract class StreamCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
-    @Command("stream :id")
+    @Command("stream :id :url")
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Claim a scheduled MLE match for your stream. Claiming a match immediately notifies the teams in the match that you are streaming it.",
             args: {
-                id: `The ID of the match you wish to stream, included in the match time embed sent in the match times channel`
+                id: `The ID of the match you wish to stream, included in the match time embed sent in the match times channel`,
+                url: `The URL of your twitch stream, e.g. https://twitch.tv/mlesportsgg`
             }
         }
     })
@@ -65,15 +66,19 @@ export abstract class StreamCommand {
     async stream(command: CommandMessage): Promise<void> {
         if (command.deletable) await command.delete();
 
-        const {id} = command.args;
+        const {id, url} = command.args;
         if (!id) {
-            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id]\`");
+            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id] [url]\`");
+            return;
+        }
+        if (!url) {
+            await this.dhs.safeDm(command.author, "\`url\` is missing. Please use format \`!stream [id] [url]\`");
             return;
         }
 
         let series: Series;
         try {
-            series = await this.seriesService.getSeriesById(id, ["fixture"]);
+            series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
             this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
@@ -99,7 +104,7 @@ export abstract class StreamCommand {
             return;
         }
 
-        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*.\nPlease confirm.`);
+        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}* on ${url}.\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -123,7 +128,7 @@ export abstract class StreamCommand {
         const approvalLogic = async () => {
 
             const streamEvent = await this.streamEventService.createStreamEvent({
-                channel: 'https://google.com',
+                channel: url,
                 series: series,
                 event_time: series.scheduled_time,
                 description: `${command.author.username} is streaming the ${properLeague} League ${properMode} ${away.name} @ ${home.name} match.`,
@@ -142,6 +147,11 @@ export abstract class StreamCommand {
             } else {
                 this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }
+
+            // Send stream event embed in scheduling channel to notify teams
+            const playersClaimedEmbed = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent, true);
+            const schedulingChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
+            await schedulingChannel.send(playersClaimedEmbed);
         };
 
         // When user confirms or confirmation collector times out
@@ -220,7 +230,7 @@ export abstract class StreamCommand {
         const {home, away} = fixture;
         const properLeague = await this.brandingService.toProperCase(series.league);
         const properMode = await this.brandingService.toProperCase(series.mode);
-        const confirmationMessage = await command.reply(`You **do not want to stream** ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*.\nPlease confirm.`);
+        const confirmationMessage = await command.reply(`You **do not** want to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*.\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -248,8 +258,10 @@ export abstract class StreamCommand {
             // Delete StreamEvent entry
             await this.streamEventService.deleteStreamEvent(streamEvent.id);
 
-            // Edit original embed to mark it as not claimed
             const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(streamEvent.series);
+            const unclaimedEmbed = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent);
+            
+            // Edit original embed to mark it as not claimed
             if (streamEvent.series.stream_event_message_id) {
                 const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
                 await msg.edit(availableEmbed);
@@ -258,9 +270,11 @@ export abstract class StreamCommand {
             }
             
             // DM the claimant
-            const dm = availableEmbed.setTitle(`Series Un-Claimed`).setDescription(`You are no longer streaming this series, and the teams have been notified. If you wish to stream this series again, please use \`${command.prefix}stream ${streamEvent.series.id}\`.`)
-            await this.dhs.safeDm(command.author, dm);    
+            await this.dhs.safeDm(command.author, unclaimedEmbed);
 
+            // Send stream event embed in scheduling channel to notify teams
+            const schedulingChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
+            await schedulingChannel.send(unclaimedEmbed);
         };
 
         // When user confirms or confirmation collector times out
