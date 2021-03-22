@@ -26,7 +26,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     async getStreamEventAvailableEmbed(series: Series): Promise<MessageEmbed> {
         const embed = await this.getStreamEventEmbed(series);
 
-        embed.setTitle(`${Unicode.VIDEO_CAMERA} New Match Available for Streaming ${Unicode.VIDEO_CAMERA}`);
+        embed.setTitle(`${Unicode.VIDEO_CAMERA} New Series Available for Streaming ${Unicode.VIDEO_CAMERA}`);
         embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
         embed.addField("Claim ID", series.id, true);
 

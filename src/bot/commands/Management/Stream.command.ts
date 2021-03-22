@@ -86,8 +86,6 @@ export abstract class StreamCommand {
         const {home, away} = fixture;
         const properLeague = await this.brandingService.toProperCase(series.league);
         const properMode = await this.brandingService.toProperCase(series.mode);
-        const homeRole = await this.dhs.getTeamRole(home);
-        const awayRole = await this.dhs.getTeamRole(away);
 
         // Check if series is already being streamed
         const prev = (await this.streamEventService.getStreamEvent({series}))[0];
@@ -101,7 +99,7 @@ export abstract class StreamCommand {
             return;
         }
 
-        const confirmationMessage = await command.reply(`You are offering to stream\n${properLeague} League ${properMode}, ${homeRole} vs. ${awayRole} at ${await this.brandingService.getDateTimeString(series.scheduled_time)}\nPlease confirm.`);
+        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}*\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -171,5 +169,46 @@ export abstract class StreamCommand {
 
         confirmationCollector.start();
 
+    }
+
+    @Command("unstream :id")
+    @Infos({
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        description: "Un-claim a scheduled MLE match for your stream",
+        documentation: {
+            verboseDescription: "Un-claim a scheduled MLE match for your stream. Un-claiming a match will allow somebody else to claim it, and immediately notifies the teams in the match that you are no longer streaming it.",
+            args: {
+                id: `The ID of a match you no longer wish to stream`
+            }
+        }
+    })
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+    )
+    @MLECommand()
+    async unstream(command: CommandMessage): Promise<void> {
+        if (command.deletable) command.delete();
+
+        const {id} = command.args;
+        if (!id) {
+            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id]\`");
+            return;
+        }
+
+        let series: Series;
+        try {
+            series = await this.seriesService.getSeriesById(id, ["fixture"]);
+        } catch {
+            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
+            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
+            return;
+        }
+
+        let streamEvent = series.stream_event;
+        // TODO need to check that the unstreamer is the streamer so they can unstream it
+        if (!streamEvent) {
+            await this.dhs.safeDm(command.author, `You have not claimed this stream, therefore you cannot unstream it.`);
+        }
     }
 }
