@@ -25,6 +25,7 @@ import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
+import {Player} from "../../../models/db/Player/Player.type";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -58,7 +59,14 @@ export abstract class StartScrimCommand {
             await command.delete();
         }
 
-        const player = await this.playerService.getPlayerByDiscordId(author.id, ["team"]);
+        let player: Player;
+        try {
+            player = await this.playerService.getPlayerByDiscordId(author.id, ["team"]);
+        }
+        catch (e) {
+            await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#435916842343727106> and wait for your application to be processed."));
+            return;
+        }
         let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
 
         // If we find a scrim and it should have timed out, tell the player they'll need to retry this command.
@@ -86,6 +94,7 @@ export abstract class StartScrimCommand {
                 return;
             }
         } else {
+            // Check if no accounts
             const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
             if (!accounts.length) {
                 await this.dhs.safeDm(command.author,
@@ -96,14 +105,46 @@ export abstract class StartScrimCommand {
                     ));
                 return;
             }
-            else {
-                scrim = new ScrimInternal(player);
-                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-                if (settings) {
-                    await this.scrimInternalService.applySettings(scrim, settings);
-                }
-                await this.scrimStateService.start(scrim);
+
+            // Check if scrims are not allowed
+            if (!(await this.scrimManagerService.getScrimToggle())) {
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "New scrims are not currently allowed to be created.",
+                        "Scrims have been toggled off by the developers, please try again later.",
+                        player.league
+                    ));
+                return;
             }
+
+            // Check if player is queue banned
+            if (await this.scrimManagerService.isScrimBanned(player.discordId)) {
+                const length = await this.scrimManagerService.getScrimBan(player.discordId) - new Date().getTime();
+                const [hours, minutes] = [
+                    length / 1000 / 60 / 60,
+                    length / 1000 / 60
+                ];
+                const [roundHours, roundMinutes] = [
+                    Math.floor(hours),
+                    Math.floor(minutes) - Math.floor(hours) * 60
+                ];
+                const timeString = `${roundHours > 0 ? `${roundHours} hours, ` : ""}${roundMinutes > 0 ? `${roundMinutes} minutes` : "1 minute"}`;
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "You are currently banned from joining queues.",
+                        `Your ban will last another ${timeString}.`,
+                        player.league
+                    ));
+                return;
+            }
+
+            // Make a new scrim
+            scrim = new ScrimInternal(player);
+            const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+            if (settings) {
+                await this.scrimInternalService.applySettings(scrim, settings);
+            }
+            await this.scrimStateService.start(scrim);
         }
     }
 
@@ -278,5 +319,77 @@ export abstract class StartScrimCommand {
 
         await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
         await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+    }
+
+    @Command("qToggle")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Toggle the ability to create new scrims.",
+    })
+    @MLECommand()
+    async queueToggle(command: CommandMessage): Promise<void> {
+        const bool = await this.scrimManagerService.setScrimToggle();
+        if (bool) {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may be made now."));
+        }
+        else {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may no longer be made."));
+        }
+    }
+
+    @Command("qBan :mention :length")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Ban a player from scrimming for a specified amount of time, in minutes.",
+    })
+    @MLECommand()
+    async queueBan(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        let length: number = 1000 * 60 * 60 * 24;
+        if (!isNaN(Number(command.args["length"]))) {
+            length = Number(command.args["length"]) * 1000 * 60;
+        }
+
+        await this.scrimManagerService.setScrimBan(player.discordId, length);
+        command.reply(`${player.name} has been queue banned for ${Math.round(length / 1000 / 60)} minutes.`);
+    }
+
+    @Command("qUnban :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Revoke a player's queue ban.",
+    })
+    @MLECommand()
+    async queueUnban(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+        
+        if (await this.scrimManagerService.isScrimBanned(player.discordId)) {
+            await this.scrimManagerService.delScrimBan(player.discordId);
+            command.reply(`${player.name} is no longer queue banned.`);
+        }
+        else {
+            command.reply(`${player.name} is not queue banned.`);
+        }
     }
 }

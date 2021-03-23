@@ -222,6 +222,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 const checks = (await Promise.all([
                     this.verifications.isQueued(player),
                     this.verifications.hasAccounts(player),
+                    this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
                     this.verifications.requiresPcPlayer(scrim, player)
                 ]));
@@ -277,6 +278,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 if (scrim.scrimType === ScrimType.BEST_OF) {
                     const checks = (await Promise.all([
+                        this.verifications.isQueueBanned(player),
                         this.verifications.isQueuedInScrim(scrim, player),
                         this.verifications.isAlreadyTeamed(scrim, player),
                         this.verifications.isLeagueLocked(scrim, player)
@@ -396,6 +398,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooConsole(scrim, players),
             ...players.map(p => this.verifications.isQueued(p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
+            ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
         ]));
         const errors = checks.filter(e => e);
@@ -704,6 +707,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
         isScrimTooFull: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
             if (players.length > await this.sis.getSpotsRemaining(scrim)) {
                 return "There aren't enough spots left for this team.";
+            }
+        },
+
+        isQueueBanned: async (player: Player): Promise<string | undefined> => {
+            if (await this.sms.isScrimBanned(player.discordId)) {
+                return `${player.name} is currently banned from joining queues.`;
             }
         }
     };

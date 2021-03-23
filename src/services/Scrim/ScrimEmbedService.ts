@@ -44,6 +44,14 @@ export interface IScrimEmbedService {
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
+    getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedCancel(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedTimeOut(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
     getOptsLobbyInfo(scrim: ScrimInternal, playerId: Snowflake): Promise<IEmbedOpts>;
 
     getOptsPendingReplayConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
@@ -411,6 +419,66 @@ export class ScrimEmbedService implements IScrimEmbedService {
         
         return {
             title: title,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "Your queue has popped!";
+        const desc = "You have 10 minutes to check in to this scrim.\n\nChoosing to cancel or failing to check in on time will result in a 24 hour scrim ban.\nOnce all players have checked in, you will all be DMed lobby info.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedConfirm(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You have checked into this scrim.";
+        const desc = "You will receive lobby information once all players have checked in.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedCancel(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You have cancelled playing in this scrim.";
+        const desc = "You will be unable to requeue for 24 hours.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedTimeOut(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You failed to check in to this scrim.";
+        const desc = "You will be unable to requeue for 24 hours.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
             fields: fields,
             league: scrim.league
         };

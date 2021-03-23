@@ -1,4 +1,4 @@
-import {Connection, IDatabaseDriver, MikroORM} from "@mikro-orm/core";
+import {MikroORM} from "@mikro-orm/core";
 
 let orm: MikroORM;
 
