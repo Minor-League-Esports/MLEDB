@@ -222,7 +222,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 
                 const checks = (await Promise.all([
-                    this.verifications.isQueued(scrim, player),
+                    this.verifications.isQueued(player),
                     this.verifications.hasAccounts(player),
                     this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
@@ -401,7 +401,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooBig(scrim, players, pingerWillPlay),
             this.verifications.isScrimTooFull(scrim, players),
             this.verifications.isTeamTooConsole(scrim, players),
-            ...players.map(p => this.verifications.isQueued(scrim, p)),
+            ...players.map(p => this.verifications.isQueued(p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
             ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
