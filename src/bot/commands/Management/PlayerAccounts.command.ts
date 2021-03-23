@@ -28,6 +28,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -287,7 +288,7 @@ export abstract class PlayerAccountsCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Get all the accounts you have reported for yourself",
         documentation: {
-            verboseDescription: "Get all the accounts (trackers links, https://rocketleague.tracker.network) you have reported for yourself. To report a new account, use !addAccount",
+            verboseDescription: `Get all the accounts (trackers links, https://rocketleague.tracker.network) you have reported for yourself. To report a new account, use ${BotPrefixes.EMILIO}addAccount`,
         }
     })
     @Guard(
@@ -426,7 +427,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     try {
                         await this.playerAccountService.createPlayerAccount(account);
-                        await embedMessage.edit(embed.setDescription("Thank you!\nAccount added! You can run `!accounts` to confirm.").spliceFields(0, embed.fields.length));
+                        await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
                         await this.dls.reportException(e, "Error while adding account");

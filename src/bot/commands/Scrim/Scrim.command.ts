@@ -26,6 +26,7 @@ import {IPlayerAccountService} from "../../../services/Player/PlayerAccountServi
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {Player} from "../../../models/db/Player/Player.type";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -47,9 +48,9 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Enter the scrim queue",
+        description: "Create a new scrim and join it",
         documentation: {
-            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+            verboseDescription: "Create a new scrim, configure it to your preference, and open it for others to join. Once enough players have joined, you will be DMed lobby info and teams for your scrim."
         }
     })
     @MLECommand()
@@ -100,7 +101,7 @@ export abstract class StartScrimCommand {
                 await this.dhs.safeDm(command.author,
                     await this.des.getGenericEmbed(
                         "It appears you have not reported any accounts!",
-                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        `Rocket League is more fun with accounts. Please report your accounts using \`${BotPrefixes.EMILIO}addaccount\`.`,
                         player.league
                     ));
                 return;

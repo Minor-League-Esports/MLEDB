@@ -189,7 +189,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return await this.sis.clearCollected(scrim);
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         let player: Player;
         // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
         // We don't want to kill the scrim process if that fails, we just want to go back to collecting reactions.
@@ -223,7 +222,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 
                 const checks = (await Promise.all([
-                    this.verifications.isQueued(player),
+                    this.verifications.isQueued(scrim, player),
                     this.verifications.hasAccounts(player),
                     this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
@@ -248,10 +247,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     return await this.sis.clearCollected(scrim);
                 }
 
+                const msgUrl = await this.sis.getQueueMessage(scrim);
                 const safeDm = await this.dhs.safeDm(
                     collected.user,
                     await this.des.getEmbed(
-                        await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                        await this.ses.getOptsQueuingWithTitle(
+                            scrim,
+                            "You have joined this scrim.",
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),
@@ -353,7 +356,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!collected || !collected.message) {
             return await this.cleanCollectPings(scrim, collected?.message);
         }
-        await this.sis.setLastReactor(scrim, collected.message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
         const playerDiscordIds = collected.message.mentions.members?.map(e => e.id);
@@ -399,7 +401,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooBig(scrim, players, pingerWillPlay),
             this.verifications.isScrimTooFull(scrim, players),
             this.verifications.isTeamTooConsole(scrim, players),
-            ...players.map(p => this.verifications.isQueued(p)),
+            ...players.map(p => this.verifications.isQueued(scrim, p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
             ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
@@ -465,6 +467,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             
             const safeDmPromises: Array<Promise<SafeDmResponse>> = [];
 
+            const msgUrl = await this.sis.getQueueMessage(scrim);
             for (const col of collected) {
                 if (!col.emoji || !col.user) {
                     continue;
@@ -474,7 +477,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     this.dhs.safeDm(
                         col.user,
                         await this.des.getEmbed(
-                            await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                            await this.ses.getOptsQueuingWithTitle(
+                                scrim,
+                                "You have joined this scrim.",
+                                `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                         ),
                         {
                             channel: await this.scs.getScrimChannel(scrim.league),
@@ -529,7 +535,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             await this.sis.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(collected.user.id));
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         return await this.sis.clearCollected(scrim);
     }
 

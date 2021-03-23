@@ -77,18 +77,6 @@ export interface IScrimInternalService {
     clearCollectConfirmationFrom(scrim: ScrimInternal): Promise<boolean>;
 
     /**
-     * Used to break out of the player collection loop.
-     * If this field isn't set at checkFull(), then the collector timed out.
-     * Returns true if the scrim successfully saves.
-     */
-    setLastReactor(scrim: ScrimInternal, snowflake: Snowflake): Promise<boolean>;
-
-    /**
-     * Called at the start of every collectPlayers() call.
-     */
-    clearLastReactor(scrim: ScrimInternal): Promise<boolean>;
-
-    /**
      * Used to break out of the collect players loop.
      * If this is set at checkFull(), then we want to get pings from this player.
      */
@@ -315,6 +303,7 @@ export class ScrimInternalService implements IScrimInternalService {
 
         return `AUTHOR  : ${author.name}
 HOST    : ${host.name}
+CASUAL  : ${scrim.isCasual}
 LEAGUE  : ${scrim.league}
 PLAYERS : ${players.map(e => e.name).join(", ")}
 STATE   : ${scrim.state}
@@ -424,15 +413,6 @@ TYPE    : ${scrim.scrimType}`;
         return true;
     }
 
-    setLastReactor = async (scrim: ScrimInternal, snowflake: Snowflake): Promise<boolean> => {
-        scrim.lastReactor = snowflake;
-        return true;
-    }
-    clearLastReactor = async (scrim: ScrimInternal): Promise<boolean> => {
-        delete scrim.lastReactor;
-        return true;
-    }
-
     setCollectPingsFrom = async (scrim: ScrimInternal, player: Player, asTeam = true): Promise<boolean> => {
         scrim.collectPingsFrom = player.discordId;
         scrim.collectPingsAsTeam = asTeam;
@@ -484,8 +464,12 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     isLeagueAllowedToJoin = async (scrim: ScrimInternal, player: Player): Promise<boolean> => { 
-        if (scrim.isCasual) {return true;}
-        else {return player.league === scrim.league;}
+        if (scrim.isCasual) {
+            return true;
+        }
+        else {
+            return player.league === scrim.league;
+        }
     }
 
     addPlayer = async (scrim: ScrimInternal, player: Player): Promise<boolean> => {
@@ -727,7 +711,7 @@ TYPE    : ${scrim.scrimType}`;
             case ScrimType.BEST_OF:
                 // Force casual if this is Best Of and off-season
                 if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
-                    await this.setIsCasualIfLegal(scrim, false);
+                    await this.setIsCasualIfLegal(scrim, true);
                 }
                 break;
             
