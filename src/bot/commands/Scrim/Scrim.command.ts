@@ -367,7 +367,7 @@ export abstract class StartScrimCommand {
         command.reply(`${player.name} has been queue banned for ${Math.round(length / 1000 / 60)} minutes.`);
     }
 
-    @Command("qUnnan :mention")
+    @Command("qUnban :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
