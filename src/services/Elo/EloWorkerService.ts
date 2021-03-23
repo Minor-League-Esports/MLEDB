@@ -11,11 +11,16 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {IEloDbService} from "./EloDbService";
 import {Player} from "../../models/db/Player/Player.type";
+import {Redis} from "ioredis";
 
 export interface IEloWorkerService {
     processAllRankouts(playerIds: number[]): Promise<void>
 
-    processSalaryUpdates(playerIds: Record<number, number>): Promise<Player[]>
+    processSalaryUpdates(playerIds: Record<number, number>, ignoreIds?: number[]): Promise<Player[]>
+
+    preventPlayerRankout(playerId: string | number): Promise<string[]>;
+
+    checkPlayerForRankdownTimer(playerId: string): Promise<boolean>;
 }
 
 @injectable()
@@ -28,7 +33,9 @@ export class EloWorkerService implements IEloWorkerService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @inject(TYPES.Redis) redis: Redis;
 
+    rankdownStopKey = "StopRankdowns"
 
     async processAllRankouts(playerIds: number[]): Promise<void> {
         const brokenPlayers = [];
@@ -50,9 +57,13 @@ export class EloWorkerService implements IEloWorkerService {
             return `\`[${full}${empty}]\``;
         };
         const message = await logChannel.send(progressBar());
-
-
+        const noRankoutList = await this.getCurrentNoRankdownList();
+        this.dls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
         for (const playerId of playerIds) {
+            if (noRankoutList.includes(playerId.toString())) {
+                this.dls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
+                continue;
+            }
             if (i++ % interval === 0) {
                 await message.edit(progressBar());
             }
@@ -77,7 +88,7 @@ export class EloWorkerService implements IEloWorkerService {
                             const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", "You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run `!rank down`", this.leagueService.getLeagueDown(player.league));
                             await user.send(embed);
                         } catch (e) {
-                            console.warn(e, `Error notifying player ${playerId} of rank down eligibility`);
+                            console.warn(e.message, `Error notifying player ${playerId} of rank down eligibility`);
                         }
                     }
                 } catch (e) {
@@ -95,19 +106,54 @@ export class EloWorkerService implements IEloWorkerService {
             await this.dls.log(`I ranked out the following players:\n${JSON.stringify(rankoutPlayers)}`);
         }
         await this.dls.log(Unicode.HANDS_HANDSHAKE, "Finished Rankouts");
+        await this.setCurrentNoRankdownList([]);
         return;
     }
 
-    async processSalaryUpdates(playerIds: Record<number, number>): Promise<Player[]> {
+    async processSalaryUpdates(playerIds: Record<number, number>, ignoreIds: number[] = []): Promise<Player[]> {
         const output = [];
         for (const playerId in playerIds) {
+            if (ignoreIds.includes(parseInt(playerId))) continue;
             const player = await this.playerService.getPlayerById(parseInt(playerId), false);
             const newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
-            if(player.salary !== newSalary) {
+            if (player.salary !== newSalary) {
+                await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
                 output.push(player);
             }
         }
         return output;
+    }
+
+    async getCurrentNoRankdownList(): Promise<string[]> {
+        const raw = await this.redis.get(this.rankdownStopKey);
+        if (!raw) {
+            return [];
+        } else {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+            else {
+                throw new Error(`Unexpected value found in redis at key ${this.rankdownStopKey}`);
+            }
+        }
+    }
+
+    async setCurrentNoRankdownList(newVals: string[]): Promise<boolean> {
+        await this.redis.set(this.rankdownStopKey, JSON.stringify(newVals));
+        return true;
+    }
+
+    async preventPlayerRankout(playerId: string | number): Promise<string[]> {
+        const rankdownList = await this.getCurrentNoRankdownList();
+        if (!rankdownList.includes(playerId.toString())) {
+            rankdownList.push(playerId.toString());
+            await this.setCurrentNoRankdownList(rankdownList);
+        }
+        return rankdownList;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    async checkPlayerForRankdownTimer(playerId: string): Promise<boolean> {
+        throw new Error("Method not implemented.");
     }
 }

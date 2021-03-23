@@ -55,11 +55,11 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.playerService.getPlayerByMLEID(Number.parseInt(playerIdentifier), false);
         } else if (playerIdentifier.startsWith("<@")) {
             // DiscordID
-            return this.playerService.getPlayerByDiscordId(
-                playerIdentifier
-                    .substring(2)
-                    .substring(0,playerIdentifier.length-1)
-            );
+            const discordId = (playerIdentifier.match(/([\d]+)/) ?? [])[0];
+            if(!discordId) {
+                throw new Error("Invalid Player Identifier!");
+            }
+            return this.playerService.getPlayerByDiscordId(discordId);
         } else {
             throw new Error("Invalid Player Identifier!");
         }
