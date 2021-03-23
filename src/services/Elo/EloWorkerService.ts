@@ -152,6 +152,7 @@ export class EloWorkerService implements IEloWorkerService {
         return rankdownList;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     async checkPlayerForRankdownTimer(playerId: string): Promise<boolean> {
         throw new Error("Method not implemented.");
     }

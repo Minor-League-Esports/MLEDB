@@ -42,7 +42,7 @@ class MLEGQLServer {
 
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
-        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(true, true), "Update Script")
+        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(true, true), "Update Script");
         // const createSchema = await schemaGenerator.getCreateSchemaSQL(false);
         // const chunks = createSchema.split(/\n\n/).reduce<string[]>((c,v)=>{
         //     if(!c.length || c[c.length-1].length + v.length > 2000) {

@@ -8,7 +8,7 @@ import {TYPES} from "../../../services/types";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IEloWorkerService} from "../../../services/Elo/EloWorkerService";
 
-export abstract class SuspendPlayerCommand {
+export abstract class PreventRankoutCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.EloWorkerService) eloWorkerService: IEloWorkerService;
 
