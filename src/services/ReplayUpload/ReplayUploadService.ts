@@ -28,7 +28,7 @@ export class ReplayUploadService implements IReplayUploadService {
     @inject(TYPES.FixtureService) fixtureService: IFixtureService;
 
     upload(command: CommandMessage): Promise<SeriesReplay[]> {
-        return new Promise<SeriesReplay[]>(async (resolve) => {
+        return new Promise<SeriesReplay[]>(async (resolve) => { //TODO: change .replay to DEmbedservice
             await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
             const collector = new MultiMessageCollectorHelper(command);
             const messages: Message[] = [];

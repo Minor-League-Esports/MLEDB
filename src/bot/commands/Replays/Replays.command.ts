@@ -34,13 +34,13 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
-    @Command("replays")
-    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Command("submit")
+    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Submit replays to report a match outcome",
         documentation: {
-            verboseDescription: "Submit replays to report a match outcome. The match and team's involved will be taken from the channel you use the command in."
+            verboseDescription: "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in."
         }
     })
     @MLECommand()
@@ -61,6 +61,8 @@ export abstract class ReplayUploadCommand {
             const league = this.leagueService.resolveLeague(response);
 
             const replays: SeriesReplay[] = await this.replayUploadService.upload(command);
+
+            //TODO: HEY CHECK TO MAKE SURE THE MF SHIT WORKS BY PASSING SOME SHIT INTO UPLOAD , IS THAT IF STATEMENT NECCESARY BELOW? IDK MAN. LETS ROLL OUT.
 
             if (replays.length == 0) {
                 await command.reply("No replays submitted. Shutting down the process. Please try again.");

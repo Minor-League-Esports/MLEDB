@@ -19,7 +19,6 @@ import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
-
 export interface IBallchasingService {
     ping(): Promise<Response>;
 
@@ -166,7 +165,7 @@ export class BallchasingService implements IBallchasingService {
     }
 
 
-    mapReplayStats = async (rawStats: BallchasingApiResponse): Promise<SeriesReplay> => {
+    mapReplayStats = async (rawStats: BallchasingApiResponse, isLeagueMatch = false): Promise<SeriesReplay> => {
         const seriesReplay = new SeriesReplay();
         seriesReplay.map = this.ballchasingMapLookup.get(rawStats.map_code) ?? _Map.UNKNOWN;
         seriesReplay.matchGuid = rawStats.match_guid;
@@ -180,7 +179,7 @@ export class BallchasingService implements IBallchasingService {
         const ParseTeam = async (rawData: BallchasingApiTeam, color: Color): Promise<TeamCoreStats> => {
             const aTeamCoreStats = new TeamCoreStats();
             aTeamCoreStats.color = color;
-            //TODO: HANDLE TEAM BY LOOKING THE THING UP IT IS STORED IN rawData.name
+            aTeamCoreStats.team = await this.teamService.getTeamByName("FA");
             aTeamCoreStats.goals = rawData.stats.core.goals;
             aTeamCoreStats.goals_against = rawData.stats.core.goals_against;
             aTeamCoreStats.possession_time = rawData.stats.ball.possession_time;
@@ -188,23 +187,23 @@ export class BallchasingService implements IBallchasingService {
 
             return aTeamCoreStats;
         };
-        
+
         seriesReplay.teamStats.add(await ParseTeam(rawStats.blue, Color.BLUE));
         seriesReplay.teamStats.add(await ParseTeam(rawStats.orange, Color.ORANGE));
 
         const teams = seriesReplay.teamStats.getItems();
 
         seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
-        seriesReplay.winningTeam = await this.teamService.getTeamByName("FA"); //TODO: Winning Team Properly
 
-        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<[PlayerStatsCore,PlayerStats]> => {
+
+        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<[PlayerStatsCore, PlayerStats]> => {
             const playerCoreStats = new PlayerStatsCore();
             const playerStatistics = new PlayerStats();
             //player core stats.
             playerCoreStats.color = color;
             try {
                 let platform_id: string;
-                if(rawData.id.platform === "steam" || rawData.id.platform === "epic") {
+                if (rawData.id.platform === "steam" || rawData.id.platform === "epic") {
                     platform_id = rawData.id.id;
                 } else {
                     platform_id = rawData.name ?? "";
@@ -344,6 +343,36 @@ export class BallchasingService implements IBallchasingService {
             seriesReplay.playerExtraStats.add(stats);
         }
 
+
+        if (!isLeagueMatch) { // this is a scrim
+            seriesReplay.winningTeam = await this.teamService.getTeamByName("FA");
+        } else { //this is a fixture
+            const winningPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color === seriesReplay.winningColor);
+            const losingPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color !== seriesReplay.winningColor);
+
+            const allWinners = winningPlayers.every(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId));
+            const allLosers = losingPlayers.every(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId));
+
+            if(!allWinners || !allLosers) {
+                await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
+                    `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
+                    `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Not Everyone is on the Same Team");
+                throw new Error("See above.");
+            }
+
+            const winTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
+            const lossTeam = await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId);
+
+            seriesReplay.winningTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
+
+            seriesReplay.teamStats.getItems().map(t =>{
+                if (t.color === seriesReplay.winningColor){
+                    t.team = winTeam;
+                }else {
+                    t.team = lossTeam;
+                }
+            });
+        }
         return Promise.resolve(seriesReplay);
     };
 }
