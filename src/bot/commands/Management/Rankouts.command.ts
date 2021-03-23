@@ -81,7 +81,7 @@ If you would like to continue with your rank down, please respond:
     })
     async rankout(command: CommandMessage): Promise<void> {
         const [player, newLeague] = await Promise.all([
-            this.playerService.resolvePlayer(command.args["mention"]),
+            this.playerService.resolvePlayer(command.mentions.members?.first() ?? command.args["mention"]),
             this.leagueService.resolveLeague(command.args["league"])
         ]);
         if (!newLeague) {
