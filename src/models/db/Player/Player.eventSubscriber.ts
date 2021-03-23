@@ -34,6 +34,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
+        await this.dls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
         const special_teams = [
             "FA",
             "RFA",
@@ -63,13 +64,12 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
 
 
         const playerDiscordId = args.changeSet?.originalEntity?.discordId;
-        const oldLeague: League = args.changeSet?.originalEntity?.league;
-        const oldLeagueEmoji = await this.brandingService.toLeagueEmoji(oldLeague);
-
         const oldTeamName = args.changeSet?.originalEntity?.team;
-        const oldTeamEmoji: string = await this.brandingService.getEmoji(oldTeamName);
 
-        if (args?.changeSet?.payload?.team) {
+        console.log(args.changeSet?.payload);
+
+        if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
+            console.log("Yeet");
             // Team has changed
             const newTeamName = args.changeSet.payload.team;
             const newTeam = await this.teamService.getTeamByName(newTeamName, ["branding"]);
@@ -88,7 +88,12 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         }
 
 
-        if (args?.changeSet?.payload?.league) {
+        if (args?.changeSet?.payload?.league && args?.changeSet?.originalEntity?.league && args?.changeSet?.payload?.league !== args?.changeSet?.originalEntity?.league) {
+            console.log("Skeet");
+            const oldLeague: League = args.changeSet?.originalEntity?.league;
+
+            const oldLeagueEmoji = await this.brandingService.toLeagueEmoji(oldLeague);
+            const oldTeamEmoji: string = await this.brandingService.getEmoji(oldTeamName);
             // League has changed
             const newLeague: League = args.changeSet?.entity.league;
             const newLeagueEmoji = await this.brandingService.toLeagueEmoji(newLeague);

@@ -22,10 +22,12 @@ class EloUpdateWorker extends BaseWorker {
         if(rankoutPlayerIds.length) {
             await this.ews.processAllRankouts(rankoutPlayerIds);
         }
-        const salaryUpdatePlayerIds = await this.eloDbService.getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek();
 
-        const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdatePlayerIds);
-        console.log(updatedPlayers);
+        const salaryUpdatePlayerIds = await this.eloDbService.getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        await this.dls.log(Unicode.HANDS_MUSCLE, "Updating Salaries");
+        await this.dls.log(JSON.stringify(salaryUpdatePlayerIds), "Players getting updated salaries");
+
+        const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdatePlayerIds, rankoutPlayerIds);
         if(updatedPlayers.length) {
             await this.orm.em.persistAndFlush(updatedPlayers);
         }

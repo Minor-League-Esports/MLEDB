@@ -228,7 +228,7 @@ export class EloService implements IEloService {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
         const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
-        const player = await this.playerService.getPlayerById(playerId);
+        const player = await this.playerService.getPlayerById(playerId, false);
         newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;

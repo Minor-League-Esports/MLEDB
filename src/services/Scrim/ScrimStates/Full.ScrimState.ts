@@ -8,13 +8,18 @@ import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
 import {IScrimEmbedService} from "../ScrimEmbedService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IDiscordHelperService, QuickConfirmationOpts} from "../../DiscordHelper/DiscordHelperService";
+import {IScrimManagerService} from "../ScrimManagerService";
+import {Player} from "../../../models/db/Player/Player.type";
 
 class FullScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.ScrimChannelService) scs: IScrimChannelService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     full = async (scrim: ScrimInternal): Promise<void> => {
@@ -27,6 +32,50 @@ class FullScrimState {
         // Generate teams and game order
         await this.sis.generateTeams(scrim);
         await this.sis.generateGameOrder(scrim);
+
+        // If this is comp, ask players to check in
+        // Await every player checking in before proceeding.
+        // Anyone who fails to check in gets scrim banned for 24 hours.
+        if (!scrim.isCasual) {
+            const players = await this.sis.getPlayers(scrim);
+            await this.sis.setCollectConfirmationFrom(scrim, players);
+            const qcOpts = async (player: Player): Promise<QuickConfirmationOpts> => {
+                return {
+                    timeout: 1000 * 60 * 10, // 10 minutes
+                    init: {
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedInit(scrim))
+                    },
+                    onConfirm: {
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedConfirm(scrim)),
+                        callback: async () => {
+                            await this.sis.collectConfirmation(scrim, player);
+                        }
+                    },
+                    onCancel: {
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedCancel(scrim))
+                    },
+                    onTimeOut: {
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedTimeOut(scrim))
+                    }
+                };
+            };
+
+            const confirmations: Array<Promise<boolean>> = [];
+            for (const player of players) {
+                confirmations.push(this.dhs.getQuickConfirmation(player, await qcOpts(player)));
+            }
+
+            await Promise.all(confirmations);
+
+            if (scrim.collectConfirmationFrom.length) {
+                for (const pId of scrim.collectConfirmationFrom) {
+                    await this.sms.setScrimBan(pId);
+                }
+                await this.sis.setCancelReason(scrim, "One or more players failed to check in to this scrim.");
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
+                return;
+            }
+        }
 
         // send every player the lobby info DM
         // the embed getter parses who gets the "lobby creator" field

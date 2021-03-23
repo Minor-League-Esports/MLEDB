@@ -18,6 +18,8 @@ import {IScrimEmbedService} from "./ScrimEmbedService";
 import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
+import {IScrimStateService} from "./ScrimStateService";
 
 export interface IScrimCollectorService {
     
@@ -56,6 +58,7 @@ export interface IScrimCollectorService {
 export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @inject(TYPES.ScrimStateService) sss: IScrimStateService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -221,6 +224,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 const checks = (await Promise.all([
                     this.verifications.isQueued(scrim, player),
                     this.verifications.hasAccounts(player),
+                    this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
                     this.verifications.requiresPcPlayer(scrim, player)
                 ]));
@@ -280,6 +284,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 if (scrim.scrimType === ScrimType.BEST_OF) {
                     const checks = (await Promise.all([
+                        this.verifications.isQueueBanned(player),
                         this.verifications.isQueuedInScrim(scrim, player),
                         this.verifications.isAlreadyTeamed(scrim, player),
                         this.verifications.isLeagueLocked(scrim, player)
@@ -398,6 +403,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooConsole(scrim, players),
             ...players.map(p => this.verifications.isQueued(scrim, p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
+            ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
         ]));
         const errors = checks.filter(e => e);
@@ -634,12 +640,17 @@ export class ScrimCollectorService implements IScrimCollectorService {
     }
 
     private verifications = {
-        isQueued: async (scrim: ScrimInternal, player: Player): Promise<string | undefined> => {
-            if (await this.sis.isQueued(scrim, player)) {
-                return `${player.name} is already in this scrim.`;
-            }
-            if (await this.sms.getScrimBySnowflake(player.discordId)) {
-                return `${player.name} may only join one scrim at a time.`;
+        isQueued: async (player: Player): Promise<string | undefined> => {
+            const pScrim = await this.sms.getScrimBySnowflake(player.discordId);
+            if (pScrim) {
+                if (await this.sis.hasTimedOut(pScrim)) {
+                    await this.sis.setCancelReason(pScrim, "Your scrim has timed out while waiting for replays.");
+                    await this.sss.queueJob(pScrim, ScrimState.CANCEL);
+                    return `${player.name}'s previous scrim has timed out. Please wait for their Scrim Cancelled DM before attempting to requeue.`;
+                }
+                else {
+                    return `${player.name} may only join one scrim at a time.`;
+                }
             }
         },
 
@@ -712,6 +723,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
         isScrimTooFull: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
             if (players.length > await this.sis.getSpotsRemaining(scrim)) {
                 return "There aren't enough spots left for this team.";
+            }
+        },
+
+        isQueueBanned: async (player: Player): Promise<string | undefined> => {
+            if (await this.sms.isScrimBanned(player.discordId)) {
+                return `${player.name} is currently banned from joining queues.`;
             }
         }
     };
