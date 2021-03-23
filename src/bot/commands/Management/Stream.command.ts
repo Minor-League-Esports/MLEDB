@@ -27,7 +27,7 @@ import { StreamType } from "../../../models/db/Enums/StreamType";
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { Color } from "../../../models/db/Enums/Color";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
-import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
+import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
 
 const CONFIRMATION_TIMEOUT_SECONDS = 30;
@@ -104,7 +104,7 @@ export abstract class StreamCommand {
             return;
         }
 
-        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}* on ${url}.\nPlease confirm.`);
+        const confirmationMessage = await command.reply(`You are offering to stream ${properLeague} League ${properMode}, ${home.name} vs. ${away.name} on *${await this.brandingService.getDateTimeString(series.scheduled_time)}* on <${url}>.\nPlease confirm.`);
         
         const confirmationCollector = new MultiMessageCollectorHelper(command);
         
@@ -136,22 +136,25 @@ export abstract class StreamCommand {
                 discordId: command.author.id
             });
 
+            // Get necessary embeds
+            const claimedEmbedForDMs = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent, StreamEventEmbedDestination.STREAMER_DMS);
+            const claimedEmbedForMatchTimes = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent, StreamEventEmbedDestination.MATCH_TIMES_CHANNEL);
+            const claimedEmbedForScheduling = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
+
             // DM the claimant
-            const claimedEmbed = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent);
-            await this.dhs.safeDm(command.author, claimedEmbed);
+            await this.dhs.safeDm(command.author, claimedEmbedForDMs);
 
             // Edit original embed to mark it as claimed
             if (streamEvent.series.stream_event_message_id) {
                 const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
-                await msg.edit(claimedEmbed);
+                await msg.edit(claimedEmbedForMatchTimes);
             } else {
                 this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }
 
             // Send stream event embed in scheduling channel to notify teams
-            const playersClaimedEmbed = await this.streamEventEmbedService.getStreamEventClaimedEmbed(streamEvent, true);
             const schedulingChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
-            await schedulingChannel.send(playersClaimedEmbed);
+            await schedulingChannel.send(claimedEmbedForScheduling);
         };
 
         // When user confirms or confirmation collector times out
@@ -258,8 +261,10 @@ export abstract class StreamCommand {
             // Delete StreamEvent entry
             await this.streamEventService.deleteStreamEvent(streamEvent.id);
 
+            // Get necessary embeds
             const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(streamEvent.series);
-            const unclaimedEmbed = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent);
+            const unclaimedEmbedForDMs = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.STREAMER_DMS);
+            const unclaimedEmbedForScheduling = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
             
             // Edit original embed to mark it as not claimed
             if (streamEvent.series.stream_event_message_id) {
@@ -267,14 +272,14 @@ export abstract class StreamCommand {
                 await msg.edit(availableEmbed);
             } else {
                 this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
-            }
+            }            
             
             // DM the claimant
-            await this.dhs.safeDm(command.author, unclaimedEmbed);
+            await this.dhs.safeDm(command.author, unclaimedEmbedForDMs);
 
             // Send stream event embed in scheduling channel to notify teams
             const schedulingChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
-            await schedulingChannel.send(unclaimedEmbed);
+            await schedulingChannel.send(unclaimedEmbedForScheduling);
         };
 
         // When user confirms or confirmation collector times out
