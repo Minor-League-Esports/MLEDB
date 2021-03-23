@@ -5,6 +5,11 @@ export interface ILeagueService {
     resolveLeague(leagueName: string): League;
     getLeagueUp(league: League): League;
     getLeagueDown(league: League): League;
+
+    /**
+     * Return 1 if newLeague is higher, -1 if lower, and 0 if UNKNOWN or equal.
+     */
+    discernLeagueDirection(league: League, newLeague: League): Promise<-1 | 0 | 1>;
 }
 
 @injectable()
@@ -64,4 +69,37 @@ export class LeagueService implements ILeagueService {
         }
     }
 
+
+    async discernLeagueDirection(league: League, newLeague: League): Promise<-1 | 0 | 1> {
+        // It's not a rank up if the league is equal or unknown
+        if (league === League.UNKNOWN ||
+            newLeague === League.UNKNOWN ||
+            league === newLeague) {
+            return 0;
+        }
+
+        // Set which current leagues would cause the new league to be a rank up
+        const rankOutLeagues = [];
+        if (newLeague === League.ACADEMY) {
+            rankOutLeagues.push(League.FOUNDATION);
+        }
+        if (newLeague === League.CHAMPION) {
+            rankOutLeagues.push(League.ACADEMY);
+        }
+        if (newLeague === League.MASTER) {
+            rankOutLeagues.push(League.CHAMPION);
+        }
+        if (newLeague === League.PREMIER) {
+            rankOutLeagues.push(League.MASTER);
+        }
+
+        // If our current league is in this array, we're ranking up
+        // Otherwise we're ranking down
+        if (rankOutLeagues.includes(league)) {
+            return 1;
+        }
+        else {
+            return -1;
+        }
+    }
 }
