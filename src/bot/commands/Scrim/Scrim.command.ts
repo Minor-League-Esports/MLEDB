@@ -97,12 +97,22 @@ export abstract class StartScrimCommand {
                 return;
             }
             else {
-                scrim = new ScrimInternal(player);
-                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-                if (settings) {
-                    await this.scrimInternalService.applySettings(scrim, settings);
+                if (await this.scrimManagerService.getScrimToggle()) {
+                    scrim = new ScrimInternal(player);
+                    const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
+                    if (settings) {
+                        await this.scrimInternalService.applySettings(scrim, settings);
+                    }
+                    await this.scrimStateService.start(scrim);
                 }
-                await this.scrimStateService.start(scrim);
+                else {
+                    await this.dhs.safeDm(command.author,
+                        await this.des.getGenericEmbed(
+                            "New scrims are not currently allowed to be created.",
+                            "Scrims have been toggled off by the developers, please try again later.",
+                            player.league
+                        ));
+                }
             }
         }
     }
@@ -278,6 +288,26 @@ export abstract class StartScrimCommand {
 
         await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
         await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+    }
+
+    @Command("qToggle")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Toggle the ability to create new scrims.",
+    })
+    @MLECommand()
+    async queueToggle(command: CommandMessage): Promise<void> {
+        const bool = await this.scrimManagerService.setScrimToggle();
+        if (bool) {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may be made now."));
+        }
+        else {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may no longer be made."));
+        }
     }
 
     @Command("qBan :mention :length")
