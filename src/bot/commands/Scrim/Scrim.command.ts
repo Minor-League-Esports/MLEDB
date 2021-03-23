@@ -279,4 +279,56 @@ export abstract class StartScrimCommand {
         await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
         await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
     }
+
+    @Command("qBan :mention :length")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Ban a player from scrimming for a specified amount of time, in minutes.",
+    })
+    @MLECommand()
+    async queueBan(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        let length: number = 1000 * 60 * 60 * 24;
+        if (!isNaN(Number(command.args["length"]))) {
+            length = Number(command.args["length"]) * 1000 * 60;
+        }
+
+        await this.scrimManagerService.setScrimBan(player.discordId, length);
+        command.reply(`${player.name} has been queue banned for ${length} minutes.`);
+    }
+
+    @Command("qUnnan :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Revoke a player's queue ban.",
+    })
+    @MLECommand()
+    async queueUnban(command: CommandMessage): Promise<void> {
+        const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+        
+        if (await this.scrimManagerService.isScrimBanned(player.discordId)) {
+            await this.scrimManagerService.delScrimBan(player.discordId);
+            command.reply(`${player.name} is no longer queue banned.`);
+        }
+        else {
+            command.reply(`${player.name} is not queue banned.`);
+        }
+    }
 }

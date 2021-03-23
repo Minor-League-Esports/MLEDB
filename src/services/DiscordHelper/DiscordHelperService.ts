@@ -38,7 +38,7 @@ export interface IDiscordHelperService {
     /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
-    getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean>;
+    getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
 }
 
 @injectable()
@@ -165,7 +165,22 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
-    async getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean> {
+    async getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean> {
+        let user: User;
+        if (target instanceof User) {
+            user = target;
+        }
+        else if (target instanceof Player) {
+            user = await this.discordClient.users.fetch(target.discordId);
+        }
+        else {
+            throw new Error("Incorrect type of arg provided to QuickConfirmation");
+        }
+
+        if (!user) {
+            throw new Error("Failed to find User for QuickConfirmation");
+        }
+
         const safeDmResponse = await this.safeDm(
             user,
             opts.init.message
