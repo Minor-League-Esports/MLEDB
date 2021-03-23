@@ -43,7 +43,7 @@ export class StreamEvent extends BaseEntity{
     @Field(() => StreamType)
     format: StreamType;
 
-    @Property()
+    @Property({nullable: true})
     @Field(() => String)
-    discordId: string;
+    discordId?: string;
 }

@@ -52,7 +52,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         }
 
         embed.setTitle(`${Unicode.VIDEO_CAMERA} Series Streamed ${Unicode.VIDEO_CAMERA}`);
-        embed.setDescription(`This series will be streamed ${dest !== StreamEventEmbedDestination.STREAMER_DMS ? `by <@${streamEvent.discordId}>` : ''} on ${streamEvent.channel}.\n${desc}`);
+        embed.setDescription(`This series will be streamed ${dest !== StreamEventEmbedDestination.STREAMER_DMS && streamEvent.discordId ? `by <@${streamEvent.discordId}>` : ''} on ${streamEvent.channel}.\n${desc}`);
         if (dest !== StreamEventEmbedDestination.SCHEDULING_CHANNEL) embed.addField("Claim ID", streamEvent.series.id, true);
         embed.setColor(Colors.TWITCH_PURPLE);
         embed.setThumbnail("https://cdn.mlesports.dev/public/img/Twitch-Icon.png");

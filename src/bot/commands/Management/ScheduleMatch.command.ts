@@ -1,6 +1,6 @@
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
@@ -10,7 +10,7 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { Client, Collection, Message, MessageEmbed, MessageReaction, Role, TextChannel, User } from "discord.js";
+import { Collection, Message, MessageEmbed, MessageReaction, Role, TextChannel, User } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";

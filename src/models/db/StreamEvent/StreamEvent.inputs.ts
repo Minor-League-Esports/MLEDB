@@ -21,8 +21,8 @@ export class StreamEventInput {
     @Field(() => StreamType, {nullable: true})
     format: StreamType;
 
-    @Field(() => String)
-    discordId: string;
+    @Field(() => String, {nullable: true})
+    discordId?: string;
 }
 
 
