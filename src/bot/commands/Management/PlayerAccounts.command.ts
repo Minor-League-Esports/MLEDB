@@ -112,7 +112,9 @@ export abstract class PlayerAccountsCommand {
                             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                                 if (message.content.match(/^[\d]+$/)) {
                                     const index = Number.parseInt(message.content);
-                                    await message.delete();
+                                    if (message.deletable) {
+                                        await message.delete();
+                                    }
                                     if (players.length <= index) {
                                         return [CollectorHelperExitStatus.WAIT, "That number doesn't seem to be on the list, please try again"];
                                     } else {
@@ -136,22 +138,22 @@ export abstract class PlayerAccountsCommand {
 
                                         switch (platform) {
                                             case Platform.EPIC: {
-                                                playerAccount.tracker = `${baseTrackerLink}epic/${player.name}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}epic/${player.name}](${baseTrackerLink}epic/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.STEAM: {
-                                                playerAccount.tracker = `${baseTrackerLink}steam/${player.id.id}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}steam/${player.name}](${baseTrackerLink}steam/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.PS4: {
-                                                playerAccount.tracker = `${baseTrackerLink}psn/${player.id.id}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}psn/${player.name}](${baseTrackerLink}psn/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.XBOX: {
-                                                playerAccount.tracker = `${baseTrackerLink}xbl/${player.name}`;
+                                                playerAccount.tracker = `[${baseTrackerLink}xbl/${player.name}](${baseTrackerLink}xbl/${player.name})`;
                                                 playerAccount.platformId = player.name;
                                                 break;
                                             }
@@ -263,7 +265,6 @@ export abstract class PlayerAccountsCommand {
                     case "epic":
                         await embedMessage.edit(embed.setDescription("Epic accounts can not be reported via tracker please report via replay file instead"));
                         return [CollectorHelperExitStatus.DIE];
-                        break;
                     default:
                         await embedMessage.edit(embed.setDescription("Could not auto-detect platform, please try again, and message League Ops if this continues."));
                         return [CollectorHelperExitStatus.DIE];
@@ -380,13 +381,17 @@ export abstract class PlayerAccountsCommand {
             let account: PlayerAccountInput;
             switch (reaction.emoji.name) {
                 case Unicode.NUM_ONE: {
-                    await embedMessage.reactions.removeAll();
+                    if (reaction.message.channel.type !== "dm") {
+                        await embedMessage.reactions.removeAll();
+                    }
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     account = await this.reportWithTracker(command, embed, embedMessage);
                     break;
                 }
                 case Unicode.NUM_TWO: {
-                    await embedMessage.reactions.removeAll();
+                    if (reaction.message.channel.type !== "dm") {
+                        await embedMessage.reactions.removeAll();
+                    }
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     account = await this.reportWithReplay(command, embed, embedMessage);
                     break;
@@ -396,7 +401,9 @@ export abstract class PlayerAccountsCommand {
                 }
             }
             await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-            await embedMessage.reactions.removeAll();
+            if (reaction.message.channel.type !== "dm") {
+                await embedMessage.reactions.removeAll();
+            }
             await embedMessage.edit(
                 embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
 Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${Unicode.CHECKMARK_GREEN}, if you want to cancel, react with ${Unicode.REJECT}`)
@@ -408,10 +415,14 @@ Please be sure you are the sole owner of this account before adding it. If you a
             embedMessage.react(Unicode.CHECKMARK_GREEN).then(()=>{embedMessage.react(Unicode.REJECT);});
 
             collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                await embedMessage.reactions.removeAll();
+                if (reaction.message.channel.type !== "dm") {
+                    await embedMessage.reactions.removeAll();
+                }
                 await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                 if (reaction.emoji.name === Unicode.CHECKMARK_GREEN) {
-                    await embedMessage.reactions.removeAll();
+                    if (reaction.message.channel.type !== "dm") {
+                        await embedMessage.reactions.removeAll();
+                    }
                     await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
                     try {
                         await this.playerAccountService.createPlayerAccount(account);
