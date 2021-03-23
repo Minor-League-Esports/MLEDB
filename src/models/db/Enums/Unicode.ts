@@ -33,5 +33,6 @@ export enum Unicode {
     FIRE = "🔥",
     HEART = "❤️",
     BRICK = "🧱",
-    VIDEO_CAMERA = "📹"
+    VIDEO_CAMERA = "📹",
+    MICROPHONE = "🎙️"
 }

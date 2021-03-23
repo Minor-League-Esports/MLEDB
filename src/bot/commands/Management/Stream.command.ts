@@ -147,6 +147,7 @@ export abstract class StreamCommand {
             // Edit original embed to mark it as claimed
             if (streamEvent.series.stream_event_message_id) {
                 const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+                await msg.react(Unicode.MICROPHONE);
                 await msg.edit(claimedEmbedForMatchTimes);
             } else {
                 this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
@@ -269,6 +270,7 @@ export abstract class StreamCommand {
             // Edit original embed to mark it as not claimed
             if (streamEvent.series.stream_event_message_id) {
                 const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+                await msg.reactions.removeAll();
                 await msg.edit(availableEmbed);
             } else {
                 this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);

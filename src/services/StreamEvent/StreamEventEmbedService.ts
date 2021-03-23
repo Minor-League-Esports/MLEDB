@@ -35,7 +35,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         const embed = await this.getStreamEventEmbed(series, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
 
         embed.setTitle(`${Unicode.QUESTION} Series Available ${Unicode.QUESTION}`);
-        embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id}\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
+        embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id} [url]\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
         embed.addField("Claim ID", series.id, true);
 
         return embed;
@@ -44,14 +44,15 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     async getStreamEventClaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
         const embed = await this.getStreamEventEmbed(streamEvent.series, dest);
 
+        let desc;
+        switch (dest) {
+            case StreamEventEmbedDestination.STREAMER_DMS: desc = `To unclaim this series, run \`!unstream ${streamEvent.series.id} [url]\`.`; break;
+            case StreamEventEmbedDestination.MATCH_TIMES_CHANNEL: desc = `If you would like to be a caster on this stream, react with ${Unicode.MICROPHONE} to let the streamer know!`; break;
+            case StreamEventEmbedDestination.SCHEDULING_CHANNEL: desc = 'Make sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit).';
+        }
+
         embed.setTitle(`${Unicode.VIDEO_CAMERA} Series Streamed ${Unicode.VIDEO_CAMERA}`);
-        embed.setDescription(
-            `This series will be streamed ${dest !== StreamEventEmbedDestination.STREAMER_DMS ? `by <@${streamEvent.discordId}>` : ''} on ${streamEvent.channel}.
-            ${dest === StreamEventEmbedDestination.SCHEDULING_CHANNEL ?
-                'Make sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit).' :
-                `To unclaim this series, run \`!unstream ${streamEvent.series.id}\`.`
-            }`
-        );
+        embed.setDescription(`This series will be streamed ${dest !== StreamEventEmbedDestination.STREAMER_DMS ? `by <@${streamEvent.discordId}>` : ''} on ${streamEvent.channel}.\n${desc}`);
         if (dest !== StreamEventEmbedDestination.SCHEDULING_CHANNEL) embed.addField("Claim ID", streamEvent.series.id, true);
         embed.setColor(Colors.TWITCH_PURPLE);
         embed.setThumbnail("https://cdn.mlesports.dev/public/img/Twitch-Icon.png");
