@@ -237,11 +237,13 @@ export class ScrimEmbedService implements IScrimEmbedService {
     }
 
     async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+        const url = ((await this.sis.getQueueMessage(scrim))?.url);
         const title = "Current Settings";
         const text =
             `\`Mode    :\` **${modeToString(scrim.mode)}**
              \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+             \`Scrim   :\` **${ `[Click to find your scrim](${url})` ?? "Not queued at this time"}**
             ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
             ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`

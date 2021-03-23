@@ -91,11 +91,11 @@ export class BallchasingService implements IBallchasingService {
 
 
     constructor() {
-        const key = process.env["ballchasingApiKey"];
-        if (!key) {
-            throw new Error("Could not initialize Ballchasing Service: Missing API Key!");
-        }
-        this.apiKey = key;
+        // const key = process.env["ballchasingApiKey"];
+        // if (!key) {
+        //     throw new Error("Could not initialize Ballchasing Service: Missing API Key!");
+        // }
+        // this.apiKey = key;
     }
 
     @RateLimit(rateLimitDuration)
