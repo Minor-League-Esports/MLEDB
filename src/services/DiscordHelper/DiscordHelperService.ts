@@ -38,7 +38,7 @@ export interface IDiscordHelperService {
     /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
-    getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean>;
+    getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
 }
 
 @injectable()
@@ -55,11 +55,11 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.playerService.getPlayerByMLEID(Number.parseInt(playerIdentifier), false);
         } else if (playerIdentifier.startsWith("<@")) {
             // DiscordID
-            return this.playerService.getPlayerByDiscordId(
-                playerIdentifier
-                    .substring(2)
-                    .substring(0,playerIdentifier.length-1)
-            );
+            const discordId = (playerIdentifier.match(/([\d]+)/) ?? [])[0];
+            if(!discordId) {
+                throw new Error("Invalid Player Identifier!");
+            }
+            return this.playerService.getPlayerByDiscordId(discordId);
         } else {
             throw new Error("Invalid Player Identifier!");
         }
@@ -165,7 +165,22 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
-    async getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean> {
+    async getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean> {
+        let user: User;
+        if (target instanceof User) {
+            user = target;
+        }
+        else if (target instanceof Player) {
+            user = await this.discordClient.users.fetch(target.discordId);
+        }
+        else {
+            throw new Error("Incorrect type of arg provided to QuickConfirmation");
+        }
+
+        if (!user) {
+            throw new Error("Failed to find User for QuickConfirmation");
+        }
+
         const safeDmResponse = await this.safeDm(
             user,
             opts.init.message

@@ -8,8 +8,9 @@ import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 import {MikroORM} from "@mikro-orm/core";
 import {Unicode} from "../models/db/Enums/Unicode";
 import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
+import {BotPrefixes} from "../models/db/Enums/BotPrefixes";
 
-@Discord("!", {
+@Discord(BotPrefixes.EMILIA, {
     import: [
         Path.join(__dirname, "commands", "Emilia", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
