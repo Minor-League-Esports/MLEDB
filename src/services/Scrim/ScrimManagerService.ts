@@ -77,6 +77,8 @@ export interface IScrimManagerService {
 
     isScrimBanned(playerId: Snowflake): Promise<boolean>;
 
+    getScrimBan(playerId: Snowflake): Promise<number>;
+
     delScrimBan(playerId: Snowflake): Promise<boolean>;
 
     /**
@@ -273,6 +275,16 @@ export class ScrimManagerService implements IScrimManagerService {
         }
         else {
             return false;
+        }
+    }
+
+    getScrimBan = async (playerId: Snowflake): Promise<number> => {
+        const timestamp = await this.redis.get(`scrimBan:${playerId}`);
+        if (timestamp) {
+            return Number(timestamp);
+        }
+        else {
+            return 0;
         }
     }
 
