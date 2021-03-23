@@ -253,8 +253,6 @@ export class BrandingService implements IBrandingService {
      * @param input
      */
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
-        console.trace();
-
         if (!["RFA", "FA", "Waivers"].includes(teamName)) {
             return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
         }        
