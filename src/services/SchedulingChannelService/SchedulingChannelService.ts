@@ -61,7 +61,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     async createPinnedEmbed(fixture: Fixture): Promise<MessageEmbed> {
         const embed = await this.des.getGenericEmbed("Scheduling Status");
 
-        embed.addField("Resources",
+        embed.addField(
+            "Resources",
             `Team Colors: [mlesports.gg/colors](https://mlesports.gg/colors)
              Team Profile Pictures: [mlesports.gg/player-pfps](https://mlesports.gg/player-pfps)`
         );
@@ -77,7 +78,6 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         const series = await fixture.series.getItems();
 
         // TODO only show FL/PL for what that team has
-        // TODO highlight streamed matches
 
         const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
         embed.addField("Doubles", 
@@ -88,7 +88,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
              ${LeagueEmoji.PREMIER   } ${doublesSchedule[League.PREMIER   ]}`
         );
 
-        const standardSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
+        const standardSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.STANDARD);
         embed.addField("Standard", 
             `${LeagueEmoji.FOUNDATION} ${standardSchedule[League.FOUNDATION]}
              ${LeagueEmoji.ACADEMY   } ${standardSchedule[League.ACADEMY   ]}
@@ -97,17 +97,18 @@ export class SchedulingChannelService implements ISchedulingChannelService {
              ${LeagueEmoji.PREMIER   } ${standardSchedule[League.PREMIER   ]}`
         );
 
-        embed.addField("Important Notes", 
-            `- *Both teams are required to save and submit replays for all series!*
-             - Submit replays for this series using the \`TODO\` command in this channel.
-             - If a match is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).`
+        embed.addField(
+            "Important Notes", 
+            `- *Both teams are required to save and submit replays for __all series__!*
+             - Submit replays for this series using the \`???????????????????\` command in this channel.
+             - If a series is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).`
         );
 
         return embed;
     }
 
-    async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<{ [key in NonUnknownLeague]: string; }> {
-        const times = {
+    async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<ModeSchedule> {
+        const schedule = {
             [League.FOUNDATION]: '',
             [League.ACADEMY   ]: '',
             [League.CHAMPION  ]: '',
@@ -116,9 +117,13 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         };
         for (const s of fixture.series.getItems().filter(s => s.mode === mode)) {
             if (s.league === League.UNKNOWN) continue;
-            if (s.scheduled_time) times[s.league] = await this.brandingService.getDateTimeString(s.scheduled_time);
+            if (s.scheduled_time) {
+                const t = await this.brandingService.getDateTimeString(s.scheduled_time);
+                if (s.stream_event) schedule[s.league] = `**${t} [[STREAMED](${s.stream_event.channel})]**`;
+                else schedule[s.league] = t;
+            }
         }
-        return times;
+        return schedule;
     }
 
     async getFixtureChannel(fixture: Fixture): Promise<TextChannel> {
@@ -129,3 +134,4 @@ export class SchedulingChannelService implements ISchedulingChannelService {
 }
 
 type NonUnknownLeague = League.FOUNDATION | League.ACADEMY | League.CHAMPION | League.MASTER | League.PREMIER;
+type ModeSchedule = { [key in NonUnknownLeague]: string; };
