@@ -56,6 +56,7 @@ export const TYPES = {
     EligibilityDataService: Symbol.for("EligibilityDataService"),
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
+    WhiteHatService: Symbol.for("WhiteHatService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

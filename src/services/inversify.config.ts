@@ -63,6 +63,7 @@ import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
+import { IWhiteHatService, WhiteHatService } from "./WhiteHat/WhiteHatService";
 
 let initialized = false;
 
@@ -132,6 +133,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
     myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
+    myContainer.bind<IWhiteHatService>(TYPES.WhiteHatService).to(WhiteHatService);
+
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
