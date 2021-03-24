@@ -7,6 +7,7 @@ import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
 import {IEloService} from "../../services/Elo/EloService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
+import {Job} from "bullmq";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -15,12 +16,18 @@ class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloWorkerService) ews: IEloWorkerService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
-    readonly handler = async (): Promise<void> => {
+    readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
+        const rankdowns = job.data.rankdowns ?? true;
         // Process rankouts
-        const rankoutPlayerIds = await this.eloDbService.getRankOutEligiblePlayerIds();
-        this.dls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
-        if(rankoutPlayerIds.length) {
-            await this.ews.processAllRankouts(rankoutPlayerIds);
+        let rankoutPlayerIds: number[] = [];
+        if(rankdowns) {
+            rankoutPlayerIds = await this.eloDbService.getRankOutEligiblePlayerIds();
+            this.dls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
+            if(rankoutPlayerIds.length) {
+                await this.ews.processAllRankouts(rankoutPlayerIds);
+            }
+        } else {
+            this.dls.warn(Unicode.WARNING, "Skipping Rankouts!");
         }
 
         const salaryUpdatePlayerIds = await this.eloDbService.getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek();

@@ -6,6 +6,8 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import moment from "moment";
+import "moment-timezone";
 
 
 export interface LeagueMetaInfo {
@@ -16,6 +18,11 @@ export interface LeagueMetaInfo {
 export type LeagueMetaInfos = {
     [key in League]: LeagueMetaInfo;
 };
+
+export enum Colors {
+    TWITCH_PURPLE = "#9147ff",
+    GREEN = "#00ED14",
+}
 
 
 export interface IBrandingService {
@@ -40,6 +47,8 @@ export interface IBrandingService {
     getTeamBranding(teamName: string): Promise<TeamBranding | undefined>;
 
     getEmoji(teamName: string): Promise<string>;
+
+    getDateTimeString(datetime: Date): Promise<string>;
 }
 
 @injectable()
@@ -267,5 +276,9 @@ export class BrandingService implements IBrandingService {
             }
         }
         return str;
+    }
+
+    async getDateTimeString(datetime: Date): Promise<string> {
+        return moment(datetime).tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
     }
 }
