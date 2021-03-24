@@ -711,9 +711,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         isTeamTooConsole: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
             if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim))) {
-                const isPcPlayer = await Promise.all(
-                    players.map(p => Boolean(p.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)))
-                );
+                const isPcPlayer = await Promise.all(players.map(this.playerService.isPcPlayer));
                 if (isPcPlayer.every(e => !e)) {
                     return "You pinged exclusively console players and this scrim needs a PC player for replays.";
                 }
