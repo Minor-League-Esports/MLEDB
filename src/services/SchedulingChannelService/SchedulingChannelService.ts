@@ -64,60 +64,38 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField("Resources",
             `Team Colors: [mlesports.gg/colors](https://mlesports.gg/colors)
              Team Profile Pictures: [mlesports.gg/player-pfps](https://mlesports.gg/player-pfps)`
-        )
+        );
         
         embed.addField("Match #", `Match ${fixture.match.matchNumber}`, true);
         embed.addField("Home", await this.dhs.getTeamRole(fixture.home), true);
         embed.addField("Away", await this.dhs.getTeamRole(fixture.away), true);
         
         const to = moment(fixture.match.to).subtract(1, "minutes");
-        embed.addField(`From`, await this.brandingService.getDateTimeString(fixture.match.from), true);
-        embed.addField(`To`, await this.brandingService.getDateTimeString(to.toDate()), true);
-
-        // embed.addField(Unicode.ZERO_WIDTH_SPACE, "───────────────────────────────────────");
+        embed.addField(`From`, `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`, true);
+        embed.addField(`To`, `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
 
         const series = await fixture.series.getItems();
 
-        const doublesTimes = {
-            [League.FOUNDATION]: '',
-            [League.ACADEMY   ]: '',
-            [League.CHAMPION  ]: '',
-            [League.MASTER    ]: '',
-            [League.PREMIER   ]: '',
-        };
-        for (const s of series.filter(s => s.mode === Mode.DOUBLES)) {
-            if (s.league === League.UNKNOWN) continue;
-            if (s.scheduled_time) doublesTimes[s.league] = await this.brandingService.getDateTimeString(s.scheduled_time);
-        }
-        console.log(doublesTimes);
+        // TODO only show FL/PL for what that team has
+        // TODO highlight streamed matches
+
+        const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
         embed.addField("Doubles", 
-            `${LeagueEmoji.FOUNDATION} ${doublesTimes[League.FOUNDATION]}
-             ${LeagueEmoji.ACADEMY   } ${doublesTimes[League.ACADEMY   ]}
-             ${LeagueEmoji.CHAMPION  } ${doublesTimes[League.CHAMPION  ]}
-             ${LeagueEmoji.MASTER    } ${doublesTimes[League.MASTER    ]}
-             ${LeagueEmoji.PREMIER   } ${doublesTimes[League.PREMIER   ]}`
+            `${LeagueEmoji.FOUNDATION} ${doublesSchedule[League.FOUNDATION]}
+             ${LeagueEmoji.ACADEMY   } ${doublesSchedule[League.ACADEMY   ]}
+             ${LeagueEmoji.CHAMPION  } ${doublesSchedule[League.CHAMPION  ]}
+             ${LeagueEmoji.MASTER    } ${doublesSchedule[League.MASTER    ]}
+             ${LeagueEmoji.PREMIER   } ${doublesSchedule[League.PREMIER   ]}`
         );
 
-        const standardTimes = {
-            [League.FOUNDATION]: '',
-            [League.ACADEMY   ]: '',
-            [League.CHAMPION  ]: '',
-            [League.MASTER    ]: '',
-            [League.PREMIER   ]: '',
-        };
-        for (const s of series.filter(s => s.mode === Mode.STANDARD)) {
-            if (s.league === League.UNKNOWN) continue;
-            if (s.scheduled_time) standardTimes[s.league] = await this.brandingService.getDateTimeString(s.scheduled_time);
-        }
+        const standardSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
         embed.addField("Standard", 
-            `${LeagueEmoji.FOUNDATION} ${standardTimes[League.FOUNDATION]}
-             ${LeagueEmoji.ACADEMY   } ${standardTimes[League.ACADEMY   ]}
-             ${LeagueEmoji.CHAMPION  } ${standardTimes[League.CHAMPION  ]}
-             ${LeagueEmoji.MASTER    } ${standardTimes[League.MASTER    ]}
-             ${LeagueEmoji.PREMIER   } ${standardTimes[League.PREMIER   ]}`
+            `${LeagueEmoji.FOUNDATION} ${standardSchedule[League.FOUNDATION]}
+             ${LeagueEmoji.ACADEMY   } ${standardSchedule[League.ACADEMY   ]}
+             ${LeagueEmoji.CHAMPION  } ${standardSchedule[League.CHAMPION  ]}
+             ${LeagueEmoji.MASTER    } ${standardSchedule[League.MASTER    ]}
+             ${LeagueEmoji.PREMIER   } ${standardSchedule[League.PREMIER   ]}`
         );
-
-        // embed.addField(Unicode.ZERO_WIDTH_SPACE, "───────────────────────────────────────");
 
         embed.addField("Important Notes", 
             `- *Both teams are required to save and submit replays for all series!*
@@ -128,9 +106,26 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         return embed;
     }
 
+    async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<{ [key in NonUnknownLeague]: string; }> {
+        const times = {
+            [League.FOUNDATION]: '',
+            [League.ACADEMY   ]: '',
+            [League.CHAMPION  ]: '',
+            [League.MASTER    ]: '',
+            [League.PREMIER   ]: '',
+        };
+        for (const s of fixture.series.getItems().filter(s => s.mode === mode)) {
+            if (s.league === League.UNKNOWN) continue;
+            if (s.scheduled_time) times[s.league] = await this.brandingService.getDateTimeString(s.scheduled_time);
+        }
+        return times;
+    }
+
     async getFixtureChannel(fixture: Fixture): Promise<TextChannel> {
         const fixtureChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
         if (!fixtureChannel) throw new Error(`Could not get scheduling channel for fixture with id=${fixture.id} when sending scheduling pinned embed`);
         return fixtureChannel;
     }
 }
+
+type NonUnknownLeague = League.FOUNDATION | League.ACADEMY | League.CHAMPION | League.MASTER | League.PREMIER;

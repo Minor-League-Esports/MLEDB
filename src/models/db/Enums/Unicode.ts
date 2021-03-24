@@ -35,5 +35,7 @@ export enum Unicode {
     BRICK = "🧱",
     VIDEO_CAMERA = "📹",
     MICROPHONE = "🎙️",
-    ALARM_CLOCK = "⏰"
+    ALARM_CLOCK = "⏰",
+    CLOCK_1 = "🕐",
+    CLOCK_11 = "🕚"
 }
