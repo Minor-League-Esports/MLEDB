@@ -95,7 +95,12 @@ export abstract class SchedulingCommand {
                     ]
                 });
 
+                if (!channel) throw new Error(`Error creating scheduling channel for fixture with id=${fixture.id}, channelName=${channelName}`);
+
                 await this.fixtureService.updateFixture({channelId: channel?.id}, fixture.id);
+
+                const msg = await channel.send("Top message")
+                await msg.pin();
             }
         }
 
