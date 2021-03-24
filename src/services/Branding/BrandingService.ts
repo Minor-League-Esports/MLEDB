@@ -6,7 +6,6 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import { lazyInject } from "../inversify.config";
 import { ILeagueBrandingService } from "../LeagueBranding/LeagueBrandingService";
 
 
