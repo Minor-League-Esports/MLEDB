@@ -6,6 +6,8 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import { lazyInject } from "../inversify.config";
+import { ILeagueBrandingService } from "../LeagueBranding/LeagueBrandingService";
 
 
 export interface LeagueMetaInfo {
@@ -45,6 +47,8 @@ export interface IBrandingService {
 @injectable()
 export class BrandingService implements IBrandingService {
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.LeagueBrandingService) leagueBrandingService: ILeagueBrandingService;
+
     leagueMeta: LeagueMetaInfos;
     footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
         "THIS IS ROCKET LEAGUE.",
@@ -163,7 +167,6 @@ export class BrandingService implements IBrandingService {
                 [League.MASTER]: {color: "#d10056", badge: "https://i.imgur.com/P09DO4i.png"},
                 [League.PREMIER]: {color: "#E2B22D", badge: "https://i.imgur.com/mtiIj3f.png"}
             };
-
     }
 
     async getColorByLeague(leagueName: League): Promise<string> {
@@ -171,7 +174,9 @@ export class BrandingService implements IBrandingService {
     }
 
     async getLeagueBadge(leagueName: League): Promise<string> {
-        return (this.leagueMeta)[leagueName].badge;
+        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: leagueName.toString()}))[0];
+        console.log(leagueBranding);
+        return leagueBranding.badgeImgLink;
     }
 
     async getMLELogoLink(): Promise<string> {
