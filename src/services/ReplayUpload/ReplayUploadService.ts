@@ -16,7 +16,7 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 
 
 export interface IReplayUploadService {
-    upload(command: CommandMessage, isLeagueMatch: boolean): Promise<SeriesReplay[]>;
+    upload(command: CommandMessage, isLeagueMatch?: boolean): Promise<SeriesReplay[]>;
 }
 
 @injectable()

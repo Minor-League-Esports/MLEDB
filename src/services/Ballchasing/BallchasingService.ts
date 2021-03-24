@@ -356,7 +356,7 @@ export class BallchasingService implements IBallchasingService {
             if(!allWinners || !allLosers) {
                 await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
                     `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
-                    `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Not Everyone is on the Same Team");
+                    `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Wrong Player on Team in League Match");
                 throw new Error("See above.");
             }
 
