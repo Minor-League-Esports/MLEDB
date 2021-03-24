@@ -13,4 +13,9 @@ export class SeriesEventSubscriber implements EventSubscriber<Series> {
             throw new Error("Constraint failed, either scrim or fixture must be defined, not neither or both.");
         }
     }
+
+    async afterUpdate(args: EventArgs<Series>): Promise<void> {
+        // TODO call function to update fixture scheduling embed if series time or stream event changes
+    }
+
 }

@@ -6,7 +6,6 @@ import { League, LeagueOrdinals } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { Unicode } from "../../models/db/Enums/Unicode";
 import { Fixture } from "../../models/db/Fixture/Fixture.type";
-import { LeagueEmoji } from "../../models/internal/Emojis";
 import { IBrandingService } from "../Branding/BrandingService";
 import { IDiscordEmbedService } from "../DiscordEmbedService/DiscordEmbedService";
 import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
@@ -19,6 +18,12 @@ export interface ISchedulingChannelService {
 
     getPinnedEmbedId(fixture: Fixture): Promise<string>;
 }
+
+// TODO Update pinned embed in the following event subscribers:
+// Match afterUpdate (when "from"/"to" changes)
+// Series afterUpdate (when "scheduled_time" changes)
+// StreamEvent afterCreate
+// StreamEvent afterUpdate (when "channel" changes)
 
 @injectable()
 export class SchedulingChannelService implements ISchedulingChannelService {
@@ -37,6 +42,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         await this.updatePinnedEmbed(fixture);
     }
 
+    
     async updatePinnedEmbed(fixture: Fixture): Promise<void> {
         const fixtureChannel = await this.getFixtureChannel(fixture);
         const pinnedEmbedId = await this.getPinnedEmbedId(fixture);
