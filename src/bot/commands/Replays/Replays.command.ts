@@ -21,6 +21,8 @@ import {
 import {Message} from "discord.js";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 
 
 export abstract class ReplayUploadCommand {
@@ -33,6 +35,8 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordLogService) dls : IDiscordLogService;
 
     @Command("submit")
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
@@ -46,7 +50,8 @@ export abstract class ReplayUploadCommand {
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
         //ask for league, take in that league
-        await command.reply("Which league are you submitting replays for?");
+        const embed = await this.des.getGenericEmbed("Which League are you submitting replays for?");
+        await command.reply(embed);
         const collector = new MultiMessageCollectorHelper(command);
         let response = "";
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
@@ -60,12 +65,11 @@ export abstract class ReplayUploadCommand {
         collector.finally(async () => {
             const league = this.leagueService.resolveLeague(response);
 
-            const replays: SeriesReplay[] = await this.replayUploadService.upload(command);
-
-            //TODO: HEY CHECK TO MAKE SURE THE MF SHIT WORKS BY PASSING SOME SHIT INTO UPLOAD , IS THAT IF STATEMENT NECCESARY BELOW? IDK MAN. LETS ROLL OUT.
+            const replays: SeriesReplay[] = await this.replayUploadService.upload(command, true);
 
             if (replays.length == 0) {
-                await command.reply("No replays submitted. Shutting down the process. Please try again.");
+                const embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
+                await command.reply(embed);
             } else {
                 try {//if this is an existing fixture
                     const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
@@ -74,15 +78,19 @@ export abstract class ReplayUploadCommand {
                     if (series) {
                         replays.forEach(r => r.series = series);
                         this.orm.em.persistAndFlush(replays);
-                        await command.reply("Replay data has been saved to the database for this fixture");
+                        const embed = await this.des.getGenericEmbed("Replay data has been saved to the database for this fixture");
+                        await command.reply(embed);
                     } else {
-                        await command.reply(`You do not have a ${JSON.stringify(league)} League please try again.`);
+                        const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
+                        await command.reply(embed);
                         return;
                     }
                     //TODO: await series.replays.loadItems(), then pass in series to reportCard, parse series for player stats
                 } catch (e) {
-                    console.log(e);
-                    await command.reply("This is not a scheduling channel.");
+                    await this.dls.error(`${e}`, "Replays were not saved to db");
+                    const embed = await this.des.getGenericEmbed("This is not a scheduling channel.");
+                    await command.reply(embed);
+                    return;
                 }
             }
         });

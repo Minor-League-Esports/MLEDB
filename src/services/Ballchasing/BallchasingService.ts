@@ -26,7 +26,7 @@ export interface IBallchasingService {
 
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
 
-    mapReplayStats(rawStats: BallchasingApiResponse): Promise<SeriesReplay>;
+    mapReplayStats(rawStats: BallchasingApiResponse, isLeagueMatch: boolean): Promise<SeriesReplay>;
 }
 
 export interface BallchasingUploadResponse {
