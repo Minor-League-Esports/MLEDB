@@ -1,6 +1,7 @@
 import { Client } from "@typeit/discord";
 import { MessageEmbed, TextChannel } from "discord.js";
 import {inject, injectable} from "inversify";
+import moment from "moment";
 import { League } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { Unicode } from "../../models/db/Enums/Unicode";
@@ -58,19 +59,22 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     }
 
     async createPinnedEmbed(fixture: Fixture): Promise<MessageEmbed> {
-        const embed = await this.des.getGenericEmbed("Scheduling Status", 
-            `**Resources**
-             Team Colors: [mlesports.gg/colors](https://mlesports.gg/colors)
-             Team Profile Pictures: [mlesports.gg/player-pfps](https://mlesports.gg/player-pfps)`
-        );
+        const embed = await this.des.getGenericEmbed("Scheduling Status");
 
+        embed.addField("Resources",
+            `Team Colors: [mlesports.gg/colors](https://mlesports.gg/colors)
+             Team Profile Pictures: [mlesports.gg/player-pfps](https://mlesports.gg/player-pfps)`
+        )
+        
+        embed.addField("Match #", `Match ${fixture.match.matchNumber}`, true);
         embed.addField("Home", await this.dhs.getTeamRole(fixture.home), true);
         embed.addField("Away", await this.dhs.getTeamRole(fixture.away), true);
-        embed.addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true);
+        
+        const to = moment(fixture.match.to).subtract(1, "minutes");
+        embed.addField(`From`, await this.brandingService.getDateTimeString(fixture.match.from), true);
+        embed.addField(`To`, await this.brandingService.getDateTimeString(to.toDate()), true);
 
-        embed.addField("Match #", `Match ${fixture.match.matchNumber}`, true);
-        embed.addField("From", await this.brandingService.getDateTimeString(fixture.match.from), true);
-        embed.addField("To", await this.brandingService.getDateTimeString(fixture.match.to), true);        
+        // embed.addField(Unicode.ZERO_WIDTH_SPACE, "───────────────────────────────────────");
 
         const series = await fixture.series.getItems();
 
@@ -112,6 +116,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
              ${LeagueEmoji.MASTER    } ${standardTimes[League.MASTER    ]}
              ${LeagueEmoji.PREMIER   } ${standardTimes[League.PREMIER   ]}`
         );
+
+        // embed.addField(Unicode.ZERO_WIDTH_SPACE, "───────────────────────────────────────");
 
         embed.addField("Important Notes", 
             `- *Both teams are required to save and submit replays for all series!*
