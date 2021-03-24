@@ -5,6 +5,7 @@ import {Team} from "../../../models/db/Team/Team.type";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IMatchService} from "../../../services/Match/MatchService";
+import { ISchedulingChannelService } from "../../../services/SchedulingChannelService/SchedulingChannelService";
 import {ISeasonService} from "../../../services/Season/SeasonService";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {TYPES} from "../../../services/types";
@@ -18,6 +19,7 @@ export abstract class SchedulingCommand {
     @lazyInject(TYPES.MatchService) matchService: IMatchService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
+    @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
 
     overwritesBot(): Array<OverwriteResolvable> { 
         return [{
@@ -99,8 +101,7 @@ export abstract class SchedulingCommand {
 
                 await this.fixtureService.updateFixture({channelId: channel?.id}, fixture.id);
 
-                const msg = await channel.send("Top message")
-                await msg.pin();
+                await this.schedulingChannelService.sendInitialPinnedEmbed(fixture);
             }
         }
 

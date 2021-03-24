@@ -26,6 +26,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
 import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
+import { ISchedulingChannelService } from "../../../services/SchedulingChannelService/SchedulingChannelService";
 
 /**
   * UX TESTING
@@ -147,6 +148,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -319,6 +321,9 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+        // Update top pinned message with scheduled time
+        const pin = await this.schedulingChannelService.updatePinnedEmbed(fixture);
 
         // Notify match times channel so affiliate streamers can pick it up
         const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
