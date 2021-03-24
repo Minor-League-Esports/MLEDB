@@ -13,6 +13,8 @@ import {IEloDbService} from "./EloDbService";
 import {Player} from "../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
+import {IEligibilityService} from "../Eligibility/EligibilityService";
+import {ISeasonService} from "../Season/SeasonService";
 
 export interface IEloWorkerService {
     processAllRankouts(playerIds: number[]): Promise<void>
@@ -35,6 +37,8 @@ export class EloWorkerService implements IEloWorkerService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
     rankdownStopKey = "StopRankdowns"
 
@@ -116,7 +120,11 @@ export class EloWorkerService implements IEloWorkerService {
         for (const playerId in playerIds) {
             if (ignoreIds.includes(parseInt(playerId))) continue;
             const player = await this.playerService.getPlayerById(parseInt(playerId), false);
-            const newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
+            let newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
+            //checking if player is not elligible and on a team and season has not started yet, if true adding +1 salary penalty
+            if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta" && this.seasonService.getCurrentSeason() === undefined){
+                newSalary++;
+            }
             if (player.salary !== newSalary) {
                 await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
