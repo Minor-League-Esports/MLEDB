@@ -669,17 +669,22 @@ TYPE    : ${scrim.scrimType}`;
         return true; 
     }
 
-    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
+    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => {
         // Set the boolean first because later validations require it
         scrim.isDirty = true;
         scrim.isCasual = bool;
 
         // Competitive validations
         if (!bool) {
+            // Force ROUND_ROBIN if current season does not exist
+            if (!(await this.seasonService.getCurrentSeason())) {
+                await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.ROUND_ROBIN);
+            }
             // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
             if (scrim.mode === Mode.SOLO) {
                 await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
             }
+            // Force correct number of games
             if (scrim.scrimType === ScrimType.BEST_OF &&
                 ![5, 7].includes(scrim.numGames)) {
                 await this.setNumGamesIfLegal(scrim, 5);
@@ -699,7 +704,7 @@ TYPE    : ${scrim.scrimType}`;
         switch (scrimType) { 
             case ScrimType.BEST_OF:
                 // Force casual if this is Best Of and off-season
-                if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
+                if (!(await this.seasonService.getCurrentSeason())) {
                     await this.setIsCasualIfLegal(scrim, true);
                 }
                 break;
