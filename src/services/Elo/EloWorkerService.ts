@@ -47,11 +47,11 @@ export class EloWorkerService implements IEloWorkerService {
         let i = 0;
 
         const progressBar = () => {
-            const full = i > 1
+            const full = i > 2
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
             console.log(full);
-            const empty = (playerIds.length - i) > 1
+            const empty = (playerIds.length - i) > 2
                 ? Array(Math.abs(Math.ceil((playerIds.length - i) / interval))).join(" ")
                 : "";
             console.log(empty);

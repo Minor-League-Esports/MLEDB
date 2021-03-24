@@ -52,8 +52,8 @@ export class EloDataResolver {
     }
 
     @Mutation(()=>Boolean)
-    async runRankouts(): Promise<boolean> {
-        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {});
+    async runRankouts(@Arg("doRankdowns", {defaultValue: true, nullable: true}) rankdowns: boolean): Promise<boolean> {
+        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {rankdowns});
         return true;
     }
 
