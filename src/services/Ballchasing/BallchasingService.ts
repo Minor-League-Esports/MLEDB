@@ -26,7 +26,7 @@ export interface IBallchasingService {
 
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
 
-    mapReplayStats(rawStats: BallchasingApiResponse, isLeagueMatch: boolean): Promise<SeriesReplay>;
+    mapReplayStats(rawStats: BallchasingApiResponse, isLeagueMatch?: boolean): Promise<SeriesReplay>;
 }
 
 export interface BallchasingUploadResponse {
@@ -357,7 +357,7 @@ export class BallchasingService implements IBallchasingService {
                 await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
                     `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
                     `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Wrong Player on Team in League Match");
-                throw new Error("See above.");
+                throw new Error("Wrong Player on Team in League Match");
             }
 
             const winTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
