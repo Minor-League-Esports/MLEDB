@@ -143,7 +143,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 20 minutes between each player collection before timing out and cancelling.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
