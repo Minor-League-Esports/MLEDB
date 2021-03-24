@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -27,6 +27,7 @@ import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelp
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {Player} from "../../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
+import {Emojis} from "../../../models/db/Enums/Emojis";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
@@ -37,6 +38,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
@@ -59,6 +61,9 @@ export abstract class StartScrimCommand {
         if (command.deletable) {
             await command.delete();
         }
+        else {
+            await command.react(Emojis.LOADING);
+        }
 
         let player: Player;
         try {
@@ -66,6 +71,10 @@ export abstract class StartScrimCommand {
         }
         catch (e) {
             await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#435916842343727106> and wait for your application to be processed."));
+
+            if (this.discordClient.user) {
+                await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+            }
             return;
         }
         let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
@@ -84,6 +93,10 @@ export abstract class StartScrimCommand {
                 );
                 await this.scrimInternalService.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
                 await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             } else {
                 await author.send(await this.des.getEmbed({
@@ -92,6 +105,10 @@ export abstract class StartScrimCommand {
                     league: scrim.league,
                     fields: [await this.scrimEmbedService.getFieldCurrentOptions(scrim)]
                 }));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
         } else {
@@ -104,6 +121,10 @@ export abstract class StartScrimCommand {
                         `Rocket League is more fun with accounts. Please report your accounts using \`${BotPrefixes.EMILIO}addaccount\`.`,
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
@@ -115,6 +136,10 @@ export abstract class StartScrimCommand {
                         "Scrims have been toggled off by the developers, please try again later.",
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
@@ -136,6 +161,10 @@ export abstract class StartScrimCommand {
                         `Your ban will last another ${timeString}.`,
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
@@ -147,6 +176,10 @@ export abstract class StartScrimCommand {
                 await this.scrimInternalService.applySettings(scrim, settings);
             }
             await this.scrimStateService.start(scrim);
+
+            if (this.discordClient.user) {
+                await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+            }
         }
     }
 
