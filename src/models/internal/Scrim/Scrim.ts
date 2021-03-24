@@ -31,6 +31,7 @@ export class ScrimInternal {
             player.id === player.team.standardAssistantGeneralManager?.id;
     }
 
+    id: number;
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
