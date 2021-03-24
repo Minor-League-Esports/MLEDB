@@ -2,7 +2,7 @@ import { Client } from "@typeit/discord";
 import { MessageEmbed, TextChannel } from "discord.js";
 import {inject, injectable} from "inversify";
 import moment from "moment";
-import { League } from "../../models/db/Enums/League";
+import { League, LeagueOrdinals } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
 import { Unicode } from "../../models/db/Enums/Unicode";
 import { Fixture } from "../../models/db/Fixture/Fixture.type";
@@ -75,27 +75,11 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField(`From`, `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`, true);
         embed.addField(`To`, `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
 
-        const series = await fixture.series.getItems();
-
-        // TODO only show FL/PL for what that team has
-
         const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
-        embed.addField("Doubles", 
-            `${LeagueEmoji.FOUNDATION} ${doublesSchedule[League.FOUNDATION]}
-             ${LeagueEmoji.ACADEMY   } ${doublesSchedule[League.ACADEMY   ]}
-             ${LeagueEmoji.CHAMPION  } ${doublesSchedule[League.CHAMPION  ]}
-             ${LeagueEmoji.MASTER    } ${doublesSchedule[League.MASTER    ]}
-             ${LeagueEmoji.PREMIER   } ${doublesSchedule[League.PREMIER   ]}`
-        );
+        embed.addField("Doubles", doublesSchedule);
 
         const standardSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.STANDARD);
-        embed.addField("Standard", 
-            `${LeagueEmoji.FOUNDATION} ${standardSchedule[League.FOUNDATION]}
-             ${LeagueEmoji.ACADEMY   } ${standardSchedule[League.ACADEMY   ]}
-             ${LeagueEmoji.CHAMPION  } ${standardSchedule[League.CHAMPION  ]}
-             ${LeagueEmoji.MASTER    } ${standardSchedule[League.MASTER    ]}
-             ${LeagueEmoji.PREMIER   } ${standardSchedule[League.PREMIER   ]}`
-        );
+        embed.addField("Standard", standardSchedule);
 
         embed.addField(
             "Important Notes", 
@@ -107,23 +91,22 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         return embed;
     }
 
-    async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<ModeSchedule> {
-        const schedule = {
-            [League.FOUNDATION]: '',
-            [League.ACADEMY   ]: '',
-            [League.CHAMPION  ]: '',
-            [League.MASTER    ]: '',
-            [League.PREMIER   ]: '',
-        };
-        for (const s of fixture.series.getItems().filter(s => s.mode === mode)) {
+    async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<string> {
+        let schedule: string[] = [];
+
+        const series = fixture.series.getItems().filter(s => s.mode === mode);
+        const sortedSeries = series.sort((s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league));
+        for (const s of sortedSeries) {
             if (s.league === League.UNKNOWN) continue;
-            if (s.scheduled_time) {
-                const t = await this.brandingService.getDateTimeString(s.scheduled_time);
-                if (s.stream_event) schedule[s.league] = `**${t} [[STREAMED](${s.stream_event.channel})]**`;
-                else schedule[s.league] = t;
-            }
+
+            let str = `${await this.brandingService.toLeagueEmoji(s.league)}`;
+            if (s.stream_event) str += "**";
+            if (s.scheduled_time) str += ` ${await this.brandingService.getDateTimeString(s.scheduled_time)}`;
+            if (s.stream_event) str += ` [[STREAMED](${s.stream_event.channel})]**`;
+
+            schedule.push(str);
         }
-        return schedule;
+        return schedule.join("\n");
     }
 
     async getFixtureChannel(fixture: Fixture): Promise<TextChannel> {
@@ -132,6 +115,3 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         return fixtureChannel;
     }
 }
-
-type NonUnknownLeague = League.FOUNDATION | League.ACADEMY | League.CHAMPION | League.MASTER | League.PREMIER;
-type ModeSchedule = { [key in NonUnknownLeague]: string; };
