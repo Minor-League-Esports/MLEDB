@@ -90,9 +90,6 @@ export interface IScrimManagerService {
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
-    toggleScrimCreation(): Promise<boolean> {
-        throw new Error("Method not implemented.");
-    }
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
