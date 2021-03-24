@@ -121,7 +121,7 @@ export class EloWorkerService implements IEloWorkerService {
             if (ignoreIds.includes(parseInt(playerId))) continue;
             const player = await this.playerService.getPlayerById(parseInt(playerId), false);
             let newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
-            //checking if player is not elligible and on a team and season has not started yet, if true adding +1 salary penalty
+            //checking if player is not elligible and is on a team and season has not started yet, if true adding +1 salary penalty
             if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta" && this.seasonService.getCurrentSeason() === undefined){
                 newSalary++;
             }
