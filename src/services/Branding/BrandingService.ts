@@ -279,6 +279,6 @@ export class BrandingService implements IBrandingService {
     }
 
     async getDateTimeString(datetime: Date): Promise<string> {
-        return moment(datetime).tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
+        return moment(datetime).tz("America/New_York").format("ddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
     }
 }
