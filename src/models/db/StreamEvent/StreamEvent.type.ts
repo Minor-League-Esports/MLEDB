@@ -42,4 +42,8 @@ export class StreamEvent extends BaseEntity{
     @Property()
     @Field(() => StreamType)
     format: StreamType;
+
+    @Property({nullable: true})
+    @Field(() => String)
+    discordId?: string;
 }

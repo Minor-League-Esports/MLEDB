@@ -51,7 +51,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     async deleteTeamToCaptain(id: number): Promise<TeamToCaptain | null> {
         const ttc = await this.getTeamToCaptainById(id);
         if (ttc) {
-            await this.orm.em.remove(ttc);
+            await this.orm.em.remove(ttc); // TODO should this be removeAndFlush? This doesn't actually commit to the DB
         }
         return ttc;
     }
