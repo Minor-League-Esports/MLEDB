@@ -676,8 +676,8 @@ TYPE    : ${scrim.scrimType}`;
 
         // Competitive validations
         if (!bool) {
-            // Force ROUND_ROBIN if current season does not exist
-            if (!(await this.seasonService.getCurrentSeason())) {
+            // Force ROUND_ROBIN if comp Best Ofs are not allowed
+            if (!(await this.scrimManagerService.getBestOfToggle())) {
                 await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.ROUND_ROBIN);
             }
             // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
@@ -704,7 +704,7 @@ TYPE    : ${scrim.scrimType}`;
         switch (scrimType) { 
             case ScrimType.BEST_OF:
                 // Force casual if this is Best Of and off-season
-                if (!(await this.seasonService.getCurrentSeason())) {
+                if (!(await this.scrimManagerService.getBestOfToggle())) {
                     await this.setIsCasualIfLegal(scrim, true);
                 }
                 break;
