@@ -322,8 +322,7 @@ export abstract class ScheduleMatchCommand {
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
 
-        // Update top pinned message with scheduled time
-        const pin = await this.schedulingChannelService.updatePinnedEmbed(fixture);
+        // Pinned embed is updated in the StreamEvent/Series event subscribers
 
         // Notify match times channel so affiliate streamers can pick it up
         const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);

@@ -45,8 +45,6 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     
     async updatePinnedEmbed(fixture: Fixture): Promise<void> {
         await fixture.series.init();
-        console.log("================= updatePinnedEmbed");
-        console.log(fixture);
         
         const fixtureChannel = await this.getFixtureChannel(fixture);
         const pinnedEmbedId = await this.getPinnedEmbedId(fixture);

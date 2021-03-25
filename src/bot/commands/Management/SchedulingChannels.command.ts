@@ -150,4 +150,8 @@ export abstract class SchedulingCommand {
 
         await command.reply("Done!");
     }
+
+    async updatePinnedEmbeds(): Promise<void> {
+        
+    }
 }
