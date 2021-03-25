@@ -42,6 +42,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     }
 
     async getStreamEventClaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
+        if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
         const embed = await this.getStreamEventEmbed(streamEvent.series, dest);
 
         let desc;
@@ -61,6 +62,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     }
 
     async getStreamEventUnclaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
+        if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
         const embed = await this.getStreamEventEmbed(streamEvent.series, dest);
 
         embed.setTitle(`${Unicode.REJECT} Series Not Streamed ${Unicode.REJECT}`);
