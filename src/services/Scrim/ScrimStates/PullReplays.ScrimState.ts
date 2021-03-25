@@ -7,7 +7,8 @@ import { BallchasingUploadResponse, IBallchasingService } from "../../Ballchasin
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { BallchasingApiResponse } from "../../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
-import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
+import {Response} from "superagent";
 
 class PullReplaysScrimState {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -25,32 +26,49 @@ class PullReplaysScrimState {
             return;
         }
 
+        // Upload the replay files
         const bcUploadResponse: Array<BallchasingUploadResponse> = [];
         try {
             bcUploadResponse.push(...await this.sis.getReplayUploadResponses(scrim));
         }
         catch (e) {
-            console.log(e);
-            if (!e.hasOwnProperty("message")) e.message = "Unknown Error";
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
 
-        const bcApiResponses: Array<BallchasingApiResponse> = [];
+        // Download the replay files
+        const responses: Array<Response> = [];
         try {
             for (const upload of bcUploadResponse) {
-                bcApiResponses.push(await this.ballchasingService.getReplayStats(upload.id));
+                responses.push(await this.ballchasingService.downloadReplay(upload.id));
             }
-            if (bcApiResponses.some(e => e.status === "pending")) { 
+            if (responses.some(e => e.body?.status === "pending")) {
                 throw new Error("Some replays are still pending.");
             }
-            await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
         }
         catch (e) {
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
 
+        // Attempt to parse the replay files
+        // We catch this because we don't want this stage to force a retry loop
+        // Instead we just want to immediately reset replays
+        const bcApiResponses: Array<BallchasingApiResponse> = [];
+        try {
+            for (const response of responses) {
+                bcApiResponses.push(await this.ballchasingService.getReplayStatsFromResponse(response));
+            }
+            await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
+        }
+        catch (e) {
+            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
+            await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays.");
+            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
+            return;
+        }
+
+        // We made it out alright
         await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     };
 
