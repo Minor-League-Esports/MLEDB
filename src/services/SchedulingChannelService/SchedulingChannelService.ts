@@ -1,3 +1,4 @@
+import { wrap } from "@mikro-orm/core";
 import { Client } from "@typeit/discord";
 import { MessageEmbed, TextChannel } from "discord.js";
 import {inject, injectable} from "inversify";
@@ -106,15 +107,22 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         const series = i.getItems().filter(s => s.mode === mode)
         const sortedSeries = series.sort((s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league));
         for (const s of sortedSeries) {
+            
             if (s.league === League.UNKNOWN) continue;
+            
+            let schedAndStream = "";
+            if (s.scheduled_time) {
+                if (!s.stream_event) {
+                    schedAndStream = await this.brandingService.getDateTimeString(s.scheduled_time);
+                } else {
+                    const se = await wrap(s.stream_event).init();
+                    schedAndStream = `** ${await this.brandingService.getDateTimeString(s.scheduled_time)}  [[STREAMED](${se.channel})]**`
+                }
+            }
 
-            let str = `${await this.brandingService.toLeagueEmoji(s.league)}`;
-            if (s.stream_event) str += "**";
-            if (s.scheduled_time) str += ` ${await this.brandingService.getDateTimeString(s.scheduled_time)}`;
-            if (s.stream_event) str += ` [[STREAMED](${s.stream_event.channel})]**`;
-
-            schedule.push(str);
+            schedule.push(`${await this.brandingService.toLeagueEmoji(s.league)} ${schedAndStream}`);
         }
+        
         return schedule.join("\n");
     }
 

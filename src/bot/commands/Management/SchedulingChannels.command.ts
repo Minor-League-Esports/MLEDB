@@ -1,7 +1,9 @@
+import { wrap } from "@mikro-orm/core";
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {Team} from "../../../models/db/Team/Team.type";
+import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IMatchService} from "../../../services/Match/MatchService";
@@ -20,6 +22,7 @@ export abstract class SchedulingCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
     @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     overwritesBot(): Array<OverwriteResolvable> { 
         return [{
@@ -151,7 +154,46 @@ export abstract class SchedulingCommand {
         await command.reply("Done!");
     }
 
-    async updatePinnedEmbeds(): Promise<void> {
-        
+    @Command("updateSchedulingEmbeds :season")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Update the pinned bot embed containing scheduling information in all scheduling channels",
+        documentation: {
+            verboseDescription: "Update the pinned bot embed containing scheduling information in all scheduling channels. Use this to manually refresh the information displayed including match from/to, series scheduling, and series stream event information.",
+            args: {
+                season: "The season for which to force update pinned scheduling embeds"
+            }
+        }
+    })
+    @MLECommand()
+    async updateSchedulingEmbeds(command: CommandMessage): Promise<void> {
+        if (!command.args["season"] ||
+            isNaN(Number(command.args["season"]))) {
+            await command.reply("You must provide a season number.");
+            return;
+        }
+
+        const seasonNumber = Number(command.args["season"]);
+        const season = await this.seasonService.getSeasonByNumber(seasonNumber);
+        const matches = await season.matches.init();
+        for (const match of matches) {
+            const fixtures = await match.fixtures.init();
+            for (const fixture of fixtures) {
+                await fixture.series.init();
+
+                this.dls.log(
+`Fixture:
+  id        : ${fixture.id}
+  home      : ${fixture.home.name}
+  away      : ${fixture.away.name}
+  channelId : ${fixture.channelId}`,
+`Force updating pinned scheduling embed`);
+                await this.schedulingChannelService.updatePinnedEmbed(fixture);
+            }
+        }
     }
 }
