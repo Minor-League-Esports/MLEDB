@@ -44,6 +44,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
 
     
     async updatePinnedEmbed(fixture: Fixture): Promise<void> {
+        await fixture.series.init();
         console.log("================= updatePinnedEmbed");
         console.log(fixture);
         
@@ -103,7 +104,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<string> {
         let schedule: string[] = [];
 
-        const series = fixture.series.getItems().filter(s => s.mode === mode);
+        const i = await fixture.series.init();
+        const series = i.getItems().filter(s => s.mode === mode)
         const sortedSeries = series.sort((s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league));
         for (const s of sortedSeries) {
             if (s.league === League.UNKNOWN) continue;
@@ -112,6 +114,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
             if (s.stream_event) str += "**";
             if (s.scheduled_time) str += ` ${await this.brandingService.getDateTimeString(s.scheduled_time)}`;
             if (s.stream_event) str += ` [[STREAMED](${s.stream_event.channel})]**`;
+
+            console.log(`${s.league} ${s.scheduled_time} ${s.stream_event?.channel}`);
 
             schedule.push(str);
         }
