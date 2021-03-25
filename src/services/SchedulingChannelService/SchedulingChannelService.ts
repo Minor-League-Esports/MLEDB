@@ -113,8 +113,6 @@ export class SchedulingChannelService implements ISchedulingChannelService {
             if (s.scheduled_time) str += ` ${await this.brandingService.getDateTimeString(s.scheduled_time)}`;
             if (s.stream_event) str += ` [[STREAMED](${s.stream_event.channel})]**`;
 
-            console.log(`${s.league} ${s.scheduled_time} ${s.stream_event?.channel}`);
-
             schedule.push(str);
         }
         return schedule.join("\n");
