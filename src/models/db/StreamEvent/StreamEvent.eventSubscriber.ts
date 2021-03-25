@@ -16,23 +16,21 @@ export class StreamEventEventSubscriber implements EventSubscriber<StreamEvent> 
     }
 
     async afterCreate(args: EventArgs<StreamEvent>): Promise<void> {
-        RequestContext.create(args.em, async () => {
-            this.updateSchedulingEmbed(args.entity);
-        });
+        await this.updateSchedulingEmbed(args);
     }
 
     async beforeDelete(args: EventArgs<StreamEvent>): Promise<void> {
-        RequestContext.create(args.em, async () => {
-            this.updateSchedulingEmbed(args.entity);
-        });
+        await this.updateSchedulingEmbed(args);
     }
 
-    async updateSchedulingEmbed(streamEvent: StreamEvent): Promise<void> {
-        await wrap(streamEvent).init();
-
-        if (!streamEvent.series?.fixture) throw new Error(`Newly created StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series}) or fixture (${streamEvent.series?.fixture})`);
-        const fixture = await this.fixtureService.getFixtureById(streamEvent.series?.fixture.id, true);
-
-        await this.schedulingChannelService.updatePinnedEmbed(fixture);    
+    async updateSchedulingEmbed(args: EventArgs<StreamEvent>): Promise<void> {
+        RequestContext.create(args.em, async () => {            
+            await wrap(args.entity).init();
+            
+            if (!args.entity.series?.fixture) throw new Error(`Newly created StreamEvent with id=${args.entity.id} has no associated series (${args.entity.series}) or fixture (${args.entity.series?.fixture})`);
+            const fixture = await this.fixtureService.getFixtureById(args.entity.series?.fixture.id, true);
+            
+            await this.schedulingChannelService.updatePinnedEmbed(fixture);    
+        });
     }
 }
