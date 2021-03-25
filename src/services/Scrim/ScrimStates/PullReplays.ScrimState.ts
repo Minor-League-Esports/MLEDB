@@ -63,7 +63,7 @@ class PullReplaysScrimState {
         }
         catch (e) {
             await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
-            await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays.");
+            await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays. Usually this means that one of your replays featured players switching teams after `GO!`.");
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;
         }
