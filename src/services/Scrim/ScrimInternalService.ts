@@ -375,7 +375,6 @@ TYPE    : ${scrim.scrimType}`;
         }
         if (Object.prototype.hasOwnProperty.call(settings, "mode")) {
             await this.setModeAndNumGamesIfLegal(scrim, settings.mode);
-            scrim.mode = settings.mode;
         }
         if (Object.prototype.hasOwnProperty.call(settings, "numGames")) {
             await this.setNumGamesIfLegal(scrim, settings.numGames);
@@ -641,9 +640,6 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     setNumGamesIfLegal = async (scrim: ScrimInternal, num: number): Promise<boolean> => {
-        if (scrim.numGames === num) {
-            return false;
-        }
         // Type validations
         switch (scrim.scrimType) {
             case ScrimType.BEST_OF:
@@ -673,21 +669,22 @@ TYPE    : ${scrim.scrimType}`;
         return true; 
     }
 
-    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => { 
-        if (scrim.isCasual === bool) { 
-            return false;
-        }
-
+    setIsCasualIfLegal = async (scrim: ScrimInternal, bool: boolean): Promise<boolean> => {
         // Set the boolean first because later validations require it
         scrim.isDirty = true;
         scrim.isCasual = bool;
 
         // Competitive validations
         if (!bool) {
+            // Force ROUND_ROBIN if current season does not exist
+            if (!(await this.seasonService.getCurrentSeason())) {
+                await this.setTypeAndNumGamesIfLegal(scrim, ScrimType.ROUND_ROBIN);
+            }
             // Force doubles and numGames if Mode is SOLOS and numGames isn't legal
             if (scrim.mode === Mode.SOLO) {
                 await this.setModeAndNumGamesIfLegal(scrim, Mode.DOUBLES);
             }
+            // Force correct number of games
             if (scrim.scrimType === ScrimType.BEST_OF &&
                 ![5, 7].includes(scrim.numGames)) {
                 await this.setNumGamesIfLegal(scrim, 5);
@@ -703,14 +700,11 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     setTypeAndNumGamesIfLegal = async (scrim: ScrimInternal, scrimType: ScrimType): Promise<boolean> => {
-        if (scrim.scrimType === scrimType) {
-            return false;
-        }
         // Type validations
         switch (scrimType) { 
             case ScrimType.BEST_OF:
                 // Force casual if this is Best Of and off-season
-                if (!scrim.isCasual && !(await this.seasonService.getCurrentSeason())) {
+                if (!(await this.seasonService.getCurrentSeason())) {
                     await this.setIsCasualIfLegal(scrim, true);
                 }
                 break;
@@ -754,9 +748,6 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     setModeAndNumGamesIfLegal = async (scrim: ScrimInternal, mode: Mode): Promise<boolean> => {
-        if (scrim.mode === mode) {
-            return false;
-        }
         // Force Casual and Best Of if Mode is SOLOS
         if (mode === Mode.SOLO) { 
             await this.setIsCasualIfLegal(scrim, true);
