@@ -354,12 +354,34 @@ export abstract class TransactionsCommand {
         const authorPosition = staffWhoCanAppoint[author.id];
 
         // Don't let staff appoint staff that's higher than them (Captain can't appoint AGM, AGM can't appoint GM, etc)
-        if (authorPosition >= position) {
+        if (authorPosition > position) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "You cannot appoint a player to a higher or equal team staff position than yourself.")
+                await this.des.getGenericEmbed("Appointment Failed", "You cannot appoint a player to a higher team staff position than yourself.")
             );
             return;
+        }
+
+        // you can't appoint yourself to any position except that an fm can appoint themselves as gm
+        if (author.id === appointee.id) { 
+            const fM: Player | undefined = await author.team.franchiseManager;
+            if (fM !== undefined){
+                if (authorPosition !== FranchiseStaff.FRANCHISE_MANAGER){
+                    await this.dhs.safeDm(
+                        command.author,
+                        await this.des.getGenericEmbed("Appointment Failed", `You cannot appoint yourself to a staff position. only the FM can appoint themselves to staff positions.`)
+                    );
+                    return;
+                }
+
+                if (fM.id === author.id && position !== FranchiseStaff.GENERAL_MANAGER){
+                    await this.dhs.safeDm(
+                        command.author,
+                        await this.des.getGenericEmbed("Appointment Failed", `You cannot appoint yourself to this position. Franchise Managers can only appoint themselves as General Managers.`)
+                    );
+                    return;
+                }
+            }
         }
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Appointment Offer", `Please confirm you wish to offer <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position, or cancel if you don't.`);
