@@ -209,7 +209,7 @@ export class BallchasingService implements IBallchasingService {
                     platform_id = rawData.name ?? "";
                 }
                 const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
-                    platform_id
+                    platform_id, ["player"]
                 );
                 playerCoreStats.player = playerAccount.player;
                 playerStatistics.player = playerAccount.player;
@@ -344,15 +344,33 @@ export class BallchasingService implements IBallchasingService {
         }
 
 
+        //TODO: take a look here as to what is happening. Everything else before besides Player worked well. What this does is as follows in the comments
+
+
         if (!isLeagueMatch) { // this is a scrim
             seriesReplay.winningTeam = await this.teamService.getTeamByName("FA");
         } else { //this is a fixture
+            //get collections of players on the winning team and losing team.
             const winningPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color === seriesReplay.winningColor);
             const losingPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color !== seriesReplay.winningColor);
 
-            const allWinners = winningPlayers.every(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId));
-            const allLosers = losingPlayers.every(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId));
+            //make sure all winners are on the same team, and all losers on the same team, but the issue is p.player.discordID == null
 
+            //TODO: The error is somewhere in here. Pretty sure.
+
+            const allWinners = (await Promise.all(
+                winningPlayers.map(
+                    async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId)
+                )
+            )).every(p => p);
+
+            const allLosers = (await Promise.all(
+                losingPlayers.map(
+                    async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId)
+                )
+            )).every(p => p);
+
+            //throw error if this is false.
             if(!allWinners || !allLosers) {
                 await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
                     `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
@@ -360,10 +378,14 @@ export class BallchasingService implements IBallchasingService {
                 throw new Error("Wrong Player on Team in League Match");
             }
 
+            //getTeam and set a winning and losing team.
+
             const winTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
             const lossTeam = await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId);
 
             seriesReplay.winningTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
+
+            //map team to the team on the team stats portion because we finally have them.
 
             seriesReplay.teamStats.getItems().map(t =>{
                 if (t.color === seriesReplay.winningColor){

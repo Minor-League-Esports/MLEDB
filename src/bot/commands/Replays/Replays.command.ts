@@ -23,6 +23,7 @@ import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
 
 
 export abstract class ReplayUploadCommand {
@@ -78,8 +79,12 @@ export abstract class ReplayUploadCommand {
                     if (series) {
                         replays.forEach(r => r.series = series);
                         this.orm.em.persistAndFlush(replays);
-                        const embed = await this.des.getGenericEmbed("Replay data has been saved to the database for this fixture");
+                        const embed = await this.des.getGenericEmbed("Generating Report Card");
                         await command.reply(embed);
+                        const seriesID = series.id;
+                        await series.replays.loadItems();
+                        await ReportCardQueue.queue.add(seriesID.toString(), {seriesID});
+                        return;
                     } else {
                         const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
                         await command.reply(embed);

@@ -159,7 +159,8 @@ export class BrandingService implements IBrandingService {
         "Excel is not a real database",
         "Nice roster, bro",
         "Riz drinks beanless coffee",
-        "You're gonna have to give me a sec..."
+        "You're gonna have to give me a sec...",
+        "Frij just got COCONUT MALLED! Share this with all your Frij to totally COCONUT MALL them."
     ]
 
     constructor() {

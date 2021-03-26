@@ -17,7 +17,8 @@ import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
         Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
-        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`)
+        Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`)
     ]
 })
 export abstract class ProofOfConceptBot extends BaseBot {
