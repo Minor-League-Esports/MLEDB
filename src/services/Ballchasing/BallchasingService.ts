@@ -18,6 +18,7 @@ import {Platform} from "../../models/db/Enums/Platform";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {IPlayerService} from "../Player/PlayerService";
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
@@ -42,6 +43,7 @@ export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.PlayerService) playerService: IPlayerService;
     apiKey: string;
     lastRequest: number;
 
@@ -208,11 +210,10 @@ export class BallchasingService implements IBallchasingService {
                 } else {
                     platform_id = rawData.name ?? "";
                 }
-                const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(
-                    platform_id, ["player"]
-                );
-                playerCoreStats.player = playerAccount.player;
-                playerStatistics.player = playerAccount.player;
+                const playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platform_id);
+                const player = await this.playerService.getPlayerById(playerAccount.player.id);
+                playerCoreStats.player = player;
+                playerStatistics.player = player;
             } catch (e) {
                 console.error(e);
                 throw new Error(`This player does not exist in our database
@@ -350,48 +351,36 @@ export class BallchasingService implements IBallchasingService {
         if (!isLeagueMatch) { // this is a scrim
             seriesReplay.winningTeam = await this.teamService.getTeamByName("FA");
         } else { //this is a fixture
+            
             //get collections of players on the winning team and losing team.
             const winningPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color === seriesReplay.winningColor);
             const losingPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color !== seriesReplay.winningColor);
 
-            //make sure all winners are on the same team, and all losers on the same team, but the issue is p.player.discordID == null
-
-            //TODO: The error is somewhere in here. Pretty sure.
-
-            const allWinners = (await Promise.all(
-                winningPlayers.map(
-                    async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId)
-                )
-            )).every(p => p);
-
-            const allLosers = (await Promise.all(
-                losingPlayers.map(
-                    async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId)
-                )
-            )).every(p => p);
+            const [winningTeam, losingTeam] = await Promise.all([
+                this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId),
+                this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId)
+            ]);
+            //make sure all winners are on the same team, and all losers on the same team
+            const [allWinners, allLosers] = await Promise.all([
+                Promise.all(winningPlayers.map(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === winningTeam)),
+                Promise.all(losingPlayers.map(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === losingTeam))
+            ]);
 
             //throw error if this is false.
-            if(!allWinners || !allLosers) {
+            if (!allWinners.every(p => p) || !allLosers.every(p => p)) {
                 await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
                     `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
                     `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Wrong Player on Team in League Match");
                 throw new Error("Wrong Player on Team in League Match");
             }
 
-            //getTeam and set a winning and losing team.
-
-            const winTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
-            const lossTeam = await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId);
-
-            seriesReplay.winningTeam = await this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId);
-
             //map team to the team on the team stats portion because we finally have them.
-
+            seriesReplay.winningTeam = winningTeam;
             seriesReplay.teamStats.getItems().map(t =>{
                 if (t.color === seriesReplay.winningColor){
-                    t.team = winTeam;
+                    t.team = winningTeam;
                 }else {
-                    t.team = lossTeam;
+                    t.team = losingTeam;
                 }
             });
         }

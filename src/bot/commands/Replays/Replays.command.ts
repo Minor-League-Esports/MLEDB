@@ -24,6 +24,8 @@ import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
+import {ISeriesService} from "../../../services/Series/SeriesService";
+import {IReportCardsService} from "../../../services/ReportCards/ReportCardsService";
 
 
 export abstract class ReplayUploadCommand {
@@ -33,8 +35,10 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
     @lazyInject(TYPES.ReplayUploadService) replayUploadService: IReplayUploadService
+    @lazyInject(TYPES.ReportCardsService) reportCardsService: IReportCardsService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
+    @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordLogService) dls : IDiscordLogService;
@@ -103,4 +107,24 @@ export abstract class ReplayUploadCommand {
     }
 
 
+    @Command("getreportcard :seriesId")
+    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Retrieve a report card via seried Id.",
+        documentation: {
+            verboseDescription: "Retrieve a report card via series Id."
+        }
+    })
+    @MLECommand()
+    async sendReportCard(command: CommandMessage): Promise<void> {
+        try {
+            const seriesReportCard = await this.reportCardsService.getReportCard(Number(command.args["seriesId"]));
+            await command.channel.send(seriesReportCard);
+        }
+        catch (e) {
+            await this.dls.reportException(e, "Error retriving report card by command.");
+            command.reply(`Series by id ${command.args["seriesId"]} not found.`);
+        }
+    }
 }
