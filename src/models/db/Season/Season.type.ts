@@ -35,8 +35,11 @@ export class Season extends BaseEntity{
     @Field(() => Boolean)
     rosterLocked: boolean;
 
-
     @OneToMany(() => Match, m => m.season)
     @Field(() => [Match])
     matches = new Collection<Match>(this);
+
+    @Property()
+    @Field(() => String)
+    ballchasingGroupId: string;
 }

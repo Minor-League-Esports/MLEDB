@@ -52,4 +52,8 @@ export class Match extends BaseEntity{
     @OneToMany(() => Fixture, f => f.match)
     @Field(() => [Fixture])
     fixtures = new Collection<Fixture>(this);
+
+    @Property()
+    @Field(() => String)
+    ballchasingGroupId: string;
 }

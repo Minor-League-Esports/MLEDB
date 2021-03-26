@@ -43,4 +43,8 @@ export class Fixture extends BaseEntity{
     @OneToMany(() => Series, s => s.fixture)
     @Field(() => [Series])
     series = new Collection<Series>(this);
+
+    @Property()
+    @Field(() => String)
+    ballchasingGroupId: string;
 }
