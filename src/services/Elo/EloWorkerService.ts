@@ -15,6 +15,7 @@ import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {ISeasonService} from "../Season/SeasonService";
+import {Season} from "../../models/db/Season/Season.type";
 
 export interface IEloWorkerService {
     processAllRankouts(playerIds: number[]): Promise<void>
@@ -119,11 +120,18 @@ export class EloWorkerService implements IEloWorkerService {
         const output = [];
         for (const playerId in playerIds) {
             if (ignoreIds.includes(parseInt(playerId))) continue;
-            const player = await this.playerService.getPlayerById(parseInt(playerId), false);
+            const player = await this.playerService.getPlayerById(parseInt(playerId), ["team"]);
             let newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
             //checking if player is not elligible and is on a team and season has not started yet, if true adding +1 salary penalty
-            if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta" && this.seasonService.getCurrentSeason() === undefined){
-                newSalary++;
+            const now = new Date()
+            if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta"){
+                const upcommingSeason: Season | undefined = await this.seasonService.getUpcommingSeason();
+                if (upcommingSeason !== undefined){
+                    //subtract the unix time of current time from season start data then convert difference to days and check if result is less than or equal to one week
+                    if ((upcommingSeason.startDate.getTime() - now.getTime())/(1000*60*60*24) <= 7){
+                        newSalary++;
+                    }
+                }
             }
             if (player.salary !== newSalary) {
                 await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
