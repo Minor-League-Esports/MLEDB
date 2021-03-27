@@ -358,7 +358,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
         }
 
         // If we fail to understand any of the mentions, don't accept anyone.
-        const playerDiscordIds = collected.message.mentions.members?.map(e => e.id);
+        // Filter out the pinger because we don't need them we're better than that.
+        const playerDiscordIds = collected.message.mentions.members?.map(e => e.id).filter(e => e !== scrim.collectPingsFrom);
         if (!playerDiscordIds || !playerDiscordIds.length) {
             collected.message.reply("I couldn't figure out who you pinged.")
                 .then(m => {
