@@ -301,7 +301,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, team, appointee, position] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains", "franchiseManager"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]),
             this.fss.resolvePosition(command.args["position"])
         ]);
@@ -364,20 +364,19 @@ export abstract class TransactionsCommand {
 
         // you can't appoint yourself to any position except that an fm can appoint themselves as gm
         if (author.id === appointee.id) { 
-            const fM: Player | undefined = await author.team.franchiseManager;
-            if (fM !== undefined){
-                if (authorPosition !== FranchiseStaff.FRANCHISE_MANAGER){
+            if (team.franchiseManager){
+                if (team.franchiseManager.id === author.id){
+                    if (position !== FranchiseStaff.GENERAL_MANAGER){
+                        await this.dhs.safeDm(
+                            command.author,
+                            await this.des.getGenericEmbed("Appointment Failed", "You cannot appoint yourself to this position. Franchise Managers can only appoint themselves as General Managers.")
+                        );
+                        return;
+                    }
+                }else{
                     await this.dhs.safeDm(
                         command.author,
-                        await this.des.getGenericEmbed("Appointment Failed", `You cannot appoint yourself to a staff position. only the FM can appoint themselves to staff positions.`)
-                    );
-                    return;
-                }
-
-                if (fM.id === author.id && position !== FranchiseStaff.GENERAL_MANAGER){
-                    await this.dhs.safeDm(
-                        command.author,
-                        await this.des.getGenericEmbed("Appointment Failed", `You cannot appoint yourself to this position. Franchise Managers can only appoint themselves as General Managers.`)
+                        await this.des.getGenericEmbed("Appointment Failed", "You cannot appoint yourself to a staff position. only the FM can appoint themselves to staff positions.")
                     );
                     return;
                 }
