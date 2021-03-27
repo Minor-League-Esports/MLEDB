@@ -110,7 +110,6 @@ export class TransactionService implements ITransactionService {
                 break;
             
             case "APPOINT":
-                promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
