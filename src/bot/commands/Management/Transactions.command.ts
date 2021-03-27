@@ -396,20 +396,20 @@ export abstract class TransactionsCommand {
         });
     }
 
-    @Command("discharge :mention")
+    @Command("dismiss :mention")
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Discharge a staff member from their staff position on your franchise.",
+        description: "Dismiss a staff member from their staff position on your franchise.",
         documentation: {
-            verboseDescription: "Discharge a staff member from your franchise. Does not remove them from the roster.",
+            verboseDescription: "Dismiss a staff member from your franchise. Does not remove them from the roster.",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
     @MLECommand()
-    async discharge(command: CommandMessage): Promise<void> {
+    async dismiss(command: CommandMessage): Promise<void> {
         /*
         Appoint somebody to a franchise position that is lower than your own. 
         */
@@ -423,7 +423,7 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [author, team, dischargee] = await Promise.all([
+        const [author, team, dismissee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
             this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
@@ -433,59 +433,59 @@ export abstract class TransactionsCommand {
         if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "You are not a player. How did you become staff?.")
+                await this.des.getGenericEmbed("Dismissal Failed", "You are not a player. How did you become staff?.")
             );
             return;
         }
-        if (!dischargee) {
+        if (!dismissee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "I couldn't figure out who you're trying to discharge.")
+                await this.des.getGenericEmbed("Dismissal Failed", "I couldn't figure out who you're trying to dismiss.")
             );
             return;
         }
 
-        // Don't let somebody discharge somebody on another team
-        if (team.name !== dischargee.team.name) {
-            console.log([team.name, dischargee.team.name]);
+        // Don't let somebody dismiss somebody on another team
+        if (team.name !== dismissee.team.name) {
+            console.log([team.name, dismissee.team.name]);
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", `You cannot discharge ${dischargee.name}, they are not on your team.`)
+                await this.des.getGenericEmbed("Dismissal Failed", `You cannot dismiss ${dismissee.name}, they are not on your team.`)
             );
             return;
         }
 
-        const staffThatCanDischarge = {
+        const staffWhoCanDismiss = {
             [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
             [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
             [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
         };
-        const authorPosition = staffThatCanDischarge[author.id];
+        const authorPosition = staffWhoCanDismiss[author.id];
 
-        // Don't let staff discharge staff that's higher than them (Captain can't discharge AGM, AGM can't discharge GM, etc)
-        const dischargeePosition = staffThatCanDischarge[dischargee.id];
-        if (authorPosition >= dischargeePosition) {
+        // Don't let staff dismiss staff that's higher than them (Captain can't dismiss AGM, AGM can't dismiss GM, etc)
+        const dismisseePosition = staffWhoCanDismiss[dismissee.id];
+        if (authorPosition >= dismisseePosition) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "You cannot discharge a player with a higher or equal team staff position than yourself.")
+                await this.des.getGenericEmbed("Dismissal Failed", "You cannot dismiss a player with a higher or equal team staff position than yourself.")
             );
             return;
         }
 
-        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Discharge", `Please confirm your discharge of <@${dischargee.discordId}> from their staff position, or cancel.`);
-        const timedOutEmbed = await this.des.getGenericEmbed("Discharge Timed Out", "Confirmation timed out, please use `!discharge` again.");
-        const cancelledEmbed = await this.des.getGenericEmbed("Discharge Cancelled", `Your discharge of <@${dischargee.discordId}> has been cancelled.`);
-        const confirmedEmbed = await this.des.getGenericEmbed("Discharge Received", `<@${dischargee.discordId}> has been discharged from their staff position.`);
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Dismissal", `Please confirm your dismissal of <@${dismissee.discordId}> from their staff position, or cancel.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Dismissal Timed Out", "Confirmation timed out, please use `!dismiss` again.");
+        const cancelledEmbed = await this.des.getGenericEmbed("Dismissal Cancelled", `Your dismissal of <@${dismissee.discordId}> has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Dismissal Received", `<@${dismissee.discordId}> has been dismissed from their staff position.`);
 
         await this.dhs.getQuickConfirmation(command.author, {
             init: {message: confirmationEmbed},
             onConfirm: {
                 message: confirmedEmbed,
                 callback: async () => {
-                    await this.fss.removePlayerFromFranchiseStaff(dischargee, team);
-                    if (dischargee.role === Role.NONE) {
-                        await this.transactionService.releasePlayer(dischargee, "FA");
+                    await this.fss.removePlayerFromFranchiseStaff(dismissee, team);
+                    if (dismissee.role === Role.NONE) {
+                        await this.transactionService.releasePlayer(dismissee, "FA");
                     }
                 }
             },
