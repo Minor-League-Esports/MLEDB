@@ -215,7 +215,7 @@ export class TransactionService implements ITransactionService {
             else {
                 if (offer.position) {
                     await this.fss.assignFranchiseStaff(team, player, offer.position);
-                    await this.signPlayer(player as Player, team);
+                    await this.signPlayer(player, team);
                 }
                 else {
                     await this.signPlayer(player, team, await this.discernRole(team, player));

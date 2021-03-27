@@ -257,7 +257,7 @@ export abstract class TransactionsCommand {
                     }
                     else {
                         await this.transactionService.clearOffer(signee, offer.id);
-                        await this.transactionService.signPlayer(signee, team);
+                        await this.transactionService.signPlayer(signee, team, slot);
                         await this.dmSigneeAccepted(offer, signee);
                         await this.dmPlayerUpdated(command, signee);
                     }
