@@ -107,7 +107,6 @@ export class TransactionService implements ITransactionService {
         const promises: Array<Promise<string | undefined>> = [];
         switch (type) {
             case "LO":
-                promises.push(this.verifications.isNotRosterLock());
                 break;
             
             case "APPOINT":
