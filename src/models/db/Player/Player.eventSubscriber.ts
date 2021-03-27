@@ -34,7 +34,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
-        await this.dls.log(JSON.stringify(args?.changeSet?.payload), `beforeUpdate ${args.entity.name}`);
+        await this.dls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
         const special_teams = [
             "FA",
             "RFA",
@@ -48,21 +48,16 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
-        // Commented out because we check for roster lock prior to allowing transactions to be offered or accepted
-        // LO needs to be able to move / sign / appoint players regardless of roster lock
-        // e.g. retentions, draft, etc.
-
-        // if (args?.changeSet?.payload.team) {
-        //     const newTeam = args.changeSet?.entity?.team?.name;
-        //     if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
-        //         throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
-        //     }
-        // }
+        if (args?.changeSet?.payload.team) {
+            const newTeam = args.changeSet?.entity?.team?.name;
+            if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
+                throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
+            }
+        }
 
     }
 
     async afterUpdate(args: EventArgs<Player>): Promise<void> {
-        await this.dls.debug(JSON.stringify(args?.changeSet?.payload), `afterUpdate ${args.entity.name}`);
         const history = PlayerHistory.create(args.entity);
         const em = args.em.fork(false, false);
         em.nativeInsert(history);
