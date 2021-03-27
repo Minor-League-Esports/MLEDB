@@ -19,7 +19,7 @@ export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 export type ReleaseDestination = "FA" | "RFA" | "Waivers" | Team | false;
 
 export interface ITransactionService {
-    verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
+    verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
 
     signPlayer(player: Player, team: Team, role?: Role): Promise<void>;
 
@@ -103,9 +103,9 @@ export class TransactionService implements ITransactionService {
 
 
 
-    async verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
+    async verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
         const promises: Array<Promise<string | undefined>> = [];
-        switch (type) {
+        switch (offer.type) {
             case "LO":
                 break;
             
@@ -113,6 +113,9 @@ export class TransactionService implements ITransactionService {
                 promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
+                if (offer.position) {
+                    promises.push(this.verifications.isUnderPositionSize(team, offer.position));
+                }
                 break;
             
             case "OFFER":
@@ -187,7 +190,7 @@ export class TransactionService implements ITransactionService {
             timestamp: new Date().getTime()
         };
 
-        const errors = await this.verifyTransaction(type, signee, team);
+        const errors = await this.verifyTransaction(offer, signee, team);
         if (errors) {
             offer.deniedReason = errors;
             return offer;
@@ -204,7 +207,7 @@ export class TransactionService implements ITransactionService {
             await this.clearOffer(player, offer.id);
 
             const team = await this.teamService.getTeamByName(offer.team, ["players"]);
-            const errors = await this.verifyTransaction(offer.type, player, team, new Date(offer.timestamp));
+            const errors = await this.verifyTransaction(offer, player, team, new Date(offer.timestamp));
             if (errors) {
                 offer.deniedReason = errors;
                 return offer;
