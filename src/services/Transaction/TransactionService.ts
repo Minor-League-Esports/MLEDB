@@ -415,7 +415,7 @@ export class TransactionService implements ITransactionService {
                     break;
                 
                 case FranchiseStaff.CAPTAIN:
-                    if ((await this.fss.getCaptains(team)).length >= 2) {
+                    if ((await this.fss.getCaptains(team)).length >= 5) {
                         return `Teams can only have five ${positionToString(position)}s.`;
                     }
                     break;
