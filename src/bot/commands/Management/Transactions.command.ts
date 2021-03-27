@@ -159,7 +159,9 @@ export abstract class TransactionsCommand {
                     }
                     else {
                         await this.transactionService.clearOffer(appointee, offer.id);
-                        await this.transactionService.signPlayer(appointee, team);
+                        if (appointee.team.name !== offer.team) {
+                            await this.transactionService.signPlayer(appointee, team);
+                        }
                         await this.fss.assignFranchiseStaff(team, appointee, position);
                         await this.dmSigneeAccepted(offer, appointee);
                         await this.dmPlayerUpdated(command, appointee);
@@ -380,7 +382,9 @@ export abstract class TransactionsCommand {
                         // If they're already on the team, just do the thing and clear the offer
                         if (team.name === appointee.team.name) {
                             await this.transactionService.clearOffer(appointee, offer.id);
-                            await this.transactionService.signPlayer(appointee, team);
+                            if (appointee.team.name !== offer.team) {
+                                await this.transactionService.signPlayer(appointee, team);
+                            }
                             await this.fss.assignFranchiseStaff(team, appointee, position);
                             await this.dmSigneeAccepted(offer, appointee);
                         }
