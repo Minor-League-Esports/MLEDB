@@ -158,10 +158,15 @@ export class BallchasingService implements IBallchasingService {
         console.log(`group: ${groupId}`);
 
         const filename = "mle.replay"; // TODO something better for this?
+
         const response: Response | undefined = await superagent
             .post(`https://ballchasing.com/api/v2/upload${
+                type === RootBallchasingGroup.META
+                    ? '?visibility=private'
+                    : '?visibility=public'
+            }${
                 groupId
-                    ? `?group=${groupId}`
+                    ? `&group=${groupId}`
                     : ''
             }`)
             .attach("file", file, {contentType: "binary/octet-stream", filename})

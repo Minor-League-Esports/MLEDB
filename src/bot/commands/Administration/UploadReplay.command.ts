@@ -58,6 +58,13 @@ type      : ${typeEnum}
                 uploadResult = await this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size, typeEnum);
                 await command.reply("Done uploading.");
 
+                await command.reply(`Done uploading:
+\`\`\`
+cdn url         : ${uploadResult.cdn}
+ballchasing url : ${uploadResult.ballchasing}
+\`\`\``
+);
+
                 if (uploadResult.ballchasing.location) {
                     await command.reply("Upload successful.")
                     return;
