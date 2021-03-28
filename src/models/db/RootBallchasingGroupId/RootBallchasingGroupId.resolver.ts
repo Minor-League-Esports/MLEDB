@@ -3,6 +3,7 @@ import {RootBallchasingGroupId} from "./RootBallchasingGroupId.type";
 import {RootBallchasingGroupIdInput, RootBallchasingGroupIdQuery} from "./RootBallchasingGroupId.inputs";
 import {TYPES} from "../../../services/types";
 import {lazyInject} from "../../../services/inversify.config";
+import { MikroORM } from "@mikro-orm/core";
 
 
 

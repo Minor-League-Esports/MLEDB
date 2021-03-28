@@ -169,6 +169,12 @@ export class BallchasingService implements IBallchasingService {
             .set("Authorization", this.apiKey)
             .ok(res => res.status === 409 || res.status === 201);
 
+        console.log("========================");
+        console.log("========================");
+        console.log(response);
+        console.log("========================");
+        console.log("========================");
+
         if (!response) {
             throw new Error("Response missing!");
         }
