@@ -1,10 +1,10 @@
+import {RootBallchasingGroupIdService, IRootBallchasingGroupIdService} from "./RootBallchasingGroupId/RootBallchasingGroupIdService";
 import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
 import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
 import {EloDbService, IEloDbService} from "./Elo/EloDbService";
 import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";
-import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {TransactionNotificationService, ITransactionNotificationService} from "./Transaction/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
@@ -78,6 +78,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IRootBallchasingGroupIdService>(TYPES.RootBallchasingGroupIdService).to(RootBallchasingGroupIdService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
     myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
     myContainer.bind<ITransactionUpdateService>(TYPES.TransactionUpdateService).to(TransactionUpdateService);
@@ -127,7 +128,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
     myContainer.bind<IScrimEmbedService>(TYPES.ScrimEmbedService).to(ScrimEmbedService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
-    myContainer.bind<IReplayUploadService>(TYPES.ReplayUploadService).to(ReplayUploadService);
     myContainer.bind<IReportCardsService>(TYPES.ReportCardsService).to(ReportCardsService);
     myContainer.bind<IDiscordEmbedService>(TYPES.DiscordEmbedService).to(DiscordEmbedService);
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);

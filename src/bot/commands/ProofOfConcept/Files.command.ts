@@ -15,6 +15,7 @@ import {lazyInject} from "../../../services/inversify.config";
 import {Message} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
+import { RootBallchasingGroup } from "../../../models/db/Enums/RootBallchasingGroup";
 
 
 export abstract class FilesCommand {
@@ -76,7 +77,7 @@ export abstract class FilesCommand {
                         return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
                     if (attachment && attachment.name) {
-                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size, RootBallchasingGroup.META));
                         await message.react("✅");
                         messages.push(message);
                     }

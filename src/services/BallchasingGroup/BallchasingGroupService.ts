@@ -1,45 +1,28 @@
 import { injectable } from "inversify";
-import { League } from "../../models/db/Enums/League";
-import { Mode } from "../../models/db/Enums/Mode";
+import { Fixture } from "../../models/db/Fixture/Fixture.type";
+import { Match } from "../../models/db/Match/Match.type";
 import { Series } from "../../models/db/Series/Series.type";
 
 export interface IBallchasingService {
-
-    getSeasonFolder(seasonNumber: number): Promise<string>;
-
-    getMatchFolder(matchId: number): Promise<string>;
-
-    getFixtureFolder(fixtureId: number): Promise<string>;
-    
-    getSeriesFolder(series: Series): Promise<string>;
 
 }
 
 @injectable()
 export class BallChasingService implements IBallchasingService {
 
-    async getSeasonFolder(seasonNumber: number): Promise<string> {
+    async createSeasonGroup(seasonNumber: number): Promise<string> {
         return "";
     }
 
-    async getMatchFolder(matchId: number): Promise<string> {
+    async createMatchGroup(match: Match): Promise<string> {
+        return "";    
+    }
+
+    async createFixtureGroup(fixture: Fixture): Promise<string> {
         return "";
     }
 
-    async getFixtureFolder(fixtureId: number): Promise<string> {
+    async createSeriesGroup(series: Series): Promise<string> {
         return "";
-    }
-
-    async getFixtureLeagueFolder(fixtureId: number, league: League): Promise<string> {
-        return "";
-    }
-
-    async getFixtureLeagueModeFolder(fixtureId: number, league: League, mode: Mode): Promise<string> {
-        return "";
-    }
-
-    async getSeriesFolder(series: Series): Promise<string> {
-        if (!series.fixture) throw new Error();
-        return await this.getFixtureLeagueModeFolder(series.fixture?.id, series.league, series.mode);
     }
 }

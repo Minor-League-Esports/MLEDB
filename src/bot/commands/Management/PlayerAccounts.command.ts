@@ -29,6 +29,7 @@ import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/Discor
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
+import { RootBallchasingGroup } from "../../../models/db/Enums/RootBallchasingGroup";
 
 export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
@@ -67,7 +68,7 @@ export abstract class PlayerAccountsCommand {
                     }
                     if (attachment && attachment.name) {
                         await message.react("✅");
-                        uploadResult = await this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size);
+                        uploadResult = await this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size, RootBallchasingGroup.META);
                         if (message.deletable) {
                             await message.delete();
                         }

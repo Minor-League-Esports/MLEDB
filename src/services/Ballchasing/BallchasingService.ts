@@ -18,21 +18,41 @@ import {Platform} from "../../models/db/Enums/Platform";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
 import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import { Match } from "../../models/db/Match/Match.type";
+import { Fixture } from "../../models/db/Fixture/Fixture.type";
+import { Series } from "../../models/db/Series/Series.type";
+import { RootBallchasingGroup } from "../../models/db/Enums/RootBallchasingGroup";
+import { IRootBallchasingGroupIdService } from "../RootBallchasingGroupId/RootBallchasingGroupIdService";
 
 export interface IBallchasingService {
+    // API functions
+
+    /**
+     * Pings the root endpoint of the ballchasing API, which will respond with 200 or 500 depending on the health of their systems.
+     * Endpoint: https://ballchasing.com/api/
+     * @returns The response that the ballchasing object gave us
+     */
     ping(): Promise<Response>;
 
-    uploadReplay(file: Buffer, filename?: string): Promise<BallchasingUploadResponse>;
+    /**
+     * Uploads a replay file to ballchasing. When upload is successful, 201 is returned. Is the uploaded replay already exists, a 409 is returned. // TODO I think we're exempt from this because we have an org account?
+     * Endpoint: https://ballchasing.com/api/v2/upload
+     * @param file A buffer containing the replay file to upload.
+     * @returns A BallChasingUploadResponse containing the ID and URL location of the uploaded replay.
+     */
+    uploadReplay(file: Buffer, type: RootBallchasingGroup): Promise<BallchasingUploadResponse>;
 
+    /**
+     * Gets stats for a replay from Ballchasing. If the replay is still pending upload, this function will retry by calling itself up to a maximum of 3 times.
+     * Endpoint: https://ballchasing.com/api/replays/{id}
+     * @param replayId The ID of the replay to fetch stats for.
+     * @returns a BallchasingApiResponse containing information/statistics about the replay.
+     */
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
+    
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     mapReplayStats(rawStats: BallchasingApiResponse, isLeagueMatch?: boolean): Promise<SeriesReplay>;
-}
-
-export interface BallchasingUploadResponse {
-    id: string,
-    location: string,
-    error?: string,
 }
 
 const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
@@ -42,9 +62,10 @@ export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.RootBallchasingGroupIdService) rbcgids: IRootBallchasingGroupIdService;
+
     apiKey: string;
     lastRequest: number;
-
 
     private ballchasingMapLookup: Map<string, _Map> = new Map(
         [
@@ -88,7 +109,6 @@ export class BallchasingService implements IBallchasingService {
         ]
     )
 
-
     constructor() {
         const key = process.env["ballchasingApiKey"];
         if (!key) {
@@ -115,14 +135,39 @@ export class BallchasingService implements IBallchasingService {
     }
 
     @RateLimit(rateLimitDuration)
-    async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
+    async uploadReplay(file: Buffer, type: RootBallchasingGroup): Promise<BallchasingUploadResponse> {
+        // Determine where (what group) to upload this replay to
+
+        let groupId: string | null;
+        switch (type) {
+            case RootBallchasingGroup.META: {
+                groupId = (await this.rbcgids.getRootBallchasingGroupId({group: RootBallchasingGroup.META}))[0].groupId;
+                break;
+            }
+            case RootBallchasingGroup.SCRIM: {
+                groupId = (await this.rbcgids.getRootBallchasingGroupId({group: RootBallchasingGroup.SCRIM}))[0].groupId;
+                break;
+            }
+            case RootBallchasingGroup.LEAGUE: {
+                groupId = (await this.rbcgids.getRootBallchasingGroupId({group: RootBallchasingGroup.LEAGUE}))[0].groupId;
+                break;
+            }
+            default: groupId = null;
+        }
+
+        console.log(`group: ${groupId}`);
+
+        const filename = "mle.replay"; // TODO something better for this?
         const response: Response | undefined = await superagent
-            .post("https://ballchasing.com/api/v2/upload")
+            .post(`https://ballchasing.com/api/v2/upload${
+                groupId
+                    ? `?group=${groupId}`
+                    : ''
+            }`)
             .attach("file", file, {contentType: "binary/octet-stream", filename})
             .type("multipart/form-data")
             .set("Authorization", this.apiKey)
             .ok(res => res.status === 409 || res.status === 201);
-
 
         if (!response) {
             throw new Error("Response missing!");
@@ -132,7 +177,6 @@ export class BallchasingService implements IBallchasingService {
             return response.body as BallchasingUploadResponse;
         else
             throw new Error("Malformed response from ballchasing API service");
-
     }
 
     @RateLimit(rateLimitDuration)
@@ -163,6 +207,24 @@ export class BallchasingService implements IBallchasingService {
             }
         }
     }
+
+    async createSeasonGroup(seasonNumber: number): Promise<string> {
+        return "";
+    }
+
+    async createMatchGroup(match: Match): Promise<string> {
+        return "";    
+    }
+
+    async createFixtureGroup(fixture: Fixture): Promise<string> {
+        return "";
+    }
+
+    async createSeriesGroup(series: Series): Promise<string> {
+        return "";
+    }
+
+
 
 
     mapReplayStats = async (rawStats: BallchasingApiResponse, isLeagueMatch = false): Promise<SeriesReplay> => {
@@ -375,4 +437,11 @@ export class BallchasingService implements IBallchasingService {
         }
         return Promise.resolve(seriesReplay);
     };
+}
+
+
+export interface BallchasingUploadResponse {
+    id: string,
+    location: string,
+    error?: string,
 }

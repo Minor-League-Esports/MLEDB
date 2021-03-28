@@ -20,6 +20,7 @@ import {IScrimChannelService} from "./ScrimChannelService";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {IScrimStateService} from "./ScrimStateService";
+import { RootBallchasingGroup } from "../../models/db/Enums/RootBallchasingGroup";
 
 export interface IScrimCollectorService {
     
@@ -574,7 +575,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 }
                 uploadDataPromises.push(
                     this.replayFileService.uploadReplayFile(
-                        attachment.url, directory, attachment.name, attachment.size
+                        attachment.url, directory, attachment.name, attachment.size, RootBallchasingGroup.SCRIM
                     )
                 );
             }

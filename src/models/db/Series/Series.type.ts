@@ -71,4 +71,8 @@ export class Series extends BaseEntity{
     @Property({nullable: true})
     @Field(() => String, {nullable: true})
     stream_event_message_id?: string;
+
+    @Property()
+    @Field(() => String)
+    ballchasingGroupId: string;
 }

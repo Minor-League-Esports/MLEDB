@@ -26,6 +26,7 @@ import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelp
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {Player} from "../../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
+import { RootBallchasingGroup } from "../../../models/db/Enums/RootBallchasingGroup";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -259,7 +260,7 @@ export abstract class StartScrimCommand {
                         return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
                     if (attachment && attachment.name) {
-                        uploadDataPromises.push(this.rfs.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                        uploadDataPromises.push(this.rfs.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size, RootBallchasingGroup.SCRIM));
                         await message.react("✅");
                     }
 
