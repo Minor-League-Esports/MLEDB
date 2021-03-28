@@ -722,7 +722,9 @@ Please be sure you are the sole owner of this account before adding it. If you a
             // Replay
             console.log("replay");
             return;
-        } else if (command.args["link"]) {
+        }
+
+        if (command.args["link"]) {
             embedMessage = await command.reply(embed);
             account = await this.reportWithTrackerArgs(command, embed, embedMessage);
             await this.confirmAccount(
@@ -733,79 +735,79 @@ Please be sure you are the sole owner of this account before adding it. If you a
                 collector
             );
             return;
-        } else {
-            embed
-                .setDescription("Are you reporting with a `tracker` or a `replay`?")
-                .addField("Tracker", Unicode.NUM_ONE, true)
-                .addField("Replay", Unicode.NUM_TWO, true);
-
-            embedMessage = await command.reply(embed);
-
-            await embedMessage.react(Unicode.NUM_ONE);
-            await embedMessage.react(Unicode.NUM_TWO);
-
-            await collector
-                .add(
-                    async (
-                        reaction: MessageReaction
-                    ): Promise<CollectorHelperFunctionOutput> => {
-                        switch (reaction.emoji.name) {
-                            case Unicode.NUM_ONE: {
-                                if (reaction.message.channel.type !== "dm") {
-                                    await embedMessage.reactions.removeAll();
-                                }
-                                await embedMessage.edit(
-                                    embed.spliceFields(0, embed.fields.length)
-                                );
-                                account = await this.reportWithTracker(
-                                    command,
-                                    embed,
-                                    embedMessage
-                                );
-                                break;
-                            }
-                            case Unicode.NUM_TWO: {
-                                if (reaction.message.channel.type !== "dm") {
-                                    await embedMessage.reactions.removeAll();
-                                }
-                                await embedMessage.edit(
-                                    embed.spliceFields(0, embed.fields.length)
-                                );
-                                account = await this.reportWithReplay(
-                                    command,
-                                    embed,
-                                    embedMessage
-                                );
-                                break;
-                            }
-                            default: {
-                                return [CollectorHelperExitStatus.WAIT];
-                            }
-                        }
-                        await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                        if (reaction.message.channel.type !== "dm") {
-                            await embedMessage.reactions.removeAll();
-                        }
-
-                        // Confirm Account
-                        this.confirmAccount(
-                            command,
-                            embed,
-                            embedMessage,
-                            account,
-                            collector
-                        );
-
-                        return [CollectorHelperExitStatus.SUCCESS];
-                    },
-                    {
-                        collectorType: CollectorType.REACTION,
-                        collectorTarget: embedMessage,
-                        filter: (arg0: MessageReaction, user: User) =>
-                            user.id === command.author.id,
-                    }
-                )
-                .start();
         }
+        embed
+            .setDescription("Are you reporting with a `tracker` or a `replay`?")
+            .addField("Tracker", Unicode.NUM_ONE, true)
+            .addField("Replay", Unicode.NUM_TWO, true);
+
+        embedMessage = await command.reply(embed);
+
+        await embedMessage.react(Unicode.NUM_ONE);
+        await embedMessage.react(Unicode.NUM_TWO);
+
+        await collector
+            .add(
+                async (
+                    reaction: MessageReaction
+                ): Promise<CollectorHelperFunctionOutput> => {
+                    switch (reaction.emoji.name) {
+                        case Unicode.NUM_ONE: {
+                            if (reaction.message.channel.type !== "dm") {
+                                await embedMessage.reactions.removeAll();
+                            }
+                            await embedMessage.edit(
+                                embed.spliceFields(0, embed.fields.length)
+                            );
+                            account = await this.reportWithTracker(
+                                command,
+                                embed,
+                                embedMessage
+                            );
+                            break;
+                        }
+                        case Unicode.NUM_TWO: {
+                            if (reaction.message.channel.type !== "dm") {
+                                await embedMessage.reactions.removeAll();
+                            }
+                            await embedMessage.edit(
+                                embed.spliceFields(0, embed.fields.length)
+                            );
+                            account = await this.reportWithReplay(
+                                command,
+                                embed,
+                                embedMessage
+                            );
+                            break;
+                        }
+                        default: {
+                            return [CollectorHelperExitStatus.WAIT];
+                        }
+                    }
+                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
+                    if (reaction.message.channel.type !== "dm") {
+                        await embedMessage.reactions.removeAll();
+                    }
+
+                    // Confirm Account
+                    this.confirmAccount(
+                        command,
+                        embed,
+                        embedMessage,
+                        account,
+                        collector
+                    );
+
+                    return [CollectorHelperExitStatus.SUCCESS];
+                },
+                {
+                    collectorType: CollectorType.REACTION,
+                    collectorTarget: embedMessage,
+                    filter: (arg0: MessageReaction, user: User) =>
+                        user.id === command.author.id,
+                }
+            )
+            .start();
+
     }
 }
