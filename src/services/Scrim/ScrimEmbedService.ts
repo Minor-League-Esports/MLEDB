@@ -243,7 +243,12 @@ export class ScrimEmbedService implements IScrimEmbedService {
             `\`Mode    :\` **${modeToString(scrim.mode)}**
              \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-             \`Scrim   :\` **${ `[Click to find your scrim](${url})` ?? "Not queued at this time"}**
+             //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
+             //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
+             ${url
+        ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+        : ""
+}           
             ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
             ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
