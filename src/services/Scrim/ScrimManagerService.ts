@@ -16,6 +16,7 @@ import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
+import { IBallchasingService } from "../Ballchasing/BallchasingService";
 
 export interface IScrimManagerService {
     /**
@@ -109,6 +110,7 @@ export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
+    @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
 
     saveScrimToRedis = async (scrim: ScrimInternal): Promise<boolean> => {
         await Promise.all([
@@ -249,6 +251,16 @@ export class ScrimManagerService implements IScrimManagerService {
             });
         }));
 
+        
+        // Create ballchasing group
+        const groupId = await this.ballchasingService.createSeriesGroup(dbSeries);
+        await this.seriesService.updateSeries({ballchasingGroupId: groupId}, dbSeries.id);
+        
+        // Move replays into series group
+        for (const replay of dbSeries.replays) {
+            await this.ballchasingService.regroupReplay(replay);
+        }        
+        
         await this.orm.em.persistAndFlush([dbSeries]);
         return dbSeries;
     }

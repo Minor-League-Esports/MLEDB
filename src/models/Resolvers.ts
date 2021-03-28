@@ -1,5 +1,4 @@
 import {RootBallchasingGroupIdResolver} from "./db/RootBallchasingGroupId/RootBallchasingGroupId.resolver";
-import {BallchasingGroupIdResolver} from "./db/BallchasingGroupId/BallchasingGroupId.resolver";
 import {EligibilityDataResolver} from "./db/EligibilityData/EligibilityData.resolver";
 import {EloDataResolver} from "./db/EloData/EloData.resolver";
 import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
@@ -24,7 +23,6 @@ import {AuthenticationResolver} from "./db/Authentication/Authentication.resolve
 
 export const Resolvers: [any, ...any[]] = [
     RootBallchasingGroupIdResolver,
-    BallchasingGroupIdResolver,
     ScrimResolver,
     TeamToCaptainResolver,
     PlayerToOrgResolver,
