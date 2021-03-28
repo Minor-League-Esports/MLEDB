@@ -23,6 +23,10 @@ import { Fixture } from "../../models/db/Fixture/Fixture.type";
 import { Series } from "../../models/db/Series/Series.type";
 import { RootBallchasingGroup } from "../../models/db/Enums/RootBallchasingGroup";
 import { IRootBallchasingGroupIdService } from "../RootBallchasingGroupId/RootBallchasingGroupIdService";
+import { Root } from "type-graphql";
+import { League } from "../../models/db/Enums/League";
+import { IBrandingService } from "../Branding/BrandingService";
+import moment from "moment";
 
 export interface IBallchasingService {
     // API functions
@@ -49,6 +53,10 @@ export interface IBallchasingService {
      * @returns a BallchasingApiResponse containing information/statistics about the replay.
      */
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
+
+    createSeriesGroup(series: Series): Promise<string>;
+
+    regroupReplay(replay: SeriesReplay): Promise<void>;
     
     ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -62,6 +70,7 @@ export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.RootBallchasingGroupIdService) rbcgids: IRootBallchasingGroupIdService;
 
     apiKey: string;
@@ -232,7 +241,49 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async createSeriesGroup(series: Series): Promise<string> {
-        return "";
+
+        let parentId;
+        let groupName;
+        if (series.scrim) {
+
+            parentId = (await this.rbcgids.getRootBallchasingGroupId({group: RootBallchasingGroup.SCRIM}))[0].groupId;
+
+            const league = series.league === League.UNKNOWN ? 'Casual' : await this.brandingService.toProperCase(series.league);
+            const {mode, type} = series.scrim;
+            const now = moment(Date.now());
+            const datetimeStr = `${now.year()}-${now.month()}-${now.day()}-${now.hour()}:${now.minute()}`;
+            groupName = `Scrim-${type}-${league}-${mode}-${datetimeStr}`;
+
+        } else if (series.fixture) {
+
+            parentId = series.fixture.ballchasingGroupId;
+
+            const properLeague = await this.brandingService.toProperCase(series.league);
+            const properMode = await this.brandingService.toProperCase(series.mode);
+            groupName = `${properLeague} League ${properMode}`;
+
+        } else {
+            throw new Error(`Could not create ballchasing group for series with id=${series.id} because it has no attached scrim or fixture`);
+        }
+
+
+        const response: Response | undefined = await superagent
+            .post("https://ballchasing.com/api/groups")
+            .send({
+                name: groupName,
+                id: parentId,
+                player_identification: "by-id",
+                team_identification: "by-player-clusters"
+            });
+
+        if (response.body.hasOwnProperty("id")) return response.body.id as string;
+        else throw new Error(`Ballchasing group creation response didn't contain groupId`);
+    }
+
+    async regroupReplay(replay: SeriesReplay): Promise<void> {
+        const response: Response | undefined = await superagent
+            .patch(`https://ballchasing.com/api/replays/${replay.ballchasingId}`)
+            .query({group: replay.series.ballchasingGroupId});
     }
 
 

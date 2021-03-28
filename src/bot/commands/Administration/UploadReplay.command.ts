@@ -59,7 +59,6 @@ type      : ${typeEnum}
 
                 await command.reply(`Done uploading
 \`\`\`
-cdn url         : ${uploadResult.cdn}
 ballchasing id  : ${uploadResult.ballchasing.id}
 ballchasing url : ${uploadResult.ballchasing.location}
 \`\`\``
