@@ -46,7 +46,7 @@ export abstract class FixPlatformIdsCommand {
             if (!isReplay) await command.reply("That does not appear to be a valid replay file.");
             if (attachment && attachment.name) {
                 await command.react("✅");
-                await command.reply(`Uploading replay:
+                await command.reply(`Uploading replay
 \`\`\`
 url       : ${attachment.url}
 directory : ${directory}
@@ -56,12 +56,12 @@ type      : ${typeEnum}
 \`\`\`
 `);
                 uploadResult = await this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size, typeEnum);
-                await command.reply("Done uploading.");
 
-                await command.reply(`Done uploading:
+                await command.reply(`Done uploading
 \`\`\`
 cdn url         : ${uploadResult.cdn}
-ballchasing url : ${uploadResult.ballchasing}
+ballchasing id  : ${uploadResult.ballchasing.id}
+ballchasing url : ${uploadResult.ballchasing.location}
 \`\`\``
 );
 
