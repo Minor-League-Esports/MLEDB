@@ -27,8 +27,9 @@ export enum ChannelType {
     OPEN_SCRIMS_PREMIER,
     PENDING_SCRIMS_PREMIER,
 
-
     TRANSACTIONS = 6,
+
+    MATCH_TIMES = 99
 }
 
 @InputType()

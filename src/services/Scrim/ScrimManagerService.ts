@@ -71,6 +71,16 @@ export interface IScrimManagerService {
     setScrimToggle(): Promise<number>;
 
     /**
+     * Get whether new scrims can be created.
+     */
+    getBestOfToggle(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    setBestOfToggle(): Promise<number>;
+
+    /**
      * Toggle whether new scrims can be created.
      */
     getScrimToggle(): Promise<number>;
@@ -263,6 +273,16 @@ export class ScrimManagerService implements IScrimManagerService {
         return await this.getScrimToggle();
     }
 
+    getBestOfToggle = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimToggleBestOf") || 1);
+    }
+
+    setBestOfToggle = async (): Promise<number> => {
+        const num = await this.getBestOfToggle();
+        await this.redis.set("scrimToggleBestOf", num ? 0 : 1);
+        return await this.getBestOfToggle();
+    }
+    
     isScrimBanned = async (playerId: Snowflake): Promise<boolean> => {
         const timestamp = await this.redis.get(`scrimBan:${playerId}`);
         if (timestamp) {
