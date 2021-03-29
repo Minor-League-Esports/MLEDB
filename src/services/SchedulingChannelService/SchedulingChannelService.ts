@@ -20,12 +20,6 @@ export interface ISchedulingChannelService {
     getPinnedEmbedId(fixture: Fixture): Promise<string>;
 }
 
-// TODO Update pinned embed in the following event subscribers:
-// Match afterUpdate (when "from"/"to" changes)
-// Series afterUpdate (when "scheduled_time" changes)
-// StreamEvent afterCreate
-// StreamEvent afterUpdate (when "channel" changes)
-
 @injectable()
 export class SchedulingChannelService implements ISchedulingChannelService {
     @inject(TYPES.DiscordClient) discordClient: Client;

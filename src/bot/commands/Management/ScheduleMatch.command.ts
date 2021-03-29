@@ -148,7 +148,6 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
-    @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
