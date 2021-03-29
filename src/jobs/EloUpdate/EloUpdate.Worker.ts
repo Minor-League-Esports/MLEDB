@@ -30,10 +30,15 @@ class EloUpdateWorker extends BaseWorker {
             this.dls.warn(Unicode.WARNING, "Skipping Rankouts!");
         }
 
-        const salaryUpdateTuples = effectiveEloTuples.filter(([playerId]) => rankoutPlayerIds.some((_playerId) => _playerId === playerId) );
+        const salaryUpdateTuples = effectiveEloTuples.filter(
+            ([playerId]) =>
+                !rankoutPlayerIds.some((_playerId) =>
+                    _playerId === playerId
+                )
+        );
 
         await this.dls.log(Unicode.HANDS_MUSCLE, "Updating Salaries");
-        await this.dls.log(JSON.stringify(effectiveEloTuples), "Players getting updated salaries");
+        await this.dls.log(JSON.stringify(salaryUpdateTuples), "Players getting updated salaries");
 
         const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdateTuples);
         if(updatedPlayers.length) {
