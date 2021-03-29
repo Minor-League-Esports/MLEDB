@@ -31,7 +31,7 @@ export abstract class FixPlatformIdsCommand {
     })
     @MLECommand()
     async syncPlatformIds(message: CommandMessage): Promise<void> {
-        this.dls.log("Syncing platformIds", message.author.tag);
+        this.dls.log("Syncing platformIds", message.author.tag, message.url);
 
         // Get all accounts for non-Steam platforms
         const accountsByPlatform = {
