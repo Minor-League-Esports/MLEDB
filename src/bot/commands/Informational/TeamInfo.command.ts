@@ -18,6 +18,7 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {EmbedFieldData} from "discord.js";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
+import {IFranchiseStaffService} from "../../../services/FranchiseStaff/FranchiseStaffService";
 
 export abstract class TeamInfoCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
@@ -25,7 +26,8 @@ export abstract class TeamInfoCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
-    @lazyInject(TYPES.EligibilityService) es : IEligibilityService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
+    @lazyInject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
 
     @Command("teaminfo :team_name")
     @Guard(
@@ -52,7 +54,7 @@ export abstract class TeamInfoCommand {
         let team: Team;
         try {
             const team_name = await this.brandingService.toProperCase(command.args.team_name);
-            team = await this.teamService.getTeamByName(team_name);
+            team = await this.teamService.getTeamByName(team_name, ["franchiseManager", "generalManager", "prSupport"]);
         } catch(e) {
             await command.reply(await this.des.getGenericEmbed("Please provide a valid team name!", ""));
             return;
@@ -76,6 +78,28 @@ export abstract class TeamInfoCommand {
         }, {[League.UNKNOWN]: [], [League.FOUNDATION]: [], [League.ACADEMY]: [], [League.CHAMPION] : [], [League.MASTER]: [], [League.PREMIER] : []});
 
         const embed = await this.des.getTeamEmbed(team.name, {title: `${team.name} Roster`});
+
+        if (team.franchiseManager) {
+            embed.addField("Franchise Manager", team.franchiseManager.name, true);
+        }
+
+        if (team.generalManager) {
+            embed.addField("General Manager", team.generalManager.name);
+        }
+
+        const agms = await this.fss.getAssitantGeneralManagers(team);
+        if (agms.length) {
+            embed.addField("Assistant General Manager", agms.map(e => e.name).sort().join("\n"));
+        }
+
+        const captains = await this.fss.getCaptains(team);
+        if (captains.length) {
+            embed.addField("Captains", captains.map(e => e.name).sort().join("\n"));
+        }
+
+        if (team.prSupport) {
+            embed.addField("PR Support", team.prSupport.name);
+        }
 
         (Object.entries(roster) as [League,string[]][]).sort(
             ([league1]:[League,string[]],[league2]:[League,string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
