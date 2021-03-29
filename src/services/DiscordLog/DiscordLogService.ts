@@ -31,7 +31,7 @@ export class DiscordLogService implements IDiscordLogService {
         console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
     }
 
-    async log(msg: string, title = ""): Promise<void> {
+    async log(msg: string, title = "", url?: string): Promise<void> {
         const date = new Date();
         this.console("LOG", msg, title, date);
 
@@ -41,7 +41,7 @@ export class DiscordLogService implements IDiscordLogService {
         const embed = {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
-            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: date
         };
         fallbackChannel.send({embed});
