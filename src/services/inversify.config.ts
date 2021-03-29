@@ -135,6 +135,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
     myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
     myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
+    myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -165,4 +166,3 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("initInversify - COMPLETE");
     return myContainer;
 };
-    myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
