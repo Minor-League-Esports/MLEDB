@@ -15,6 +15,9 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import { RateLimitGuard } from "../../guards/RateLimitGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
+import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {IContextService} from "../../../services/Context/ContextService";
+
 
 export abstract class TransactionsCommand {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
@@ -24,6 +27,8 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
+    @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 
     @Command("seeOffers")
     @Guard(
@@ -97,6 +102,9 @@ export abstract class TransactionsCommand {
         This is a powerful command because LO knows what they're doing panDerp
         */
         
+        // set the LO flag in the current namespace
+        await this.cs.set("isLO", true);
+
         // Only one mention please
         if (command.mentions.users.size > 1) {
             await this.dhs.safeDm(
@@ -195,6 +203,9 @@ export abstract class TransactionsCommand {
         This is a powerful command because LO knows what they're doing panDerp
         */
         
+        // set LO flag in request context
+        await this.cs.set("isLO", true);
+
         // Only one mention please
         if (command.mentions.users.size > 1) {
             await this.dhs.safeDm(

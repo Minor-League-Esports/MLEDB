@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    LeagueBrandingService: Symbol.for("LeagueBrandingService"),
     EloWorkerService: Symbol.for("EloWorkerService"),
     DateTimeService: Symbol.for("DateTimeService"),
     TransactionUpdateService: Symbol.for("TransactionUpdateService"),
@@ -57,6 +58,7 @@ export const TYPES = {
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
     StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
+    ContextService: Symbol.for("ContextService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
