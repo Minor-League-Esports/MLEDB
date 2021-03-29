@@ -58,6 +58,7 @@ export const TYPES = {
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
     StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
+    ContextService: Symbol.for("ContextService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

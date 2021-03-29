@@ -38,7 +38,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const special_teams = [
             "FA",
             "RFA",
-            "Waivers"
+            "Waivers",
+            "FP"
         ];
         if (special_teams.includes(args.entity.team.name)) {
             args.entity.role = Role.NONE;
