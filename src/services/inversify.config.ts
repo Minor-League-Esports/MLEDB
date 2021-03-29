@@ -1,3 +1,4 @@
+import {ContextService, IContextService} from "./Context/ContextService";
 import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
 import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
@@ -164,3 +165,4 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     console.log("initInversify - COMPLETE");
     return myContainer;
 };
+    myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
