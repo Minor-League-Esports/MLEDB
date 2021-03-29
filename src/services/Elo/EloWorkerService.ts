@@ -15,13 +15,17 @@ import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
 
 export interface IEloWorkerService {
-    processAllRankouts(playerIds: number[]): Promise<void>
+    processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]>
 
-    processSalaryUpdates(playerIds: Record<number, number>, ignoreIds?: number[]): Promise<Player[]>
+    processSalaryUpdates(playerIds: [number,number][]): Promise<Player[]>
 
     preventPlayerRankout(playerId: string | number): Promise<string[]>;
 
-    checkPlayerForRankdownTimer(playerId: string): Promise<boolean>;
+    markPlayerRankdownNotice(playerId: string | number): Promise<void>;
+
+    checkPlayerRankdownNotice(playerId: string | number): Promise<boolean>;
+
+    clearPlayerRankdownNotice(playerId: string | number): Promise<void>;
 }
 
 @injectable()
@@ -38,12 +42,12 @@ export class EloWorkerService implements IEloWorkerService {
 
     rankdownStopKey = "StopRankdowns"
 
-    async processAllRankouts(playerIds: number[]): Promise<void> {
+    async processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]> {
         const brokenPlayers = [];
         const rankoutPlayers = [];
 
         const logChannel = await this.dls.getLogChannel();
-        const interval = Math.floor(playerIds.length / 15);
+        const interval = Math.floor(playerEloTuples.length / 15);
         let i = 0;
 
         const progressBar = () => {
@@ -51,8 +55,8 @@ export class EloWorkerService implements IEloWorkerService {
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
             console.log(full);
-            const empty = (playerIds.length - i) > 2
-                ? Array(Math.abs(Math.ceil((playerIds.length - i) / interval))).join(" ")
+            const empty = (playerEloTuples.length - i) > 2
+                ? Array(Math.abs(Math.ceil((playerEloTuples.length - i) / interval))).join(" ")
                 : "";
             console.log(empty);
             return `\`[${full}${empty}]\``;
@@ -60,7 +64,7 @@ export class EloWorkerService implements IEloWorkerService {
         const message = await logChannel.send(progressBar());
         const noRankoutList = await this.getCurrentNoRankdownList();
         this.dls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
-        for (const playerId of playerIds) {
+        for (const [playerId, playerElo] of playerEloTuples) {
             if (noRankoutList.includes(playerId.toString())) {
                 this.dls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
                 continue;
@@ -70,16 +74,16 @@ export class EloWorkerService implements IEloWorkerService {
             }
             try {
                 const player = await this.playerService.getPlayerById(playerId);
-                const {min, max} = await this.eloDbService.getMinMaxEloDataForPlayer(player.id);
+
                 try {
-                    if (max.elo >= 1700) {
+                    if (playerElo >= 1700) {
                         if (player.league === League.PREMIER) {
                             await this.dls.log(`${player.name} is performing *exceptionally* well in Premier, and probably needs to go find an org to play for`, `${Unicode.HANDS_MUSCLE} RLCS TIME ${Unicode.HANDS_MUSCLE}`);
                             continue;
                         }
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
-                    } else if (min.elo < 1300) {
+                    } else if (playerElo < 1300) {
                         if (player.league === League.FOUNDATION) {
                             await this.dls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
@@ -88,6 +92,7 @@ export class EloWorkerService implements IEloWorkerService {
                             const user = await this.client.users.fetch(player.discordId);
                             const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", `You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run \`${BotPrefixes.EMILIO}rankdown\``, this.leagueService.getLeagueDown(player.league));
                             await user.send(embed);
+                            await this.markPlayerRankdownNotice(playerId);
                         } catch (e) {
                             console.warn(e.message, `Error notifying player ${playerId} of rank down eligibility`);
                         }
@@ -108,15 +113,14 @@ export class EloWorkerService implements IEloWorkerService {
         }
         await this.dls.log(Unicode.HANDS_HANDSHAKE, "Finished Rankouts");
         await this.setCurrentNoRankdownList([]);
-        return;
+        return rankoutPlayers;
     }
 
-    async processSalaryUpdates(playerIds: Record<number, number>, ignoreIds: number[] = []): Promise<Player[]> {
+    async processSalaryUpdates(playerTuples: [number,number][]): Promise<Player[]> {
         const output = [];
-        for (const playerId in playerIds) {
-            if (ignoreIds.includes(parseInt(playerId))) continue;
-            const player = await this.playerService.getPlayerById(parseInt(playerId), false);
-            const newSalary = await this.eloService.getSalaryByEloAndLeague(playerIds[playerId], player.league);
+        for (const [playerId,playerElo] of playerTuples) {
+            const player = await this.playerService.getPlayerById(playerId, false);
+            const newSalary = await this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             if (player.salary !== newSalary) {
                 await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
@@ -153,8 +157,13 @@ export class EloWorkerService implements IEloWorkerService {
         return rankdownList;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    async checkPlayerForRankdownTimer(playerId: string): Promise<boolean> {
-        throw new Error("Method not implemented.");
+    async markPlayerRankdownNotice(playerId: string | number): Promise<void> {
+        await this.redis.set(`rankdown:${playerId}`, "true", "ex", 86400);
+    }
+    async checkPlayerRankdownNotice(playerId: string | number): Promise<boolean> {
+        return await this.redis.exists(`rankdown:${playerId}`) === 1;
+    }
+    async clearPlayerRankdownNotice(playerId: string | number): Promise<void> {
+        await this.redis.del(`rankdown:${playerId}`);
     }
 }
