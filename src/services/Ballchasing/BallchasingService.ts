@@ -27,6 +27,7 @@ import { Root } from "type-graphql";
 import { League } from "../../models/db/Enums/League";
 import { IBrandingService } from "../Branding/BrandingService";
 import moment from "moment";
+import { ScrimType } from "../../models/db/Enums/ScrimType";
 
 export interface IBallchasingService {
     // API functions
@@ -241,21 +242,18 @@ export class BallchasingService implements IBallchasingService {
     }
 
     async createSeriesGroup(series: Series): Promise<string> {
-
         let parentId;
         let groupName;
         if (series.scrim) {
 
             parentId = (await this.rbcgids.getRootBallchasingGroupId({group: RootBallchasingGroup.SCRIM}))[0].groupId;
 
-            const league = series.league === League.UNKNOWN ? 'Casual' : await this.brandingService.toProperCase(series.league);
-            const {mode, type} = series.scrim;
-            const now = moment(Date.now());
-            const datetimeStr = `${now.year()}-${now.month()}-${now.day()}-${now.hour()}:${now.minute()}`;
-            groupName = `Scrim-${type}-${league}-${mode}-${datetimeStr}`;
+            const league = series.league === League.UNKNOWN ? 'Casual' : await `${this.brandingService.toProperCase(series.league)} League`;
+            const mode = await this.brandingService.toProperCase(series.mode);
+            const type = series.scrim.type === ScrimType.BEST_OF ? ', Best Of' : series.scrim.type === ScrimType.ROUND_ROBIN ? ', Round Robin' : '';
+            groupName = `Scrim | ${league} ${mode}${type} | ${moment(Date.now()).tz("America/New_York").format("YYYY-MM-DD kk:mm:ss z")}`;
 
         } else if (series.fixture) {
-
             parentId = series.fixture.ballchasingGroupId;
 
             const properLeague = await this.brandingService.toProperCase(series.league);
@@ -266,15 +264,16 @@ export class BallchasingService implements IBallchasingService {
             throw new Error(`Could not create ballchasing group for series with id=${series.id} because it has no attached scrim or fixture`);
         }
 
-
         const response: Response | undefined = await superagent
             .post("https://ballchasing.com/api/groups")
             .send({
                 name: groupName,
-                id: parentId,
+                parent: parentId,
                 player_identification: "by-id",
                 team_identification: "by-player-clusters"
-            });
+            })
+            .set("Authorization", this.apiKey);
+        console.log(response);
 
         if (response.body.hasOwnProperty("id")) return response.body.id as string;
         else throw new Error(`Ballchasing group creation response didn't contain groupId`);
@@ -283,7 +282,8 @@ export class BallchasingService implements IBallchasingService {
     async regroupReplay(replay: SeriesReplay): Promise<void> {
         const response: Response | undefined = await superagent
             .patch(`https://ballchasing.com/api/replays/${replay.ballchasingId}`)
-            .query({group: replay.series.ballchasingGroupId});
+            .send({group: replay.series.ballchasingGroupId})
+            .set("Authorization", this.apiKey);
     }
 
 

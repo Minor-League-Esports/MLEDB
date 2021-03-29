@@ -254,13 +254,13 @@ export class ScrimManagerService implements IScrimManagerService {
         
         // Create ballchasing group
         const groupId = await this.ballchasingService.createSeriesGroup(dbSeries);
-        await this.seriesService.updateSeries({ballchasingGroupId: groupId}, dbSeries.id);
-        
+        dbSeries.ballchasingGroupId = groupId;
+
         // Move replays into series group
         for (const replay of dbSeries.replays) {
             await this.ballchasingService.regroupReplay(replay);
         }        
-        
+
         await this.orm.em.persistAndFlush([dbSeries]);
         return dbSeries;
     }
