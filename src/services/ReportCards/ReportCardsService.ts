@@ -68,7 +68,7 @@ export class ReportCardsService implements IReportCardsService {
                 message += teamStat[0].team?.name+ " (";
                 message += teamStat[0].goals+")-(";
                 message += teamStat[1].goals+ ") ";
-                message += teamStat[0].team?.name;
+                message += teamStat[1].team?.name;
 
                 return message + "\n";
             },""
@@ -203,8 +203,8 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
             embedData.push({name: Unicode.ZERO_WIDTH_SPACE, value: Unicode.ZERO_WIDTH_SPACE, inline: true});
         }
 
-        embedData.splice(0, 0, {name:pcs[0].player.team.name,value:Unicode.ZERO_WIDTH_SPACE});
-        embedData.splice(4,0, {name: pcs[pcs.length-1].player.team.name,value: Unicode.ZERO_WIDTH_SPACE});
+        embedData.splice(0, 0, {value:`**${pcs[0].player.team.name}**`,name:Unicode.ZERO_WIDTH_SPACE});
+        embedData.splice(4,0, {value: `**${pcs[pcs.length - 1].player.team.name}**`,name: Unicode.ZERO_WIDTH_SPACE});
 
 
         reportCard.addFields(
@@ -224,7 +224,6 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
             return returnEmbed;
         } else {//this do be a leeg match tho.
             const returnEmbed = await this.getLeagueReportCard(series, replays);
-
             return returnEmbed;
         }
 

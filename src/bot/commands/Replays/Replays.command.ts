@@ -26,7 +26,7 @@ import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService
 import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
 import {ISeriesService} from "../../../services/Series/SeriesService";
 import {IReportCardsService} from "../../../services/ReportCards/ReportCardsService";
-
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
 export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
@@ -44,7 +44,7 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.DiscordLogService) dls : IDiscordLogService;
 
     @Command("submit")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Submit replays to report a match outcome",
@@ -61,8 +61,8 @@ export abstract class ReplayUploadCommand {
         let response = "";
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
             if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
-                response = message.content;
-                return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${await this.brandingService.toProperCase(message.content)} League`];
+                response = this.leagueService.resolveLeague(message.content);
+                return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${await this.brandingService.toProperCase(response.toString())} League`];
             } else {
                 return [CollectorHelperExitStatus.FAIL, "Please enter a valid league"];
             }
@@ -85,9 +85,15 @@ export abstract class ReplayUploadCommand {
                         this.orm.em.persistAndFlush(replays);
                         const embed = await this.des.getGenericEmbed("Generating Report Card");
                         await command.reply(embed);
-                        const seriesID = series.id;
+                        const seriesId = series.id;
                         await series.replays.loadItems();
-                        await ReportCardQueue.queue.add(seriesID.toString(), {seriesID});
+                        //call Report Card Service. React with embeds, once I can do so, then kick off the job.
+
+
+
+
+
+                        await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
                         return;
                     } else {
                         const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);

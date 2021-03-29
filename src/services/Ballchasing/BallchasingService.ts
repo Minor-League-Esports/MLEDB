@@ -356,6 +356,7 @@ export class BallchasingService implements IBallchasingService {
             const winningPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color === seriesReplay.winningColor);
             const losingPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color !== seriesReplay.winningColor);
 
+
             const [winningTeam, losingTeam] = await Promise.all([
                 this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId),
                 this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId)
