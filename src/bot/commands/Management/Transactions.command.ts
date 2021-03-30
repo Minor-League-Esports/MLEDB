@@ -1,5 +1,6 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 import {FranchiseStaff, positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
 import {Role} from "../../../models/db/Enums/Role";
 import {Player} from "../../../models/db/Player/Player.type";
@@ -152,7 +153,7 @@ export abstract class TransactionsCommand {
         }
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Assignment Offer", `Please confirm you wish to assign <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name}, or cancel if you don't.`);
-        const timedOutEmbed = await this.des.getGenericEmbed("Assignment Offer Timed Out", "Confirmation timed out, please use `!assign` again.");
+        const timedOutEmbed = await this.des.getGenericEmbed("Assignment Offer Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
         const cancelledEmbed = await this.des.getGenericEmbed("Assignment Offer Cancelled", `Your assignment of <@${appointee.discordId}> to ${positionToStringAbbr(position).toUpperCase()} of the ${team.name} has been cancelled.`);
         const confirmedEmbed = await this.des.getGenericEmbed("Assignment Confirmed", `<@${appointee.discordId}> is now ${positionToStringAbbr(position).toUpperCase()} of the ${team.name}.`);
 
@@ -167,7 +168,9 @@ export abstract class TransactionsCommand {
                     }
                     else {
                         await this.transactionService.clearOffer(appointee, offer.id);
-                        await this.transactionService.signPlayer(appointee, team);
+                        if (appointee.team.name !== offer.team) {
+                            await this.transactionService.signPlayer(appointee, team);
+                        }
                         await this.fss.assignFranchiseStaff(team, appointee, position);
                         await this.dmSigneeAccepted(offer, appointee);
                         await this.dmPlayerUpdated(command, appointee);
@@ -253,7 +256,7 @@ export abstract class TransactionsCommand {
         }
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Signing", `Please confirm you wish to sign <@${signee.discordId}> to the ${team.name} as ${slot}, or cancel if you don't.`);
-        const timedOutEmbed = await this.des.getGenericEmbed("Signing Timed Out", "Confirmation timed out, please use `!sign` again.");
+        const timedOutEmbed = await this.des.getGenericEmbed("Signing Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
         const cancelledEmbed = await this.des.getGenericEmbed("Signing Cancelled", `Your assignment of <@${signee.discordId}> to the ${team.name} as ${slot} has been cancelled.`);
         const confirmedEmbed = await this.des.getGenericEmbed("Signing Confirmed", `<@${signee.discordId}> is now ${slot} on the ${team.name}.`);        
         
@@ -268,7 +271,7 @@ export abstract class TransactionsCommand {
                     }
                     else {
                         await this.transactionService.clearOffer(signee, offer.id);
-                        await this.transactionService.signPlayer(signee, team);
+                        await this.transactionService.signPlayer(signee, team, slot);
                         await this.dmSigneeAccepted(offer, signee);
                         await this.dmPlayerUpdated(command, signee);
                     }
@@ -374,7 +377,7 @@ export abstract class TransactionsCommand {
         }
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Appointment Offer", `Please confirm you wish to offer <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position, or cancel if you don't.`);
-        const timedOutEmbed = await this.des.getGenericEmbed("Appointment Offer Timed Out", "Confirmation timed out, please use `!appoint` again.");
+        const timedOutEmbed = await this.des.getGenericEmbed("Appointment Offer Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
         const cancelledEmbed = await this.des.getGenericEmbed("Appointment Offer Cancelled", `Your ${positionToStringAbbr(position).toUpperCase()} offer to <@${appointee.discordId}> has been cancelled.`);
         const confirmedEmbed = await this.des.getGenericEmbed("Appointment Offer Received", `<@${appointee.discordId}> has received your ${positionToStringAbbr(position).toUpperCase()} offer.`);
 
@@ -391,7 +394,9 @@ export abstract class TransactionsCommand {
                         // If they're already on the team, just do the thing and clear the offer
                         if (team.name === appointee.team.name) {
                             await this.transactionService.clearOffer(appointee, offer.id);
-                            await this.transactionService.signPlayer(appointee, team);
+                            if (appointee.team.name !== offer.team) {
+                                await this.transactionService.signPlayer(appointee, team);
+                            }
                             await this.fss.assignFranchiseStaff(team, appointee, position);
                             await this.dmSigneeAccepted(offer, appointee);
                         }
@@ -407,20 +412,20 @@ export abstract class TransactionsCommand {
         });
     }
 
-    @Command("discharge :mention")
+    @Command("dismiss :mention")
     @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Discharge a staff member from their staff position on your franchise.",
+        description: "Dismiss a staff member from their staff position on your franchise.",
         documentation: {
-            verboseDescription: "Discharge a staff member from your franchise. Does not remove them from the roster.",
+            verboseDescription: "Dismiss a staff member from your franchise. Does not remove them from the roster.",
             args: {
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
     @MLECommand()
-    async discharge(command: CommandMessage): Promise<void> {
+    async dismiss(command: CommandMessage): Promise<void> {
         /*
         Appoint somebody to a franchise position that is lower than your own. 
         */
@@ -434,7 +439,7 @@ export abstract class TransactionsCommand {
         }
 
         // Parse all the needed args using helper functions
-        const [author, team, dischargee] = await Promise.all([
+        const [author, team, dismissee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
             this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
@@ -444,59 +449,59 @@ export abstract class TransactionsCommand {
         if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "You are not a player. How did you become staff?.")
+                await this.des.getGenericEmbed("Dismissal Failed", "You are not a player. How did you become staff?.")
             );
             return;
         }
-        if (!dischargee) {
+        if (!dismissee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "I couldn't figure out who you're trying to discharge.")
+                await this.des.getGenericEmbed("Dismissal Failed", "I couldn't figure out who you're trying to dismiss.")
             );
             return;
         }
 
-        // Don't let somebody discharge somebody on another team
-        if (team.name !== dischargee.team.name) {
-            console.log([team.name, dischargee.team.name]);
+        // Don't let somebody dismiss somebody on another team
+        if (team.name !== dismissee.team.name) {
+            console.log([team.name, dismissee.team.name]);
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", `You cannot discharge ${dischargee.name}, they are not on your team.`)
+                await this.des.getGenericEmbed("Dismissal Failed", `You cannot dismiss ${dismissee.name}, they are not on your team.`)
             );
             return;
         }
 
-        const staffThatCanDischarge = {
+        const staffWhoCanDismiss = {
             [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
             [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
             [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
         };
-        const authorPosition = staffThatCanDischarge[author.id];
+        const authorPosition = staffWhoCanDismiss[author.id];
 
-        // Don't let staff discharge staff that's higher than them (Captain can't discharge AGM, AGM can't discharge GM, etc)
-        const dischargeePosition = staffThatCanDischarge[dischargee.id];
-        if (authorPosition >= dischargeePosition) {
+        // Don't let staff dismiss staff that's higher than them (Captain can't dismiss AGM, AGM can't dismiss GM, etc)
+        const dismisseePosition = staffWhoCanDismiss[dismissee.id];
+        if (authorPosition >= dismisseePosition) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Discharge Failed", "You cannot discharge a player with a higher or equal team staff position than yourself.")
+                await this.des.getGenericEmbed("Dismissal Failed", "You cannot dismiss a player with a higher or equal team staff position than yourself.")
             );
             return;
         }
 
-        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Discharge", `Please confirm your discharge of <@${dischargee.discordId}> from their staff position, or cancel.`);
-        const timedOutEmbed = await this.des.getGenericEmbed("Discharge Timed Out", "Confirmation timed out, please use `!discharge` again.");
-        const cancelledEmbed = await this.des.getGenericEmbed("Discharge Cancelled", `Your discharge of <@${dischargee.discordId}> has been cancelled.`);
-        const confirmedEmbed = await this.des.getGenericEmbed("Discharge Received", `<@${dischargee.discordId}> has been discharged from their staff position.`);
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Dismissal", `Please confirm your dismissal of <@${dismissee.discordId}> from their staff position, or cancel.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Dismissal Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
+        const cancelledEmbed = await this.des.getGenericEmbed("Dismissal Cancelled", `Your dismissal of <@${dismissee.discordId}> has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Dismissal Received", `<@${dismissee.discordId}> has been dismissed from their staff position.`);
 
         await this.dhs.getQuickConfirmation(command.author, {
             init: {message: confirmationEmbed},
             onConfirm: {
                 message: confirmedEmbed,
                 callback: async () => {
-                    await this.fss.removePlayerFromFranchiseStaff(dischargee, team);
-                    if (dischargee.role === Role.NONE) {
-                        await this.transactionService.releasePlayer(dischargee, "FA");
+                    await this.fss.removePlayerFromFranchiseStaff(dismissee, team);
+                    if (dismissee.role === Role.NONE) {
+                        await this.transactionService.releasePlayer(dismissee, "FA");
                     }
                 }
             },
@@ -558,7 +563,7 @@ export abstract class TransactionsCommand {
         }
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Offer", `Please confirm you wish to offer <@${signee.discordId}> a ${signee.league} Active Roster position, or cancel if you don't.`, signee.league);
-        const timedOutEmbed = await this.des.getGenericEmbed("Offer Timed Out", "Confirmation timed out, please use `!offer` again.", signee.league);
+        const timedOutEmbed = await this.des.getGenericEmbed("Offer Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`, signee.league);
         const cancelledEmbed = await this.des.getGenericEmbed("Offer Cancelled", `Your Active Roster offer to <@${signee.discordId}> has been cancelled.`, signee.league);
         const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Received", `<@${signee.discordId}> has received your Active Roster offer.`, signee.league);
 
@@ -663,7 +668,7 @@ export abstract class TransactionsCommand {
 
         // Confirm
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Release", `Please confirm you wish to release <@${releasee.discordId}>, or cancel if you don't.`, releasee.league);
-        const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", "Confirmation timed out, please use !release again.", releasee.league);
+        const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`, releasee.league);
         const cancelledEmbed = await this.des.getGenericEmbed("Release Cancelled", `You cancelled releasing <@${releasee.discordId}>.`, releasee.league);
         const confirmedEmbed = await this.des.getGenericEmbed("Player Released", `<@${releasee.discordId}> has been released from your team.`, releasee.league);
 
@@ -730,7 +735,7 @@ export abstract class TransactionsCommand {
         }
         else {
             const confirmationEmbed = await this.des.getGenericEmbed("Confirm Revokation", `Please confirm you wish to revoke your open offer <@${revokee.discordId}>, or cancel if you don't.`, revokee.league);
-            const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", "Confirmation timed out, please use `!revoke` again.", revokee.league);
+            const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`, revokee.league);
             const cancelledEmbed = await this.des.getGenericEmbed("Revokation Cancelled", `Your Active Roster offer to <@${revokee.discordId}> remains open.`, revokee.league);
             const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${revokee.discordId}>.`, revokee.league);
             
@@ -761,7 +766,7 @@ export abstract class TransactionsCommand {
         documentation: {
             verboseDescription: "Accept an offer to join a team's Active Roster. Accepting one offer will automatically reject any other open offers.",
             args: {
-                code: "The transaction code provided in the initial DM. Use `!offers` to view any codes if you have forgotten or lost it."
+                code: `The transaction code provided in the initial DM. Use \`${BotPrefixes.EMILIO}offers\` to view any codes if you have forgotten or lost it.`
             }
         }
     })
@@ -815,7 +820,7 @@ export abstract class TransactionsCommand {
         documentation: {
             verboseDescription: "Reject an offer to join a team's Active Roster. **WARNING**: This is irreversible, once rejected you will not be able to accept an offer unless a new one is sent from the team.",
             args: {
-                code: "The transaction code provided in the initial DM. Use `!offers` to view any codes if you have forgotten or lost it."
+                code: `The transaction code provided in the initial DM. Use \`${BotPrefixes.EMILIO}offers\` to view any codes if you have forgotten or lost it.`
             }
         }
     })
@@ -1006,7 +1011,7 @@ export abstract class TransactionsCommand {
             await this.discordClient.users.fetch(player.discordId),
             await this.des.getGenericEmbed(
                 `You have been offered a${offer.position ? ` **${positionToStringAbbr(offer.position).toUpperCase()}**` : "n **Active Roster**"} position on the ${offer.team}.`,
-                `Run \`!accept ${offer.id}\` to accept this offer.\nRun \`!reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
+                `Run \`${BotPrefixes.EMILIO}accept ${offer.id}\` to accept this offer.\nRun \`${BotPrefixes.EMILIO}reject ${offer.id}\` to reject this offer.\n\nAccepting this offer will deny any other open offers you have.`,
                 player.league
             )
         );
@@ -1029,7 +1034,7 @@ export abstract class TransactionsCommand {
                 command.author,
                 await this.des.getGenericEmbed(
                     "Here is a list of your open transaction offers.",
-                    `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n") + "\n\nRun `!accept [code]` to accept an offer.\nRun `!reject [code]` to deny any offer."}`,
+                    `${(await Promise.all(offers.map(this.getOfferString))).join("\n\n") + `\n\nRun \`${BotPrefixes.EMILIO}accept [code]\` to accept an offer.\nRun \`${BotPrefixes.EMILIO}reject [code]\` to deny any offer.`}`,
                     player.league
                 )
             );
