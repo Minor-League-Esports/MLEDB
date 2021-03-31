@@ -1,4 +1,5 @@
 import {injectable} from "inversify";
+// eslint-disable-next-line @typescript-eslint/no-var-requires
 const createNamespace = require("cls-hooked").createNamespace;
 
 export interface IContextService {
@@ -25,12 +26,13 @@ export class ContextService implements IContextService {
                     resolve(output);
                 } catch(e) {
                     reject(e);
-               }
-            }
+                }
+            };
             namespace.runPromise(wrappedFunction);
-          });
+        });
     }
 
+    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
     async set(name: string, value: any): Promise<void> {
         await namespace.set(name, value);
     }
