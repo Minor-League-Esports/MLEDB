@@ -254,7 +254,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         await this.ses.getOptsQueuingWithTitle(
                             scrim,
                             "You have joined this scrim.",
-                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\n**The only way to leave this queue is to press ${Unicode.CANCEL} on the message with which you joined.** There is no way to leave your queue via command.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),
@@ -725,7 +725,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
         },
 
         isQueueBanned: async (player: Player): Promise<string | undefined> => {
-            if (await this.sms.isScrimBanned(player.discordId)) {
+            if (await this.sms.isQueueBanned(player.discordId)) {
                 return `${player.name} is currently banned from joining queues.`;
             }
         }

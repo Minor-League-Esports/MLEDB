@@ -117,21 +117,13 @@ export abstract class StartScrimCommand {
             }
 
             // Check if player is queue banned
-            if (await this.sms.isScrimBanned(player.discordId)) {
-                const length = await this.sms.getScrimBan(player.discordId) - new Date().getTime();
-                const [hours, minutes] = [
-                    length / 1000 / 60 / 60,
-                    length / 1000 / 60
-                ];
-                const [roundHours, roundMinutes] = [
-                    Math.floor(hours),
-                    Math.floor(minutes) - Math.floor(hours) * 60
-                ];
-                const timeString = `${roundHours > 0 ? `${roundHours} hours, ` : ""}${roundMinutes > 0 ? `${roundMinutes} minutes` : "1 minute"}`;
+            if (await this.sms.isQueueBanned(player.discordId)) {
+                const reason = await this.sms.getQueueBanReason(player.discordId);
+                const expirationDate = await this.sms.getQueueBanExpirationDate(player.discordId);
                 await this.dhs.safeDm(command.author,
                     await this.des.getGenericEmbed(
                         "You are currently banned from joining queues.",
-                        `Your ban will last another ${timeString}.`,
+                        `\`Reason :\` ${reason}\n\`Expires:\` ${expirationDate?.toLocaleString() + " UTC" ?? "*date not found*"}.`,
                         player.league
                     ));
                 return;
