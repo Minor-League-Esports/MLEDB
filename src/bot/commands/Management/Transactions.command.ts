@@ -16,7 +16,7 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import { RateLimitGuard } from "../../guards/RateLimitGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
-import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {MikroORM} from "@mikro-orm/core";
 import {IContextService} from "../../../services/Context/ContextService";
 
 
