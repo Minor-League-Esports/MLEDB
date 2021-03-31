@@ -32,10 +32,10 @@ export abstract class QueueInfoCommand {
     @Command("qinfo :mention")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.LO,
         description: "Get information about the queue a player is in.",
         documentation: {
             verboseDescription: "Get information about the queue a player is in. If passing a discord Id, please prefix it with any random non-number because numbers are weird."
@@ -76,10 +76,10 @@ export abstract class QueueInfoCommand {
     @Command("qReset :mention")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.LO,
         description: "Purge a specific scrim, by pinged user.",
     })
     @MLECommand()
