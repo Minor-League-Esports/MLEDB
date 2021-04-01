@@ -329,11 +329,9 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     getQueueBanDefaultLength = async (playerId: Snowflake): Promise<number> => {
-        let length = 60 * 60 * 12;
-        for (let i = 0; i < await this.getQueueBanCount(playerId); i++) {
-            length *= 2;
-        }
-        return length;
+        const length = 60 * 60 * 12;
+        const count = await this.getQueueBanCount(playerId);
+        return (2 * count) * length;
     }
 
     getQueueBanExpirationDate = async (playerId: Snowflake): Promise<Date | null> => {
