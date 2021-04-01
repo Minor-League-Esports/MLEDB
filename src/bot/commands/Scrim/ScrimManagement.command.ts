@@ -166,9 +166,10 @@ export abstract class QueueInfoCommand {
             return;
         }
 
+        const isLengthMissing = isNaN(Number(command.args["length"]));
         const tokens = command.commandContent.split(" ");
         // if a length is not provided, we need to pretend it's part of the reason
-        let reason = tokens.slice(isNaN(Number(command.args["length"])) ? 2 : 3, tokens.length).join(" ");
+        let reason = tokens.slice(isLengthMissing ? 2 : 3, tokens.length).join(" ");
         if (!reason.trim().length) {
             reason = "Banned from queuing by a developer or League Operations member, no reason provided.";
         }
@@ -177,7 +178,7 @@ export abstract class QueueInfoCommand {
         }
 
         // determine length
-        const length = isNaN(Number(command.args["length"]))
+        const length = isLengthMissing
             ? await this.sms.getQueueBanDefaultLength(player.discordId)
             : Number(command.args["length"]) * 60;
 
