@@ -35,8 +35,11 @@ class FullScrimState {
 
         // If this is comp, ask players to check in
         // Await every player checking in before proceeding.
-        // Anyone who fails to check in gets scrim banned for 24 hours.
+        // Anyone who fails to check in gets scrim banned for 12 hours.
         if (!scrim.isCasual) {
+            // We only need lobby info for comp matches
+            await this.sis.generateLobbyInfo(scrim);
+
             const players = await this.sis.getPlayers(scrim);
             await this.sis.setCollectConfirmationFrom(scrim, players);
             const qcOpts = async (player: Player): Promise<QuickConfirmationOpts> => {
@@ -60,6 +63,28 @@ class FullScrimState {
                 };
             };
 
+            // send the lobby info to the host
+            if (scrim.isHostedByAuthor) {
+                const playerUser = this.discordClient.users.cache.get((await this.sis.getHost(scrim)).discordId);
+                if (playerUser) {
+                    await this.dhs.safeDm(
+                        playerUser,
+                        await this.des.getGenericEmbed(
+                            "Your hosted scrim has popped.",
+                            "Currently waiting for all players to check in.\nHere's your scrim's lobby info message so you can get set up while we wait.\n\n**Please note:** If someone fails to check in, this scrim will be cancelled.",
+                            scrim.league
+                        )
+                    );
+
+                    await this.dhs.safeDm(
+                        playerUser,
+                        await this.des.getEmbed(
+                            await this.ses.getOptsLobbyInfo(scrim, playerUser.id)
+                        )
+                    );
+                }
+            }
+
             const confirmations: Array<Promise<boolean>> = [];
             for (const player of players) {
                 confirmations.push(this.dhs.getQuickConfirmation(player, await qcOpts(player)));
@@ -79,7 +104,6 @@ class FullScrimState {
 
         // send every player the lobby info DM
         // the embed getter parses who gets the "lobby creator" field
-        await this.sis.generateLobbyInfo(scrim);
         for (const playerDiscordId of scrim.playerDiscordIds) {
             (await this.discordClient.users.fetch(playerDiscordId))
                 ?.send(await this.des.getEmbed(
