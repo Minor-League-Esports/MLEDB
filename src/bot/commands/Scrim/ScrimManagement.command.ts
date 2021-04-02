@@ -253,6 +253,7 @@ export abstract class QueueInfoCommand {
         const count = await this.sms.getQueueBanCount(player.discordId);
         const defaultBanLength = await this.sms.getQueueBanDefaultLength(player.discordId);
 
+        // if the player is currently banned, set response to be a new string + response
         let response = `${player.name} has been banned ${count} times.\nIf banned right now, they would be banned for ${defaultBanLength / 60 / 60} hours.`;
         if (await this.sms.isQueueBanned(player.discordId)) {
             response = `${player.name} is currently banned until ${(await this.sms.getQueueBanExpirationDate(player.discordId))?.toString()}` + "\n" + response;
