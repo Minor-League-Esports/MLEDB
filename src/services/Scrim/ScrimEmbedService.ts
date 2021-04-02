@@ -274,9 +274,9 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
              //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
              //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
             ${url
-                ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
-                : ""
-            }           
+        ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+        : ""
+}           
             ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
             ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
@@ -454,7 +454,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
 
     async getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "Your queue has popped!";
-        const desc = "You have 10 minutes to check in to this scrim.\n\nChoosing to cancel or failing to check in on time will result in a 24 hour scrim ban.\nOnce all players have checked in, you will all be DMed lobby info.";
+        const desc = "You have 10 minutes to check in to this scrim.\n\n**Choosing to cancel, or failing to check in on time,** will result in a 12 hour scrim ban.\n\nOnce all players have checked in, you will all be DMed lobby info.";
 
         const fields: Array<IFieldOpts> = [];
         fields.push(await this.getFieldCurrentOptions(scrim));

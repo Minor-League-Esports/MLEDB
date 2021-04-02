@@ -12,7 +12,7 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
-import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
+import {IScrimBanOpts, IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
 import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
@@ -35,10 +35,10 @@ export abstract class QueueInfoCommand {
     @Command("qinfo :mention")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.LO,
         description: "Get information about the queue a player is in.",
         documentation: {
             verboseDescription: "Get information about the queue a player is in. If passing a discord Id, please prefix it with any random non-number because numbers are weird."
@@ -79,10 +79,10 @@ export abstract class QueueInfoCommand {
     @Command("qReset :mention")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.LO,
         description: "Purge a specific scrim, by pinged user.",
     })
     @MLECommand()
@@ -147,7 +147,7 @@ export abstract class QueueInfoCommand {
         }
     }
 
-    @Command("qBan :mention :length")
+    @Command("qBan :mention :length :reason")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
@@ -155,6 +155,11 @@ export abstract class QueueInfoCommand {
     @Infos({
         authTier: AuthenticationTier.LO,
         description: "Ban a player from scrimming for a specified amount of time, in minutes.",
+        args: {
+            mention: "A Player Disord ID, MLEID, Name, or ping.",
+            length: "The number of minutes to ban the player. [optional]",
+            reason: "The reason for the ban. Defaults to `\"Banned from queuing by a developer or League Operations member, no reason provided.\"`"
+        }
     })
     @MLECommand()
     async queueBan(command: CommandMessage): Promise<void> {
@@ -164,13 +169,30 @@ export abstract class QueueInfoCommand {
             return;
         }
 
-        let length: number = 1000 * 60 * 60 * 24;
-        if (!isNaN(Number(command.args["length"]))) {
-            length = Number(command.args["length"]) * 1000 * 60;
+        const isLengthMissing = isNaN(Number(command.args["length"]));
+        const tokens = command.commandContent.split(" ");
+        // if a length is not provided, we need to pretend it's part of the reason
+        let reason = tokens.slice(isLengthMissing ? 2 : 3, tokens.length).join(" ");
+        if (!reason.trim().length) {
+            reason = "Banned from queuing by a developer or League Operations member, no reason provided.";
+        }
+        else {
+            reason = reason.trim();
         }
 
-        await this.sms.setScrimBan(player.discordId, length);
-        command.reply(`${player.name} has been queue banned for ${Math.round(length / 1000 / 60)} minutes.`);
+        // determine length
+        const length = isLengthMissing
+            ? await this.sms.getQueueBanDefaultLength(player.discordId)
+            : Number(command.args["length"]) * 60;
+
+        // set the ban
+        const banOpts: IScrimBanOpts = {
+            length: length,
+            reason: reason
+        };
+        await this.sms.setQueueBanAndInc(player.discordId, banOpts);
+
+        command.reply(`${player.name} has been queue banned for ${Math.round(length / 60 / 60)} hours, for the following reason:\n\`${banOpts.reason}\``);
     }
 
     @Command("qUnban :mention")
@@ -190,8 +212,8 @@ export abstract class QueueInfoCommand {
             return;
         }
 
-        if (await this.sms.isScrimBanned(player.discordId)) {
-            await this.sms.delScrimBan(player.discordId);
+        if (await this.sms.isQueueBanned(player.discordId)) {
+            await this.sms.delQueueBan(player.discordId);
             command.reply(`${player.name} is no longer queue banned.`);
         }
         else {
@@ -264,5 +286,75 @@ export abstract class QueueInfoCommand {
     async getScrimPointsMultiplier(command: CommandMessage): Promise<void> {
         const mult = await this.sms.getScrimPointsMultiplier();
         command.channel.send(await this.des.getGenericEmbed(`Scrim Points Multiplier is currently ${mult.toFixed(2)}.`));
+    }
+
+    @Command("qWipeAllBans")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Remove all scrim bans by clearing redis of all related keys. Does not delete ban counts.",
+    })
+    @MLECommand()
+    async queueWipeAllBans(command: CommandMessage): Promise<void> {
+        await this.sms.wipeAllQueueBans();
+        command.reply("All queue bans have been reset.");
+    }
+
+    @Command("qGetBanCount :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get how many times a player has been banned from queue.",
+    })
+    @MLECommand()
+    async queueGetBanCount(command: CommandMessage): Promise<void> {
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        const count = await this.sms.getQueueBanCount(player.discordId);
+        const defaultBanLength = await this.sms.getQueueBanDefaultLength(player.discordId);
+
+        // if the player is currently banned, set response to be a new string + response
+        let response = `${player.name} has been banned ${count} times.\nIf banned right now, they would be banned for ${defaultBanLength / 60 / 60} hours.`;
+        if (await this.sms.isQueueBanned(player.discordId)) {
+            response = `${player.name} is currently banned until ${(await this.sms.getQueueBanExpirationDate(player.discordId))?.toString()}` + "\n" + response;
+        }
+        command.reply(response);
+    }
+
+    @Command("qSetBanCount :mention :count")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Set how many times a player has been banned from queue.",
+    })
+    @MLECommand()
+    async queueSetBanCount(command: CommandMessage): Promise<void> {
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        const count = Number(command.args["count"]);
+        if (isNaN(count)) {
+            command.reply(`${command.args["count"]} is not a number.`);
+        }
+        else {
+            await this.sms.setQueueBanCount(player.discordId, count);
+            command.reply(`${player.name}'s queue ban count has been set to ${count}`);
+        }
     }
 }

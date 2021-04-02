@@ -75,8 +75,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField("Away", await this.dhs.getTeamRole(fixture.away), true);
         
         const to = moment(fixture.match.to).subtract(1, "minutes");
-        embed.addField(`From`, `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`, true);
-        embed.addField(`To`, `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
+        embed.addField("From", `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`, true);
+        embed.addField("To", `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
 
         const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
         embed.addField("Doubles", doublesSchedule);
@@ -95,10 +95,10 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     }
 
     async fixtureSeriesToModeSchedule(fixture: Fixture, mode: Mode): Promise<string> {
-        let schedule: string[] = [];
+        const schedule: string[] = [];
 
         const i = await fixture.series.init();
-        const series = i.getItems().filter(s => s.mode === mode)
+        const series = i.getItems().filter(s => s.mode === mode);
         const sortedSeries = series.sort((s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league));
         for (const s of sortedSeries) {
             
@@ -110,7 +110,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
                     schedAndStream = await this.brandingService.getDateTimeString(s.scheduled_time);
                 } else {
                     const se = await wrap(s.stream_event).init();
-                    schedAndStream = `** ${await this.brandingService.getDateTimeString(s.scheduled_time)}  [[STREAMED](${se.channel})]**`
+                    schedAndStream = `** ${await this.brandingService.getDateTimeString(s.scheduled_time)}  [[STREAMED](${se.channel})]**`;
                 }
             }
 

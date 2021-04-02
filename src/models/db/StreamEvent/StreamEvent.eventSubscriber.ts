@@ -1,5 +1,4 @@
-import {EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber, wrap} from "@mikro-orm/core";
-import { emit } from "superagent";
+import {EntityName, EventArgs, EventSubscriber, RequestContext, Subscriber, wrap} from "@mikro-orm/core";
 import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { lazyInject } from "../../../services/inversify.config";
 import { ISchedulingChannelService } from "../../../services/SchedulingChannelService/SchedulingChannelService";

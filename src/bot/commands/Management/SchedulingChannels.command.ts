@@ -1,4 +1,3 @@
-import { wrap } from "@mikro-orm/core";
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
@@ -186,12 +185,12 @@ export abstract class SchedulingCommand {
                 await fixture.series.init();
 
                 this.dls.log(
-`Fixture:
+                    `Fixture:
   id        : ${fixture.id}
   home      : ${fixture.home.name}
   away      : ${fixture.away.name}
   channelId : ${fixture.channelId}`,
-`Force updating pinned scheduling embed`);
+                    "Force updating pinned scheduling embed");
                 await this.schedulingChannelService.updatePinnedEmbed(fixture);
             }
         }

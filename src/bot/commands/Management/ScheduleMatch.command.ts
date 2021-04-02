@@ -26,7 +26,6 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
 import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
-import { ISchedulingChannelService } from "../../../services/SchedulingChannelService/SchedulingChannelService";
 
 /**
   * UX TESTING

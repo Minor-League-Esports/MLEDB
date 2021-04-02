@@ -94,7 +94,10 @@ class FullScrimState {
 
             if (scrim.collectConfirmationFrom.length) {
                 for (const pId of scrim.collectConfirmationFrom) {
-                    await this.sms.setScrimBan(pId);
+                    await this.sms.setQueueBanAndInc(pId, {
+                        length: 60 * 60 * 12, // always 12 hours for missing a check in
+                        reason: "Auto-ban for missing check in on a popped queue."
+                    });
                 }
                 await this.sis.setCancelReason(scrim, "One or more players failed to check in to this scrim.");
                 await this.sss.queueJob(scrim, ScrimState.CANCEL);
