@@ -279,7 +279,6 @@ export abstract class StartScrimCommand {
                     const uploadDatas = await Promise.all(uploadDataPromises)
                         // catch this promise because if this specific thing goes wrong,
                         // I want some specific logging to happen
-                        // then we re-throw whatever we caught because we still want the collector to die
                         .catch(async (e) => {
                             if (!e) {
                                 e = new Error("Error while attemtping to download replays from Discord");
