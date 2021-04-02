@@ -890,7 +890,7 @@ export abstract class TransactionsCommand {
                     },
                     {
                         name: "Salary",
-                        text: player.salary.toPrecision(1),
+                        text: player.salary.toFixed(1),
                         inline: true
                     },
                     {

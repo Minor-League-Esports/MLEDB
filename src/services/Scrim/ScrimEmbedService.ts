@@ -143,7 +143,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 20 minutes between each player collection before timing out and cancelling.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
@@ -265,13 +265,20 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     }
 
     async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+        const url = ((await this.sis.getQueueMessage(scrim))?.url);
         const title = "Current Settings";
-        const text = `
-\`Mode    :\` **${modeToString(scrim.mode)}**
-\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
-${scrim.isCasual
+        const text =
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+             //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
+             //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
+            ${url
+                ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+                : ""
+            }           
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
+            ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
         : `${Unicode.HANDS_MUSCLE} **Competitive**\n*Will affect elo*\n*Will affect eligibility*`}`;
         return {

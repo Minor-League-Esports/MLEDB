@@ -26,6 +26,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
 import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
+import { ISchedulingChannelService } from "../../../services/SchedulingChannelService/SchedulingChannelService";
 
 /**
   * UX TESTING
@@ -319,6 +320,8 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+        // Pinned embed is updated in the StreamEvent/Series event subscribers
 
         // Notify match times channel so affiliate streamers can pick it up
         const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);

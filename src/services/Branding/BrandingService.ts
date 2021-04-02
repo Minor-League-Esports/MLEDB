@@ -162,7 +162,11 @@ export class BrandingService implements IBrandingService {
         "Excel is not a real database",
         "Nice roster, bro",
         "Riz drinks beanless coffee",
-        "You're gonna have to give me a sec..."
+        "You're gonna have to give me a sec...",
+        "One shark.",
+        "Two shark.",
+        "Red shark.",
+        "Blue shark."
     ]
 
     async getColorByLeague(leagueName: League): Promise<string> {
@@ -273,6 +277,6 @@ export class BrandingService implements IBrandingService {
     }
 
     async getDateTimeString(datetime: Date): Promise<string> {
-        return moment(datetime).tz("America/New_York").format("dddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
+        return moment(datetime).tz("America/New_York").format("ddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
     }
 }
