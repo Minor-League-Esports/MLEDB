@@ -61,11 +61,16 @@ export class EloService implements IEloService {
         [Mode.STANDARD]: 3
     };
     kFactors = {
-        [League.PREMIER]: 19,
-        [League.MASTER]: 14.5,
-        [League.CHAMPION]: 13.5,
-        [League.ACADEMY]: 22,
-        [League.FOUNDATION]: 24.5,
+        // [League.PREMIER]: 19,
+        [League.PREMIER]: 14,
+        // [League.MASTER]: 14.5,
+        [League.MASTER]: 14,
+        // [League.CHAMPION]: 13.5,
+        [League.CHAMPION]: 14,
+        // [League.ACADEMY]: 22,
+        [League.ACADEMY]:14,
+        // [League.FOUNDATION]: 24.5,
+        [League.FOUNDATION]: 14,
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
@@ -228,7 +233,7 @@ export class EloService implements IEloService {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
         const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
-        const player = await this.playerService.getPlayerById(playerId);
+        const player = await this.playerService.getPlayerById(playerId, false);
         newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;

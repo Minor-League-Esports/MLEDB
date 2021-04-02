@@ -48,6 +48,19 @@ export abstract class LeagueOpsCommand {
         }
     }
 
+    @Command("report")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Mark for future reference.",
+    })
+    @MLECommand()
+    async report(command: CommandMessage): Promise<void> {
+        command.react(`${Unicode.CHECKMARK_GREEN}`);
+    }
+
     @Command("adi :number")
     @Guard(
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),

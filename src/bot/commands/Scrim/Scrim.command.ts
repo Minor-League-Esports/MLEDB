@@ -17,7 +17,6 @@ import {
     MultiMessageCollectorHelper
 } from "../../helpers/CollectorHelpers";
 import {Message} from "discord.js";
-import {IScrimCollectorService} from "../../../services/Scrim/ScrimCollectorService";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
@@ -25,18 +24,19 @@ import {ScrimType} from "../../../models/db/Enums/ScrimType";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
+import {Player} from "../../../models/db/Player/Player.type";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 
 export abstract class StartScrimCommand {
-    @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
-    @lazyInject(TYPES.ScrimInteralService) scrimInternalService: IScrimInternalService;
-    @lazyInject(TYPES.ScrimEmbedService) scrimEmbedService: IScrimEmbedService;
-    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
-    @lazyInject(TYPES.ScrimManagerService) scrimManagerService: IScrimManagerService;
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
-    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
-    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
-    @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
+    @lazyInject(TYPES.PlayerService) ps: IPlayerService;
+    @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
+    @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
 
     @Command("q")
     @Guard(
@@ -46,9 +46,9 @@ export abstract class StartScrimCommand {
     )
     @Infos({
         authTier: AuthenticationTier.PLAYER,
-        description: "Enter the scrim queue",
+        description: "Create a new scrim and join it",
         documentation: {
-            verboseDescription: "Enter the scrim queue. When the queue fills, you will be DMed information to join the lobby in Rocket League. **Make sure to collect replays!**"
+            verboseDescription: "Create a new scrim, configure it to your preference, and open it for others to join. Once enough players have joined, you will be DMed lobby info and teams for your scrim."
         }
     })
     @MLECommand()
@@ -58,14 +58,21 @@ export abstract class StartScrimCommand {
             await command.delete();
         }
 
-        const player = await this.playerService.getPlayerByDiscordId(author.id, ["team"]);
-        let scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        let player: Player;
+        try {
+            player = await this.ps.getPlayerByDiscordId(author.id, ["team"]);
+        }
+        catch (e) {
+            await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#435916842343727106> and wait for your application to be processed."));
+            return;
+        }
+        let scrim = await this.sms.getScrimBySnowflake(player.discordId);
 
         // If we find a scrim and it should have timed out, tell the player they'll need to retry this command.
         // If we find a scrim and it has not timed out, tell the player they can't join multiple scrims.
         // If we don't find a scrim, make one.
         if (scrim) {
-            if (await this.scrimInternalService.hasTimedOut(scrim)) {
+            if (await this.sis.hasTimedOut(scrim)) {
                 await author.send(
                     await this.des.getGenericEmbed(
                         "Nobody has submitted replays for your previous scrim.",
@@ -73,37 +80,70 @@ export abstract class StartScrimCommand {
                         scrim.league
                     )
                 );
-                await this.scrimInternalService.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
-                await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
+                await this.sis.setCancelReason(scrim, "Your scrim has timed out while waiting for replays.");
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
                 return;
             } else {
                 await author.send(await this.des.getEmbed({
                     title: "You may only join one scrim at a time.",
                     desc: "Here are your current scrim's settings.",
                     league: scrim.league,
-                    fields: [await this.scrimEmbedService.getFieldCurrentOptions(scrim)]
+                    fields: [await this.ses.getFieldCurrentOptions(scrim)]
                 }));
                 return;
             }
         } else {
-            const accounts = await this.playerAccountService.getPlayerAccountsByMLEID(player.mleid);
+            // Check if no accounts
+            const accounts = await this.pas.getPlayerAccountsByMLEID(player.mleid);
             if (!accounts.length) {
                 await this.dhs.safeDm(command.author,
                     await this.des.getGenericEmbed(
                         "It appears you have not reported any accounts!",
-                        "Rocket League is more fun with accounts. Please report your accounts using `!addaccount`.",
+                        `Rocket League is more fun with accounts. Please report your accounts using \`${BotPrefixes.EMILIO}addaccount\`.`,
                         player.league
                     ));
                 return;
             }
-            else {
-                scrim = new ScrimInternal(player);
-                const settings = await this.scrimManagerService.getScrimSettings(player.discordId);
-                if (settings) {
-                    await this.scrimInternalService.applySettings(scrim, settings);
-                }
-                await this.scrimStateService.start(scrim);
+
+            // Check if scrims are not allowed
+            if (!(await this.sms.getScrimToggle())) {
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "New scrims are not currently allowed to be created.",
+                        "Scrims have been toggled off by the developers, please try again later.",
+                        player.league
+                    ));
+                return;
             }
+
+            // Check if player is queue banned
+            if (await this.sms.isScrimBanned(player.discordId)) {
+                const length = await this.sms.getScrimBan(player.discordId) - new Date().getTime();
+                const [hours, minutes] = [
+                    length / 1000 / 60 / 60,
+                    length / 1000 / 60
+                ];
+                const [roundHours, roundMinutes] = [
+                    Math.floor(hours),
+                    Math.floor(minutes) - Math.floor(hours) * 60
+                ];
+                const timeString = `${roundHours > 0 ? `${roundHours} hours, ` : ""}${roundMinutes > 0 ? `${roundMinutes} minutes` : "1 minute"}`;
+                await this.dhs.safeDm(command.author,
+                    await this.des.getGenericEmbed(
+                        "You are currently banned from joining queues.",
+                        `Your ban will last another ${timeString}.`,
+                        player.league
+                    ));
+                return;
+            }
+
+            // Make a new scrim
+            scrim = new ScrimInternal(player);
+            const settings = await this.sms.getScrimSettings(player.discordId);
+            if (settings) {
+                await this.sis.applySettings(scrim, settings);
+            }
+            await this.sss.start(scrim);
         }
     }
 
@@ -128,8 +168,8 @@ export abstract class StartScrimCommand {
         }
 
 
-        const player = await this.playerService.getPlayerByDiscordId(command.author.id, true);
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
+        const player = await this.ps.getPlayerByDiscordId(command.author.id, true);
+        const scrim = await this.sms.getScrimBySnowflake(player.discordId);
         if (!scrim) {
             await author.send("You are not queued.");
             return;
@@ -172,7 +212,7 @@ export abstract class StartScrimCommand {
                 return;
         }
 
-        await this.scrimStateService.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
+        await this.sss.queueJob(scrim, ScrimState.COLLECT_REPLAYS);
 
         const replayMessage = await author.send(
             await this.des.getGenericEmbed(
@@ -182,15 +222,15 @@ export abstract class StartScrimCommand {
             )
         );
 
-        await this.scrimInternalService.setReplayMessage(scrim, replayMessage);
-        await this.scrimInternalService.setSubmitter(scrim, player);
+        await this.sis.setReplayMessage(scrim, replayMessage);
+        await this.sis.setSubmitter(scrim, player);
 
         const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
-        const expectedScrimNum = await this.scrimInternalService.getNumReplays(scrim);
+        const expectedScrimNum = await this.sis.getNumReplays(scrim);
         await new MultiMessageCollectorHelper(replayMessage).add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
             if (message.content === "continue") {
                 const number = uploadDataPromises.length;
-                await this.scrimInternalService.setExpectedReplayCount(scrim,number);
+                await this.sis.setExpectedReplayCount(scrim,number);
                 switch(scrim.scrimType){
                     case ScrimType.ROUND_ROBIN:
                         if(number !== scrim.numGames){
@@ -219,7 +259,7 @@ export abstract class StartScrimCommand {
                         return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
                     if (attachment && attachment.name) {
-                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                        uploadDataPromises.push(this.rfs.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
                         await message.react("✅");
                     }
 
@@ -241,42 +281,11 @@ export abstract class StartScrimCommand {
                 )
             );
             const uploadDatas = await Promise.all(uploadDataPromises);
-            await this.scrimInternalService.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
+            await this.sis.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
             scrim.replayFilesCollected = uploadDatas.length;
-            await this.scrimStateService.queueJob(scrim, ScrimState.PULL_REPLAYS);
+            await this.sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
         }).onFail(async () => {
-            await this.scrimStateService.queueJob(scrim, ScrimState.RESET_REPLAYS);
+            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         }).start();
-    }
-
-    @Command("qReset :mention")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
-    @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "Purge a specific scrim, by pinged user.",
-    })
-    @MLECommand()
-    async queueReset(command: CommandMessage): Promise<void> {
-        const member = command.mentions.users?.first();
-        if (!member) {
-            await command.reply("You must ping someone.");
-            return;
-        }
-        const player = await this.playerService.getPlayerByDiscordId(member.id, true);
-        if (!player) {
-            await command.reply("Player not found.");
-            return;
-        }
-        const scrim = await this.scrimManagerService.getScrimBySnowflake(player.discordId);
-        if (!scrim) {
-            await command.reply("Player not queued.");
-            return;
-        }
-
-        await this.scrimInternalService.setCancelReason(scrim, "A developer cancelled this scrim.");
-        await this.scrimStateService.queueJob(scrim, ScrimState.CANCEL);
     }
 }

@@ -52,13 +52,14 @@ export class EloDataResolver {
     }
 
     @Mutation(()=>Boolean)
-    async runRankouts(): Promise<boolean> {
-        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {});
+    async runRankouts(@Arg("doRankdowns", {defaultValue: true, nullable: true}) rankdowns: boolean): Promise<boolean> {
+        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {rankdowns});
         return true;
     }
 
-    @Mutation(()=>[Number])
-    async getRankoutPlayers(): Promise<number[]> {
-        return this.eloDbService.getRankOutEligiblePlayerIds();
+    @Query(()=>[[String,String]])
+    async getRankoutData(): Promise<[number, number][]> {
+        const x = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        return x;
     }
 }

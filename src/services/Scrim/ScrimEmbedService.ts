@@ -32,7 +32,7 @@ export interface IScrimEmbedService {
 
     getOptsQueuing(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
-    getOptsQueuingWithTitle(scrim: ScrimInternal, title: string): Promise<IEmbedOpts>;
+    getOptsQueuingWithTitle(scrim: ScrimInternal, title: string, desc?: string): Promise<IEmbedOpts>;
 
     getOptsQueuingConfirmPings(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -43,6 +43,14 @@ export interface IScrimEmbedService {
     getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts>
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedConfirm(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedCancel(scrim: ScrimInternal): Promise<IEmbedOpts>;
+
+    getOptsQueuePoppedTimeOut(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
     getOptsLobbyInfo(scrim: ScrimInternal, playerId: Snowflake): Promise<IEmbedOpts>;
 
@@ -76,27 +84,47 @@ export class ScrimEmbedService implements IScrimEmbedService {
      */
 
     async getOptsSetup(scrim: ScrimInternal): Promise<IEmbedOpts> {
-        const desc = `Set your queue preferences.
-                Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
-                Press ${Unicode.CANCEL} to cancel.`;
+        const desc = `
+Set your queue preferences.
+Press the corresponding reactions to toggle options.
+
+Press ${Unicode.CHECKMARK_GREEN} to complete. You will be asked for confirmation.
+Press ${Unicode.CANCEL} to cancel.
+${Unicode.ZERO_WIDTH_SPACE}`;
         
         const fields: Array<IFieldOpts> = [];
 
+        // Three fields in a row, only for hosts
         if (scrim.authorCanHost) {
             fields.push(await this.getFieldCanHost());
             fields.push(await this.getFieldLeagues());
-            fields.push({name:"**PLEASE NOTE**", text: `If you plan on hosting this for a specific league make sure to select the ${Unicode.HANDS_MUSCLE} Competitive mode first.`, inline: true});
+            fields.push({inline: true});
         }
 
+        // Three fields in a row, where the middle might be blank
         fields.push(await this.getFieldMode());
-
         if (scrim.scrimType === ScrimType.BEST_OF) {
             fields.push(await this.getFieldNumGames());
         }
+        else {
+            fields.push({inline: true});
+        }
+        fields.push({inline: true});
 
+        // One field in row
         fields.push(await this.getFieldScrimType());
+
+        // Three fields in a row
         fields.push(await this.getFieldCurrentOptions(scrim));
         fields.push(await this.getFieldPleaseNoteDms());
+
+        if (scrim.authorCanHost) {
+            fields.push({
+                name: "Please Note",
+                text: `Scrims must be set to\n${Unicode.HANDS_MUSCLE} - Competitive\nto be hosted for a specific league.`,
+                inline: true
+            });
+        }
 
         return {
             title: "MLE Scrim Setup",
@@ -115,7 +143,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 20 minutes between each player collection before timing out and cancelling.`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
@@ -220,7 +248,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     }
 
     private async getFieldLeagues(): Promise<IFieldOpts> {
-        const title = "Leagues";
+        const title = "League";
         const text = [
             `${Unicode.LETTER_P} Premier`,
             `${Unicode.LETTER_M} Master`,
@@ -245,10 +273,10 @@ export class ScrimEmbedService implements IScrimEmbedService {
              \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
              //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
              //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
-             ${url
-        ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
-        : ""
-}           
+            ${url
+                ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+                : ""
+            }           
             ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
             ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
@@ -338,9 +366,10 @@ export class ScrimEmbedService implements IScrimEmbedService {
         };
     }
 
-    async getOptsQueuingWithTitle(scrim: ScrimInternal, title: string): Promise<IEmbedOpts> {
+    async getOptsQueuingWithTitle(scrim: ScrimInternal, title: string, desc?: string): Promise<IEmbedOpts> {
         return {
             title: title,
+            desc: desc || undefined,
             fields: [await this.getFieldQueuingOptions(scrim)],
             league: scrim.league
         };
@@ -381,11 +410,11 @@ export class ScrimEmbedService implements IScrimEmbedService {
     }
 
     private async getFieldQueuingOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
-        const text =
-            `\`Mode    :\` **${modeToString(scrim.mode)}**
-             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-             \`Players :\` **${scrim.playerDiscordIds.length} / ${await this.sis.getNumSpots(scrim)}**`;
+        const text = `
+\`Mode    :\` **${modeToString(scrim.mode)}**
+\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+\`Players :\` **${scrim.playerDiscordIds.length} / ${await this.sis.getNumSpots(scrim)}**`;
         return {
             name: "Settings",
             text: text,
@@ -418,6 +447,66 @@ export class ScrimEmbedService implements IScrimEmbedService {
         
         return {
             title: title,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "Your queue has popped!";
+        const desc = "You have 10 minutes to check in to this scrim.\n\nChoosing to cancel or failing to check in on time will result in a 24 hour scrim ban.\nOnce all players have checked in, you will all be DMed lobby info.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedConfirm(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You have checked into this scrim.";
+        const desc = "You will receive lobby information once all players have checked in.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedCancel(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You have cancelled playing in this scrim.";
+        const desc = "You will be unable to requeue for 24 hours.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
+            fields: fields,
+            league: scrim.league
+        };
+    }
+
+    async getOptsQueuePoppedTimeOut(scrim: ScrimInternal): Promise<IEmbedOpts> {
+        const title = "You failed to check in to this scrim.";
+        const desc = "You will be unable to requeue for 24 hours.";
+
+        const fields: Array<IFieldOpts> = [];
+        fields.push(await this.getFieldCurrentOptions(scrim));
+
+        return {
+            title: title,
+            desc: desc,
             fields: fields,
             league: scrim.league
         };
@@ -531,14 +620,14 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldGameOrder(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Game Order",
-            text: `${scrim.gameOrder.map((game, i) => `\`Game ${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join(" vs ")}`).join("\n")}` || "No games"
+            text: `${scrim.gameOrder.map((game, i) => `\`G${i + 1}:\` ${game.map(team => team.map(player => `<@${player}>`).join(" ")).join("\n`vs:`")}`).join("\n\n")}` || "No games"
         };
     }
 
     private async getFieldPendingTeamBlue(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Blue Team",
-            text: (await this.sis.getTeamBlue(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
+            text: (await this.sis.getTeamBlue(scrim)).map(p => `<@${p.discordId}>`).sort().join("\n") as string || "No players",
             inline: true
         };
     }
@@ -546,7 +635,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     private async getFieldPendingTeamOrange(scrim: ScrimInternal): Promise<IFieldOpts> {
         return {
             name: "Orange Team",
-            text: (await this.sis.getTeamOrange(scrim)).map(p => p.name).sort().join("\n") as string || "No players",
+            text: (await this.sis.getTeamOrange(scrim)).map(p => `<@${p.discordId}>`).sort().join("\n") as string || "No players",
             inline: true
         };
     }

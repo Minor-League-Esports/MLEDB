@@ -16,7 +16,7 @@ import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 
 
 export interface IReplayUploadService {
-    upload(command: CommandMessage): Promise<SeriesReplay[]>;
+    upload(command: CommandMessage, isLeagueMatch?: boolean): Promise<SeriesReplay[]>;
 }
 
 @injectable()
@@ -27,7 +27,7 @@ export class ReplayUploadService implements IReplayUploadService {
     @inject(TYPES.StreamService) streamService: IStreamService;
     @inject(TYPES.FixtureService) fixtureService: IFixtureService;
 
-    upload(command: CommandMessage): Promise<SeriesReplay[]> {
+    upload(command: CommandMessage, isLeagueMatch = false): Promise<SeriesReplay[]> {
         return new Promise<SeriesReplay[]>(async (resolve) => {
             await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
             const collector = new MultiMessageCollectorHelper(command);
@@ -44,7 +44,7 @@ export class ReplayUploadService implements IReplayUploadService {
                     const replayPromises = [];
                     for (const m of uploadDatas) {
                         const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
-                        replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats));
+                        replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats,isLeagueMatch));
                     }
                     seriesReplays = seriesReplays.concat(replayPromises);
                     return [CollectorHelperExitStatus.SUCCESS, "Finalizing Replays..."];

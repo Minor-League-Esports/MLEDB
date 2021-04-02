@@ -19,7 +19,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
     async afterUpdate(args: EventArgs<Team>): Promise<void> {
         const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
         const staffCheck = async (property: string, name: string) => {
-            if (args.changeSet?.payload.hasOwnProperty(property)) {
+            if (args.changeSet?.payload.hasOwnProperty(property) && args.changeSet?.originalEntity?.hasOwnProperty(property) && args.changeSet?.payload[property] !== args.changeSet?.payload[property]) {
                 const newStaff = args.changeSet?.payload?.[property];
                 const oldStaff = args.changeSet?.originalEntity?.[property];
 

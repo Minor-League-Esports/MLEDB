@@ -1,6 +1,6 @@
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
@@ -10,7 +10,7 @@ import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { League } from "../../../models/db/Enums/League";
 import {Chrono} from "chrono-node";
-import { Collection, Message, MessageEmbed, MessageReaction, Role, User } from "discord.js";
+import { Collection, Message, MessageEmbed, MessageReaction, Role, TextChannel, User } from "discord.js";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { IModeService } from "../../../services/Mode/ModeService";
 import moment from "moment";
@@ -23,6 +23,9 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { SeriesInput } from "../../../models/db/Series/Series.inputs";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
+import { IStreamEventEmbedService } from "../../../services/StreamEvent/StreamEventEmbedService";
 
 /**
   * UX TESTING
@@ -141,6 +144,9 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.Chrono) chrono: Chrono;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
+    @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -277,13 +283,13 @@ export abstract class ScheduleMatchCommand {
         const input = new SeriesInput();
         input.scheduled_time = datetime.toDate();
 
-        const toUpdate = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
-        if (!toUpdate) {
+        const series = fixture.series.getItems().find(series => series.league === league && series.mode === mode);
+        if (!series) {
             throw new Error(`Unable to find series on fixture=${fixture.id} with league=${league} and mode=${mode}`);
         }
-        this.seriesService.updateSeries(input, toUpdate.id);
+        await this.seriesService.updateSeries(input, series.id);
 
-        this.redisDel(new RedisKey(league, mode, command.channel.id));
+        await this.redisDel(new RedisKey(league, mode, command.channel.id));
 
         // Update embeds
         approvalMessage.reactions.removeAll();
@@ -313,6 +319,17 @@ export abstract class ScheduleMatchCommand {
             .addField("Series Time", this.momentToString(datetime))
             .setFooter(`${await this.BrandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
         await command.channel.send(`${homeRole} ${awayRole}`, approvedEmbed);
+
+        // Notify match times channel so affiliate streamers can pick it up
+        const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+        const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+
+        const streamEventEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(series);
+        const streamEventMessage = await matchTimesChannel.send(streamEventEmbed);
+
+        const input2 = new SeriesInput();
+        input2.stream_event_message_id = streamEventMessage.id;
+        await this.seriesService.updateSeries(input2, series.id);
     }
 
     @Command("schedule :league :mode :datetime")

@@ -64,10 +64,45 @@ export interface IScrimManagerService {
      * Get the current scrim number incremented by 1, save it, and return it.
      */
     getScrimCount(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    setScrimToggle(): Promise<number>;
+
+    /**
+     * Get whether new scrims can be created.
+     */
+    getBestOfToggle(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    setBestOfToggle(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    getScrimToggle(): Promise<number>;
+
+    isScrimBanned(playerId: Snowflake): Promise<boolean>;
+
+    getScrimBan(playerId: Snowflake): Promise<number>;
+
+    delScrimBan(playerId: Snowflake): Promise<boolean>;
+
+    /**
+     * Ban someone from creating a new scrim for the provided length of time (in ms).
+     * Defaults to 24 hours.
+     */
+    setScrimBan(playerId: Snowflake, length?: number): Promise<boolean>;
 }
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
+    toggleScrimCreation(): Promise<boolean> {
+        throw new Error("Method not implemented.");
+    }
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -226,6 +261,61 @@ export class ScrimManagerService implements IScrimManagerService {
         const next = Number(current) + 1;
         await this.redis.set("scrimId:", next);
         return next;
+    }
+
+    getScrimToggle = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimToggle") || 1);
+    }
+
+    setScrimToggle = async (): Promise<number> => {
+        const num = await this.getScrimToggle();
+        await this.redis.set("scrimToggle", num ? 0 : 1);
+        return await this.getScrimToggle();
+    }
+
+    getBestOfToggle = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimToggleBestOf") || 1);
+    }
+
+    setBestOfToggle = async (): Promise<number> => {
+        const num = await this.getBestOfToggle();
+        await this.redis.set("scrimToggleBestOf", num ? 0 : 1);
+        return await this.getBestOfToggle();
+    }
+    
+    isScrimBanned = async (playerId: Snowflake): Promise<boolean> => {
+        const timestamp = await this.redis.get(`scrimBan:${playerId}`);
+        if (timestamp) {
+            if (Number(timestamp) > new Date().getTime()) {
+                return true;
+            }
+            else {
+                return await this.delScrimBan(playerId);
+            }
+        }
+        else {
+            return false;
+        }
+    }
+
+    getScrimBan = async (playerId: Snowflake): Promise<number> => {
+        const timestamp = await this.redis.get(`scrimBan:${playerId}`);
+        if (timestamp) {
+            return Number(timestamp);
+        }
+        else {
+            return 0;
+        }
+    }
+
+    delScrimBan = async (playerId: Snowflake): Promise<boolean> => {
+        await this.redis.del(`scrimBan:${playerId}`);
+        return true;
+    }
+
+    setScrimBan = async (playerId: Snowflake, length: number = 1000 * 60 * 60 * 24): Promise<boolean> => {
+        await this.redis.set(`scrimBan:${playerId}`, new Date().getTime() + length); // 24 hours
+        return true;
     }
 
     /**
