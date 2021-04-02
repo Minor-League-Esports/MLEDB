@@ -1,0 +1,198 @@
+import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
+import {injectable} from "inversify";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {lazyInject} from "../../../services/inversify.config";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {IPlayerService} from "../../../services/Player/PlayerService";
+import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
+import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
+import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
+import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
+import {IScrimStateService} from "../../../services/Scrim/ScrimStateService";
+import {TYPES} from "../../../services/types";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {MLECommand} from "../../helpers/MLECommand";
+
+@injectable()
+export abstract class QueueInfoCommand {
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.PlayerService) ps: IPlayerService;
+    @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
+    @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
+    @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
+    @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
+
+    @Command("qinfo :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Get information about the queue a player is in.",
+        documentation: {
+            verboseDescription: "Get information about the queue a player is in. If passing a discord Id, please prefix it with any random non-number because numbers are weird."
+        }
+    })
+    @MLECommand()
+    async queueInfo(command: CommandMessage): Promise<void> {
+        let scrim;
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"].slice(1));
+        if (!player) {
+            scrim = await this.sms.getScrimBySnowflake(command.args["mention"].slice(1));
+            if (!scrim) {
+                await command.channel.send(
+                    await this.des.getGenericEmbed("I couldn't figure out which player or scrim you mentioned.")
+                );
+                return;
+            }
+        }
+        else {
+            scrim = await this.sms.getScrimBySnowflake(player.discordId);
+            if (!scrim) {
+                await command.channel.send(
+                    await this.des.getGenericEmbed(`${player.name} is not queued.`)
+                );
+                return;
+            }
+        }
+
+        await this.dhs.safeDm(
+            command.author,
+            {
+                content: `${scrim.logTitle}\n\`\`\`${await this.sis.getLogString(scrim)}\`\`\``,
+                embed: await this.des.getEmbed(await this.ses.getOptsLobbyInfo(scrim, scrim.hostDiscordId))
+            }
+        );
+    }
+
+    @Command("qReset :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Purge a specific scrim, by pinged user.",
+    })
+    @MLECommand()
+    async queueReset(command: CommandMessage): Promise<void> {
+        const member = command.mentions.users?.first();
+        if (!member) {
+            await command.reply("You must ping someone.");
+            return;
+        }
+        const player = await this.ps.getPlayerByDiscordId(member.id, true);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+        const scrim = await this.sms.getScrimBySnowflake(player.discordId);
+        if (!scrim) {
+            await command.reply("Player not queued.");
+            return;
+        }
+
+        await this.sis.setCancelReason(scrim, "A developer cancelled this scrim.");
+        await this.sss.queueJob(scrim, ScrimState.CANCEL);
+    }
+
+    @Command("qToggle")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Toggle the ability to create new scrims.",
+    })
+    @MLECommand()
+    async queueToggle(command: CommandMessage): Promise<void> {
+        const bool = await this.sms.setScrimToggle();
+        if (bool) {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may be made now."));
+        }
+        else {
+            command.channel.send(await this.des.getGenericEmbed("New scrims may no longer be made."));
+        }
+    }
+
+    @Command("qToggleBestOf")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Toggle the ability to create competitive Best Of scrims.",
+    })
+    @MLECommand()
+    async queueToggleBestOf(command: CommandMessage): Promise<void> {
+        const bool = await this.sms.setBestOfToggle();
+        if (bool) {
+            command.channel.send(await this.des.getGenericEmbed("New competitive Best Of scrims may be made now."));
+        }
+        else {
+            command.channel.send(await this.des.getGenericEmbed("New competitive Best Of scrims may no longer be made."));
+        }
+    }
+
+    @Command("qBan :mention :length")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Ban a player from scrimming for a specified amount of time, in minutes.",
+    })
+    @MLECommand()
+    async queueBan(command: CommandMessage): Promise<void> {
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        let length: number = 1000 * 60 * 60 * 24;
+        if (!isNaN(Number(command.args["length"]))) {
+            length = Number(command.args["length"]) * 1000 * 60;
+        }
+
+        await this.sms.setScrimBan(player.discordId, length);
+        command.reply(`${player.name} has been queue banned for ${Math.round(length / 1000 / 60)} minutes.`);
+    }
+
+    @Command("qUnban :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Revoke a player's queue ban.",
+    })
+    @MLECommand()
+    async queueUnban(command: CommandMessage): Promise<void> {
+        const player = await this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+        if (!player) {
+            await command.reply("Player not found.");
+            return;
+        }
+
+        if (await this.sms.isScrimBanned(player.discordId)) {
+            await this.sms.delScrimBan(player.discordId);
+            command.reply(`${player.name} is no longer queue banned.`);
+        }
+        else {
+            command.reply(`${player.name} is not queue banned.`);
+        }
+    }
+}

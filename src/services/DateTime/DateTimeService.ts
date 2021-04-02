@@ -11,12 +11,16 @@ export class DateTimeService implements IDateTimeService {
         // https://stackoverflow.com/questions/35088088/javascript-for-getting-the-previous-monday
         const day = input.getDay();
         const prevMonday = new Date();
+        console.log(input.getDay())
         if(input.getDay() == 0){
+            prevMonday.setDate(input.getDate() - 7);
+        } else if (input.getDay() == 1) {
             prevMonday.setDate(input.getDate() - 7);
         }
         else{
             prevMonday.setDate(input.getDate() - (day-1));
         }
+        console.log(prevMonday)
         return prevMonday;
     }
 

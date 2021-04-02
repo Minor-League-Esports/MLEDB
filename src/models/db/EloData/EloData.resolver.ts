@@ -57,8 +57,9 @@ export class EloDataResolver {
         return true;
     }
 
-    @Mutation(()=>[Number])
-    async getRankoutPlayers(): Promise<number[]> {
-        return this.eloDbService.getRankOutEligiblePlayerIds();
+    @Query(()=>[[String,String]])
+    async getRankoutData(): Promise<[number, number][]> {
+        const x = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        return x;
     }
 }

@@ -6,15 +6,15 @@ import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TextChannel} from "discord.js";
 
 export interface IDiscordLogService {
-    warn(msg: string, title?: string): Promise<void>;
+    warn(msg: string, title?: string, url?: string): Promise<void>;
 
-    log(msg: string, title?: string): Promise<void>;
+    log(msg: string, title?: string, url?: string): Promise<void>;
 
-    error(msg: string, title?: string): Promise<void>;
+    error(msg: string, title?: string, url?: string): Promise<void>;
 
     reportException(e: Error, title: string): Promise<void>;
 
-    debug(msg: string, title?: string): Promise<void>;
+    debug(msg: string, title?: string, url?: string): Promise<void>;
 
     getLogChannel(): Promise<TextChannel>;
 }
@@ -31,7 +31,7 @@ export class DiscordLogService implements IDiscordLogService {
         console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
     }
 
-    async log(msg: string, title = ""): Promise<void> {
+    async log(msg: string, title = "", url?: string): Promise<void> {
         const date = new Date();
         this.console("LOG", msg, title, date);
 
@@ -41,13 +41,13 @@ export class DiscordLogService implements IDiscordLogService {
         const embed = {
             color: "GREY",
             title: `${title.substring(0, 256)}`,
-            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: date
         };
         fallbackChannel.send({embed});
     }
 
-    async warn(msg: string, title = "WARNING"): Promise<void> {
+    async warn(msg: string, title = "WARNING", url?: string): Promise<void> {
         const date = new Date();
         this.console("WARN", msg, title, date);
 
@@ -56,12 +56,12 @@ export class DiscordLogService implements IDiscordLogService {
         fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
-            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
     }
 
-    async error(msg: string, title = "ERROR"): Promise<void> {
+    async error(msg: string, title = "ERROR", url?: string): Promise<void> {
         const date = new Date();
         this.console("ERROR", msg, title, date);
 
@@ -70,7 +70,7 @@ export class DiscordLogService implements IDiscordLogService {
         fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
-            description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
         if(process.env.NODE_ENV == "production"){
@@ -82,7 +82,7 @@ export class DiscordLogService implements IDiscordLogService {
         return this.warn(`${e?.message ?? "No Message Given!"}\n${e?.stack ?? "No Stack Given!"}`, title ?? "No Title Given!");
     }
 
-    async debug(msg: string, title = "DEBUG"): Promise<void> {
+    async debug(msg: string, title = "DEBUG",  url?: string): Promise<void> {
         if(this._debug) {
             const date = new Date();
             this.console("DEBUG", msg, title, date);
@@ -93,7 +93,7 @@ export class DiscordLogService implements IDiscordLogService {
             fallbackChannel.send({embed: {
                 color: "BLUE",
                 title: `${title.substring(0, 256)}`,
-                description: `\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
             }});
         } else {

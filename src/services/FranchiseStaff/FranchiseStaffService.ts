@@ -121,15 +121,12 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<void> {
-        console.log(`Removing ${player.name} from ${team.name} franchise staff`);
         const staffMap = await this.getFranchiseStaffMap(team);
 
         // If player is on staff, remove them from every position they have
         if (Object.keys(staffMap).includes(player.id.toString())) {
             const positions = await this.getPositionsByPlayer(team, player);
             for (const position of positions) {
-                console.log(`Removing ${player.name} from ${position}`);
-
                 if (position === FranchiseStaff.ASSISTANT_GENERAL_MANAGER) {
                     await this.unassignFranchiseStaff(team, position, await this.resolveAgmMode(team, player));
                 }
@@ -144,12 +141,14 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async assignFranchiseStaff(team: Team, player: Player, position: FranchiseStaff): Promise<void> {
+        const teamInput: EntityData<Team> = {};
+
         switch (position) {
             case FranchiseStaff.FRANCHISE_MANAGER:
-                team.franchiseManager = player;
+                teamInput.franchiseManager = player;
                 break;
             case FranchiseStaff.GENERAL_MANAGER:
-                team.generalManager = player;
+                teamInput.generalManager = player;
                 break;
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
                 await this.assignAssistantGeneralManager(team, player);
@@ -159,7 +158,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 break;
         }
 
-        await this.teamService.updateTeam(team, team.name);
+        await this.teamService.updateTeam(teamInput, team.name);
     }
 
     async unassignFranchiseStaff(team: Team, position: FranchiseStaff, staffDesignation?: StaffDesignation): Promise<void> {
@@ -167,17 +166,14 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         
         switch (position) {
             case FranchiseStaff.FRANCHISE_MANAGER: {
-                console.log("UNASSIGN FM");
                 teamInput.franchiseManager = undefined;
                 break;
             }
             case FranchiseStaff.GENERAL_MANAGER: {
-                console.log("UNASSIGN GM");
                 teamInput.generalManager = undefined;
                 break;
             }
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER: {
-                console.log("UNASSIGN AGM");
                 switch (staffDesignation) {
                     case Mode.DOUBLES: {
                         teamInput.doublesAssistantGeneralManager = undefined;
@@ -192,12 +188,10 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 break;
             }
             case FranchiseStaff.CAPTAIN: {
-                console.log("UNASSIGN CAPT");
                 await this.unassignCaptain(team, staffDesignation as League);
                 break;
             }
             case FranchiseStaff.PR_SUPPORT: {
-                console.log("UNASSIGN PR");
                 team.prSupport = undefined;
                 break;
             }
@@ -207,15 +201,16 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async assignAssistantGeneralManager(team: Team, player: Player): Promise<Array<Player>> {
+        const teamInput: EntityData<Team> = {};
         switch (await this.resolveNewAgmMode(team)) {
             case Mode.DOUBLES:
-                team.doublesAssistantGeneralManager = player;
-                await this.teamService.updateTeam(team, team.name);
+                teamInput.doublesAssistantGeneralManager = player;
+                await this.teamService.updateTeam(teamInput, team.name);
                 break;
             
             case Mode.STANDARD:
-                team.standardAssistantGeneralManager = player;
-                await this.teamService.updateTeam(team, team.name);
+                teamInput.standardAssistantGeneralManager = player;
+                await this.teamService.updateTeam(teamInput, team.name);
                 break;
         }
 

@@ -6,6 +6,7 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {TYPES} from "../types";
 import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
 import {Unicode} from "../../models/db/Enums/Unicode";
+import { ILeagueBrandingService } from "../LeagueBranding/LeagueBrandingService";
 import moment from "moment";
 import "moment-timezone";
 
@@ -54,6 +55,8 @@ export interface IBrandingService {
 @injectable()
 export class BrandingService implements IBrandingService {
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.LeagueBrandingService) leagueBrandingService: ILeagueBrandingService;
+
     leagueMeta: LeagueMetaInfos;
     footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
         "THIS IS ROCKET LEAGUE.",
@@ -162,33 +165,24 @@ export class BrandingService implements IBrandingService {
         "You're gonna have to give me a sec..."
     ]
 
-    constructor() {
-        this.leagueMeta =
-            {
-                [League.UNKNOWN]: {color: "#C2C2C2", badge: "https://i.imgur.com/6anH1sI.png"},
-                [League.FOUNDATION]: {color: "#4EBEEC", badge: "https://i.imgur.com/309BXja.png"},
-                [League.ACADEMY]: {color: "#0085fa", badge: "https://i.imgur.com/6WAJR4f.png"},
-                [League.CHAMPION]: {color: "#7E55CE", badge: "https://i.imgur.com/fstWYDV.png"},
-                [League.MASTER]: {color: "#d10056", badge: "https://i.imgur.com/P09DO4i.png"},
-                [League.PREMIER]: {color: "#E2B22D", badge: "https://i.imgur.com/mtiIj3f.png"}
-            };
-
-    }
-
     async getColorByLeague(leagueName: League): Promise<string> {
-        return (this.leagueMeta)[leagueName].color;
+        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: leagueName.toString()}))[0];
+        return leagueBranding.color;
     }
 
     async getLeagueBadge(leagueName: League): Promise<string> {
-        return (this.leagueMeta)[leagueName].badge;
+        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: leagueName.toString()}))[0];
+        return leagueBranding.badgeImgLink;
     }
 
     async getMLELogoLink(): Promise<string> {
-        return (this.leagueMeta)[League.UNKNOWN].badge;
+        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: League.UNKNOWN.toString()}))[0];
+        return leagueBranding.badgeImgLink;
     }
 
     async getMLEColors(): Promise<string> {
-        return (this.leagueMeta)[League.UNKNOWN].color;
+        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: League.UNKNOWN.toString()}))[0];
+        return leagueBranding.color;
     }
 
     async getRandomFooter(): Promise<string> {
