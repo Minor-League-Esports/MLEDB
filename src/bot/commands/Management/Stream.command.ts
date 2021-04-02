@@ -20,6 +20,7 @@ import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/Disc
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
