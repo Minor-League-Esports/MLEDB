@@ -1,5 +1,7 @@
 import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
+import {Chrono} from "chrono-node";
 import {injectable} from "inversify";
+import moment from "moment";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
@@ -28,6 +30,7 @@ export abstract class QueueInfoCommand {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
+    @lazyInject(TYPES.Chrono) chrono: Chrono;
 
     @Command("qinfo :mention")
     @Guard(
@@ -216,6 +219,73 @@ export abstract class QueueInfoCommand {
         else {
             command.reply(`${player.name} is not queue banned.`);
         }
+    }
+
+    @Command("setScrimPointsMultiplier :mult :until")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Set a scrim points multipler until the provided date.",
+        documentation: {
+            args: {
+                mult: "Multiplied by the base scrim points of a scrim, prior to repeated player penalties.",
+                until: "How long until the multiplier expires. Can be a natural language date."
+            }
+        }
+    })
+    @MLECommand()
+    async setScrimPointsMultiplier(command: CommandMessage): Promise<void> {
+        const mult = Number(command.args["mult"]);
+        if (isNaN(mult)) {
+            command.channel.send(await this.des.getGenericEmbed("Could not parse your multiplier into a number."));
+            return;
+        }
+
+        // Parse datetime manually because DiscordTS doesn't support spaces in arguments
+        const tokens = command.commandContent.split(" ");
+        const datetimeString = tokens.slice(1, tokens.length).join(" ");
+        const datetime = moment(this.chrono.parseDate(datetimeString, new Date(), {forwardDate: true}));
+        if (!datetime?.isValid()) {
+            command.channel.send(await this.des.getGenericEmbed(`Unable to parse date/time \`${datetimeString}\``));
+            return;
+        }
+
+        await this.sms.setScrimPointsMultiplier(mult, datetime);
+        command.channel.send(await this.des.getGenericEmbed(`Scrim Points Multiplier now set to ${mult.toFixed(2)}\nThis multiplier will reset to 1 at ${datetime.toString()}`));
+    }
+
+    @Command("clearScrimPointsMultiplier")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Clear the current scrim points multiplier."
+    })
+    @MLECommand()
+    async clearScrimPointsMultiplier(command: CommandMessage): Promise<void> {
+        await this.sms.clearScrimPointsMultiplier();
+        const mult = await this.sms.getScrimPointsMultiplier();
+        command.channel.send(await this.des.getGenericEmbed(`Scrim Points Multiplier reset to ${mult.toFixed(2)}.`));
+    }
+
+    @Command("getScrimPointsMultiplier")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get the current scrim points multiplier."
+    })
+    @MLECommand()
+    async getScrimPointsMultiplier(command: CommandMessage): Promise<void> {
+        const mult = await this.sms.getScrimPointsMultiplier();
+        command.channel.send(await this.des.getGenericEmbed(`Scrim Points Multiplier is currently ${mult.toFixed(2)}.`));
     }
 
     @Command("qWipeAllBans")

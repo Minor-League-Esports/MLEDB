@@ -11,11 +11,14 @@ import {EloDataEventSubscriber} from "./EloData/EloData.eventSubscriber";
 import {EloData} from "./EloData/EloData.type";
 import {TeamSubscriber} from "./Team/Team.eventSubscriber";
 import {Team} from "./Team/Team.type";
+import { StreamEvent } from "./StreamEvent/StreamEvent.type";
+import { StreamEventEventSubscriber } from "./StreamEvent/StreamEvent.eventSubscriber";
 
 export const Subscribers: EventSubscriber[] = [
     PlayerSubscriber as EventSubscriber<Player>,
     PlayerStatsCoreEventSubscriber as EventSubscriber<PlayerStatsCore>,
     SeriesEventSubscriber as EventSubscriber<Series>,
+    StreamEventEventSubscriber as EventSubscriber<StreamEvent>,
     PlayerAccountEventSubscriber as EventSubscriber<PlayerAccount>,
     EloDataEventSubscriber as EventSubscriber<EloData>,
     TeamSubscriber as EventSubscriber<Team>
