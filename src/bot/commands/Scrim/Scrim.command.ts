@@ -27,6 +27,8 @@ import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {Player} from "../../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 import {Emojis} from "../../../models/db/Enums/Emojis";
+import {Unicode} from "../../../models/db/Enums/Unicode";
+import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -39,6 +41,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
 
     @Command("q")
     @Guard(
@@ -245,65 +248,86 @@ export abstract class StartScrimCommand {
 
         const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
         const expectedScrimNum = await this.sis.getNumReplays(scrim);
-        await new MultiMessageCollectorHelper(replayMessage).add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
-            if (message.content === "continue") {
-                const number = uploadDataPromises.length;
-                await this.sis.setExpectedReplayCount(scrim,number);
-                switch(scrim.scrimType){
-                    case ScrimType.ROUND_ROBIN:
-                        if(number !== scrim.numGames){
-                            scrim.resetReplaysReason = `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`;
-                            return [CollectorHelperExitStatus.DIE];
-                        }else{
-                            return [CollectorHelperExitStatus.SUCCESS];
-                        }
-                    case ScrimType.BEST_OF:
-                        if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
-                            scrim.resetReplaysReason = `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
-                            return [CollectorHelperExitStatus.DIE];
-                        }else{
-                            return [CollectorHelperExitStatus.SUCCESS];
-                        }
-                }
-            }
-            if (uploadDataPromises.length === scrim.numGames){
-                return [CollectorHelperExitStatus.WAIT, "You have reached the maximum amount of replays allotted for this submission. Please say `continue`"];
-            }
-            if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
-                const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
-                for (const attachment of message.attachments.values()) {
-                    const isReplay = attachment.name?.endsWith(".replay");
-                    if (!isReplay) {
-                        return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
-                    }
-                    if (attachment && attachment.name) {
-                        uploadDataPromises.push(this.rfs.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
-                        await message.react("✅");
+        await new MultiMessageCollectorHelper(replayMessage)
+            .add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
+                if (message.content === "continue") {
+                    const number = uploadDataPromises.length;
+                    await this.sis.setExpectedReplayCount(scrim, number);
+                    switch (scrim.scrimType) {
+                        case ScrimType.ROUND_ROBIN:
+                            if (number !== scrim.numGames) {
+                                scrim.resetReplaysReason = `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`;
+                                return [CollectorHelperExitStatus.DIE];
+                            }
+                            break;
+                        case ScrimType.BEST_OF:
+                            if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
+                                scrim.resetReplaysReason = `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
+                                return [CollectorHelperExitStatus.DIE];
+                            }
+                            break;
                     }
 
-                    return [CollectorHelperExitStatus.WAIT];
+                    await author.send(
+                        await this.des.getGenericEmbed(
+                            "Please wait.",
+                            "I am now attempting to send the replays to Ballchasing and generate series data. This may take some time.",
+                            scrim.league
+                        )
+                    );
+
+                    const uploadDatas = await Promise.all(uploadDataPromises)
+                        // catch this promise because if this specific thing goes wrong,
+                        // I want some specific logging to happen
+                        // then we re-throw whatever we caught because we still want the collector to die
+                        .catch(async (e) => {
+                            if (!e) {
+                                e = new Error("Error while attemtping to download replays from Discord");
+                            }
+                            await this.dls.reportException(e, "Error while attemtping to download replays from Discord");
+                            await this.sis.setResetReplaysReason(scrim, "An error occurred while attempting to download your replays.");
+                        });
+
+                    if (!uploadDatas) {
+                        return [CollectorHelperExitStatus.DIE];
+                    }
+                    else {
+                        await this.sis.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
+                        scrim.replayFilesCollected = uploadDatas.length;
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    }
                 }
-            }
-            return [CollectorHelperExitStatus.FAIL, "Please attach a valid replay file."];
-        }, {
-            timeout: 90000,
-            filter: (arg0: Message) => {
-                return !arg0.author.bot && arg0.author.id === author.id;
-            }
-        }).finally(async () => {
-            await author.send(
-                await this.des.getGenericEmbed(
-                    "Please wait.",
-                    "I am now attempting to send the replays to Ballchasing and generate series data. This may take some time.",
-                    scrim.league
-                )
-            );
-            const uploadDatas = await Promise.all(uploadDataPromises);
-            await this.sis.pushReplayUploadResponses(scrim, uploadDatas.map(ud => ud.ballchasing));
-            scrim.replayFilesCollected = uploadDatas.length;
-            await this.sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
-        }).onFail(async () => {
-            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
-        }).start();
+                if (uploadDataPromises.length === scrim.numGames) {
+                    return [CollectorHelperExitStatus.WAIT, "You have reached the maximum amount of replays allotted for this submission. Please say `continue`"];
+                }
+                if (message.attachments.size && uploadDataPromises.length < expectedScrimNum) {
+                    const directory = process.env.NODE_ENV === "production" ? "prod" : "dev";
+                    for (const attachment of message.attachments.values()) {
+                        const isReplay = attachment.name?.endsWith(".replay");
+                        if (!isReplay) {
+                            return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
+                        }
+                        if (attachment && attachment.name) {
+                            uploadDataPromises.push(this.rfs.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                            await message.react(Unicode.CHECKMARK_GREEN);
+                        }
+
+                        return [CollectorHelperExitStatus.WAIT];
+                    }
+                }
+                return [CollectorHelperExitStatus.FAIL, "Please attach a valid replay file."];
+            }, {
+                timeout: 90000,
+                filter: (arg0: Message) => {
+                    return !arg0.author.bot && arg0.author.id === author.id;
+                }
+            })
+            .finally(async () => {
+                await this.sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
+            })
+            .onFail(async () => {
+                await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
+            })
+            .start();
     }
 }
