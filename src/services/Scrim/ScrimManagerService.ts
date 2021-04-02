@@ -16,6 +16,7 @@ import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
+import {Moment} from "moment-timezone";
 
 export interface IScrimManagerService {
     /**
@@ -81,6 +82,21 @@ export interface IScrimManagerService {
     setBestOfToggle(): Promise<number>;
 
     /**
+     * Reset the multiplier to 1.
+     */
+    clearScrimPointsMultiplier(): Promise<number>;
+
+    /**
+     * Set the multiplier to the provided number.
+     */
+    setScrimPointsMultiplier(mult: number, moment: Moment): Promise<number>;
+
+    /**
+     * Get the current scrim points multiplier. Defaults to 1 if nothing is set.
+     */
+    getScrimPointsMultiplier(): Promise<number>;
+
+    /**
      * Toggle whether new scrims can be created.
      */
     getScrimToggle(): Promise<number>;
@@ -100,9 +116,6 @@ export interface IScrimManagerService {
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
-    toggleScrimCreation(): Promise<boolean> {
-        throw new Error("Method not implemented.");
-    }
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -194,7 +207,7 @@ export class ScrimManagerService implements IScrimManagerService {
             mode: scrim.mode,
             author: author.id,
             type: scrim.scrimType,
-            baseScrimPoints: scrim.baseScrimPoints,
+            baseScrimPoints: scrim.baseScrimPoints * await this.getScrimPointsMultiplier(),
             host: host.id
         });
 
@@ -316,6 +329,20 @@ export class ScrimManagerService implements IScrimManagerService {
     setScrimBan = async (playerId: Snowflake, length: number = 1000 * 60 * 60 * 24): Promise<boolean> => {
         await this.redis.set(`scrimBan:${playerId}`, new Date().getTime() + length); // 24 hours
         return true;
+    }
+
+    clearScrimPointsMultiplier = async (): Promise<number> => {
+        await this.redis.del("scrimPointsMultiplier");
+        return this.getScrimPointsMultiplier();
+    }
+
+    setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
+        await this.redis.set("scrimPointsMultiplier", mult, "ex", moment.unix());
+        return this.getScrimPointsMultiplier();
+    }
+
+    getScrimPointsMultiplier = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimPointsMultiplier") ?? 1);
     }
 
     /**

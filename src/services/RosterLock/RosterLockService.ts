@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 import {ISeasonService} from "../Season/SeasonService";
-import {IContextService} from "../../services/Context/ContextService"
+import {IContextService} from "../../services/Context/ContextService";
 
 
 export interface IRosterLockService {
