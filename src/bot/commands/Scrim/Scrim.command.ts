@@ -156,6 +156,7 @@ export abstract class StartScrimCommand {
 
             // Make a new scrim
             scrim = new ScrimInternal(player);
+            scrim.id = await this.sms.getScrimCount();
             const settings = await this.sms.getScrimSettings(player.discordId);
             if (settings) {
                 await this.sis.applySettings(scrim, settings);

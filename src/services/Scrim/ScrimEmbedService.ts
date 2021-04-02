@@ -267,12 +267,12 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
         const url = ((await this.sis.getQueueMessage(scrim))?.url);
         const title = "Current Settings";
+        // Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
+        // AsOf 3-28 Cannot not exist as deleting message cancels scrim.
         const text =
             `\`Mode    :\` **${modeToString(scrim.mode)}**
              \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
              \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-             //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
-             //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
             ${url
         ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
         : ""
