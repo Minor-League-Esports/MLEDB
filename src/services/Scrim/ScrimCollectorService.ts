@@ -72,7 +72,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     applyCollectSettings = async (scrim: ScrimInternal): Promise<boolean> => {
         const collected = (await this.sis.getCollected(scrim))[0];
         if (!collected.emoji || !collected.user) {
-            return false;
+            return await this.sis.clearCollected(scrim);
         }
 
         // TODO: This can probably be a map or something
