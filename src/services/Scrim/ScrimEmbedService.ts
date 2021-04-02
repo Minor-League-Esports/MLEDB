@@ -265,13 +265,20 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     }
 
     async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+        const url = ((await this.sis.getQueueMessage(scrim))?.url);
         const title = "Current Settings";
-        const text = `
-\`Mode    :\` **${modeToString(scrim.mode)}**
-\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
-${scrim.isCasual
+        const text =
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+             //Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
+             //AsOf 3-28 Cannot not exist as deleting message cancels scrim.
+            ${url
+        ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+        : ""
+}           
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
+            ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
         : `${Unicode.HANDS_MUSCLE} **Competitive**\n*Will affect elo*\n*Will affect eligibility*`}`;
         return {
@@ -447,7 +454,7 @@ ${scrim.isCasual
 
     async getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "Your queue has popped!";
-        const desc = "You have 10 minutes to check in to this scrim.\n\nChoosing to cancel or failing to check in on time will result in a 24 hour scrim ban.\nOnce all players have checked in, you will all be DMed lobby info.";
+        const desc = "You have 10 minutes to check in to this scrim.\n\n**Choosing to cancel, or failing to check in on time,** will result in a 12 hour scrim ban.\n\nOnce all players have checked in, you will all be DMed lobby info.";
 
         const fields: Array<IFieldOpts> = [];
         fields.push(await this.getFieldCurrentOptions(scrim));
