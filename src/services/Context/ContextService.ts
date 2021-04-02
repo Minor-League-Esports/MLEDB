@@ -17,14 +17,12 @@ const namespace = createNamespace("MLEDB");
 export class ContextService implements IContextService {
 
     async runInContext(func: CallableFunction): Promise<void> {
-
-        return new Promise( (resolve, reject) => {
-            const wrappedFunction = async (a: any) => {
-                console.log(a);
+        return new Promise((resolve, reject) => {
+            const wrappedFunction = async () => {
                 try {
                     const output = await func();
                     resolve(output);
-                } catch(e) {
+                } catch (e) {
                     reject(e);
                 }
             };
@@ -38,9 +36,9 @@ export class ContextService implements IContextService {
     }
 
     async get(name: string): Promise<any> {
-        try{
+        try {
             return await namespace.get(name);
-        }catch(e){
+        } catch (e) {
             return undefined;
         }
     }

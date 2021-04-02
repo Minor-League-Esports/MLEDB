@@ -25,9 +25,9 @@ export class TeamToCaptain extends BaseEntity{
     @Field(() => Number)
     id: number;
 
-    @Field(() => Player, {nullable: true})
-    @OneToOne({entity: () => Player, nullable: true})
-    player?: Player | undefined;
+    @Field(() => Player)
+    @OneToOne({entity: () => Player})
+    player: Player;
 
 
     @Field(() => Team)

@@ -167,11 +167,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, appointee);
                     }
                     else {
-                        await this.transactionService.clearOffer(appointee, offer.id);
-                        if (appointee.team.name !== offer.team) {
-                            await this.transactionService.signPlayer(appointee, team);
-                        }
-                        await this.fss.assignFranchiseStaff(team, appointee, position);
+                        await this.transactionService.acceptOffer(appointee, offer.id);
                         await this.dmSigneeAccepted(offer, appointee);
                         await this.dmPlayerUpdated(command, appointee);
                     }
@@ -270,8 +266,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, signee);
                     }
                     else {
-                        await this.transactionService.clearOffer(signee, offer.id);
-                        await this.transactionService.signPlayer(signee, team, slot);
+                        await this.transactionService.acceptOffer(signee, offer.id);
                         await this.dmSigneeAccepted(offer, signee);
                         await this.dmPlayerUpdated(command, signee);
                     }
