@@ -67,16 +67,15 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const playerDiscordId = args.changeSet?.originalEntity?.discordId;
         const oldTeamName = args.changeSet?.originalEntity?.team;
 
-        console.log(args.changeSet?.payload);
 
         if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
-            console.log("Yeet");
             // Team has changed
             const newTeamName = args.changeSet.payload.team;
             const newTeam = await this.teamService.getTeamByName(newTeamName, ["branding"]);
 
             // Unassign player from staff positions on their old team
-            const oldTeam = await this.teamService.getTeamByName(oldTeamName);
+            const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
+
             RequestContext.create(this.orm.em, async () => {
                 await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
             });
@@ -90,7 +89,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
 
 
         if (args?.changeSet?.payload?.league && args?.changeSet?.originalEntity?.league && args?.changeSet?.payload?.league !== args?.changeSet?.originalEntity?.league) {
-            console.log("Skeet");
             const oldLeague: League = args.changeSet?.originalEntity?.league;
 
             const oldLeagueEmoji = await this.brandingService.toLeagueEmoji(oldLeague);

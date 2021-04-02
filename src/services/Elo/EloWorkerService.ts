@@ -90,7 +90,7 @@ export class EloWorkerService implements IEloWorkerService {
                         }
                         try {
                             const user = await this.client.users.fetch(player.discordId);
-                            const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", `You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run \`${BotPrefixes.EMILIO}rankdown\``, this.leagueService.getLeagueDown(player.league));
+                            const embed = await this.discordEmbedService.getGenericEmbed("Rank down available", `You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run \`${BotPrefixes.EMILIO}rankdown\`. You are only eligible for 24 hours, after which you will be unable to rankdown unless notified again.`, this.leagueService.getLeagueDown(player.league));
                             await user.send(embed);
                             await this.markPlayerRankdownNotice(playerId);
                         } catch (e) {

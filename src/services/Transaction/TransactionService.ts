@@ -206,22 +206,28 @@ export class TransactionService implements ITransactionService {
         if (offer) {
             await this.clearOffer(player, offer.id);
 
-            const team = await this.teamService.getTeamByName(offer.team, ["players"]);
-            const errors = await this.verifyTransaction(offer, player, team, new Date(offer.timestamp));
+            const newTeam = await this.teamService.getTeamByName(offer.team, ["players", "franchiseManager"]);
+            const errors = await this.verifyTransaction(offer, player, newTeam, new Date(offer.timestamp));
             if (errors) {
                 offer.deniedReason = errors;
                 return offer;
             }
             else {
+                if(newTeam.name !== player.team.name) {
+                    // Player is moving to a new franchise, remove them from staff
+                    await this.fss.removePlayerFromFranchiseStaff(player, player.team);
+                }
                 if (offer.position) {
-                    await this.fss.assignFranchiseStaff(team, player, offer.position);
-                    await this.signPlayer(player, team);
+                    await this.signPlayer(player, newTeam);
+                    await this.fss.assignFranchiseStaff(newTeam, player, offer.position);
                 }
                 else {
-                    await this.signPlayer(player, team, await this.discernRole(team, player));
+                    await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
                 }
                 return offer;
             }
+        } else {
+            throw new Error("Offer not found!");
         }
     }
 
