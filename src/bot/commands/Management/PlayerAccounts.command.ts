@@ -534,11 +534,210 @@ export abstract class PlayerAccountsCommand {
         });
     }
 
-    /*async reportWithReplayAttachment(command: CommandMessage, embed: MessageEmbed, embedMessage: Message): Promise<PlayerAccountInput> {
-          return new Promise<PlayerAccountInput>(async (resolve:Function) => {
-              
-          });
-      }*/
+    async reportWithReplayAttachment(command: CommandMessage, embed: MessageEmbed, embedMessage: Message, collector: MultiMessageCollectorHelper): Promise<PlayerAccountInput> {
+        return new Promise<PlayerAccountInput>(async (resolve) => {
+            const author = await this.playerService.getPlayerByDiscordId(
+                command.author.id
+            );
+            let uploadResult: ReplayFileUploadDatas;
+            const directory =
+                process.env.NODE_ENV === "production" ? "prod" : "dev";
+            const attachment: MessageAttachment = command.attachments.array()[0];
+            const isReplay = attachment.name?.endsWith(".replay");
+            if (!isReplay) {
+                if (command.deletable) {
+                    await command.delete();
+                }
+                await embedMessage.edit(
+                    embed.setDescription(
+                        "That does not appear to be a valid replay file."
+                    )
+                );
+                return [CollectorHelperExitStatus.FAIL];
+            }
+            if (attachment && attachment.name) {
+                await command.react("✅");
+                uploadResult = await this.replayFileService.uploadReplayFile(
+                    attachment.url,
+                    directory,
+                    attachment.name,
+                    attachment.size
+                );
+                if (command.deletable) {
+                    await command.delete();
+                }
+
+                // Here
+                if (uploadResult) {
+                    let results: any;
+                    try {
+                        results = await this.ballchasingService.getReplayStats(
+                            uploadResult.ballchasing.id
+                        );
+                    } catch (e) {
+                        embed.setTitle("Invalid Replay");
+                        embed.setDescription(
+                            "Please run this command with another replay."
+                        );
+                        await embedMessage.edit(embed);
+                        await this.dls.reportException(
+                            e,
+                            "Failed to get replay stats for adding an account."
+                        );
+                        throw new Error(e);
+                    }
+                    if (
+                        results &&
+                        results.hasOwnProperty("blue") &&
+                        results.hasOwnProperty("orange")
+                    ) {
+                        const players: any[] = [];
+                        // Trusting the api quite a bit here...
+                        players.push(...results.blue.players);
+                        players.push(...results.orange.players);
+                        embed.setDescription(
+                            "I found these players in that replay, please respond with the number next to your name, or cancel if none of these are correct."
+                        );
+                        players.forEach((player: any, i: number) =>
+                            embed.addField(player.name ?? "Unknown Account", `**${i}**`)
+                        );
+                        collector.add(
+                            async (
+                                message: Message
+                            ): Promise<CollectorHelperFunctionOutput> => {
+                                if (message.content.match(/^[\d]+$/)) {
+                                    const index = Number.parseInt(message.content);
+                                    if (message.deletable) {
+                                        await message.delete();
+                                    }
+                                    if (players.length <= index) {
+                                        return [
+                                            CollectorHelperExitStatus.WAIT,
+                                            "That number doesn't seem to be on the list, please try again",
+                                        ];
+                                    } else {
+                                        const player = players[index];
+                                        if (player.name === undefined) {
+                                            return [
+                                                CollectorHelperExitStatus.FAIL,
+                                                "You cannot select an account that does not have a valid name.",
+                                            ];
+                                        }
+                                        if (player.fov < 110) {
+                                            embed.setFooter(
+                                                "You should consider turning up your FOV..."
+                                            );
+                                        } else if (player.car_name !== "Breakout") {
+                                            embed.setFooter(
+                                                "You should consider trying the Breakout! Pandas will draft you right away!"
+                                            );
+                                        } else if (results.team_size === "4") {
+                                            embed.setFooter("Imagine playing chaos...");
+                                        }
+
+                                        const playerAccount = new PlayerAccountInput();
+                                        const platform = this.platformService.resolvePlatform(
+                                            player.id.platform
+                                        );
+                                        const baseTrackerLink =
+                                            "https://rocketleague.tracker.network/rocket-league/profile/";
+                                        playerAccount.platform = platform;
+                                        playerAccount.player = author.id;
+
+                                        switch (platform) {
+                                            case Platform.EPIC: {
+                                                playerAccount.tracker = `[${baseTrackerLink}epic/${player.name}](${baseTrackerLink}epic/${player.name})`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.STEAM: {
+                                                playerAccount.tracker = `[${baseTrackerLink}steam/${player.name}](${baseTrackerLink}steam/${player.name})`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.PS4: {
+                                                playerAccount.tracker = `[${baseTrackerLink}psn/${player.name}](${baseTrackerLink}psn/${player.name})`;
+                                                playerAccount.platformId = player.id.id;
+                                                break;
+                                            }
+                                            case Platform.XBOX: {
+                                                playerAccount.tracker = `[${baseTrackerLink}xbl/${player.name}](${baseTrackerLink}xbl/${player.name})`;
+                                                playerAccount.platformId = player.name;
+                                                break;
+                                            }
+                                            default: {
+                                                //Should not happen
+                                                await this.dls.warn(
+                                                    results,
+                                                    "Error reporting an account"
+                                                );
+                                                await embedMessage.edit(
+                                                    embed.setDescription(
+                                                        "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
+                                                    )
+                                                );
+                                                return [CollectorHelperExitStatus.DIE];
+                                            }
+                                        }
+                                        resolve(playerAccount);
+                                        return [CollectorHelperExitStatus.SUCCESS];
+                                    }
+                                } else {
+                                    return [
+                                        CollectorHelperExitStatus.WAIT,
+                                        "I'm sorry, I couldn't understand that, please try again.",
+                                    ];
+                                }
+                            }
+                        );
+                        await embedMessage.edit(embed);
+                        // Clear this 'finally'
+                        collector.finally(async () => { });
+                        // Go around again.
+                        await collector.start();
+                    } else {
+                        await this.dls.warn(results, "Error reporting an account");
+                        await embedMessage.edit(
+                            embed.setDescription(
+                                "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
+                            )
+                        );
+                        return [CollectorHelperExitStatus.DIE];
+                    }
+                } else {
+                    await this.dls.warn(
+                        "No uploaded result",
+                        "Error reporting an account"
+                    );
+                    await embedMessage.edit(
+                        embed.setDescription(
+                            "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
+                        )
+                    );
+                    return [CollectorHelperExitStatus.DIE];
+                }
+
+                if (uploadResult.ballchasing.location) {
+                    await embedMessage.edit(
+                        embed.setDescription(
+                            "Thank you, please wait while I process this replay."
+                        )
+                    );
+                    return [CollectorHelperExitStatus.SUCCESS];
+                } else {
+                    await embedMessage.edit(
+                        embed.setDescription(
+                            "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
+                        )
+                    );
+                    return [CollectorHelperExitStatus.DIE];
+                }
+            }
+
+
+
+        });
+    }
 
     async confirmAccount(
         command: CommandMessage,
@@ -719,8 +918,15 @@ Please be sure you are the sole owner of this account before adding it. If you a
         const collector = new MultiMessageCollectorHelper(command);
 
         if (command.attachments.size) {
-            // Replay
-            console.log("replay");
+            embedMessage = await command.reply(embed);
+            account = await this.reportWithReplayAttachment(command, embed, embedMessage, collector);
+            await this.confirmAccount(
+                command,
+                embed,
+                embedMessage,
+                account,
+                collector
+            );
             return;
         }
 
@@ -736,6 +942,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
             );
             return;
         }
+
         embed
             .setDescription("Are you reporting with a `tracker` or a `replay`?")
             .addField("Tracker", Unicode.NUM_ONE, true)
