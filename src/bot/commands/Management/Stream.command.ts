@@ -20,6 +20,7 @@ import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/Disc
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -114,8 +115,10 @@ export abstract class StreamCommand {
             await this.dhs.safeDm(command.author, claimedEmbedForDMs);
 
             // Edit original embed to mark it as claimed
-            if (streamEvent.series.stream_event_message_id) {
-                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+            if (series.stream_event_message_id) {
+                const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+                const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+                const msg = await matchTimesChannel.messages.fetch(series.stream_event_message_id);
                 await msg.react(Unicode.MICROPHONE);
                 await msg.edit(claimedEmbedForMatchTimes);
             } else {
@@ -203,7 +206,7 @@ export abstract class StreamCommand {
             await this.streamEventService.deleteStreamEvent(streamEvent.id);
             
             // Get necessary embeds
-            const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(streamEvent.series);
+            const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(series);
             const unclaimedEmbedForDMs = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.STREAMER_DMS);
             const unclaimedEmbedForScheduling = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
 
@@ -211,8 +214,10 @@ export abstract class StreamCommand {
             await this.dhs.safeDm(command.author, unclaimedEmbedForDMs);
 
             // Edit original embed to mark it as not claimed
-            if (streamEvent.series.stream_event_message_id) {
-                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+            if (series.stream_event_message_id) {
+                const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+                const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+                const msg = await matchTimesChannel.messages.fetch(series.stream_event_message_id);
                 await msg.reactions.removeAll();
                 await msg.edit(availableEmbed);
             } else {

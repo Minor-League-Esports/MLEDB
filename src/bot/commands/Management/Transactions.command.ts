@@ -16,7 +16,7 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import { RateLimitGuard } from "../../guards/RateLimitGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
-import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {MikroORM} from "@mikro-orm/core";
 import {IContextService} from "../../../services/Context/ContextService";
 
 
@@ -167,11 +167,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, appointee);
                     }
                     else {
-                        await this.transactionService.clearOffer(appointee, offer.id);
-                        if (appointee.team.name !== offer.team) {
-                            await this.transactionService.signPlayer(appointee, team);
-                        }
-                        await this.fss.assignFranchiseStaff(team, appointee, position);
+                        await this.transactionService.acceptOffer(appointee, offer.id);
                         await this.dmSigneeAccepted(offer, appointee);
                         await this.dmPlayerUpdated(command, appointee);
                     }
@@ -270,8 +266,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, signee);
                     }
                     else {
-                        await this.transactionService.clearOffer(signee, offer.id);
-                        await this.transactionService.signPlayer(signee, team, slot);
+                        await this.transactionService.acceptOffer(signee, offer.id);
                         await this.dmSigneeAccepted(offer, signee);
                         await this.dmPlayerUpdated(command, signee);
                     }
@@ -895,7 +890,7 @@ export abstract class TransactionsCommand {
                     },
                     {
                         name: "Salary",
-                        text: player.salary.toPrecision(1),
+                        text: player.salary.toFixed(1),
                         inline: true
                     },
                     {

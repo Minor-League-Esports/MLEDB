@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
@@ -26,6 +26,7 @@ import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelp
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
 import {Player} from "../../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
+import {Emojis} from "../../../models/db/Enums/Emojis";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -37,6 +38,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
+    @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     @Command("q")
     @Guard(
@@ -57,6 +59,9 @@ export abstract class StartScrimCommand {
         if (command.deletable) {
             await command.delete();
         }
+        else {
+            await command.react(Emojis.LOADING);
+        }
 
         let player: Player;
         try {
@@ -64,6 +69,10 @@ export abstract class StartScrimCommand {
         }
         catch (e) {
             await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#435916842343727106> and wait for your application to be processed."));
+
+            if (this.discordClient.user) {
+                await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+            }
             return;
         }
         let scrim = await this.sms.getScrimBySnowflake(player.discordId);
@@ -90,6 +99,10 @@ export abstract class StartScrimCommand {
                     league: scrim.league,
                     fields: [await this.ses.getFieldCurrentOptions(scrim)]
                 }));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
         } else {
@@ -102,6 +115,10 @@ export abstract class StartScrimCommand {
                         `Rocket League is more fun with accounts. Please report your accounts using \`${BotPrefixes.EMILIO}addaccount\`.`,
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
@@ -113,27 +130,27 @@ export abstract class StartScrimCommand {
                         "Scrims have been toggled off by the developers, please try again later.",
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
             // Check if player is queue banned
-            if (await this.sms.isScrimBanned(player.discordId)) {
-                const length = await this.sms.getScrimBan(player.discordId) - new Date().getTime();
-                const [hours, minutes] = [
-                    length / 1000 / 60 / 60,
-                    length / 1000 / 60
-                ];
-                const [roundHours, roundMinutes] = [
-                    Math.floor(hours),
-                    Math.floor(minutes) - Math.floor(hours) * 60
-                ];
-                const timeString = `${roundHours > 0 ? `${roundHours} hours, ` : ""}${roundMinutes > 0 ? `${roundMinutes} minutes` : "1 minute"}`;
+            if (await this.sms.isQueueBanned(player.discordId)) {
+                const reason = await this.sms.getQueueBanReason(player.discordId);
+                const expirationDate = await this.sms.getQueueBanExpirationDate(player.discordId);
                 await this.dhs.safeDm(command.author,
                     await this.des.getGenericEmbed(
                         "You are currently banned from joining queues.",
-                        `Your ban will last another ${timeString}.`,
+                        `\`Reason :\` ${reason}\n\`Expires:\` ${expirationDate?.toLocaleString() + " UTC" ?? "*date not found*"}.`,
                         player.league
                     ));
+
+                if (this.discordClient.user) {
+                    await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
+                }
                 return;
             }
 
