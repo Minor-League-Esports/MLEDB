@@ -40,7 +40,7 @@ export interface IScrimEmbedService {
 
     prepMessageQueuingConfirmPings(message: Message): Promise<void>;
 
-    getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts>
+    getFieldCurrentOptions(scrim: ScrimInternal, withLink?: boolean): Promise<IFieldOpts>
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -115,7 +115,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         fields.push(await this.getFieldScrimType());
 
         // Three fields in a row
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         fields.push(await this.getFieldPleaseNoteDms());
 
         if (scrim.authorCanHost) {
@@ -264,8 +264,10 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         };
     }
 
-    async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
-        const url = ((await this.sis.getQueueMessage(scrim))?.url);
+    async getFieldCurrentOptions(scrim: ScrimInternal, withLink = true): Promise<IFieldOpts> {
+        const url = withLink
+            ? ((await this.sis.getQueueMessage(scrim))?.url)
+            : undefined;
         const title = "Current Settings";
         // Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
         // AsOf 3-28 Cannot not exist as deleting message cancels scrim.
@@ -443,7 +445,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
             fields.push(await this.getFieldPendingTeamOrange(scrim));
         }
 
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         
         return {
             title: title,
@@ -457,7 +459,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         const desc = "You have 10 minutes to check in to this scrim.\n\n**Choosing to cancel, or failing to check in on time,** will result in a 12 hour scrim ban.\n\nOnce all players have checked in, you will all be DMed lobby info.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -472,7 +474,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         const desc = "You will receive lobby information once all players have checked in.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -487,7 +489,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         const desc = "You will be unable to requeue for 24 hours.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -502,7 +504,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         const desc = "You will be unable to requeue for 24 hours.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -549,7 +551,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
             fields.push(await this.getFieldPendingTeamOrange(scrim));
         }
 
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         fields.push({
             name: "Lobby Information",
             text: `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**\n\`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`,
