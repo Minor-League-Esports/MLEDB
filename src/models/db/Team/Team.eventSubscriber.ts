@@ -23,10 +23,10 @@ export class TeamSubscriber implements EventSubscriber<Team> {
             console.log("No changeset or payload found, skipping afterUpdate.");
             return;
         }
-        const originalTeam = args.changeSet.originalEntity;
+        const originalTeam = args.changeSet?.originalEntity;
         const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {
-            if (originalTeam?.[property] !== newTeam[property]) {
+            if (originalTeam?.[property] !== newTeam[property] && originalTeam?.hasOwnProperty(property) && newTeam.hasOwnProperty(property)) {
                 const newStaff = newTeam?.[property];
                 const oldStaff = originalTeam?.[property];
                 // If there is a change
