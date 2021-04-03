@@ -250,19 +250,23 @@ export abstract class StartScrimCommand {
         const expectedScrimNum = await this.sis.getNumReplays(scrim);
         await new MultiMessageCollectorHelper(replayMessage)
             .add(async (message: CommandMessage): Promise<CollectorHelperFunctionOutput> => {
+                if (message.content === "cancel") {
+                    return [CollectorHelperExitStatus.DIE];
+                }
                 if (message.content === "continue") {
-                    const number = uploadDataPromises.length;
-                    await this.sis.setExpectedReplayCount(scrim, number);
+                    // set the number of games, and verify it based on ScrimType
+                    const count = uploadDataPromises.length;
+                    await this.sis.setExpectedReplayCount(scrim, count);
                     switch (scrim.scrimType) {
                         case ScrimType.ROUND_ROBIN:
-                            if (number !== scrim.numGames) {
-                                scrim.resetReplaysReason = `Your scrim requires ${number} replays.\nPlease run the \`!qr\` command again.`;
+                            if (count !== scrim.numGames) {
+                                scrim.resetReplaysReason = `Your scrim requires ${count} replays.\nPlease run the \`!qr\` command again.`;
                                 return [CollectorHelperExitStatus.DIE];
                             }
                             break;
                         case ScrimType.BEST_OF:
-                            if (number < Math.ceil(scrim.numGames / 2) || number > scrim.numGames) {
-                                scrim.resetReplaysReason = `${number} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
+                            if (count < Math.ceil(scrim.numGames / 2) || count > scrim.numGames) {
+                                scrim.resetReplaysReason = `${count} is not from ${Math.ceil(scrim.numGames / 2)} to ${scrim.numGames}.\nPlease run the \`!qr\` command again.`;
                                 return [CollectorHelperExitStatus.DIE];
                             }
                             break;
@@ -271,7 +275,7 @@ export abstract class StartScrimCommand {
                     await author.send(
                         await this.des.getGenericEmbed(
                             "Please wait.",
-                            "I am now attempting to send the replays to Ballchasing and generate series data. This may take some time.",
+                            "I am now attempting to send the replays to Ballchasing and generate series data. This may take some time.\n\n**Fun Fact:** This step is much faster if you use Bakkesmod with Ballchasing auto-upload! You can even set your uploads to private by default, and it won't bother me at all.\n[See here for more details.](https://ballchasing.com/doc/faq#upload)",
                             scrim.league
                         )
                     );
@@ -287,6 +291,7 @@ export abstract class StartScrimCommand {
                             await this.sis.setResetReplaysReason(scrim, "An error occurred while attempting to download your replays.");
                         });
 
+                    // If something went wrong with the promises, kill the collection
                     if (!uploadDatas) {
                         return [CollectorHelperExitStatus.DIE];
                     }
