@@ -42,9 +42,15 @@ class DoneScrimState {
                 await this.dls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
             });
 
+            // If the scrim is hosted, we need to add the host to the mailing list
+            const toSend = [...scrim.playerDiscordIds];
+            if (scrim.isHostedByAuthor) {
+                toSend.push(scrim.hostDiscordId);
+            }
+
             if (scrim.cancelReason) {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    const user = await this.discordClient.users.fetch(playerDiscordId);
+                for (const discordId of toSend) {
+                    const user = await this.discordClient.users.fetch(discordId);
                     const embed = await this.des.getGenericEmbed(
                         "Scrim cancelled.",
                         scrim.cancelReason,
@@ -54,8 +60,8 @@ class DoneScrimState {
                 }
             }
             else {
-                for (const playerDiscordId of scrim.playerDiscordIds) {
-                    (await this.discordClient.users.fetch(playerDiscordId))
+                for (const discordId of toSend) {
+                    (await this.discordClient.users.fetch(discordId))
                         ?.send(await this.des.getEmbed(await this.ses.getOptsQueuingWithTitle(scrim, "Scrim completed.")));
                 }
             }
