@@ -944,7 +944,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
         }
 
         embed
-            .setDescription("Are you reporting with a `tracker` or a `replay`?")
+            .setDescription("Are you reporting with a `tracker` or a `replay`? If you are submitting an epic account, you must submit a ranked replay that you played the full duration of.")
             .addField("Tracker", Unicode.NUM_ONE, true)
             .addField("Replay", Unicode.NUM_TWO, true);
 

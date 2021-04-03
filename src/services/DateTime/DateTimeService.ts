@@ -13,6 +13,8 @@ export class DateTimeService implements IDateTimeService {
         const prevMonday = new Date();
         if(input.getDay() == 0){
             prevMonday.setDate(input.getDate() - 7);
+        } else if (input.getDay() == 1) {
+            prevMonday.setDate(input.getDate() - 7);
         }
         else{
             prevMonday.setDate(input.getDate() - (day-1));

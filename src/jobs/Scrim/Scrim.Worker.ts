@@ -11,10 +11,12 @@ import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../services/DiscordHelper/DiscordHelperService";
 import {Client} from "@typeit/discord";
+import {IScrimManagerService} from "../../services/Scrim/ScrimManagerService";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -34,12 +36,17 @@ class ScrimWorker extends BaseWorker {
             await this.orm.connect();
         }
 
+        scrim.jobId = job.id;
+        await this.sis.setState(scrim, job.name as ScrimState);
+        await this.sis.setLogTitle(scrim, await this.logTitle(job));
+
+        await this.sms.saveScrimToRedis(scrim);
+
         const jobHandler = await this.sss.getJobHandler(scrim);
         if (!jobHandler) {
             throw new Error(`${job.name} Scrim state not found`);
         }
 
-        await this.sis.setLogTitle(scrim, await this.logTitle(job));
         return await jobHandler.bind(this.sss)(scrim);
     }
 

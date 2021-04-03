@@ -864,7 +864,7 @@ TYPE    : ${scrim.scrimType}`;
 
     generateLobbyInfo = async (scrim: ScrimInternal): Promise<boolean> => {
         scrim.lobbyName = "mle";
-        scrim.lobbyPass = this.pGen.get(await this.scrimManagerService.getScrimCount());
+        scrim.lobbyPass = this.pGen.get(scrim.id);
         return true;
     }
 

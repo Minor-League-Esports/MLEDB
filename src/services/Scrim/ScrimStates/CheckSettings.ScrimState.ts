@@ -13,6 +13,9 @@ import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedServic
 import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
 import {IChannelMapService} from "../../ChannelMap/ChannelMapService";
 import {IScrimChannelService} from "../ScrimChannelService";
+import {League} from "../../../models/db/Enums/League";
+import {Message} from "discord.js";
+import {IScrimRoleService} from "../ScrimRoleService";
 
 class CheckSettingsScrimState {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
@@ -26,6 +29,7 @@ class CheckSettingsScrimState {
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.ScrimCollectorService) scs: IScrimCollectorService;
     @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
+    @lazyInject(TYPES.ScrimRoleService) srs: IScrimRoleService;
     
     checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         // Send the settings message if we haven't already.
@@ -96,6 +100,25 @@ class CheckSettingsScrimState {
                     await this.playerService.getPlayerByDiscordId(scrim.authorDiscordId)
                 );
             }
+
+            // Send the queue message so we can link it to the creator
+            // It gets linked automatically in getOptsSetupComplete if it exists
+
+            // If we can find a scrim role, we want to ping it
+            // Otherwise just send a regular ol' embed
+            let queueMessage: Message;
+            const role = await this.srs.getScrimRole(scrim);
+            if (role) {
+                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
+                    .send(`${role}`, await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            }
+            else {
+                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
+                    .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            }
+
+            await this.sis.setQueueMessage(scrim, queueMessage);
+            this.ses.prepMessageQueuing(scrim, queueMessage);
 
             // Don't send a new DM, just edit the one we've been using
             (await this.sis.getSetupMessage(scrim))

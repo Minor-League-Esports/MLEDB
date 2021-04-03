@@ -15,6 +15,7 @@ import {ILeagueService} from "../../../services/League/LeagueService";
 import {IEloService} from "../../../services/Elo/EloService";
 import {League} from "../../../models/db/Enums/League";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IEloWorkerService} from "../../../services/Elo/EloWorkerService";
 
 
 export abstract class FranchiseCommand {
@@ -24,6 +25,7 @@ export abstract class FranchiseCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
+    @lazyInject(TYPES.EloWorkerService) ews: IEloWorkerService;
 
     @Command("rankdown")
     @Guard(
@@ -41,8 +43,9 @@ export abstract class FranchiseCommand {
     async rankdown(command: CommandMessage): Promise<void> {
         const playerDiscordId = command.author.id;
         const player = await this.playerService.getPlayerByDiscordId(playerDiscordId);
-        const {min} = await this.eloDbService.getMinMaxEloDataForPlayer(player.id);
-        if (min.elo > 1300 || player.league === League.FOUNDATION) {
+        const playerHasNotice = await this.ews.checkPlayerRankdownNotice(player.id);
+
+        if (player.league === League.FOUNDATION || !playerHasNotice) {
             await command.reply(await this.embedService.getGenericEmbed("You are not eligible for a rank down", "You may only rank down if you have received a notification from me that you are eligible"));
             return;
         }
@@ -51,6 +54,7 @@ export abstract class FranchiseCommand {
         collector.add(async (message: Message) => {
             if (message.content === confirmationText) {
                 await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
+                await this.ews.clearPlayerRankdownNotice(player.id);
                 return [CollectorHelperExitStatus.SUCCESS];
             } else {
                 return [CollectorHelperExitStatus.FAIL, `Please respond \`${confirmationText}\` to accept.`];
@@ -64,6 +68,7 @@ ${Unicode.WARNING} ***You will be ranked down immediately, and will be unable to
 If you would like to continue with your rank down, please respond:
 \`\`\`${confirmationText}\`\`\``));
         collector.start();
+
 
     }
 
