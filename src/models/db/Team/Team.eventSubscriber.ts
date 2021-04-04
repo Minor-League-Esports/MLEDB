@@ -18,25 +18,28 @@ export class TeamSubscriber implements EventSubscriber<Team> {
 
     async afterUpdate(args: EventArgs<Team>): Promise<void> {
         const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
+        if(!args.changeSet || !args.changeSet.payload) {
+            // We know that there are no changes here, so we don't need to care
+            console.log("No changeset or payload found, skipping afterUpdate.");
+            return;
+        }
+        const originalTeam = args.changeSet.originalEntity;
+        const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {
-            if (args.changeSet?.payload.hasOwnProperty(property) && args.changeSet?.originalEntity?.hasOwnProperty(property) && args.changeSet?.payload[property] !== args.changeSet?.payload[property]) {
-                const newStaff = args.changeSet?.payload?.[property];
-                const oldStaff = args.changeSet?.originalEntity?.[property];
-
+            if (originalTeam?.[property] !== newTeam[property]) {
+                const newStaff = newTeam?.[property];
+                const oldStaff = originalTeam?.[property];
                 // If there is a change
                 if (newStaff !== oldStaff) {
-                    if (newStaff && oldStaff) {
-                        // trying to assign a staff position when its already occupied
-                    } else if (newStaff && !oldStaff) {
+                    if (newStaff) {
                         // new staff position filled
-                        const newFm = await this.playerService.getPlayerById(args.changeSet.payload?.[property] as number);
+                        const newFm = await this.playerService.getPlayerById(newStaff);
                         await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
-                    } else if (!newStaff && oldStaff) {
+                    }
+                    if (oldStaff) {
                         // staff position unoccupied -> somebody stepped down
-                        const oldFm = await this.playerService.getPlayerById(args.changeSet?.originalEntity?.[property] as number);
+                        const oldFm = await this.playerService.getPlayerById(oldStaff);
                         await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
-                    } else { // both undefined/null
-                        // staff position was unoccupied, and is still unoccupied
                     }
                 }
             }

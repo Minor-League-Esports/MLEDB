@@ -16,6 +16,7 @@ import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
+import {Moment} from "moment-timezone";
 
 export interface IScrimManagerService {
     /**
@@ -71,28 +72,65 @@ export interface IScrimManagerService {
     setScrimToggle(): Promise<number>;
 
     /**
+     * Get whether new scrims can be created.
+     */
+    getBestOfToggle(): Promise<number>;
+
+    /**
+     * Toggle whether new scrims can be created.
+     */
+    setBestOfToggle(): Promise<number>;
+
+    /**
+     * Reset the multiplier to 1.
+     */
+    clearScrimPointsMultiplier(): Promise<number>;
+
+    /**
+     * Set the multiplier to the provided number.
+     */
+    setScrimPointsMultiplier(mult: number, moment: Moment): Promise<number>;
+
+    /**
+     * Get the current scrim points multiplier. Defaults to 1 if nothing is set.
+     */
+    getScrimPointsMultiplier(): Promise<number>;
+
+    /**
      * Toggle whether new scrims can be created.
      */
     getScrimToggle(): Promise<number>;
 
-    isScrimBanned(playerId: Snowflake): Promise<boolean>;
+    isQueueBanned(playerId: Snowflake): Promise<boolean>;
 
-    getScrimBan(playerId: Snowflake): Promise<number>;
-
-    delScrimBan(playerId: Snowflake): Promise<boolean>;
+    delQueueBan(playerId: Snowflake): Promise<boolean>;
 
     /**
      * Ban someone from creating a new scrim for the provided length of time (in ms).
-     * Defaults to 24 hours.
      */
-    setScrimBan(playerId: Snowflake, length?: number): Promise<boolean>;
+    setQueueBanAndInc(playerId: Snowflake, scrimBanOpts: IScrimBanOpts): Promise<boolean>;
+
+    getQueueBanCount(playerId: Snowflake): Promise<number>;
+
+    /**
+     * If no count is provided, increment the current ban count.
+     */
+    setQueueBanCount(playerId: Snowflake, count?: number): Promise<number>;
+
+    getQueueBanReason(playerId: Snowflake): Promise<string | null>;
+
+    /**
+     * Return the default length of a queue ban, in seconds.
+     */
+    getQueueBanDefaultLength(playerId: Snowflake): Promise<number>;
+
+    getQueueBanExpirationDate(playerId: Snowflake): Promise<Date | null>;
+
+    wipeAllQueueBans(): Promise<void>;
 }
 
 @injectable()
 export class ScrimManagerService implements IScrimManagerService {
-    toggleScrimCreation(): Promise<boolean> {
-        throw new Error("Method not implemented.");
-    }
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
@@ -184,7 +222,7 @@ export class ScrimManagerService implements IScrimManagerService {
             mode: scrim.mode,
             author: author.id,
             type: scrim.scrimType,
-            baseScrimPoints: scrim.baseScrimPoints,
+            baseScrimPoints: scrim.baseScrimPoints * await this.getScrimPointsMultiplier(),
             host: host.id
         });
 
@@ -263,39 +301,100 @@ export class ScrimManagerService implements IScrimManagerService {
         return await this.getScrimToggle();
     }
 
-    isScrimBanned = async (playerId: Snowflake): Promise<boolean> => {
-        const timestamp = await this.redis.get(`scrimBan:${playerId}`);
-        if (timestamp) {
-            if (Number(timestamp) > new Date().getTime()) {
-                return true;
-            }
-            else {
-                return await this.delScrimBan(playerId);
-            }
-        }
-        else {
-            return false;
-        }
+    getBestOfToggle = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimToggleBestOf") || 1);
     }
 
-    getScrimBan = async (playerId: Snowflake): Promise<number> => {
-        const timestamp = await this.redis.get(`scrimBan:${playerId}`);
-        if (timestamp) {
-            return Number(timestamp);
-        }
-        else {
-            return 0;
-        }
+    setBestOfToggle = async (): Promise<number> => {
+        const num = await this.getBestOfToggle();
+        await this.redis.set("scrimToggleBestOf", num ? 0 : 1);
+        return await this.getBestOfToggle();
+    }
+    
+    isQueueBanned = async (playerId: Snowflake): Promise<boolean> => {
+        return Boolean(await this.redis.get(`scrimBan:${playerId}`));
     }
 
-    delScrimBan = async (playerId: Snowflake): Promise<boolean> => {
+    delQueueBan = async (playerId: Snowflake): Promise<boolean> => {
         await this.redis.del(`scrimBan:${playerId}`);
         return true;
     }
 
-    setScrimBan = async (playerId: Snowflake, length: number = 1000 * 60 * 60 * 24): Promise<boolean> => {
-        await this.redis.set(`scrimBan:${playerId}`, new Date().getTime() + length); // 24 hours
+    setQueueBanAndInc = async (playerId: Snowflake, opts: IScrimBanOpts): Promise<boolean> => {
+        await this.redis.set(`scrimBan:${playerId}`, opts.reason, "ex", opts.length);
+        await this.setQueueBanCount(playerId);
         return true;
+    }
+
+    clearScrimPointsMultiplier = async (): Promise<number> => {
+        await this.redis.del("scrimPointsMultiplier");
+        return this.getScrimPointsMultiplier();
+    }
+
+    setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
+        await this.redis.set("scrimPointsMultiplier", mult, "ex", moment.unix());
+        return this.getScrimPointsMultiplier();
+    }
+
+    getScrimPointsMultiplier = async (): Promise<number> => {
+        return Number(await this.redis.get("scrimPointsMultiplier") ?? 1);
+    }
+
+    getQueueBanCount = async (playerId: Snowflake): Promise<number> => {
+        const count = await this.redis.get(`scrimBanCount:${playerId}`);
+        return Number(count ?? 0);
+    }
+
+    setQueueBanCount = async (playerId: Snowflake, count?: number): Promise<number> => {
+        if (count === undefined) {
+            const current = await this.getQueueBanCount(playerId);
+            count = current + 1;
+        }
+        await this.redis.set(`scrimBanCount:${playerId}`, count);
+        return this.getQueueBanCount(playerId);
+    }
+
+    getQueueBanReason = async (playerId: Snowflake): Promise<string | null> => {
+        return this.redis.get(`scrimBan:${playerId}`);
+    }
+
+    getQueueBanDefaultLength = async (playerId: Snowflake): Promise<number> => {
+        const length = 60 * 60 * 12;
+        const count = await this.getQueueBanCount(playerId);
+        return (2 * count) * length;
+    }
+
+    getQueueBanExpirationDate = async (playerId: Snowflake): Promise<Date | null> => {
+        const ttl = await this.redis.ttl(`scrimBan:${playerId}`);
+        switch (ttl) {
+            // no key found
+            case -1:
+                return null;
+            
+            // key found, no expiration
+            case -2:
+                return new Date();
+            
+            // key found, expiration found
+            default:
+                return new Date(new Date().getTime() + (ttl * 1000));
+        }
+    }
+
+    wipeAllQueueBans = async (): Promise<void> => {
+        return new Promise((resolve) => {
+            const stream = this.redis.scanStream({match: "scrimBan:*"});
+            stream.on("data", async (keys) => {
+                if (keys.length) {
+                    for (const key of keys) {
+                        await this.redis.del(key);
+                    }
+                }
+            });
+            stream.on("end", () => {
+                resolve();
+            });
+        });
     }
 
     /**
@@ -325,4 +424,12 @@ export class ScrimManagerService implements IScrimManagerService {
     private getSettingsKey = (snowflake: Snowflake): string => {
         return `scrimSettings:${snowflake}`;
     }
+}
+
+export interface IScrimBanOpts {
+    /**
+     * In seconds
+     */
+    length: number;
+    reason: string;
 }

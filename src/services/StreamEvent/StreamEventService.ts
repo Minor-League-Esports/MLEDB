@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {StreamEvent} from "../../models/db/StreamEvent/StreamEvent.type";
-import {StreamEventInput, StreamEventQuery} from "../../models/db/StreamEvent/StreamEvent.inputs";
+import {StreamEventInput} from "../../models/db/StreamEvent/StreamEvent.inputs";
 
 
 export interface IStreamEventService {
@@ -14,9 +14,9 @@ export interface IStreamEventService {
 
     createStreamEvent(data: StreamEventInput): Promise<StreamEvent>;
 
-    updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent>;
-
     createStreamEvent(data: EntityData<StreamEvent>): Promise<StreamEvent>;
+
+    updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent>;
 
     deleteStreamEvent(id: number): Promise<StreamEvent | null>;
 }

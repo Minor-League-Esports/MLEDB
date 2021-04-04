@@ -29,7 +29,7 @@ export class StreamEvent extends BaseEntity{
 
     @OneToOne({nullable: true, entity: () => Series})
     @Field(() => Series, {nullable: true})
-    series: Series;
+    series?: Series;
 
     @Property()
     @Field(() => Date)

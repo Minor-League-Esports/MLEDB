@@ -6,31 +6,21 @@ import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
-import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
-import {Client, MessageEmbed, MessageReaction, TextChannel, User} from "discord.js";
+import {Client, TextChannel} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
-import { Colors, IBrandingService } from "../../../services/Branding/BrandingService";
-import { League } from "../../../models/db/Enums/League";
+import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
-import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import { ChannelMap } from "../../../models/db/ChannelMap/ChannelMap.type";
-import { ChannelType } from "../../../models/db/Enums/ChannelType";
-import { ChannelMapService, IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
+import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
-import { DiscordRole } from "../../../models/db/Enums/DiscordRole";
-import { StreamEvent } from "../../../models/db/StreamEvent/StreamEvent.type";
 import { IStreamEventService } from "../../../services/StreamEvent/StreamEventService";
 import { StreamType } from "../../../models/db/Enums/StreamType";
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import { Color } from "../../../models/db/Enums/Color";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
-
-const CONFIRMATION_TIMEOUT_SECONDS = 30;
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -53,8 +43,8 @@ export abstract class StreamCommand {
         documentation: {
             verboseDescription: "Claim a scheduled MLE match for your stream. Claiming a match immediately notifies the teams in the match that you are streaming it.",
             args: {
-                id: `The ID of the match you wish to stream, included in the match time embed sent in the match times channel`,
-                url: `The URL of your twitch stream, e.g. https://twitch.tv/mlesportsgg`
+                id: "The ID of the match you wish to stream, included in the match time embed sent in the match times channel",
+                url: "The URL of your twitch stream, e.g. https://twitch.tv/mlesportsgg"
             }
         }
     })
@@ -68,11 +58,11 @@ export abstract class StreamCommand {
 
         const {id, url} = command.args;
         if (!id) {
-            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id] [url]\`");
+            await this.dhs.safeDm(command.author, "`id` is missing. Please use format `!stream [id] [url]`");
             return;
         }
         if (!url) {
-            await this.dhs.safeDm(command.author, "\`url\` is missing. Please use format \`!stream [id] [url]\`");
+            await this.dhs.safeDm(command.author, "`url` is missing. Please use format `!stream [id] [url]`");
             return;
         }
 
@@ -80,7 +70,7 @@ export abstract class StreamCommand {
         try {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
-            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
+            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
             this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
@@ -125,8 +115,10 @@ export abstract class StreamCommand {
             await this.dhs.safeDm(command.author, claimedEmbedForDMs);
 
             // Edit original embed to mark it as claimed
-            if (streamEvent.series.stream_event_message_id) {
-                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+            if (series.stream_event_message_id) {
+                const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+                const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+                const msg = await matchTimesChannel.messages.fetch(series.stream_event_message_id);
                 await msg.react(Unicode.MICROPHONE);
                 await msg.edit(claimedEmbedForMatchTimes);
             } else {
@@ -162,7 +154,7 @@ export abstract class StreamCommand {
         documentation: {
             verboseDescription: "Un-claim a scheduled MLE match for your stream. Un-claiming a match will allow somebody else to claim it, and immediately notifies the teams in the match that you are no longer streaming it.",
             args: {
-                id: `The ID of a match you no longer wish to stream`
+                id: "The ID of a match you no longer wish to stream"
             }
         }
     })
@@ -176,7 +168,7 @@ export abstract class StreamCommand {
 
         const {id} = command.args;
         if (!id) {
-            await this.dhs.safeDm(command.author, "\`id\` is missing. Please use format \`!stream [id]\`");
+            await this.dhs.safeDm(command.author, "`id` is missing. Please use format `!stream [id]`");
             return;
         }
 
@@ -184,15 +176,15 @@ export abstract class StreamCommand {
         try {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
-            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`)
+            await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
             this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
-        let streamEvent = series.stream_event;
+        const streamEvent = series.stream_event;
         // Check that the unstreamer is the streamer so they can unstream it
         if (!streamEvent || streamEvent.discordId !== command.author.id) {
-            await this.dhs.safeDm(command.author, `You have not claimed this stream, therefore you cannot unstream it.`);
+            await this.dhs.safeDm(command.author, "You have not claimed this stream, therefore you cannot unstream it.");
             return;
         }
 
@@ -214,7 +206,7 @@ export abstract class StreamCommand {
             await this.streamEventService.deleteStreamEvent(streamEvent.id);
             
             // Get necessary embeds
-            const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(streamEvent.series);
+            const availableEmbed = await this.streamEventEmbedService.getStreamEventAvailableEmbed(series);
             const unclaimedEmbedForDMs = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.STREAMER_DMS);
             const unclaimedEmbedForScheduling = await this.streamEventEmbedService.getStreamEventUnclaimedEmbed(streamEvent, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
 
@@ -222,8 +214,10 @@ export abstract class StreamCommand {
             await this.dhs.safeDm(command.author, unclaimedEmbedForDMs);
 
             // Edit original embed to mark it as not claimed
-            if (streamEvent.series.stream_event_message_id) {
-                const msg = await command.channel.messages.fetch(streamEvent.series.stream_event_message_id);
+            if (series.stream_event_message_id) {
+                const matchTimesChannelId = await this.channelMapService.getChannelIdByType(ChannelType.MATCH_TIMES);
+                const matchTimesChannel = this.discordClient.channels.cache.get(matchTimesChannelId) as TextChannel;
+                const msg = await matchTimesChannel.messages.fetch(series.stream_event_message_id);
                 await msg.reactions.removeAll();
                 await msg.edit(availableEmbed);
             } else {

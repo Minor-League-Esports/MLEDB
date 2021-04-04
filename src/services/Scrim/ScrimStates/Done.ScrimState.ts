@@ -19,41 +19,53 @@ class DoneScrimState {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     done = async (scrim: ScrimInternal): Promise<void> => {
-        Promise.all([
-            this.sis.getSetupMessage(scrim),
-            this.sis.getQueueMessage(scrim),
-            this.sis.getPendingMessage(scrim),
-            this.sis.getReplayMessage(scrim),
-            this.sis.getReplayErrorMessage(scrim)
-        ]).then(messages => {
-            for (const m of messages) {
-                if (m?.deletable) {
-                    m.delete();
-                }
-            }
-        }).catch(async e => {
-            await this.dls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
-        });
-
-        if (scrim.cancelReason) {
-            for (const playerDiscordId of scrim.playerDiscordIds) {
-                const user = await this.discordClient.users.fetch(playerDiscordId);
-                const embed = await this.des.getGenericEmbed(
-                    "Scrim cancelled.",
-                    scrim.cancelReason,
-                    scrim.league
-                );
-                await this.dhs.safeDm(user, embed);
-            }
+        // Purge the scrim from redis before we try to clean up
+        // This way if there are any errors for some reason, we've at least killed the scrim entirely
+        const isPurged = await this.sms.purgeScrim(scrim);
+        if (!isPurged) {
+            await this.dls.reportException(new Error("Failed To Purge Scrim"), "Error while purging scrim");
         }
         else {
-            for (const playerDiscordId of scrim.playerDiscordIds) {
-                (await this.discordClient.users.fetch(playerDiscordId))
-                    ?.send(await this.des.getEmbed(await this.ses.getOptsQueuingWithTitle(scrim, "Scrim completed.")));
+            Promise.all([
+                this.sis.getSetupMessage(scrim),
+                this.sis.getQueueMessage(scrim),
+                this.sis.getPendingMessage(scrim),
+                this.sis.getReplayMessage(scrim),
+                this.sis.getReplayErrorMessage(scrim)
+            ]).then(messages => {
+                for (const m of messages) {
+                    if (m?.deletable) {
+                        m.delete();
+                    }
+                }
+            }).catch(async e => {
+                await this.dls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
+            });
+
+            // If the scrim is hosted, we need to add the host to the mailing list
+            const toSend = [...scrim.playerDiscordIds];
+            if (scrim.isHostedByAuthor) {
+                toSend.push(scrim.hostDiscordId);
+            }
+
+            if (scrim.cancelReason) {
+                for (const discordId of toSend) {
+                    const user = await this.discordClient.users.fetch(discordId);
+                    const embed = await this.des.getGenericEmbed(
+                        "Scrim cancelled.",
+                        scrim.cancelReason,
+                        scrim.league
+                    );
+                    await this.dhs.safeDm(user, embed);
+                }
+            }
+            else {
+                for (const discordId of toSend) {
+                    (await this.discordClient.users.fetch(discordId))
+                        ?.send(await this.des.getEmbed(await this.ses.getOptsQueuingWithTitle(scrim, "Scrim completed.")));
+                }
             }
         }
-
-        await this.sms.purgeScrim(scrim);
     };
 
 }
