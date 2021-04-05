@@ -37,6 +37,7 @@ export abstract class ProofOfConceptBot extends BaseBot {
     @On("ready")
     async onReady(): Promise<void> {
         await this.dls.log("Running onReady...", `Logged in as ${this.client.user?.tag}!`);
+        await this.dls.debug("Debug logs are showing!", `Debug Status`);
         this.client.user?.setActivity(this.status);
         await this.scrimStateService.onReady();
     }
