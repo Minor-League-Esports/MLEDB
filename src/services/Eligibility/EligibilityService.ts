@@ -127,8 +127,8 @@ export class EligibilityService implements IEligibilityService {
     
     // TODO: implement this
     async isEligible(player: Player): Promise<boolean> {
-        return Boolean(player);
-        // return await this.getScrimPoints(player) >= 30;
+        //return Boolean(player); //if riz complains then this is the placeholder he was using before I uncommented the line below
+        return await this.getScrimPoints(player) >= 30; //this line was commented out, riz did it and idk why, he's sleeping now and i need this function so ima uncomment it
     }
 }
 

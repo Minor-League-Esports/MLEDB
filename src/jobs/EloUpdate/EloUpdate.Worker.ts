@@ -8,6 +8,10 @@ import {IEloService} from "../../services/Elo/EloService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
 import {Job} from "bullmq";
+import {ISeasonService} from "../../services/Season/SeasonService";
+import { Player } from "../../models/db/Player/Player.type";
+import {IPlayerService} from "../../services/Player/PlayerService";
+import {IEligibilityService} from "../../services/Eligibility/EligibilityService"
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -15,6 +19,10 @@ class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.EloWorkerService) ews: IEloWorkerService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
+
 
     readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
         const rankdowns = job.data.rankdowns ?? true;
@@ -41,6 +49,39 @@ class EloUpdateWorker extends BaseWorker {
         await this.dls.log(JSON.stringify(salaryUpdateTuples), "Players getting updated salaries");
 
         const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdateTuples);
+        
+        const now = new Date();
+        
+        const upcommingSeason = await this.seasonService.getUpcomingSeason();
+
+        if (upcommingSeason){
+            //subtract the unix time of current time from season start data then convert difference to days and check if season starts in less than 7 days
+            if (now.getTime() <= upcommingSeason.startDate.getTime() && ((upcommingSeason.startDate.getTime() - now.getTime())/(1000*60*60*24) <= 7)){
+                //getting all the players currently on a team
+                const playersOnTeams = await this.playerService.getPlayers({team: {division: {name: {$ne: "Meta"}}}});
+                //checking if each player within this subset is eligible, if they aren't then increase their salary by 1
+                for (let index = 0; index < playersOnTeams.length; index++){
+                    let player = playersOnTeams[index];
+                    let isEligible = await this.eligibilityService.isEligible(player)
+                    if (!isEligible){
+                        //if the player is already included in updatedPlayers then modify the object that's already inside the array...
+                        //otherwise modify this object and append it to updatedPlayers
+                        const indexOfPlayer = updatedPlayers.findIndex(uP => uP.id === player.id);
+                        if (indexOfPlayer >= 0){
+                            let updatedPlayer = updatedPlayers[indexOfPlayer];
+                            console.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
+                            updatedPlayer.salary += 1;
+                            updatedPlayers[indexOfPlayer] = updatedPlayer;
+                        } else{
+                            console.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
+                            player.salary += 1;
+                            updatedPlayers.push(player);
+                        }
+                    }
+                }
+            }
+        }
+
         if(updatedPlayers.length) {
             await this.orm.em.persistAndFlush(updatedPlayers);
         }
