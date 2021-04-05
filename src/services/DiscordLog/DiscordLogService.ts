@@ -83,10 +83,10 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     async debug(msg: string, title = "DEBUG",  url?: string): Promise<void> {
+        // Always console log debug stuff
+        const date = new Date();
+        this.console("DEBUG", msg, title, date);
         if(this._debug) {
-            const date = new Date();
-            this.console("DEBUG", msg, title, date);
-
             const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
             const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
             // Using old embed format to get around child process version differences.
@@ -96,9 +96,8 @@ export class DiscordLogService implements IDiscordLogService {
                 description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
             }});
-        } else {
-            return Promise.resolve();
         }
+        return Promise.resolve();
     }
 
     async getLogChannel(): Promise<TextChannel> {

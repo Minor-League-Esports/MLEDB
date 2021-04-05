@@ -13,6 +13,9 @@ import {IEloDbService} from "./EloDbService";
 import {Player} from "../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
+import {IEligibilityService} from "../Eligibility/EligibilityService";
+import {ISeasonService} from "../Season/SeasonService";
+import {Season} from "../../models/db/Season/Season.type";
 
 export interface IEloWorkerService {
     processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]>
@@ -39,6 +42,8 @@ export class EloWorkerService implements IEloWorkerService {
     @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
     rankdownStopKey = "StopRankdowns"
 
@@ -120,7 +125,7 @@ export class EloWorkerService implements IEloWorkerService {
         const output = [];
         for (const [playerId,playerElo] of playerTuples) {
             const player = await this.playerService.getPlayerById(playerId, false);
-            const newSalary = await this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
+            let newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             if (player.salary !== newSalary) {
                 await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
