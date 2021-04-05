@@ -52,7 +52,7 @@ class EloUpdateWorker extends BaseWorker {
         
         const now = new Date();
         
-        const upcommingSeason = await this.seasonService.getUpcommingSeason();
+        const upcommingSeason = await this.seasonService.getUpcomingSeason();
 
         if (upcommingSeason){
             //subtract the unix time of current time from season start data then convert difference to days and check if season starts in less than 7 days

@@ -1,4 +1,4 @@
- import {inject, injectable} from "inversify";
+import {inject, injectable} from "inversify";
 import {Season} from "../../models/db/Season/Season.type";
 import {SeasonInput, SeasonQuery} from "../../models/db/Season/Season.inputs";
 import {TYPES} from "../types";
@@ -19,7 +19,7 @@ export interface ISeasonService {
 
     getCurrentSeason(): Promise<Season | undefined>;
 
-    getUpcommingSeason(): Promise<Season | undefined>;
+    getUpcomingSeason(): Promise<Season | undefined>;
 }
 
 @injectable()
@@ -72,7 +72,7 @@ export class SeasonService implements ISeasonService {
     /**
      * Returns season where (start_date > now and (end_date > now or end_date is null)) or undefined.
      */
-    async getUpcommingSeason(): Promise<Season | undefined> {
+    async getUpcomingSeason(): Promise<Season | undefined> {
         const now = new Date();
         const season = await this.orm.em.findOne(Season, {$or: [
             {"end_date >": now},
