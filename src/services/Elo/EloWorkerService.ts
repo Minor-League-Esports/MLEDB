@@ -127,16 +127,16 @@ export class EloWorkerService implements IEloWorkerService {
             const player = await this.playerService.getPlayerById(playerId, false);
             let newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             //checking if player is not elligible and is on a team and season has not started yet, if true adding +1 salary penalty
-            const now = new Date()
-            if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta"){
-                const upcommingSeason: Season | undefined = await this.seasonService.getUpcommingSeason();
-                if (upcommingSeason !== undefined){
-                    //subtract the unix time of current time from season start data then convert difference to days and check if result is less than or equal to one week
-                    if ((upcommingSeason.startDate.getTime() - now.getTime())/(1000*60*60*24) <= 7){
-                        newSalary++;
-                    }
-                }
-            }
+            // const now = new Date()
+            // if (!this.eligibilityService.isEligible(player) && player.team.division.name !== "Meta"){
+            //     const upcommingSeason: Season | undefined = await this.seasonService.getUpcommingSeason();
+            //     if (upcommingSeason){
+            //         //subtract the unix time of current time from season start data then convert difference to days and check if result is less than or equal to one week
+            //         if (now.getTime() <= upcommingSeason.startDate.getTime() && ((upcommingSeason.startDate.getTime() - now.getTime())/(1000*60*60*24) <= 7)){
+            //             newSalary++;
+            //         }
+            //     }
+            // }
             if (player.salary !== newSalary) {
                 await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
