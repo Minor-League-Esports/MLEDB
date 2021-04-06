@@ -3,7 +3,7 @@ import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 import {IEloDbService} from "../../services/Elo/EloDbService";
 import {MikroORM} from "@mikro-orm/core";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../services/Log/LogService";
 import {IEloService} from "../../services/Elo/EloService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
@@ -16,7 +16,7 @@ import {IEligibilityService} from "../../services/Eligibility/EligibilityService
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.EloWorkerService) ews: IEloWorkerService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
@@ -30,12 +30,12 @@ class EloUpdateWorker extends BaseWorker {
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
         if(rankdowns) {
-            this.dls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
+            this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
             if(effectiveEloTuples.length) {
                 rankoutPlayerIds = await this.ews.processAllRankouts(effectiveEloTuples);
             }
         } else {
-            this.dls.warn(Unicode.WARNING, "Skipping Rankouts!");
+            this.ls.warn(Unicode.WARNING, "Skipping Rankouts!");
         }
 
         const salaryUpdateTuples = effectiveEloTuples.filter(
@@ -45,8 +45,8 @@ class EloUpdateWorker extends BaseWorker {
                 )
         );
 
-        await this.dls.log(Unicode.HANDS_MUSCLE, "Updating Salaries");
-        await this.dls.log(JSON.stringify(salaryUpdateTuples), "Players getting updated salaries");
+        await this.ls.log(Unicode.HANDS_MUSCLE, "Updating Salaries");
+        await this.ls.log(JSON.stringify(salaryUpdateTuples), "Players getting updated salaries");
 
         const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdateTuples);
         

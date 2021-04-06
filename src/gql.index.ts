@@ -10,7 +10,7 @@ import jwt from "express-jwt";
 import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
 import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
 import {GraphQLError} from "graphql";
-import {IDiscordLogService} from "./services/DiscordLog/DiscordLogService";
+import {ILogService} from "./services/Log/LogService";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -38,24 +38,11 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
 
 class MLEGQLServer {
     @lazyInject(TYPES.ORM) orm: MikroORM;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
-        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(true, true), "Update Script");
-        // const createSchema = await schemaGenerator.getCreateSchemaSQL(false);
-        // const chunks = createSchema.split(/\n\n/).reduce<string[]>((c,v)=>{
-        //     if(!c.length || c[c.length-1].length + v.length > 2000) {
-        //         c.push(v + "\n");
-        //         return c;
-        //     } else {
-        //         c[c.length-1] = c[c.length-1] + "\n" + v;
-        //     }
-        //     return c;
-        // }, []);
-        // for(const chunk of chunks) {
-        //     await this.dls.log(chunk, "SQL Create Script");
-        // }
+        await this.ls.log(await schemaGenerator.getUpdateSchemaSQL(true, true), "Update Script");
 
         const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(

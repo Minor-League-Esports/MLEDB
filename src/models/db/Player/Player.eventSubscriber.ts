@@ -11,7 +11,7 @@ import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {League} from "../Enums/League";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {Client} from "@typeit/discord";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {ITransactionUpdateService} from "../../../services/Transaction/TransactionUpdateService";
@@ -24,7 +24,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordClient) client: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
@@ -34,7 +34,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
-        await this.dls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
+        await this.ls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
         const special_teams = [
             "FA",
             "RFA",

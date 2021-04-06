@@ -5,13 +5,13 @@ import {TYPES} from "../../services/types";
 import {Job, Worker} from "bullmq";
 import {WorkerFunction} from "./index";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../services/Log/LogService";
 import {IContextService} from "../../services/Context/ContextService";
 
 export abstract class BaseWorker {
     @lazyInject(TYPES.Redis) redis: Redis;
     @lazyInject(TYPES.ORM) orm: MikroORM;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.ContextService) contextService: IContextService;
     abstract readonly handler: WorkerFunction;
     abstract jobType(): Jobs;
@@ -27,7 +27,7 @@ export abstract class BaseWorker {
 
                     const namespaced = async () => {
                         try {
-                            await this.dls.debug(await this.logBody(job), (await this.logTitle(job)) + "\n\nAttempting to resolve job handler...");
+                            await this.ls.debug(await this.logBody(job), (await this.logTitle(job)) + "\n\nAttempting to resolve job handler...");
                             resolve(await this.handler(job));
                         } catch (e) {
                             reject(e);
@@ -36,7 +36,7 @@ export abstract class BaseWorker {
                     await this.contextService.runInContext(namespaced);
                 }));
             } catch (e) {
-                await this.dls.error(e?.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
+                await this.ls.error(e?.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
                 throw e;
             }
         };

@@ -10,7 +10,7 @@ import {MikroORM} from "@mikro-orm/core";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ISeriesService} from "../Series/SeriesService";
 import {IScrimService} from "./ScrimService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
@@ -133,7 +133,7 @@ export interface IScrimManagerService {
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;

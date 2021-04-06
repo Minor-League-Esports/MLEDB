@@ -4,7 +4,7 @@ import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {Client} from "@typeit/discord";
@@ -43,7 +43,7 @@ export interface IScrimStateService {
 
 @injectable()
 export class ScrimStateService implements IScrimStateService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
@@ -113,7 +113,7 @@ export class ScrimStateService implements IScrimStateService {
             try {
                 await this.start(scrim);
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
+                await this.ls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
                 await this.sms.purgeScrim(scrim);
             }
         }

@@ -5,7 +5,7 @@ import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.t
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
 
 
@@ -28,7 +28,7 @@ export interface IEloDbService {
 @injectable()
 export class EloDbService implements IEloDbService {
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
@@ -75,10 +75,10 @@ export class EloDbService implements IEloDbService {
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
         const realEm = em ?? this.orm.em;
         if (data instanceof EloData) {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush(data);
         } else {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush([...data.values()]);
         }
         return data;

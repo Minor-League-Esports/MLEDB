@@ -5,7 +5,7 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TextChannel} from "discord.js";
 
-export interface IDiscordLogService {
+export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
 
     log(msg: string, title?: string, url?: string): Promise<void>;
@@ -20,14 +20,14 @@ export interface IDiscordLogService {
 }
 
 @injectable()
-export class DiscordLogService implements IDiscordLogService {
+export class LogService implements ILogService {
     @inject(TYPES.DiscordClient) client: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     _debug: boolean = process.env.DEBUG === "true";
 
     private console(type: "LOG" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
-        const prefix = `[DLS | ${type}]`;
+        const prefix = `[ls | ${type}]`;
         console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
     }
 

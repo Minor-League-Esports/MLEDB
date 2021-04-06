@@ -13,7 +13,7 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ISeriesService } from "../../../services/Series/SeriesService";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
+import { ILogService } from "../../../services/Log/LogService";
 import { IStreamEventService } from "../../../services/StreamEvent/StreamEventService";
 import { StreamType } from "../../../models/db/Enums/StreamType";
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
@@ -29,7 +29,7 @@ export abstract class StreamCommand {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.StreamEventService) streamEventService: IStreamEventService;
     @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
@@ -71,7 +71,7 @@ export abstract class StreamCommand {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
-            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
+            this.ls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
@@ -122,7 +122,7 @@ export abstract class StreamCommand {
                 await msg.react(Unicode.MICROPHONE);
                 await msg.edit(claimedEmbedForMatchTimes);
             } else {
-                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+                this.ls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }
 
             // Send stream event embed in scheduling channel to notify teams
@@ -177,7 +177,7 @@ export abstract class StreamCommand {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
-            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
+            this.ls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
@@ -221,7 +221,7 @@ export abstract class StreamCommand {
                 await msg.reactions.removeAll();
                 await msg.edit(availableEmbed);
             } else {
-                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+                this.ls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }            
 
             // Send stream event embed in scheduling channel to notify teams

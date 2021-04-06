@@ -2,7 +2,7 @@ import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {Team} from "../../../models/db/Team/Team.type";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
+import { ILogService } from "../../../services/Log/LogService";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IMatchService} from "../../../services/Match/MatchService";
@@ -21,7 +21,7 @@ export abstract class SchedulingCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
     @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     overwritesBot(): Array<OverwriteResolvable> { 
         return [{
@@ -184,7 +184,7 @@ export abstract class SchedulingCommand {
             for (const fixture of fixtures) {
                 await fixture.series.init();
 
-                this.dls.log(
+                this.ls.log(
                     `Fixture:
   id        : ${fixture.id}
   home      : ${fixture.home.name}

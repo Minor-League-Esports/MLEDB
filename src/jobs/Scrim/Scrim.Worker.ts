@@ -4,7 +4,7 @@ import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {lazyInject} from "../../services/inversify.config";
 import {IScrimStateService} from "../../services/Scrim/ScrimStateService";
 import {TYPES} from "../../services/types";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../services/Log/LogService";
 import {MikroORM} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
@@ -19,7 +19,7 @@ class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
@@ -32,7 +32,7 @@ class ScrimWorker extends BaseWorker {
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
         if(!(await this.orm.isConnected())) {
-            await this.dls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
+            await this.ls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
             await this.orm.connect();
         }
 
@@ -72,7 +72,7 @@ class ScrimWorker extends BaseWorker {
             if ((job.opts.backoff as BackoffOptions)?.delay) {
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
             }
-            await this.dls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
+            await this.ls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
 
             // If we're pulling replays, 
             // and we've already failed a couple times,
@@ -91,7 +91,7 @@ class ScrimWorker extends BaseWorker {
                     }
                 }
                 catch (e) {
-                    await this.dls.reportException(e, "Error while trying to DM submitter about replay failure.");
+                    await this.ls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }
         }
