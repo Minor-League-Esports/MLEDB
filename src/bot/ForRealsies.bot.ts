@@ -12,7 +12,7 @@ import {TYPES} from "../services/types";
 export abstract class Bot {
     @lazyInject(TYPES.LogService) ls: ILogService;
     protected constructor() {
-        await this.ls.log("For Realsies bot initializing...");
+        this.ls.log("For Realsies bot initializing...");
     }
 
     @CommandNotFound()
