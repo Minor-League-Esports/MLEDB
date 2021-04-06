@@ -42,17 +42,18 @@ export class LogService implements ILogService {
             msg = JSON.stringify(msg);
         const date = new Date();
         this.console("INFO", msg, title, date);
-
-        const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
-        const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
-        // Using old embed format to get around child process version differences.
-        const embed = {
-            color: "GREY",
-            title: `${title.substring(0, 256)}`,
-            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
-            timestamp: date
-        };
-        fallbackChannel.send({embed});
+        if(this._debug) {
+            const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
+            const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
+            // Using old embed format to get around child process version differences.
+            const embed = {
+                color: "GREY",
+                title: `${title.substring(0, 256)}`,
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                timestamp: date
+            };
+            fallbackChannel.send({embed});
+        }
     }
 
     async warn(msg: string, title = "WARNING", url?: string): Promise<void> {
