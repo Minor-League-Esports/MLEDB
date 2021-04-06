@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {MikroORM} from "@mikro-orm/core";
 import {ISeasonService} from "../Season/SeasonService";
-import {IContextService} from "../../services/Context/ContextService";
+import {IContextService} from "../Context/ContextService";
 
 
 export interface IRosterLockService {
@@ -25,9 +25,7 @@ export class RosterLockService implements IRosterLockService {
         if (await this.cs.get("isLO")) {
             return false;
         }
-        if (!seasonOrNull || seasonOrNull.rosterLocked) {
-            return true;
-        }
-        return false;
+        return !seasonOrNull || seasonOrNull.rosterLocked;
+
     }
 }

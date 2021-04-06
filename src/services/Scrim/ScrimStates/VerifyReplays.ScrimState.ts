@@ -140,7 +140,7 @@ ${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`OR
     private checkReplayIds = async (scrim: ScrimInternal): Promise<string | undefined> => {
         const replayGuids = scrim.seriesReplays.map(sr => sr.matchGuid);
         const em: EntityManager = this.orm.em as EntityManager;
-        this.ls.log(JSON.stringify(replayGuids));
+        await this.ls.log(JSON.stringify(replayGuids));
         const result: string[] = await em.createQueryBuilder(SeriesReplay).select("matchGuid").where({
             matchGuid: {
                 $in: replayGuids

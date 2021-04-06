@@ -31,7 +31,7 @@ export abstract class FixPlatformIdsCommand {
     })
     @MLECommand()
     async syncPlatformIds(message: CommandMessage): Promise<void> {
-        this.ls.log("Syncing platformIds", message.author.tag, message.url);
+        await this.ls.log("Syncing platformIds", message.author.tag, message.url);
 
         // Get all accounts for non-Steam platforms
         const accountsByPlatform = {
@@ -52,7 +52,7 @@ export abstract class FixPlatformIdsCommand {
                     response = await this.psyonixService.getResponseByPlayerAccounts(platform as Platform, [account]);
                     if (!response.users || !response.users.length) throw new Error();
                 } catch (err) {
-                    this.ls.log(`Getting Psyonix user for platformId=\`${currPlatformId}\` failed`);
+                    await this.ls.log(`Getting Psyonix user for platformId=\`${currPlatformId}\` failed`);
                     continue;
                 }
                 if (response.users.length > 1) throw new Error("Psyonix API returned more than 1 user when we gave it 1 account, something is wrong");

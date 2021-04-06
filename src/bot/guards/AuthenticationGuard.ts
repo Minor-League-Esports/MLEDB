@@ -21,7 +21,7 @@ class AuthGuard {
                     await next();
                 }
             } catch (e) {
-                this.ls.warn(e);
+                await this.ls.warn(e);
             }
         };
     }

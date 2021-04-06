@@ -38,7 +38,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
         if(!args.changeSet || !args.changeSet.payload) {
             // We know that there are no changes here, so we don't need to care
-            this.ls.log("No changeset or payload found, skipping afterUpdate.");
+            await this.ls.log("No changeset or payload found, skipping afterUpdate.");
             return;
         }
         const originalTeam = await this.contextService.get("PreUpdateTeam");
@@ -47,7 +47,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const staffCheck = async (property: string, name: string) => {
             const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property]?.id;
             const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-            this.ls.log(originalTeam?.[property], newTeam[property]);
+            await this.ls.log(originalTeam?.[property], newTeam[property]);
 
             if (oldStaffId !== newStaffId) {
                 const newStaff = newTeam?.[property];

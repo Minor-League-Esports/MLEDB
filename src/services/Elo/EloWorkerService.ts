@@ -58,19 +58,17 @@ export class EloWorkerService implements IEloWorkerService {
             const full = i > 2
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
-            this.ls.log(full);
             const empty = (playerEloTuples.length - i) > 2
                 ? Array(Math.abs(Math.ceil((playerEloTuples.length - i) / interval))).join(" ")
                 : "";
-            this.ls.log(empty);
             return `\`[${full}${empty}]\``;
         };
         const message = await logChannel.send(progressBar());
         const noRankoutList = await this.getCurrentNoRankdownList();
-        this.ls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
+        await this.ls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
         for (const [playerId, playerElo] of playerEloTuples) {
             if (noRankoutList.includes(playerId.toString())) {
-                this.ls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
+                await this.ls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
                 continue;
             }
             if (i++ % interval === 0) {
@@ -124,7 +122,7 @@ export class EloWorkerService implements IEloWorkerService {
         const output = [];
         for (const [playerId,playerElo] of playerTuples) {
             const player = await this.playerService.getPlayerById(playerId, false);
-            let newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
+            const newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             if (player.salary !== newSalary) {
                 await this.ls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;

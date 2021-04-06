@@ -460,7 +460,7 @@ export abstract class TransactionsCommand {
 
         // Don't let somebody dismiss somebody on another team
         if (team.name !== dismissee.team.name) {
-            this.ls.log([team.name, dismissee.team.name]);
+            await this.ls.log([team.name, dismissee.team.name]);
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed("Dismissal Failed", `You cannot dismiss ${dismissee.name}, they are not on your team.`)

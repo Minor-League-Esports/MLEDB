@@ -96,7 +96,7 @@ export abstract class PlayerInfoCommand {
             Please apply for Free Agency using the app in <#435916842343727106>.`)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         await command.reply(notInDBEmbed);
-        this.ls.log(e);
+        await this.ls.log(e);
     }
 
     private async buildPlayerSalaryEmbed(player: Player) {

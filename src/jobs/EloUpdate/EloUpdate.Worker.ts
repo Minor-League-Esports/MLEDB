@@ -9,9 +9,8 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
 import {Job} from "bullmq";
 import {ISeasonService} from "../../services/Season/SeasonService";
-import { Player } from "../../models/db/Player/Player.type";
 import {IPlayerService} from "../../services/Player/PlayerService";
-import {IEligibilityService} from "../../services/Eligibility/EligibilityService"
+import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -30,12 +29,12 @@ class EloUpdateWorker extends BaseWorker {
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
         if(rankdowns) {
-            this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
+            await this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
             if(effectiveEloTuples.length) {
                 rankoutPlayerIds = await this.ews.processAllRankouts(effectiveEloTuples);
             }
         } else {
-            this.ls.warn(Unicode.WARNING, "Skipping Rankouts!");
+            await this.ls.warn(Unicode.WARNING, "Skipping Rankouts!");
         }
 
         const salaryUpdateTuples = effectiveEloTuples.filter(
@@ -61,19 +60,19 @@ class EloUpdateWorker extends BaseWorker {
                 const playersOnTeams = await this.playerService.getPlayers({team: {division: {name: {$ne: "Meta"}}}});
                 //checking if each player within this subset is eligible, if they aren't then increase their salary by 1
                 for (let index = 0; index < playersOnTeams.length; index++){
-                    let player = playersOnTeams[index];
-                    let isEligible = await this.eligibilityService.isEligible(player)
+                    const player = playersOnTeams[index];
+                    const isEligible = await this.eligibilityService.isEligible(player);
                     if (!isEligible){
                         //if the player is already included in updatedPlayers then modify the object that's already inside the array...
                         //otherwise modify this object and append it to updatedPlayers
                         const indexOfPlayer = updatedPlayers.findIndex(uP => uP.id === player.id);
                         if (indexOfPlayer >= 0){
-                            let updatedPlayer = updatedPlayers[indexOfPlayer];
-                            this.ls.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
+                            const updatedPlayer = updatedPlayers[indexOfPlayer];
+                            await this.ls.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
                             updatedPlayer.salary += 1;
                             updatedPlayers[indexOfPlayer] = updatedPlayer;
                         } else{
-                            this.ls.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
+                            await this.ls.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
                             player.salary += 1;
                             updatedPlayers.push(player);
                         }

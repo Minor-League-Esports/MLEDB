@@ -113,14 +113,14 @@ export class AuthenticationResolver {
             try {
                 await this.playerAccountService.createPlayerAccount(account);
             } catch (e) {
-                this.ls.log(e);
+                await this.ls.log(e);
                 return new GraphQLError("Epic account already exists!");
             }
             return "Epic account successfully linked!";
 
 
         } catch (e) {
-            this.ls.log(e);
+            await this.ls.log(e);
             return new AuthenticationError("Authentication Error!");
         }
     }

@@ -167,7 +167,7 @@ export class BallchasingService implements IBallchasingService {
             // Retry in 10 seconds
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
-            this.ls.log("Retrying...");
+            await this.ls.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
             try {

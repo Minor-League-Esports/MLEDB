@@ -19,7 +19,7 @@ export function MLECommand(errorMsg = "Sorry, we've encountered an error"): Call
             try {
                 const guild = message.channel instanceof TextChannel ? `${message.channel.guild}` : "DMs";
                 const channel = message.channel instanceof TextChannel ? `${message.channel.name}` : "DMs";
-                lsWrap.ls.log(JSON.stringify({
+                await lsWrap.ls.log(JSON.stringify({
                     user: message.author.tag,
                     guild,
                     channel,

@@ -36,7 +36,7 @@ export abstract class ChannelAssignmentCommands {
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
         if (!(mentionMatch && mentionMatch.length)) {
             await message.reply("Please mention the channel you want to use!");
-            this.ls.log(message.args["channelMention"]);
+            await this.ls.log(message.args["channelMention"]);
             return;
         }
         const channelId = mentionMatch[1];

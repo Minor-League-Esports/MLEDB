@@ -12,11 +12,11 @@ class WaiversWorker extends BaseWorker {
     }
 
     readonly handler = async (): Promise<void> => {
-        this.ls.log("Evaluating waivers...");
+        await this.ls.log("Evaluating waivers...");
         const players = await this.orm.em.find(Player, {team: "Waivers"} as any);
         for (let player of players) {
             player = Object.assign(player, {team: "FA"});
-            this.ls.log(`${player.name} is now a FA!`);
+            await this.ls.log(`${player.name} is now a FA!`);
         }
         await this.orm.em.persistAndFlush(players);
     }

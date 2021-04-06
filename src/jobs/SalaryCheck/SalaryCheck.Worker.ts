@@ -1,4 +1,4 @@
-import { Job, Worker } from "bullmq";
+import { Worker } from "bullmq";
 import { getRedis } from "../../factories/IORedisFactory";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
@@ -14,7 +14,7 @@ class SalaryCheck implements ISalaryCheck {
     @lazyInject(TYPES.LogService) ls: ILogService;
 
     run = async () => {
-        this.ls.log("Running salaries...");
+        await this.ls.log("Running salaries...");
         this.salaryCheckService.pingAllValidPlatforms();
     };
 }

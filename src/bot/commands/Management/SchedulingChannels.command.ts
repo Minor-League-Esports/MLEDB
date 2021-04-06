@@ -184,7 +184,7 @@ export abstract class SchedulingCommand {
             for (const fixture of fixtures) {
                 await fixture.series.init();
 
-                this.ls.log(
+                await this.ls.log(
                     `Fixture:
   id        : ${fixture.id}
   home      : ${fixture.home.name}

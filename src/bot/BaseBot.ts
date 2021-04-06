@@ -24,13 +24,13 @@ export abstract class BaseBot {
 
     @On("guildMemberRemove")
     async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">): Promise<void> {
-        this.ls.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
+        await this.ls.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
         const player = await this.playerService.getPlayerByDiscordId(member.id);
-        this.ls.log(`Their previous team was: ${player.team.name}`);
+        await this.ls.log(`Their previous team was: ${player.team.name}`);
         const playerInput = new PlayerInput();
         playerInput.team = "FP";
         await this.playerService.updatePlayer(playerInput,player.id);
         const player2 = await this.playerService.getPlayerByDiscordId(member.id);
-        this.ls.log(`Their new team is: ${player2.team.name}`);
+        await this.ls.log(`Their new team is: ${player2.team.name}`);
     }
 }
