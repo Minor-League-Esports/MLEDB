@@ -1,4 +1,3 @@
-import {ConfigResolver} from "./db/Config/Config.resolver";
 import {EligibilityDataResolver} from "./db/EligibilityData/EligibilityData.resolver";
 import {EloDataResolver} from "./db/EloData/EloData.resolver";
 import {ScrimResolver} from "./db/Scrim/Scrim.resolver";
@@ -22,7 +21,6 @@ import {TeamResolver} from "./db/Team/Team.resolver";
 import {AuthenticationResolver} from "./db/Authentication/Authentication.resolver";
 
 export const Resolvers: [any, ...any[]] = [
-    ConfigResolver,
     ScrimResolver,
     TeamToCaptainResolver,
     PlayerToOrgResolver,

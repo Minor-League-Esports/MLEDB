@@ -18,6 +18,7 @@ import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 import {Moment} from "moment-timezone";
 import { IConfigService } from "../Config/ConfigService";
+import { ConfigKey } from "../../models/Enums/db/ConfigKey";
 
 export interface IScrimManagerService {
     /**
@@ -329,8 +330,8 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     clearScrimPointsMultiplier = async (): Promise<number> => {
-        const config = await this.configService.getConfigByKey("scrimPointsMultiplier");
-        await this.configService.delConfig("scrimPointsMultiplier");
+        const config = await this.configService.getConfigByKey(ConfigKey.SCRIM_POINTS_MULTIPLIER);
+        await this.configService.delConfig(ConfigKey.SCRIM_POINTS_MULTIPLIER);
         return Number(config?.value);
     }
 
@@ -341,7 +342,7 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     getScrimPointsMultiplier = async (): Promise<number> => {
-        const config = await this.configService.getConfigByKey("scrimPointsMultiplier");
+        const config = await this.configService.getConfigByKey(ConfigKey.SCRIM_POINTS_MULTIPLIER);
         return Number(config?.value ?? 1);
     }
 

@@ -1,34 +1,35 @@
 import { EntityData, FilterQuery, MikroORM } from "@mikro-orm/core";
 import {inject, injectable} from "inversify";
 import { Config } from "../../models/db/Config/Config.type";
+import { ConfigKey } from "../../models/Enums/db/ConfigKey";
 import {TYPES} from "../types";
 
 export interface IConfigService {
 
-    getConfigByKey(key: string): Promise<Config | null>;
+    getConfigByKey(key: ConfigKey): Promise<Config | null>;
 
-    setConfig(key: string, value: string): Promise<void>;
+    setConfig(key: ConfigKey, value: string): Promise<void>;
 
-    delConfig(key: string): Promise<void>;
+    delConfig(key: ConfigKey): Promise<void>;
 
 }
 
 @injectable()
 export class ConfigService implements IConfigService {
 
-    async getConfigByKey(key: string): Promise<Config | null> {
+    async getConfigByKey(key: ConfigKey): Promise<Config | null> {
         const found = (await this.getConfig({ key }));
         if (!found || !found.length) return null;
         return found[0];
     }
 
-    async setConfig(key: string, value: string): Promise<void> {
+    async setConfig(key: ConfigKey, value: string): Promise<void> {
         const found = (await this.getConfig({ key }));
         if (!found || !found.length) this.createConfig({key, value});
         else this.updateConfig({key, value}, found[0].id);
     }
 
-    async delConfig(key: string): Promise<void> {
+    async delConfig(key: ConfigKey): Promise<void> {
         const found = (await this.getConfig({ key }));
         if (!found || !found.length) return;
         else this.deleteConfig(found[0].id);
