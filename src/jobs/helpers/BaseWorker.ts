@@ -24,21 +24,24 @@ export abstract class BaseWorker {
         const wrappedHandler: (job: Job) => Promise<any> = async (job: Job) => {
             try {
                 await new Promise((resolve, reject) => RequestContext.create(this.orm.em, async () => {
-                    try {
-                        await this.dls.debug(await this.logBody(job), (await this.logTitle(job)) + "\n\nAttempting to resolve job handler...");
-                        resolve(await this.handler(job));
-                    } catch (e) {
-                        reject(e);
-                    }
+
+                    const namespaced = async () => {
+                        try {
+                            await this.dls.debug(await this.logBody(job), (await this.logTitle(job)) + "\n\nAttempting to resolve job handler...");
+                            resolve(await this.handler(job));
+                        } catch (e) {
+                            reject(e);
+                        }
+                    };
+                    await this.contextService.runInContext(namespaced);
                 }));
             } catch (e) {
                 await this.dls.error(e?.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
                 throw e;
             }
         };
-        const namespaceHandler = async (job: Job) => await this.contextService.runInContext(() => wrappedHandler(job));
 
-        this.worker = new Worker(this.jobType(), namespaceHandler, {connection: this.redis});
+        this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});
 
         this.worker.on("completed", (job: Job) => {
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
