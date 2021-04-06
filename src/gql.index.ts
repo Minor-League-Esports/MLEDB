@@ -87,15 +87,13 @@ class MLEGQLServer {
         apolloServer.applyMiddleware({app: expressServer, path});
 
         await expressServer.listen({port: 4000});
-        console.log("� Server ready");
+        this.ls.log("� Server ready");
     }
 }
 
 initInversify(true).then(() => {
     const MLEServer = new MLEGQLServer();
-    MLEServer.start().then(() => {
-        console.log("Goodbye!");
-    });
+    MLEServer.start();
 });
 
 

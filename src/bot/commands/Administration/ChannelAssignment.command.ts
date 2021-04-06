@@ -8,9 +8,11 @@ import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService
 import {TYPES} from "../../../services/types";
 import {Channel, DMChannel, TextChannel} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class ChannelAssignmentCommands {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("assignChannel :channelMention :channelType")
     @Guard(
@@ -34,7 +36,7 @@ export abstract class ChannelAssignmentCommands {
         const mentionMatch: RegExpMatchArray = (message.args["channelMention"] ?? "").match(/^<#([\d]+)>$/);
         if (!(mentionMatch && mentionMatch.length)) {
             await message.reply("Please mention the channel you want to use!");
-            console.log(message.args["channelMention"]);
+            this.ls.log(message.args["channelMention"]);
             return;
         }
         const channelId = mentionMatch[1];

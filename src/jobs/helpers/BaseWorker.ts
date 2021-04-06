@@ -44,21 +44,21 @@ export abstract class BaseWorker {
         this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});
 
         this.worker.on("completed", (job: Job) => {
-            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
-            console.log("||||\t" + Object.keys(job));
-            console.log(`||||\t   ID: ${job.id}`);
-            console.log(`||||\tQUEUE: ${this.jobType()}`);
-            console.log("||||\tSTATE: COMPLETED");
-            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
+            this.ls.log(JSON.stringify({
+                keys: Object.keys(job),
+                id: job.id,
+                queue: this.jobType(),
+                state: "Complete"
+            }));
         });
 
         this.worker.on("failed", (job: Job) => {
-            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
-            console.log("||||\t" + Object.keys(job));
-            console.log(`||||\t   ID: ${job.id}`);
-            console.log(`||||\tQUEUE: ${this.jobType()}`);
-            console.log("||||\tSTATE: FAILED");
-            console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
+            this.ls.log(JSON.stringify({
+                keys: Object.keys(job),
+                id: job.id,
+                queue: this.jobType(),
+                state: "Failed"
+            }));
         });
     }
 }

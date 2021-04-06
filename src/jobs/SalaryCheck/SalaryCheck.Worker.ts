@@ -3,6 +3,7 @@ import { getRedis } from "../../factories/IORedisFactory";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
 import {lazyInject} from "../../services/inversify.config";
+import {ILogService} from "../../services/Log/LogService";
 
 interface ISalaryCheck {
     run(): Promise<void>;
@@ -10,9 +11,10 @@ interface ISalaryCheck {
 
 class SalaryCheck implements ISalaryCheck {
     @lazyInject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     run = async () => {
-        console.log("Running salaries...");
+        this.ls.log("Running salaries...");
         this.salaryCheckService.pingAllValidPlatforms();
     };
 }
@@ -24,8 +26,3 @@ async function run() {
 }
 
 export const SalaryCheckWorker = new Worker("salarycheck", run, { connection: getRedis() });
-
-SalaryCheckWorker.on("waiting", async (job: Job) => {
-    console.log("| " + Object.keys(job));
-    console.log(`A job with ID ${job.id} is waiting`);
-});

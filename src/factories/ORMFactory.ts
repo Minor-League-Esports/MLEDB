@@ -24,9 +24,6 @@ export async function getORM(): Promise<MikroORM> {
         }
     });
 
-    console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
-        return `${name} | ${meta.tableName}`;
-    }).join("\n\t"));
     // Try to connect to the database once every minute
     // This should prevent cold start errors
     setInterval(async () => {

@@ -236,22 +236,19 @@ export class ScrimManagerService implements IScrimManagerService {
 
         await Promise.all(scrim.seriesReplays.map(async (sr) => {
             if(!sr.teamStatsArray) {
-                console.log("Expected team stats array!");
-                console.log(sr);
+                this.ls.log(`Expected team stats array!\n${sr}`);
                 throw new Error("Expected team stats array!");
             }
             const teamStats: TeamCoreStats[] = sr.teamStatsArray.map(tsa => this.orm.em.create(TeamCoreStats, tsa));
 
             if(!sr.playerCoreStatsArray) {
-                console.log("Expected player core stats array!");
-                console.log(sr);
+                this.ls.log(`Expected player core stats array!\n${sr}`);
                 throw new Error("Expected player core stats array!");
             }
             const playerCoreStats: PlayerStatsCore[] = sr.playerCoreStatsArray.map(pcs => this.orm.em.create(PlayerStatsCore, pcs));
 
             if(!sr.playerExtraStatsArray) {
-                console.log("Expected player stats array!");
-                console.log(sr);
+                this.ls.log(`Expected player stats array!\n${sr}`);
                 throw new Error("Expected player stats array!");
             }
             const playerExtraStats: PlayerStats[] = sr.playerExtraStatsArray.map(pxs => {

@@ -4,9 +4,11 @@ import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
 import {IPlayerService} from "../services/Player/PlayerService";
 import {ActivityType} from "discord.js";
+import {ILogService} from "../services/Log/LogService";
 
 export abstract class BaseBot {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     status: {
         name: string,
@@ -22,13 +24,13 @@ export abstract class BaseBot {
 
     @On("guildMemberRemove")
     async onGuildMemberRemove([member]: ArgsOf<"guildMemberRemove">): Promise<void> {
-        console.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
+        this.ls.log(`This guy was yeeted or self yeeted:  ${member.displayName}`);
         const player = await this.playerService.getPlayerByDiscordId(member.id);
-        console.log(`Their previous team was: ${player.team.name}`);
+        this.ls.log(`Their previous team was: ${player.team.name}`);
         const playerInput = new PlayerInput();
         playerInput.team = "FP";
         await this.playerService.updatePlayer(playerInput,player.id);
         const player2 = await this.playerService.getPlayerByDiscordId(member.id);
-        console.log(`Their new team is: ${player2.team.name}`);
+        this.ls.log(`Their new team is: ${player2.team.name}`);
     }
 }

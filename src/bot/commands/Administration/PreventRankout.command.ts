@@ -7,10 +7,12 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IEloWorkerService} from "../../../services/Elo/EloWorkerService";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class PreventRankoutCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.EloWorkerService) eloWorkerService: IEloWorkerService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("preventRankout :id")
     @Guard(
@@ -39,7 +41,7 @@ export abstract class PreventRankoutCommand {
             await this.eloWorkerService.preventPlayerRankout(player.id);
             await command.reply(`${player.name} will not change leagues automatically the next time rankouts are processed.`);
         } catch (e) {
-            console.log(e);
+            this.ls.warn(e.message + "\n" + e.stack);
             await command.reply("I couldn't figure out who you were talking about, please make sure you are using a valid MLEID or Discord Mention.");
         }
 

@@ -83,7 +83,7 @@ export class PlayerAccountService implements IPlayerAccountService {
         // Don't do this for Epic accounts, since we need their platformId to be the Epic ID
         if (![Platform.STEAM, Platform.EPIC].includes(playerAccount.platform)) {
             const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(playerAccount.platform, [playerAccount]);
-            console.log("Response: ", psyonixApiResponse);
+            this.ls.log(`Response: ${psyonixApiResponse}`);
             if (!psyonixApiResponse.users.length) {
                 this.ls.error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
                 throw new Error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);

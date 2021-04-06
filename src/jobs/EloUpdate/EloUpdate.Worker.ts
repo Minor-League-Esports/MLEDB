@@ -69,11 +69,11 @@ class EloUpdateWorker extends BaseWorker {
                         const indexOfPlayer = updatedPlayers.findIndex(uP => uP.id === player.id);
                         if (indexOfPlayer >= 0){
                             let updatedPlayer = updatedPlayers[indexOfPlayer];
-                            console.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
+                            this.ls.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
                             updatedPlayer.salary += 1;
                             updatedPlayers[indexOfPlayer] = updatedPlayer;
                         } else{
-                            console.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
+                            this.ls.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
                             player.salary += 1;
                             updatedPlayers.push(player);
                         }

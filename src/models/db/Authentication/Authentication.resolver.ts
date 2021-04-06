@@ -13,11 +13,13 @@ import {PlayerAccountInput} from "../PlayerAccount/PlayerAccount.inputs";
 import {Platform} from "../Enums/Platform";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {GraphQLError} from "graphql";
+import {ILogService} from "../../../services/Log/LogService";
 
 @Resolver()
 export class AuthenticationResolver {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
 
     @Authorized()
@@ -111,14 +113,14 @@ export class AuthenticationResolver {
             try {
                 await this.playerAccountService.createPlayerAccount(account);
             } catch (e) {
-                console.log(e);
+                this.ls.log(e);
                 return new GraphQLError("Epic account already exists!");
             }
             return "Epic account successfully linked!";
 
 
         } catch (e) {
-            console.log(e);
+            this.ls.log(e);
             return new AuthenticationError("Authentication Error!");
         }
     }

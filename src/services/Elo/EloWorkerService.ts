@@ -15,7 +15,6 @@ import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {ISeasonService} from "../Season/SeasonService";
-import {Season} from "../../models/db/Season/Season.type";
 
 export interface IEloWorkerService {
     processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]>
@@ -59,11 +58,11 @@ export class EloWorkerService implements IEloWorkerService {
             const full = i > 2
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
-            console.log(full);
+            this.ls.log(full);
             const empty = (playerEloTuples.length - i) > 2
                 ? Array(Math.abs(Math.ceil((playerEloTuples.length - i) / interval))).join(" ")
                 : "";
-            console.log(empty);
+            this.ls.log(empty);
             return `\`[${full}${empty}]\``;
         };
         const message = await logChannel.send(progressBar());

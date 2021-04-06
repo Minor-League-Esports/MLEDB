@@ -75,8 +75,6 @@ export const myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
 export const initInversify = async (withBot = false): Promise<Container> => {
-    console.log("initInversify - START");
-
     if (initialized) return myContainer;
 
 
@@ -145,7 +143,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 
@@ -167,6 +164,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("initInversify - COMPLETE");
     return myContainer;
 };
