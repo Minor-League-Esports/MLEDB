@@ -2,13 +2,9 @@ import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {lazyInject} from "../../../services/inversify.config";
-import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService";
-import {TYPES} from "../../../services/types";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 
-export abstract class ChannelAssignmentCommands {
-    @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
+export abstract class ConfigCommands {
 
     @Command("addConfig :key :value")
     @Guard(
