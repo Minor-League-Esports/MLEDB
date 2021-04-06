@@ -3,8 +3,37 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { IConfigService } from "../../../services/Config/ConfigService";
+
+interface ConfigArgs {
+    key: string;
+    value?: string | null;
+}
 
 export abstract class ConfigCommands {
+    @lazyInject(TYPES.ConfigService) configService: IConfigService;
+
+    parseCommand = async (command: CommandMessage, valueRequired = false): Promise<ConfigArgs | null> =>  {
+        
+        const { key, value } = command.args;
+
+        if (!key) {
+            await command.reply("Key is missing, please use format `!schedule [key] [value]`");
+            return null;
+        }
+
+        if (valueRequired) {
+            // Parse value manually because DiscordTS doesn't support spaces in arguments
+            const tokens = command.commandContent.split(" ");
+            let value = tokens.slice(2, tokens.length).join(" ");
+
+            if (!value) return { key, value: null };
+        }
+
+        return {key, value};
+    };
 
     @Command("addConfig :key :value")
     @Guard(
@@ -21,7 +50,13 @@ export abstract class ConfigCommands {
         }
     })
     @MLECommand()
-    async addConfig(message: CommandMessage): Promise<void> {
+    async addConfig(command: CommandMessage): Promise<void> {
+
+        const args = await this.parseCommand(command, true);
+        if (!args) return;
+        const {key, value} = args;
+
+        await command.reply(`${key}, ${value}`);
 
     }
 
@@ -40,7 +75,7 @@ export abstract class ConfigCommands {
         }
     })
     @MLECommand()
-    async getConfig(message: CommandMessage): Promise<void> {
+    async getConfig(command: CommandMessage): Promise<void> {
 
     }
 
@@ -59,7 +94,7 @@ export abstract class ConfigCommands {
         }
     })
     @MLECommand()
-    async setConfig(message: CommandMessage): Promise<void> {
+    async setConfig(command: CommandMessage): Promise<void> {
 
     }
 
@@ -79,7 +114,7 @@ export abstract class ConfigCommands {
         }
     })
     @MLECommand()
-    async delConfig(message: CommandMessage): Promise<void> {
+    async delConfig(command: CommandMessage): Promise<void> {
 
     }
 
