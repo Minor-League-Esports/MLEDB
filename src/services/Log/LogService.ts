@@ -5,35 +5,43 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TextChannel} from "discord.js";
 
-export interface IDiscordLogService {
+export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
 
-    log(msg: string, title?: string, url?: string): Promise<void>;
+    log(msg: string | any, title?: string, url?: string): Promise<void>;
 
-    error(msg: string, title?: string, url?: string): Promise<void>;
+    error(msg: string | any, title?: string, url?: string): Promise<void>;
 
     reportException(e: Error, title: string): Promise<void>;
 
-    debug(msg: string, title?: string, url?: string): Promise<void>;
+    debug(msg: string | any, title?: string, url?: string): Promise<void>;
 
     getLogChannel(): Promise<TextChannel>;
 }
 
 @injectable()
-export class DiscordLogService implements IDiscordLogService {
+export class LogService implements ILogService {
     @inject(TYPES.DiscordClient) client: Client;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     _debug: boolean = process.env.DEBUG === "true";
 
-    private console(type: "LOG" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
-        const prefix = `[DLS | ${type}]`;
-        console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
+    private console(type: "INFO" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
+        // const prefix = `[ls | ${type}]`;
+        // console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
+        console.log(JSON.stringify({
+            timestamp: date.getTime(),
+            title,
+            message: msg,
+            level: type
+        }));
     }
 
-    async log(msg: string, title = "", url?: string): Promise<void> {
+    async log(msg: string | any, title = "", url?: string): Promise<void> {
+        if (!(msg instanceof String || typeof msg === "string"))
+            msg = JSON.stringify(msg);
         const date = new Date();
-        this.console("LOG", msg, title, date);
+        this.console("INFO", msg, title, date);
 
         const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
         const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
@@ -48,6 +56,7 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     async warn(msg: string, title = "WARNING", url?: string): Promise<void> {
+        msg = msg.toString();
         const date = new Date();
         this.console("WARN", msg, title, date);
 
@@ -62,6 +71,7 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     async error(msg: string, title = "ERROR", url?: string): Promise<void> {
+        msg = msg.toString();
         const date = new Date();
         this.console("ERROR", msg, title, date);
 
@@ -83,6 +93,7 @@ export class DiscordLogService implements IDiscordLogService {
     }
 
     async debug(msg: string, title = "DEBUG",  url?: string): Promise<void> {
+        msg = msg.toString();
         // Always console log debug stuff
         const date = new Date();
         this.console("DEBUG", msg, title, date);

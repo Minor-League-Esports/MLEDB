@@ -14,7 +14,7 @@ import {IStreamService} from "../../../services/Stream/StreamService";
 import {lazyInject} from "../../../services/inversify.config";
 import {Message} from "discord.js";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers/MultiMessageCollectorHelper";
+import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
 
 
 export abstract class FilesCommand {

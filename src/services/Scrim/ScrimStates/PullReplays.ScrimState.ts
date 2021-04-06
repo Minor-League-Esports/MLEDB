@@ -1,6 +1,6 @@
 import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
 import { lazyInject } from "../../inversify.config";
-import { IDiscordLogService } from "../../DiscordLog/DiscordLogService";
+import { ILogService } from "../../Log/LogService";
 import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { BallchasingUploadResponse, IBallchasingService } from "../../Ballchasing/BallchasingService";
@@ -11,7 +11,7 @@ import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {Response} from "superagent";
 
 class PullReplaysScrimState {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -20,7 +20,7 @@ class PullReplaysScrimState {
     pullReplays = async (scrim: ScrimInternal): Promise<void> => {
         const user = await this.discordClient.users.fetch(scrim.hostDiscordId);
         const player = await this.sis.getSubmitter(scrim);
-        await this.dls.debug(JSON.stringify(scrim.replayUploadResponses, null, 2), "PULL_REPLAYS");
+        await this.ls.debug(JSON.stringify(scrim.replayUploadResponses, null, 2), "PULL_REPLAYS");
         if (!player) {
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;
@@ -32,7 +32,7 @@ class PullReplaysScrimState {
             bcUploadResponse.push(...await this.sis.getReplayUploadResponses(scrim));
         }
         catch (e) {
-            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
+            await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
 
@@ -47,7 +47,7 @@ class PullReplaysScrimState {
             }
         }
         catch (e) {
-            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
+            await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
 
@@ -62,7 +62,7 @@ class PullReplaysScrimState {
             await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
         }
         catch (e) {
-            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
+            await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
             await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays. Usually this means that one of your replays featured players switching teams after `GO!`.");
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;

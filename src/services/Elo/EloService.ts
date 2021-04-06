@@ -9,7 +9,7 @@ import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
 
@@ -51,7 +51,7 @@ type TeamAggregate<T> = {
 @injectable()
 export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 

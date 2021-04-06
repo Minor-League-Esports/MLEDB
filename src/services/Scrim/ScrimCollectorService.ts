@@ -11,7 +11,7 @@ import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "./ScrimEmbedService";
@@ -64,7 +64,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.DiscordClient) discordClient: Client;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
@@ -612,7 +612,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 await this.sis.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Ballchasing API Error`);
+                await this.ls.reportException(e, `${scrim.state} Ballchasing API Error`);
                 throw e;
             }
         }

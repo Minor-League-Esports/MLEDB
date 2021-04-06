@@ -8,7 +8,7 @@ import {ITeamService} from "../Team/TeamService";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 import {IRosterLockService} from "../RosterLock/RosterLockService";
@@ -44,7 +44,7 @@ export interface ITransactionService {
 
 @injectable()
 export class TransactionService implements ITransactionService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -73,7 +73,7 @@ export class TransactionService implements ITransactionService {
     }
 
     private async setOffer(key: string, offer: ITransactionOffer): Promise<void> {
-        await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
+        await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
         await this.redis.set(key, JSON.stringify(offer));
     }
 
@@ -237,12 +237,12 @@ export class TransactionService implements ITransactionService {
         const offer = await this.getOfferById(player, id);
         if (offer) {
             try {
-                await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
+                await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
                 await this.redis.del(this.getTransactionKey(player, id, offer.type));
                 return offer;
             }
             catch (e) {
-                await this.dls.reportException(e, "Error while trying to clear transaction offer");
+                await this.ls.reportException(e, "Error while trying to clear transaction offer");
             }
         }
     }

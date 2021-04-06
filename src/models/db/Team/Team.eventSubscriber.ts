@@ -7,6 +7,7 @@ import {ITransactionNotificationService} from "../../../services/Transaction/Tra
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IContextService} from "../../../services/Context/ContextService";
 import {ITeamService} from "../../../services/Team/TeamService";
+import {ILogService} from "../../../services/Log/LogService";
 
 @Subscriber()
 export class TeamSubscriber implements EventSubscriber<Team> {
@@ -16,6 +17,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
     @lazyInject(TYPES.ContextService) contextService: IContextService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     getSubscribedEntities(): EntityName<Team>[] {
         return [Team];
@@ -36,7 +38,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
         if(!args.changeSet || !args.changeSet.payload) {
             // We know that there are no changes here, so we don't need to care
-            console.log("No changeset or payload found, skipping afterUpdate.");
+            await this.ls.log("No changeset or payload found, skipping afterUpdate.");
             return;
         }
         const originalTeam = await this.contextService.get("PreUpdateTeam");
@@ -45,7 +47,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const staffCheck = async (property: string, name: string) => {
             const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property]?.id;
             const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-            console.log(originalTeam?.[property], newTeam[property]);
+            await this.ls.log(originalTeam?.[property], newTeam[property]);
 
             if (oldStaffId !== newStaffId) {
                 const newStaff = newTeam?.[property];

@@ -257,7 +257,9 @@ export class BrandingService implements IBrandingService {
      * Returns string for Discord to pull emoji of that team name
      * Case Insensitive
      * Team Emojis in Emoji.ts
-     * @param input
+     * @param populate
+     * @param teamName
+     * @param populate
      */
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
         if (!["RFA", "FA", "Waivers"].includes(teamName)) {

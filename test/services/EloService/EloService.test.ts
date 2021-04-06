@@ -4,7 +4,7 @@ import {Container} from "inversify";
 import {TYPES} from "../../../src/services/types";
 import {SeriesReplayMockService} from "./SeriesReplayMockService";
 import {ISeriesReplayService} from "../../../src/services/SeriesReplay/SeriesReplayService";
-import {IDiscordLogService} from "../../../src/services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../src/services/Log/LogService";
 import {DiscordLogMockService} from "./DiscordLogMockService";
 import {Color} from "../../../src/models/db/Enums/Color";
 import {describe, it} from "mocha";
@@ -15,7 +15,7 @@ import {EloDbMockService} from "./EloDbMockService";
 const mockedContainer = new Container();
 mockedContainer.bind<IEloService>(TYPES.EloService).to(EloService);
 mockedContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayMockService);
-mockedContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogMockService);
+mockedContainer.bind<ILogService>(TYPES.LogService).to(DiscordLogMockService);
 mockedContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbMockService);
 
 const eloService: IEloService = mockedContainer.get<IEloService>(TYPES.EloService);

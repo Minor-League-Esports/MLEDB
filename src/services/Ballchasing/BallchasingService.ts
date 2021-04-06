@@ -17,7 +17,7 @@ import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
@@ -45,7 +45,7 @@ const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     apiKey: string;
     lastRequest: number;
 
@@ -167,13 +167,13 @@ export class BallchasingService implements IBallchasingService {
             // Retry in 10 seconds
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
-            console.log("Retrying...");
+            await this.ls.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
             try {
                 return BallchasingApiResponseFactory(response.body);
             } catch (e) {
-                await this.dls.reportException(e, "Failed to Parse Replay File");
+                await this.ls.reportException(e, "Failed to Parse Replay File");
                 throw new Error(e);
             }
         }
@@ -183,7 +183,7 @@ export class BallchasingService implements IBallchasingService {
         try {
             return BallchasingApiResponseFactory(response.body);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to Parse Replay File");
+            await this.ls.reportException(e, "Failed to Parse Replay File");
             throw new Error(e);
         }
     }
@@ -377,7 +377,7 @@ export class BallchasingService implements IBallchasingService {
             const allLosers = losingPlayers.every(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === await this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId));
 
             if(!allWinners || !allLosers) {
-                await this.dls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
+                await this.ls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
                     `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
                     `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Wrong Player on Team in League Match");
                 throw new Error("Wrong Player on Team in League Match");

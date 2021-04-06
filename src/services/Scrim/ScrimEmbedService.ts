@@ -9,7 +9,7 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IBrandingService} from "../Branding/BrandingService";
 import {IDiscordEmbedService, IEmbedOpts, IFieldOpts} from "../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ISeasonService} from "../Season/SeasonService";
 import {TYPES} from "../types";
@@ -68,7 +68,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
@@ -167,7 +167,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
                 await message.react(reaction);
             }
         } catch (e) {
-            await this.dls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
+            await this.ls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
         }
         return;
     }
@@ -179,7 +179,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
             }
         } catch (e) {
 
-            await this.dls.reportException(e, "Error while preparing setup confirmation embed.");
+            await this.ls.reportException(e, "Error while preparing setup confirmation embed.");
         }
         return;
     }

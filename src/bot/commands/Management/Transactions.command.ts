@@ -18,6 +18,7 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {MikroORM} from "@mikro-orm/core";
 import {IContextService} from "../../../services/Context/ContextService";
+import {ILogService} from "../../../services/Log/LogService";
 
 
 export abstract class TransactionsCommand {
@@ -30,6 +31,7 @@ export abstract class TransactionsCommand {
     @lazyInject(TYPES.TransactionService) transactionService: ITransactionService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.ContextService) cs: IContextService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("seeOffers")
     @Guard(
@@ -458,7 +460,7 @@ export abstract class TransactionsCommand {
 
         // Don't let somebody dismiss somebody on another team
         if (team.name !== dismissee.team.name) {
-            console.log([team.name, dismissee.team.name]);
+            await this.ls.log([team.name, dismissee.team.name]);
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed("Dismissal Failed", `You cannot dismiss ${dismissee.name}, they are not on your team.`)

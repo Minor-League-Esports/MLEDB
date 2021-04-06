@@ -9,13 +9,13 @@ import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
 import { Platform } from "../../../models/db/Enums/Platform";
 import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
+import { ILogService } from "../../../services/Log/LogService";
 
 export abstract class FixPlatformIdsCommand {
 
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("syncPlatformIds")
     @Guard(
@@ -31,7 +31,7 @@ export abstract class FixPlatformIdsCommand {
     })
     @MLECommand()
     async syncPlatformIds(message: CommandMessage): Promise<void> {
-        this.dls.log("Syncing platformIds", message.author.tag, message.url);
+        await this.ls.log("Syncing platformIds", message.author.tag, message.url);
 
         // Get all accounts for non-Steam platforms
         const accountsByPlatform = {
@@ -52,7 +52,7 @@ export abstract class FixPlatformIdsCommand {
                     response = await this.psyonixService.getResponseByPlayerAccounts(platform as Platform, [account]);
                     if (!response.users || !response.users.length) throw new Error();
                 } catch (err) {
-                    this.dls.log(`Getting Psyonix user for platformId=\`${currPlatformId}\` failed`);
+                    await this.ls.log(`Getting Psyonix user for platformId=\`${currPlatformId}\` failed`);
                     continue;
                 }
                 if (response.users.length > 1) throw new Error("Psyonix API returned more than 1 user when we gave it 1 account, something is wrong");

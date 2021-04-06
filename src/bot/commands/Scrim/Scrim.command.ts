@@ -28,7 +28,7 @@ import {Player} from "../../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 import {Emojis} from "../../../models/db/Enums/Emojis";
 import {Unicode} from "../../../models/db/Enums/Unicode";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class StartScrimCommand {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -41,7 +41,7 @@ export abstract class StartScrimCommand {
     @lazyInject(TYPES.PlayerAccountService) pas: IPlayerAccountService;
     @lazyInject(TYPES.ReplayFileService) rfs: IReplayFileService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("q")
     @Guard(
@@ -326,7 +326,7 @@ ${Unicode.CHECKMARK_GREEN} --> I have successfully downloaded this replay.`,
                                     uploadDatas.push(ud);
                                 })
                                 .catch(async e => {
-                                    await this.dls.reportException(e, "Error while attempting to download replays from Discord");
+                                    await this.ls.reportException(e, "Error while attempting to download replays from Discord");
                                     if (this.discordClient.user) {
                                         await message.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
                                     }
