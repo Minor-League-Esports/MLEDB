@@ -6,11 +6,13 @@ import {Job, Worker} from "bullmq";
 import {WorkerFunction} from "./index";
 import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {IContextService} from "../../services/Context/ContextService";
 
 export abstract class BaseWorker {
     @lazyInject(TYPES.Redis) redis: Redis;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.ContextService) contextService: IContextService;
     abstract readonly handler: WorkerFunction;
     abstract jobType(): Jobs;
 
@@ -34,8 +36,9 @@ export abstract class BaseWorker {
                 throw e;
             }
         };
+        const namespaceHandler = async () => await this.contextService.runInContext(wrappedHandler);
 
-        this.worker = new Worker(this.jobType(), wrappedHandler, {connection: this.redis});
+        this.worker = new Worker(this.jobType(), namespaceHandler, {connection: this.redis});
 
         this.worker.on("completed", (job: Job) => {
             console.log("|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||");
