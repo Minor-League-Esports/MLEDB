@@ -17,6 +17,7 @@ import {Series} from "../../models/db/Series/Series.type";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 import {Moment} from "moment-timezone";
+import { IConfigService } from "../Config/ConfigService";
 
 export interface IScrimManagerService {
     /**
@@ -137,6 +138,7 @@ export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
+    @inject(TYPES.ConfigService) configService: IConfigService;
 
     saveScrimToRedis = async (scrim: ScrimInternal): Promise<boolean> => {
         await Promise.all([
@@ -327,17 +329,20 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     clearScrimPointsMultiplier = async (): Promise<number> => {
-        await this.redis.del("scrimPointsMultiplier");
-        return this.getScrimPointsMultiplier();
+        const config = await this.configService.getConfigByKey("scrimPointsMultiplier");
+        await this.configService.delConfig("scrimPointsMultiplier");
+        return Number(config?.value);
     }
 
     setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
+        // TODO how do we want to handle expiry of config at a specific date? Do we want to maintain that functionality, or just manually change values?
         await this.redis.set("scrimPointsMultiplier", mult, "ex", moment.unix());
         return this.getScrimPointsMultiplier();
     }
 
     getScrimPointsMultiplier = async (): Promise<number> => {
-        return Number(await this.redis.get("scrimPointsMultiplier") ?? 1);
+        const config = await this.configService.getConfigByKey("scrimPointsMultiplier");
+        return Number(config?.value ?? 1);
     }
 
     getQueueBanCount = async (playerId: Snowflake): Promise<number> => {
