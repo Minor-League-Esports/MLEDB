@@ -21,17 +21,22 @@ export class SeriesEventSubscriber implements EventSubscriber<Series> {
     }
 
     async afterUpdate(args: EventArgs<Series>): Promise<void> {
-        this.updateSchedulingEmbed(args);
+        if(args.entity.fixture) {
+            this.updateSchedulingEmbed(args);
+        }
     }
 
     async updateSchedulingEmbed(args: EventArgs<Series>): Promise<void> {
-        RequestContext.create(args.em, async () => {            
-            await wrap(args.entity).init();
-            
-            if (!args.entity.fixture) throw new Error(`Newly created StreamEvent with id=${args.entity.id} has no associated fixture (${args.entity.fixture})`);
-            const fixture = await this.fixtureService.getFixtureById(args.entity.fixture.id, true);
-            
-            await this.schedulingChannelService.updatePinnedEmbed(fixture);    
+        return new Promise(resolve => {
+            RequestContext.create(args.em, async () => {
+                await wrap(args.entity).init();
+
+                if (!args.entity.fixture) throw new Error(`Newly created StreamEvent with id=${args.entity.id} has no associated fixture (${args.entity.fixture})`);
+                const fixture = await this.fixtureService.getFixtureById(args.entity.fixture.id, true);
+
+                await this.schedulingChannelService.updatePinnedEmbed(fixture);
+                resolve();
+            });
         });
     }
 }
