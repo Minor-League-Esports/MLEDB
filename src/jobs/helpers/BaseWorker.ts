@@ -36,7 +36,7 @@ export abstract class BaseWorker {
                 throw e;
             }
         };
-        const namespaceHandler = async () => await this.contextService.runInContext(wrappedHandler);
+        const namespaceHandler = async (job: Job) => await this.contextService.runInContext(() => wrappedHandler(job));
 
         this.worker = new Worker(this.jobType(), namespaceHandler, {connection: this.redis});
 
