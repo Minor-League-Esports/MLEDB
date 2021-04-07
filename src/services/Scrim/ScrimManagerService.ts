@@ -331,7 +331,7 @@ export class ScrimManagerService implements IScrimManagerService {
 
     clearScrimPointsMultiplier = async (): Promise<number> => {
         const config = await this.configService.getConfigByKey(ConfigKey.SCRIM_POINTS_MULTIPLIER);
-        await this.configService.delConfig(ConfigKey.SCRIM_POINTS_MULTIPLIER);
+        await this.configService.setConfig(ConfigKey.SCRIM_POINTS_MULTIPLIER, "1");
         return Number(config?.value);
     }
 

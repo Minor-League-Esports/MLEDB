@@ -10,8 +10,6 @@ export interface IConfigService {
 
     setConfig(key: ConfigKey, value: string): Promise<void>;
 
-    delConfig(key: ConfigKey): Promise<void>;
-
 }
 
 @injectable()
@@ -27,12 +25,6 @@ export class ConfigService implements IConfigService {
         const found = (await this.getConfig({ key }));
         if (!found || !found.length) this.createConfig({key, value});
         else this.updateConfig({key, value}, found[0].id);
-    }
-
-    async delConfig(key: ConfigKey): Promise<void> {
-        const found = (await this.getConfig({ key }));
-        if (!found || !found.length) return;
-        else this.deleteConfig(found[0].id);
     }
 
     ////////////////////////////////////////////////////////////////////
