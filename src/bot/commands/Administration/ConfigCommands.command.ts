@@ -7,6 +7,8 @@ import { lazyInject } from "../../../services/inversify.config";
 import { TYPES } from "../../../services/types";
 import { IConfigService } from "../../../services/Config/ConfigService";
 import { ConfigKey } from "../../../models/Enums/db/ConfigKey";
+import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
+import { isExpressionWithTypeArguments } from "typescript";
 
 interface ConfigArgs {
     key: ConfigKey;
@@ -15,6 +17,7 @@ interface ConfigArgs {
 
 export abstract class ConfigCommands {
     @lazyInject(TYPES.ConfigService) configService: IConfigService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
     @Command("getConfig :key")
     @Guard(
@@ -87,8 +90,44 @@ export abstract class ConfigCommands {
             return;
         }
 
-        await this.configService.setConfig(configKey, value);
-        await command.reply(`Key \`${configKey}\` has been set to \`${value}\``)
+        const config = await this.configService.getConfigByKey(configKey);
+        
+        let initMessage: string
+        let onCompleteMessage: string;
+        const onCancelMessage = "Confirmation cancelled, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
+        const onTimeoutMessage = "Confirmation timed out, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
+        if (!config) {
+            initMessage = `Key \`${configKey}\` does not yet exist in the config table. Please confirm that you wish to create this key and set its value to \`${value}\``;
+            onCompleteMessage = `Key ${configKey} has been created and set to ${value}`
+        } else {
+            initMessage = `Key \`${configKey}\` currently has value \`${config.value}\`. Please confirm that you wish to overwrite this value and set it to \`${value}\``;
+            onCompleteMessage = `Key \`${configKey}\` has been set to \`${value}\``;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: initMessage,
+            },
+            onConfirm: {
+                message: onCompleteMessage,
+                callback: async () => {
+                    await this.configService.setConfig(configKey, value);
+                    await command.reply(onCompleteMessage);            
+                }
+            },
+            onCancel: {
+                message: onCancelMessage,
+                callback: async () => {
+                    await command.reply(onCancelMessage);            
+                }
+            },
+            onTimeOut: {
+                message: onTimeoutMessage,
+                callback: async () => {
+                    await command.reply(onTimeoutMessage);            
+                }
+            }
+        })
     }
 
 }
