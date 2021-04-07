@@ -66,7 +66,8 @@ import {IEligibilityService, EligibilityService} from "./Eligibility/Eligibility
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
-import { ISchedulingChannelService, SchedulingChannelService } from "./SchedulingChannelService/SchedulingChannelService";
+import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
+import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
 
 let initialized = false;
 
@@ -138,6 +139,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
     myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
     myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
+    myContainer.bind<IWaiverService>(TYPES.WaiverService).to(WaiverService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
