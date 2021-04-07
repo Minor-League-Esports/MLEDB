@@ -6,14 +6,8 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import { lazyInject } from "../../../services/inversify.config";
 import { TYPES } from "../../../services/types";
 import { IConfigService } from "../../../services/Config/ConfigService";
-import { ConfigKey } from "../../../models/Enums/db/ConfigKey";
+import { ConfigKey, ConfigKeyDocs } from "../../../models/Enums/db/ConfigKey";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
-import { isExpressionWithTypeArguments } from "typescript";
-
-interface ConfigArgs {
-    key: ConfigKey;
-    value?: string | null;
-}
 
 export abstract class ConfigCommands {
     @lazyInject(TYPES.ConfigService) configService: IConfigService;
@@ -26,10 +20,11 @@ export abstract class ConfigCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Get a config value used to control application behavior",
         documentation: {
-            verboseDescription: ``,
+            verboseDescription: "Read the value of a row in the \`config\` table with a given key. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
             args: {
+                key: `The key value to read from. Must be one of the following values: \`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``
             }
         }
     })
@@ -64,10 +59,12 @@ export abstract class ConfigCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Set a config value used to control application behavior",
         documentation: {
-            verboseDescription: ``,
+            verboseDescription: "Set the value of a row in the \`config\` table with a given key to a given value. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
             args: {
+                key: `The key value to read from. Must be one of the following values: \`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``,
+                value: "A string containing no spaces. This value will need to be something specifically checked for in the code to control behavior."
             }
         }
     })
@@ -102,10 +99,10 @@ export abstract class ConfigCommands {
         const onCancelMessage = "Confirmation cancelled, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
         const onTimeoutMessage = "Confirmation timed out, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
         if (!config) {
-            initMessage = `Key \`${configKey}\` does not yet exist in the config table. Please confirm that you wish to create this key and set its value to \`${value}\``;
+            initMessage = `Key \`${configKey}\` does not yet exist in the config table. Please confirm that you wish to create this key and set its value to \`${value}\`\nBe sure you read the documentation for this key:\n>>> ${ConfigKeyDocs[configKey]}`;
             onCompleteMessage = `Key ${configKey} has been created and set to ${value}`
         } else {
-            initMessage = `Key \`${configKey}\` currently has value \`${config.value}\`. Please confirm that you wish to overwrite this value and set it to \`${value}\``;
+            initMessage = `Key \`${configKey}\` currently has value \`${config.value}\`. Please confirm that you wish to overwrite this value and set it to \`${value}\`\nBe sure you read the documentation for this key:\n>>> ${ConfigKeyDocs[configKey]}`;
             onCompleteMessage = `Key \`${configKey}\` has been set to \`${value}\``;
         }
 
