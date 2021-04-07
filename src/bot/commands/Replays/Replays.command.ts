@@ -27,6 +27,8 @@ import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
 import {ISeriesService} from "../../../services/Series/SeriesService";
 import {IReportCardsService} from "../../../services/ReportCards/ReportCardsService";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {Mode} from "../../../models/db/Enums/Mode";
 
 export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
@@ -42,6 +44,7 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordLogService) dls : IDiscordLogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
     @Command("submit")
     @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
@@ -56,19 +59,43 @@ export abstract class ReplayUploadCommand {
     async uploadReplay(command: CommandMessage): Promise<void> {
         //ask for league, take in that league
         const embed = await this.des.getGenericEmbed("Which League are you submitting replays for?");
-        await command.reply(embed);
+        const botMessage = await command.reply(embed);
         const collector = new MultiMessageCollectorHelper(command);
-        let response = "";
+        let mode:Mode;
+        let league: League;
         collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+            if(message.deletable){
+                await message.delete();
+            }
             if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
-                response = this.leagueService.resolveLeague(message.content);
-                return [CollectorHelperExitStatus.SUCCESS, `You are submitting replays for ${await this.brandingService.toProperCase(response.toString())} League`];
+                league = this.leagueService.resolveLeague(message.content);
+                //`You are submitting replays for ${await this.brandingService.toProperCase(response.toString())} League
+                await botMessage.edit(await this.des.getGenericEmbed("Which game mode are you submitting replays for? 2 for Doubles, 3 for Standard"));
+                collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
+                    if(message.deletable){
+                        await message.delete();
+                    }
+                    switch(message.content){
+                        case "2":
+                            mode = Mode.DOUBLES;
+                            return [CollectorHelperExitStatus.SUCCESS];
+                        case "3":
+                            mode = Mode.STANDARD;
+                            return [CollectorHelperExitStatus.SUCCESS];
+                        default:
+                            await botMessage.edit(await this.des.getGenericEmbed("This is not a valid mode. Please reply with a Valid game mode."));
+                            return [CollectorHelperExitStatus.WAIT];
+                    }
+                });
+
+                return [CollectorHelperExitStatus.SUCCESS];
             } else {
-                return [CollectorHelperExitStatus.FAIL, "Please enter a valid league"];
+                await botMessage.edit(await this.des.getGenericEmbed("This is not a valid league. Please reply with a Valid League"));
+                return [CollectorHelperExitStatus.WAIT];
             }
         });
+
         collector.finally(async () => {
-            const league = this.leagueService.resolveLeague(response);
 
             const replays: SeriesReplay[] = await this.replayUploadService.upload(command, true);
 
@@ -78,33 +105,42 @@ export abstract class ReplayUploadCommand {
             } else {
                 try {//if this is an existing fixture
                     const fixture = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
-                    const series = fixture.series.getItems().find(s => s.league === league);
-
+                    const series = fixture.series.getItems().find(s => s.league === league && s.mode === mode);
                     if (series) {
-                        replays.forEach(r => r.series = series);
-                        this.orm.em.persistAndFlush(replays);
-                        const embed = await this.des.getGenericEmbed("Generating Report Card");
-                        await command.reply(embed);
+                        const embed = await this.des.getGenericEmbed("Generating Report Card. Please check your DMs to verify the results");
+                        await botMessage.edit(embed);
                         const seriesId = series.id;
                         await series.replays.loadItems();
-                        //call Report Card Service. React with embeds, once I can do so, then kick off the job.
-
-
-
-
-
-                        await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+                        //call confirmation.
+                        const reportCard = await this.reportCardsService.getConfirmationSummary(replays);
+                        await this.dhs.safeDm(command.author,reportCard);
+                        await this.dhs.getQuickConfirmation(command.author,{
+                            init: {message: await this.des.getGenericEmbed("Confirm the above report card for your submitted series.")},
+                            onConfirm : {message: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."), callback: async () => {
+                                //check if replays exist if not no worries, but thank them and carry on.
+                                replays.forEach(r => r.series = series);
+                                try{
+                                    await this.orm.em.persistAndFlush(replays);
+                                    await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+                                }catch (e) {
+                                    await command.reply(await this.des.getGenericEmbed("These replays have already been submitted for this fixture."));
+                                    return;
+                                }
+                            }},
+                            onCancel : {message: await this.des.getGenericEmbed("Replay submission cancelled. Please Resubmit in the correct channel.")},
+                            onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel.")},
+                            timeout: 1000 * 60 * 5
+                        });
                         return;
                     } else {
                         const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
-                        await command.reply(embed);
+                        await botMessage.edit(embed);
                         return;
                     }
-                    //TODO: await series.replays.loadItems(), then pass in series to reportCard, parse series for player stats
                 } catch (e) {
                     await this.dls.error(`${e}`, "Replays were not saved to db");
                     const embed = await this.des.getGenericEmbed("This is not a scheduling channel.");
-                    await command.reply(embed);
+                    await botMessage.edit(embed);
                     return;
                 }
             }

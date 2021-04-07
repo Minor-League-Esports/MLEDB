@@ -17,6 +17,12 @@ import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 
 export interface IReportCardsService {
     getReportCard(seriesId: number): Promise<MessageEmbed>;
+
+    getScrimReportCard(series: Series, replays: SeriesReplay[], scrimType: ScrimType): Promise<MessageEmbed>;
+
+    getConfirmationSummary(replays: SeriesReplay[]): Promise<MessageEmbed>;
+
+    getSeriesResults(replays: SeriesReplay[]): Promise<SeriesResults>;
 }
 
 type TeamAggregate<T> = {
@@ -29,6 +35,21 @@ type SeriesResults = {
     winningGameScore: number;
     losingTeam: Team | undefined;
     losingTeamScore: number;
+}
+
+type PlayerSeriesStats = {
+    name: string;
+    playerId: number;
+    salary: number;
+    teamName : string;
+    wins: number;
+    losses: number;
+
+    goals: number;
+    assists: number;
+    saves: number;
+    shots: number;
+    mvpr: number;
 }
 
 
@@ -118,7 +139,42 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         return {name: `${playerName}${salaryStr}`, value: playerStatsAsString, inline: true};
     }
 
-    private async getScrimReportCard(series: Series, replays: SeriesReplay[], scrimType: ScrimType): Promise<MessageEmbed> {
+    private createPlayerSeriesStats (replays: SeriesReplay[]): PlayerSeriesStats[] {
+        let array: PlayerSeriesStats[] = [];
+        for (const replay of replays) {
+            for (const pcs of replay.playerCoreStats.getItems()){
+
+                const p:PlayerSeriesStats = array.find(p => p.playerId === pcs.player.id) ||
+                    {
+                        name: pcs.player.name,
+                        playerId: pcs.player.id,
+                        salary: pcs.player.salary,
+                        teamName : pcs.player.team.name,
+                        wins: 0,
+                        losses: 0,
+
+                        goals: 0,
+                        assists: 0,
+                        saves: 0,
+                        shots: 0,
+                        mvpr: 0,
+                    };
+
+                replay.winningTeam.name === p.teamName ? p.wins+=1 : p.losses +=1;
+                p.goals += pcs.goals;
+                p.assists += pcs.assists;
+                p.saves += pcs.saves;
+                p.shots += pcs.shots;
+                p.mvpr = (pcs.mvpr + p.mvpr)/(p.wins + p.losses);
+
+                array = array.filter(o => o.playerId !== p.playerId);
+                array.push(p);
+            }
+        }
+        return array;
+    }
+
+    async getScrimReportCard(series: Series, replays: SeriesReplay[], scrimType: ScrimType): Promise<MessageEmbed> {
         const reportCard = await this.discordEmbedService.getGenericEmbed(`${series.scrim ? "Scrim" : "Series"} Results`, "", series.league);
         reportCard.addField("Scrim Type", await this.brandingService.toProperCase(scrimTypeToString(scrimType)));
         const pcs = replays[0].playerCoreStats.getItems().sort((s1, s2) => {
@@ -139,8 +195,8 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         return reportCard;
     }
 
-    async getSeriesResults(series: Series): Promise<SeriesResults> {
-        const replays = await series.replays.getItems();
+    async getSeriesResults(replays: SeriesReplay[]): Promise<SeriesResults> {
+
         const results = replays.map(r => r.winningTeam); //now I have [Sharks, Sharks, Pandas, Sharks, Pandas] type thing
 
 
@@ -154,7 +210,7 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         let resultsObj: SeriesResults;
 
         if(!team1 || !team2){
-            await this.dls.error(`Series ID: ${series.id} has an undefined team`, "UNDEFINED TEAM IN LEAGUE MATCH");
+            await this.dls.error(`Series ID: ${replays[0].series.id} has an undefined team`, "UNDEFINED TEAM IN LEAGUE MATCH");
             throw new Error("Undefined Team in League Match");
         }
 
@@ -177,9 +233,26 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         }
     }
 
+    private playerSeriesStatsToEmbed(pss:PlayerSeriesStats): EmbedFieldData{
+
+        const playerStatsAsString = `
+\`\`\`
+Record:  ${pss.wins}-${pss.losses}
+Goals:   ${pss.goals}
+Assists: ${pss.assists}
+Saves:   ${pss.saves}
+Shots:   ${pss.shots}
+MVPR:    ${pss.mvpr.toFixed(2)}
+\`\`\``;
+
+        const salaryStr = " (" + pss.salary.toFixed(1) + ")";
+
+        return {name: `${pss.name}${salaryStr}`,value:playerStatsAsString, inline:true};
+    }
+
     private async getLeagueReportCard(series: Series, replays: SeriesReplay[]): Promise<MessageEmbed> {
 
-        const results = await this.getSeriesResults(series);
+        const results = await this.getSeriesResults(replays);
 
         if(!results.winningTeam || !results.losingTeam){
             throw new Error("Either the winning or losing team is not real");
@@ -187,32 +260,80 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
 
         const reportCard = await this.discordEmbedService.getTeamEmbed(results.winningTeam.name);
         reportCard.setTitle(`${results.winningTeam.name} (${results.winningGameScore})-(${results.losingTeamScore}) ${results.losingTeam.name}`)
-            .setDescription(`**${await this.brandingService.toProperCase(series.league.toString())} League**`);
+            .setDescription(`**${await this.brandingService.toProperCase(series.league.toString())} League**, ${await this.brandingService.toProperCase(series.mode.toString())}`);
 
-        const pcs = replays[0].playerCoreStats.getItems().sort((s1, s2) => {
-            if (!s1.player.team || !s1.player.team){
-                throw new Error("There are no real teams on the series.");
-            }
-            return s1.player.team.name < s2.player.team.name ? -1 : 1;
-        });
+        const allPlayerStats = this.createPlayerSeriesStats(replays);
 
-        const embedData = pcs.map(pcs => this.addPlayerStats(pcs.player.name,pcs.player.id,replays));
+        const winningTeamEmbed = allPlayerStats.filter(s => s.teamName === results.winningTeam?.name).map(p => this.playerSeriesStatsToEmbed(p));
+        const losingTeamEmbed = allPlayerStats.filter(s => s.teamName === results.losingTeam?.name).map(p => this.playerSeriesStatsToEmbed(p));
 
-        if(series.mode === Mode.DOUBLES){
-            embedData.splice(2, 0, {name: Unicode.ZERO_WIDTH_SPACE, value: Unicode.ZERO_WIDTH_SPACE, inline: true});
-            embedData.push({name: Unicode.ZERO_WIDTH_SPACE, value: Unicode.ZERO_WIDTH_SPACE, inline: true});
+        let winTeamBlank = winningTeamEmbed.length%3;
+        let lossTeamBlank = winningTeamEmbed.length%3;
+
+        while (winTeamBlank){
+            winningTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
+            winTeamBlank -= 1;
         }
 
-        embedData.splice(0, 0, {value:`**${pcs[0].player.team.name}**`,name:Unicode.ZERO_WIDTH_SPACE});
-        embedData.splice(4,0, {value: `**${pcs[pcs.length - 1].player.team.name}**`,name: Unicode.ZERO_WIDTH_SPACE});
+        while (lossTeamBlank){
+            losingTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
+            lossTeamBlank -= 1;
+        }
+
+        winningTeamEmbed.unshift({value:results.winningTeam.name,name:Unicode.ZERO_WIDTH_SPACE});
+        losingTeamEmbed.unshift({value:results.losingTeam.name,name:Unicode.ZERO_WIDTH_SPACE});
 
 
         reportCard.addFields(
             this.addLeagueGameResults(replays),
-            ...embedData
+            ...winningTeamEmbed,
+            ...losingTeamEmbed
         );
 
         return reportCard;
+    }
+
+    async getConfirmationSummary(replays: SeriesReplay[]): Promise<MessageEmbed>{
+
+        const results = await this.getSeriesResults(replays);
+
+        if(!results.winningTeam || !results.losingTeam){
+            throw new Error("Either the winning or losing team is not real");
+        }
+
+        const reportCard = await this.discordEmbedService.getTeamEmbed(results.winningTeam.name);
+        reportCard.setTitle(`${results.winningTeam.name} (${results.winningGameScore})-(${results.losingTeamScore}) ${results.losingTeam.name}`);
+
+        const allPlayerStats = this.createPlayerSeriesStats(replays);
+
+        const winningTeamEmbed = allPlayerStats.filter(s => s.teamName === results.winningTeam?.name).map(p => this.playerSeriesStatsToEmbed(p));
+        const losingTeamEmbed = allPlayerStats.filter(s => s.teamName === results.losingTeam?.name).map(p => this.playerSeriesStatsToEmbed(p));
+
+        let winTeamBlank = winningTeamEmbed.length%3;
+        let lossTeamBlank = winningTeamEmbed.length%3;
+
+        while (winTeamBlank){
+            winningTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
+            winTeamBlank -= 1;
+        }
+
+        while (lossTeamBlank){
+            losingTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
+            lossTeamBlank -= 1;
+        }
+
+        winningTeamEmbed.unshift({value:results.winningTeam.name,name:Unicode.ZERO_WIDTH_SPACE});
+        losingTeamEmbed.unshift({value:results.losingTeam.name,name:Unicode.ZERO_WIDTH_SPACE});
+
+
+        reportCard.addFields(
+            this.addLeagueGameResults(replays),
+            ...winningTeamEmbed,
+            ...losingTeamEmbed
+        );
+
+        return reportCard;
+
     }
 
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
