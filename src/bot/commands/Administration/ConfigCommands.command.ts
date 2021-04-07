@@ -65,7 +65,14 @@ export abstract class ConfigCommands {
             return;
         }
 
-        const config = await this.configService.getConfigByKey(key);
+        const configKey = ConfigKey[(key as string).toUpperCase() as keyof typeof ConfigKey];
+
+        if (!configKey) {
+            await command.reply(`Key \`${key}\` is not an acceptable config key. Please use one of:\n\`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``)
+            return;
+        }
+
+        const config = await this.configService.getConfigByKey(configKey);
 
         if (!config) {
             await command.reply(`Key \`${key}\` does not exist in the config table`);
