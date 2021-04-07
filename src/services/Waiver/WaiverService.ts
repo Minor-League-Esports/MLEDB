@@ -4,22 +4,28 @@ import {Player} from "../../models/db/Player/Player.type";
 import {Team} from "../../models/db/Team/Team.type";
 import {TYPES} from "../types";
 import {Redis} from "ioredis";
+import {IPlayerService} from "../Player/PlayerService";
 
 export interface IWaiverService {
-    getClaims(filter?: ClaimFilter): Promise<Array<IClaim>>;
+    getAllClaims(): Promise<Array<IClaim>>;
 
     createClaim(submitter: Player, team: Team, player: Player, priority?: number): Promise<IClaim>;
 
     deleteClaim(claim: IClaim): Promise<boolean>;
 
     saveClaim(claim: IClaim): Promise<boolean>;
+
+    isClaimable(player: Player): Promise<boolean>;
+
+    getClaimsString(claims: Array<IClaim>): Promise<string>;
 }
 
 @injectable()
 export class WaiverService implements IWaiverService {
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.PlayerService) ps: IPlayerService;
 
-    async getClaims(filter?: ClaimFilter): Promise<IClaim[]> {
+    async getAllClaims(): Promise<IClaim[]> {
         return new Promise((resolve) => {
             const stream = this.redis.scanStream({match: `${this.getKey()}:*`});
             const claims: Array<IClaim> = [];
@@ -35,23 +41,7 @@ export class WaiverService implements IWaiverService {
                 }
             });
             stream.on("end", () => {
-                switch (true) {
-                    case filter instanceof Player:
-                        claims.filter(e => e.player === (filter as Player).id);
-                        break;
-                    
-                    case filter instanceof Team:
-                        claims.filter(e => e.team === (filter as Team).name);
-                        break;
-                    
-                    case typeof filter === "string":
-                        claims.filter(e => e.league === (filter as League));
-                        break;
-                    
-                    default:
-                        resolve(claims);
-                        break;
-                }
+                resolve(claims);
             });
         });
     }
@@ -75,6 +65,17 @@ export class WaiverService implements IWaiverService {
 
     async saveClaim(claim: IClaim): Promise<boolean> {
         return Boolean(await this.redis.set(this.getClaimKey(claim), JSON.stringify(claim)));
+    }
+
+    async getClaimsString(claims: Array<IClaim>): Promise<string> {
+        return (await Promise.all(claims.map(async e => {
+            const p = await this.ps.getPlayerById(e.player);
+            return `\`(${p.salary.toFixed(1).padStart(4, "0")})\` <@${p.discordId}>`;
+        }))).join("\n");
+    }
+
+    async isClaimable(player: Player): Promise<boolean> {
+        return player.team.name === "Waivers";
     }
 
 

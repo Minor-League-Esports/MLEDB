@@ -2,12 +2,14 @@ import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
-import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {IDiscordEmbedService, IEmbedOpts} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {lazyInject} from "../../../services/inversify.config";
 import {ILeagueService} from "../../../services/League/LeagueService";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import {ITeamService} from "../../../services/Team/TeamService";
 import {TYPES} from "../../../services/types";
+import {IWaiverService} from "../../../services/Waiver/WaiverService";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
@@ -18,6 +20,8 @@ export abstract class WaiversCommands {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.LeagueService) ls: ILeagueService;
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
+    @lazyInject(TYPES.TeamService) ts: ITeamService;
+    @lazyInject(TYPES.WaiverService) ws: IWaiverService;
 
     @Command("getWaivers :league")
     @Guard(
@@ -28,7 +32,10 @@ export abstract class WaiversCommands {
         authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Get a list of all players currently on Waivers, by League.",
         documentation: {
-            verboseDescription: "Get a list of all players currently on Waivers, by League."
+            verboseDescription: "Get a list of all players currently on Waivers, by League.",
+            args: {
+                league: "A league."
+            }
         }
     })
     @MLECommand()
@@ -65,9 +72,259 @@ export abstract class WaiversCommands {
             command.author,
             await this.des.getGenericEmbed(
                 `Here is a list of all players on Waivers in ${await this.bs.toProperCase(league)} League.`,
-                `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")}) ${p.name}\``).join("\n")}`,
+                `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")})\` <@${p.discordId}>`).join("\n")}`,
                 league
             )
         );
+    }
+
+    @Command("getclaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Get a list of all claims currently made by your team.",
+        documentation: {
+            verboseDescription: "Get a list of all claims currently made by your team.",
+            args: {
+                league: "A league."
+            }
+        }
+    })
+    @MLECommand()
+    async getclaims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        const team = await this.ts.getTeamByDiscordId(command.author.id);
+        const claims = (await this.ws.getAllClaims()).filter(e => e.team === team.name);
+        const [fl, al, cl, ml, pl] = [
+            claims.filter(e => e.league === League.FOUNDATION),
+            claims.filter(e => e.league === League.ACADEMY),
+            claims.filter(e => e.league === League.CHAMPION),
+            claims.filter(e => e.league === League.MASTER),
+            claims.filter(e => e.league === League.PREMIER),
+        ];
+
+        const embedOpts: IEmbedOpts = {
+            title: `${team.name} Waiver Claims`,
+            fields: []
+        };
+        if (pl.length) {
+            embedOpts.fields?.push({
+                name: "Premier Claims",
+                text: await this.ws.getClaimsString(pl)
+            });
+        }
+        if (ml.length) {
+            embedOpts.fields?.push({
+                name: "Master Claims",
+                text: await this.ws.getClaimsString(ml)
+            });
+        }
+        if (cl.length) {
+            embedOpts.fields?.push({
+                name: "Champion Claims",
+                text: await this.ws.getClaimsString(cl)
+            });
+        }
+        if (al.length) {
+            embedOpts.fields?.push({
+                name: "Academy Claims",
+                text: await this.ws.getClaimsString(al)
+            });
+        }
+        if (fl.length) {
+            embedOpts.fields?.push({
+                name: "Foundation Claims",
+                text: await this.ws.getClaimsString(fl)
+            });
+        }
+
+        await this.dhs.safeDm(command.author, await this.des.getTeamEmbed(team.name, embedOpts));
+    }
+
+    @Command("claim :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Get a list of all players currently on Waivers, by League.",
+        documentation: {
+            verboseDescription: "Get a list of all players currently on Waivers, by League.",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async claim(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        // Parse all the needed args using helper functions
+        const [author, claimee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Claim Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!claimee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Claim Failed", "I couldn't figure out who you're trying to claim.")
+            );
+            return;
+        }
+
+        // Validate the claim
+        if (!await this.ws.isClaimable(claimee)) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Claim Failed", `<@${claimee.discordId}> is not legal to be claimed off of Waivers.`)
+            );
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: await this.des.getGenericEmbed(
+                    "Confirm Claim",
+                    `Please confirm that you wish to submit a claim for <@${claimee.discordId}> off of Waivers.`,
+                    claimee.league)
+            },
+            onConfirm: {
+                message: await this.des.getGenericEmbed(
+                    "Claim Confirmed",
+                    `You have submitted a claim for <@${claimee.discordId}> off of Waivers.`,
+                    claimee.league
+                ),
+                callback: async () => {
+                    const claim = await this.ws.createClaim(author, author.team, claimee);
+                    await this.ws.saveClaim(claim);
+                }
+            },
+            onCancel: {
+                message: await this.des.getGenericEmbed(
+                    "Claim Cancelled",
+                    `You have cancelled a claim for <@${claimee.discordId}> off of Waivers.`,
+                    claimee.league
+                )
+            },
+            onTimeOut: {
+                message: await this.des.getGenericEmbed(
+                    "Claim Timed Out",
+                    "You took too long to confirm.",
+                    claimee.league
+                )
+            }
+        });
+    }
+
+    @Command("unclaim :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Revoke a claim your franchise has made for a player.",
+        documentation: {
+            verboseDescription: "Revoke a claim your franchise has made for a player.",
+            args: {
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async unclaim(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        // Parse all the needed args using helper functions
+        const [author, claimee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Unclaim Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!claimee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Unclaim Failed", "I couldn't figure out who you're trying to unclaim.")
+            );
+            return;
+        }
+
+        const claims = (await this.ws.getAllClaims())
+            .filter(e => e.team === author.team.name)
+            .filter(e => e.player === claimee.id);
+        
+        if (claims.length !== 1) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed(
+                    "Unclaim Failed",
+                    `I couldn't identify the claim from ${author.team.name} on <@${claimee.discordId}>.`,
+                    claimee.league
+                )
+            );
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: await this.des.getGenericEmbed(
+                    "Unclaim Confirmation",
+                    `Please confirm that you wish to revoke your claim on <@${claimee.discordId}>.`,
+                    claimee.league
+                )
+            },
+            onConfirm: {
+                message: await this.des.getGenericEmbed(
+                    "Unclaim Confirmed",
+                    `You have revoked your claim on <@${claimee.discordId}>.`,
+                    claimee.league
+                ),
+                callback: async () => {
+                    await this.ws.deleteClaim(claims[0]);
+                }
+            },
+            onCancel: {
+                message: await this.des.getGenericEmbed(
+                    "Unclaim Confirmation",
+                    `You still have a claim on <@${claimee.discordId}>.`,
+                    claimee.league
+                )
+            },
+            onTimeOut: {
+                message: await this.des.getGenericEmbed(
+                    "Unclaim Confirmation",
+                    "Your revokation timed out.",
+                    claimee.league
+                )
+            }
+        });
     }
 }
