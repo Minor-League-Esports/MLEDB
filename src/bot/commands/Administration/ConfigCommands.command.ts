@@ -91,7 +91,12 @@ export abstract class ConfigCommands {
         }
 
         const config = await this.configService.getConfigByKey(configKey);
-        
+
+        if (config && config.value === value) {
+            await command.reply(`Key \`${key}\` already has value \`${config.value}\``);
+            return;
+        }
+
         let initMessage: string
         let onCompleteMessage: string;
         const onCancelMessage = "Confirmation cancelled, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
