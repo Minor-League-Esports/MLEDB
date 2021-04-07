@@ -30,7 +30,9 @@ export class LogService implements ILogService {
         let message = msg;
         try {
             message = JSON.parse(msg);
-        } catch {}
+        } catch {
+            // Do nothing?
+        }
         // const prefix = `[ls | ${type}]`;
         // console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
         console.log(JSON.stringify({
