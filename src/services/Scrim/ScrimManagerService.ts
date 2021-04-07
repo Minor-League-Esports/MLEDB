@@ -17,8 +17,6 @@ import {Series} from "../../models/db/Series/Series.type";
 import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
 import {Moment} from "moment-timezone";
-import { IConfigService } from "../Config/ConfigService";
-import { ConfigKey } from "../../models/Enums/db/ConfigKey";
 
 export interface IScrimManagerService {
     /**
@@ -139,7 +137,6 @@ export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
-    @inject(TYPES.ConfigService) configService: IConfigService;
 
     saveScrimToRedis = async (scrim: ScrimInternal): Promise<boolean> => {
         await Promise.all([
@@ -330,9 +327,8 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     clearScrimPointsMultiplier = async (): Promise<number> => {
-        const config = await this.configService.getConfigByKey(ConfigKey.SCRIM_POINTS_MULTIPLIER);
-        await this.configService.setConfig(ConfigKey.SCRIM_POINTS_MULTIPLIER, "1");
-        return Number(config?.value);
+        await this.redis.del("scrimPointsMultiplier");
+        return this.getScrimPointsMultiplier();
     }
 
     setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
@@ -342,8 +338,7 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     getScrimPointsMultiplier = async (): Promise<number> => {
-        const config = await this.configService.getConfigByKey(ConfigKey.SCRIM_POINTS_MULTIPLIER);
-        return Number(config?.value ?? 1);
+        return Number(await this.redis.get("scrimPointsMultiplier") ?? 1);
     }
 
     getQueueBanCount = async (playerId: Snowflake): Promise<number> => {
