@@ -28,7 +28,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         // Wrap in a promise to prevent racing
         await new Promise<void>(resolve =>  {
             RequestContext.create(this.orm.em, async () => {
-                await this.contextService.set("PreUpdateTeam", await this.teamService.getTeamByName(args.entity.name, ["franchiseManager","generalManager","doublesAssistantGeneralManager","standardAssistantGeneralManager","prSupport"]));
+                await this.contextService.set(`PreUpdateTeam:${args.entity.name}`, await this.teamService.getTeamByName(args.entity.name, ["franchiseManager","generalManager","doublesAssistantGeneralManager","standardAssistantGeneralManager","prSupport"]));
                 resolve();
             });
         });
@@ -41,7 +41,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
             await this.ls.log("No changeset or payload found, skipping afterUpdate.");
             return;
         }
-        const originalTeam = await this.contextService.get("PreUpdateTeam");
+        const originalTeam = await this.contextService.get(`PreUpdateTeam:${args.entity.name}`);
 
         const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {

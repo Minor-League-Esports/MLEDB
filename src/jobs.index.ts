@@ -12,7 +12,7 @@ async function start() {
         const container = await initInversify(true);
         const logService = container.get<ILogService>(TYPES.LogService);
         const workers = await import("./jobs/Workers");
-        await logService.log(JSON.stringify(Object.keys(workers)) + "\n ~Listening for jobs~");
+        await logService.log(JSON.stringify({available_workers: Object.keys(workers)}) + "\n ~Listening for jobs~");
     }
 }
 

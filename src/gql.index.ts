@@ -42,7 +42,7 @@ class MLEGQLServer {
 
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
-        await this.ls.log(await schemaGenerator.getUpdateSchemaSQL(true, true), "Update Script");
+        await this.ls.log({updateSchema: await schemaGenerator.getUpdateSchemaSQL(true, true)}, "Update Script");
 
         const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(

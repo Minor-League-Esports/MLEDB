@@ -27,12 +27,18 @@ export class LogService implements ILogService {
     _debug: boolean = process.env.DEBUG === "true";
 
     private console(type: "INFO" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
+        let message = msg;
+        try {
+            message = JSON.parse(msg);
+        } catch {
+            // Do nothing?
+        }
         // const prefix = `[ls | ${type}]`;
         // console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
         console.log(JSON.stringify({
             timestamp: date.getTime(),
             title,
-            message: msg,
+            message,
             level: type
         }));
     }
