@@ -1,4 +1,5 @@
 import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
+import {WaiverQueue} from "../../../jobs/Queues";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
@@ -22,6 +23,112 @@ export abstract class WaiversCommands {
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.WaiverService) ws: IWaiverService;
+
+    @Command("processWaivers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Add waivers to the queue.",
+        documentation: {
+            verboseDescription: "Add a waiver job to the queue. WARNING: Will probably get messy since this is supposed to run at a set interval."
+        }
+    })
+    @MLECommand()
+    async processWaivers(): Promise<void> {
+        await WaiverQueue.queue.add("waiver", {});
+    }
+
+    @Command("clearAllClaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Delete all claims from Redis.",
+        documentation: {
+            verboseDescription: "Delete all claims from redis."
+        }
+    })
+    @MLECommand()
+    async clearAllClaims(): Promise<void> {
+        const claims = await this.ws.getAllClaims();
+        for (const claim of claims) {
+            await this.ws.deleteClaim(claim);
+        }
+    }
+
+    @Command("getAllClaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
+    @Infos({
+        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        description: "Get a list of all claims.",
+        documentation: {
+            verboseDescription: "Get a list of all claims.",
+            args: {
+                league: "A league."
+            }
+        }
+    })
+    @MLECommand()
+    async getAllClaims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        const team = await this.ts.getTeamByDiscordId(command.author.id);
+        const claims = (await this.ws.getAllClaims()).filter(e => e.teamName === team.name);
+        const [fl, al, cl, ml, pl] = [
+            claims.filter(e => e.league === League.FOUNDATION),
+            claims.filter(e => e.league === League.ACADEMY),
+            claims.filter(e => e.league === League.CHAMPION),
+            claims.filter(e => e.league === League.MASTER),
+            claims.filter(e => e.league === League.PREMIER),
+        ];
+
+        const embedOpts: IEmbedOpts = {
+            title: `${team.name} Waiver Claims`,
+            fields: []
+        };
+        if (pl.length) {
+            embedOpts.fields?.push({
+                name: "Premier Claims",
+                text: await this.ws.getClaimsString(pl, true)
+            });
+        }
+        if (ml.length) {
+            embedOpts.fields?.push({
+                name: "Master Claims",
+                text: await this.ws.getClaimsString(ml, true)
+            });
+        }
+        if (cl.length) {
+            embedOpts.fields?.push({
+                name: "Champion Claims",
+                text: await this.ws.getClaimsString(cl, true)
+            });
+        }
+        if (al.length) {
+            embedOpts.fields?.push({
+                name: "Academy Claims",
+                text: await this.ws.getClaimsString(al, true)
+            });
+        }
+        if (fl.length) {
+            embedOpts.fields?.push({
+                name: "Foundation Claims",
+                text: await this.ws.getClaimsString(fl, true)
+            });
+        }
+
+        await this.dhs.safeDm(command.author, await this.des.getTeamEmbed(team.name, embedOpts));
+    }
 
     @Command("getWaivers :league")
     @Guard(
@@ -100,7 +207,7 @@ export abstract class WaiversCommands {
         }
 
         const team = await this.ts.getTeamByDiscordId(command.author.id);
-        const claims = (await this.ws.getAllClaims()).filter(e => e.team === team.name);
+        const claims = (await this.ws.getAllClaims()).filter(e => e.teamName === team.name);
         const [fl, al, cl, ml, pl] = [
             claims.filter(e => e.league === League.FOUNDATION),
             claims.filter(e => e.league === League.ACADEMY),
@@ -213,7 +320,7 @@ export abstract class WaiversCommands {
                     claimee.league
                 ),
                 callback: async () => {
-                    const claim = await this.ws.createClaim(author, author.team, claimee);
+                    const claim = await this.ws.createClaim(author, claimee);
                     await this.ws.saveClaim(claim);
                 }
             },
@@ -278,8 +385,8 @@ export abstract class WaiversCommands {
         }
 
         const claims = (await this.ws.getAllClaims())
-            .filter(e => e.team === author.team.name)
-            .filter(e => e.player === claimee.id);
+            .filter(e => e.teamName === author.team.name)
+            .filter(e => e.playerId === claimee.id);
         
         if (claims.length !== 1) {
             await this.dhs.safeDm(
