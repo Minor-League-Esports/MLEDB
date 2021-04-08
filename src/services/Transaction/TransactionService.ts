@@ -14,7 +14,7 @@ import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 import {IRosterLockService} from "../RosterLock/RosterLockService";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 
-export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
+export type Transaction = "APPOINT" | "CLAIM" | "LO" | "OFFER" | "SIGN";
 
 export type ReleaseDestination = "FA" | "RFA" | "Waivers" | Team | false;
 
@@ -116,6 +116,13 @@ export class TransactionService implements ITransactionService {
                 if (offer.position) {
                     promises.push(this.verifications.isUnderPositionSize(team, offer.position));
                 }
+                break;
+            
+            case "CLAIM":
+                promises.push(this.verifications.isEligible(player));
+                promises.push(this.verifications.isOnWaivers(player));
+                promises.push(this.verifications.isUnderSalary(team, player));
+                promises.push(this.verifications.isUnderRosterSize(team, player));
                 break;
             
             case "OFFER":
@@ -375,6 +382,12 @@ export class TransactionService implements ITransactionService {
                 newCapHit > capHit) {
                 const overBy = newCapHit - capHit;
                 return `${player.name} is ${overBy.toFixed(1)} salary too expensive for the ${team.name}.`;
+            }
+        },
+
+        isOnWaivers: async (player: Player): Promise<string | undefined> => {
+            if (player.team.name !== "Waivers") {
+                return `${player.name} is not on Waivers.`;
             }
         },
 
