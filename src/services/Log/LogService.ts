@@ -34,7 +34,7 @@ export class LogService implements ILogService {
             title,
             message: msg,
             level: type
-        }));
+        }, null, 2));
     }
 
     async log(msg: string | any, title = "", url?: string): Promise<void> {
@@ -49,7 +49,7 @@ export class LogService implements ILogService {
             const embed = {
                 color: "GREY",
                 title: `${title.substring(0, 256)}`,
-                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
                 timestamp: date
             };
             fallbackChannel.send({embed});
@@ -66,7 +66,7 @@ export class LogService implements ILogService {
         fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
-            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
     }
@@ -81,7 +81,7 @@ export class LogService implements ILogService {
         fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
-            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
         if(process.env.NODE_ENV == "production"){
@@ -105,7 +105,7 @@ export class LogService implements ILogService {
             fallbackChannel.send({embed: {
                 color: "BLUE",
                 title: `${title.substring(0, 256)}`,
-                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
                 timestamp: date
             }});
         }
