@@ -14,13 +14,15 @@ import {IContextService} from "../Context/ContextService";
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
 
-    createClaim(submitter: Player, player: Player, priority?: number): Promise<IClaim>;
+    createClaim(submitter: Player, player: Player, priority: number): Promise<IClaim>;
 
     deleteClaim(claim: IClaim): Promise<boolean>;
 
     saveClaim(claim: IClaim): Promise<boolean>;
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
+
+    isLegalPriority(priority: number, team: Team, league: League): Promise<boolean>;
 
     isClaimable(player: Player): Promise<boolean>;
 
@@ -63,12 +65,12 @@ export class WaiverService implements IWaiverService {
         });
     }
 
-    async createClaim(submitter: Player, player: Player, priority?: number): Promise<IClaim> {
+    async createClaim(submitter: Player, player: Player, priority: number): Promise<IClaim> {
         return {
             teamName: submitter.team.name ?? submitter.team, // ???????? no idea why the name isn't always defined, I populate the team when I fetch the submitter
             playerId: player.id,
             league: player.league,
-            priority: priority ?? 0,
+            priority: priority,
 
             id: await this.getNewClaimId(),
             submitter: submitter.id,
@@ -87,8 +89,18 @@ export class WaiverService implements IWaiverService {
     async getClaimsString(claims: Array<IClaim>, includeTeam = false): Promise<string> {
         return (await Promise.all(claims.map(async e => {
             const p = await this.ps.getPlayerById(e.playerId);
-            return `\`(${p.salary.toFixed(1).padStart(4, "0")})\`${includeTeam ? ` [${e.teamName}] ` : " "}<@${p.discordId}>`;
+            return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${includeTeam ? ` [${e.teamName}] ` : " "}<@${p.discordId}>`;
         }))).join("\n");
+    }
+
+    async isLegalPriority(priority: number, team: Team, league: League): Promise<boolean> {
+        if (priority < 1 || priority > 100) {
+            return false;
+        }
+        else {
+            const claims = await this.getAllClaims();
+            return Boolean(claims.filter(e => e.teamName === team.name && e.league === league && e.priority === priority));
+        }
     }
 
     async isClaimable(player: Player): Promise<boolean> {
@@ -134,7 +146,7 @@ export class WaiverService implements IWaiverService {
 
             // array of all teams with a claim in this league
             // sorted by claim priority
-            const leagueTeams = (await this.getWaiverTeams(league)).sort(this.waiverTeamSort);
+            const leagueTeams = (await this.getWaiverTeams(league)).sort(this.sortWaiverTeams);
             let count = 0;
             while (leagueTeams.length) {
                 await this.ls.log(`WAIVERS: Loop ${count++}`);
@@ -143,7 +155,7 @@ export class WaiverService implements IWaiverService {
                 leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(p => p.id === c.playerId));
 
                 // sort teams
-                leagueTeams.sort(this.waiverTeamSort);
+                leagueTeams.sort(this.sortWaiverTeams);
 
                 // get the team with the next claim
                 const waiverTeam = leagueTeams.shift();
@@ -151,7 +163,7 @@ export class WaiverService implements IWaiverService {
                     await this.ls.log("WAIVERS: No team with claim found.");
                     continue;
                 }
-                await this.ls.log(JSON.stringify(waiverTeam, null, 2), "WAIVERS: Processing claim.");
+                await this.ls.log(waiverTeam, "WAIVERS: Processing claim.");
                 const team = await this.teamService.getTeamByName(waiverTeam.teamName, ["players"]);
 
                 // get the team's claims
@@ -225,7 +237,7 @@ export class WaiverService implements IWaiverService {
     /**
      * First by number of claims, then by win percentage.
      */
-    private waiverTeamSort(a: IWaiverTeam, b: IWaiverTeam): number {
+    private sortWaiverTeams(a: IWaiverTeam, b: IWaiverTeam): number {
         if (a.claims !== b.claims) {
             return a.claims - b.claims;
         }

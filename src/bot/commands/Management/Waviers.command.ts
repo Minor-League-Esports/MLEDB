@@ -1,6 +1,7 @@
 import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
 import {WaiverQueue} from "../../../jobs/Queues";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService, IEmbedOpts} from "../../../services/DiscordEmbedService/DiscordEmbedService";
@@ -209,15 +210,31 @@ export abstract class WaiversCommands {
         const team = await this.ts.getTeamByDiscordId(command.author.id);
         const claims = (await this.ws.getAllClaims()).filter(e => e.teamName === team.name);
         const [fl, al, cl, ml, pl] = [
-            claims.filter(e => e.league === League.FOUNDATION),
-            claims.filter(e => e.league === League.ACADEMY),
-            claims.filter(e => e.league === League.CHAMPION),
-            claims.filter(e => e.league === League.MASTER),
-            claims.filter(e => e.league === League.PREMIER),
+            claims.filter(e => e.league === League.FOUNDATION)
+                .sort((a, b) => b.priority - a.priority),
+            claims.filter(e => e.league === League.ACADEMY)
+                .sort((a, b) => b.priority - a.priority),
+            claims.filter(e => e.league === League.CHAMPION)
+                .sort((a, b) => b.priority - a.priority),
+            claims.filter(e => e.league === League.MASTER)
+                .sort((a, b) => b.priority - a.priority),
+            claims.filter(e => e.league === League.PREMIER)     
+                .sort((a, b) => b.priority - a.priority)
         ];
 
         const embedOpts: IEmbedOpts = {
             title: `${team.name} Waiver Claims`,
+            desc: `
+A list of all pending waiver claims for your team.
+Each Thursday during the regular season, all Waiver claims are processed.
+In reverse standings order, each team gets their highest-priority claim processed, then they move to the end of the order.
+
+When submitting claims, your provided \`priority\` must be unique.
+Higher priority values are processed first.
+
+In order to change the priority of an already-submitted claim,
+use \`${BotPrefixes.EMILIO}unclaim [mention]\` to cancel the claim, 
+then use \`${BotPrefixes.EMILIO}claim [priority] [mention]\` to resubmit.`,
             fields: []
         };
         if (pl.length) {
@@ -254,7 +271,7 @@ export abstract class WaiversCommands {
         await this.dhs.safeDm(command.author, await this.des.getTeamEmbed(team.name, embedOpts));
     }
 
-    @Command("claim :mention")
+    @Command("claim :priority :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
@@ -265,6 +282,7 @@ export abstract class WaiversCommands {
         documentation: {
             verboseDescription: "Get a list of all players currently on Waivers, by League.",
             args: {
+                priority: "The order in which your claims are processed during Waivers processing. Higher = earlier.",
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
@@ -276,16 +294,24 @@ export abstract class WaiversCommands {
         }
 
         // Parse all the needed args using helper functions
-        const [author, claimee] = await Promise.all([
+        const [priority, author, claimee] = await Promise.all([
+            Number(parseInt(command.args["priority"])),
             this.ps.resolvePlayer(command.author.id, ["team"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
         // Make sure everything is defined
+        if (!priority || isNaN(priority)) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Claim Failed", "I could not parse your priority argument.")
+            );
+            return;
+        }
         if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Claim Failed", "You are not a player. How did you become staff?.")
+                await this.des.getGenericEmbed("Claim Failed", "You are not a player. How did you become staff?")
             );
             return;
         }
@@ -306,6 +332,15 @@ export abstract class WaiversCommands {
             return;
         }
 
+        // Validate the claim
+        if (!await this.ws.isLegalPriority(priority, author.team, claimee.league)) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Claim Failed", "Priority must be unique amongst your claims, and between 1 and 100.")
+            );
+            return;
+        }
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
                 message: await this.des.getGenericEmbed(
@@ -320,7 +355,7 @@ export abstract class WaiversCommands {
                     claimee.league
                 ),
                 callback: async () => {
-                    const claim = await this.ws.createClaim(author, claimee);
+                    const claim = await this.ws.createClaim(author, claimee, priority);
                     await this.ws.saveClaim(claim);
                 }
             },
