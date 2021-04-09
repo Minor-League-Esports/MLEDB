@@ -10,6 +10,8 @@ import {ITeamService} from "../Team/TeamService";
 import {ITransactionService} from "../Transaction/TransactionService";
 import {ILogService} from "../Log/LogService";
 import {IContextService} from "../Context/ContextService";
+import {IDateTimeService} from "../DateTime/DateTimeService";
+import {isWithinInterval} from "date-fns";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -22,9 +24,11 @@ export interface IWaiverService {
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
 
-    isLegalPriority(priority: number, team: Team, league: League): Promise<boolean>;
+    isClaimable(player: Player): Promise<string | undefined>;
 
-    isClaimable(player: Player): Promise<boolean>;
+    isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined>;
+
+    validateClaim(player: Player, team: Team, priority: number): Promise<Array<string> | undefined>;
 
     getWaiverTeams(league: League): Promise<Array<IWaiverTeam>>;
 
@@ -38,6 +42,7 @@ export interface IWaiverService {
 export class WaiverService implements IWaiverService {
     @inject(TYPES.Redis) redis: Redis;
     @inject(TYPES.ContextService) cs: IContextService;
+    @inject(TYPES.DateTimeService) dts: IDateTimeService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) ps: IPlayerService;
     @inject(TYPES.SeriesService) ss: ISeriesService;
@@ -93,18 +98,55 @@ export class WaiverService implements IWaiverService {
         }))).join("\n");
     }
 
-    async isLegalPriority(priority: number, team: Team, league: League): Promise<boolean> {
+    async isClaimable(player: Player): Promise<string | undefined> {
+        return player.team.name !== "Waivers"
+            ? `${player.name} is not on Waivers.`
+            : undefined;
+    }
+
+    async isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined> {
         if (priority < 1 || priority > 100) {
-            return false;
+            return `Priority of ${priority} is not between 1 and 100 inclusive.`;
         }
         else {
             const claims = await this.getAllClaims();
-            return Boolean(claims.filter(e => e.teamName === team.name && e.league === league && e.priority === priority));
+            if (claims.filter(e => e.teamName === team.name && e.league === league && e.priority === priority)) {
+                return `Claim with Priority ${priority} already exists.`;
+            }
         }
     }
 
-    async isClaimable(player: Player): Promise<boolean> {
-        return player.team.name === "Waivers";
+    async isClaimPeriod(): Promise<string | undefined> {
+        const now = new Date();
+        const monday = this.dts.getPreviousMondayForDate(now);
+
+        const tuesday = new Date(monday);
+        tuesday.setDate(monday.getDate() + 1);
+        tuesday.setHours(16); // 1600 UTC === 1200 Eastern
+
+        const thursday = new Date(monday);
+        thursday.setDate(monday.getDate() + 3);
+        thursday.setHours(16); // 1600 UTC === 1200 Eastern
+
+        const interval = {
+            start: tuesday,
+            end: thursday
+        };
+        if (!isWithinInterval(new Date(), interval)) {
+            return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
+        }
+    }
+
+    async validateClaim(player: Player, team: Team, priority: number, ): Promise<Array<string> | undefined> {
+        const validations = await Promise.all([
+            this.isClaimable(player),
+            this.isLegalPriority(priority, team, player.league),
+            this.isClaimPeriod()
+        ]);
+        const errors = (await Promise.all(validations)).filter(e => e);
+        if (errors.length) {
+            return errors as Array<string>;
+        }
     }
 
     async getWaiverTeams(league: League): Promise<IWaiverTeam[]> {
@@ -203,7 +245,6 @@ export class WaiverService implements IWaiverService {
                     claimedPlayers.push(claimee);
                     await this.ls.log(JSON.stringify(waiverTeam, null, 2), `${offer.team} has claimed ${claimee.name} off Waivers.`);
                 }
-
 
                 // if the team has more claims, put them back
                 if (teamClaims.length) {

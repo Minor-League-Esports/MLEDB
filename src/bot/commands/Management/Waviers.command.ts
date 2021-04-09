@@ -324,19 +324,11 @@ then use \`${BotPrefixes.EMILIO}claim [priority] [mention]\` to resubmit.`,
         }
 
         // Validate the claim
-        if (!await this.ws.isClaimable(claimee)) {
+        const errors = await this.ws.validateClaim(claimee, author.team, priority);
+        if (errors?.length) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Claim Failed", `<@${claimee.discordId}> is not legal to be claimed off of Waivers.`)
-            );
-            return;
-        }
-
-        // Validate the claim
-        if (!await this.ws.isLegalPriority(priority, author.team, claimee.league)) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("Claim Failed", "Priority must be unique amongst your claims, and between 1 and 100.")
+                await this.des.getGenericEmbed("Claim Failed", errors.join("\n"))
             );
             return;
         }
