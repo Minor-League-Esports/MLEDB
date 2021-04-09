@@ -2,18 +2,16 @@ import "reflect-metadata";
 import {EloService, IEloService} from "../../../src/services/Elo/EloService";
 import {Container} from "inversify";
 import {TYPES} from "../../../src/services/types";
-import {SeriesReplayMockService} from "../../../otherTest/services/EloService/SeriesReplayMockService";
+import {SeriesReplayMockService} from "./SeriesReplayMockService";
 import {ISeriesReplayService} from "../../../src/services/SeriesReplay/SeriesReplayService";
 import {ILogService} from "../../../src/services/Log/LogService";
-import {DiscordLogMockService} from "../../../otherTest/services/EloService/DiscordLogMockService";
+import {DiscordLogMockService} from "./DiscordLogMockService";
 import {Color} from "../../../src/models/db/Enums/Color";
 import {IEloDbService} from "../../../src/services/Elo/EloDbService";
-import {EloDbMockService} from "../../../otherTest/services/EloService/EloDbMockService";
+import {EloDbMockService} from "./EloDbMockService";
 import { IPlayerService } from "../../../src/services/Player/PlayerService";
-import {MockPlayerService} from "../../../otherTest/services/EloService/MockPlayerService";
+import {MockPlayerService} from "./MockPlayerService";
 import { PlayerStatsCore } from "../../../src/models/db/PlayerStatsCore/PlayerStatsCore.type";
-import * as assert from "assert";
-
 
 const mockedContainer = new Container();
 mockedContainer.bind<IEloService>(TYPES.EloService).to(EloService);
@@ -30,7 +28,7 @@ describe("EloService", () => {
 
     test('pass', () => {
         expect(true).toBe(true);
-    })
+    });
 
     describe("getProbabilitiesByTeam", () => {
         it("should return 50/50 for equal Elo Values", async () => {
@@ -73,7 +71,6 @@ describe("EloService", () => {
             expect(blueDiff).toBeCloseTo(0, 6);
             expect(orangeDiff).toBeCloseTo(0, 6);
         });
-
     });
 
     describe("getEloSumByTeam", () => {
