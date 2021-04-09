@@ -24,12 +24,6 @@ const eloService: IEloService = mockedContainer.get<IEloService>(TYPES.EloServic
 
 describe("EloService", () => {
 
-    // let eloService: IEloService;
-
-    test('pass', () => {
-        expect(true).toBe(true);
-    });
-
     describe("getProbabilitiesByTeam", () => {
         it("should return 50/50 for equal Elo Values", async () => {
             const probabilities = eloService.getProbabilitiesByTeam({
