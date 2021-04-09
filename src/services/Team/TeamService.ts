@@ -46,7 +46,7 @@ export interface ITeamService {
 
     populateTeam(team: Team, populate: Populate<Team>): Promise<Team>;
 
-    hasFixturesInLeague(team: Team, league: League, season?: number): Promise<boolean>;
+    hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean>;
 }
 
 @injectable()
@@ -194,7 +194,7 @@ export class TeamService implements ITeamService {
         }
     }
 
-    async hasFixturesInLeague(team: Team, league: League, season?: number): Promise<boolean> {
+    async hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean> {
         season = season ?? (await this.seasonService.getCurrentSeason())?.seasonNumber;
         if (!season) {
             throw new Error("Missing Season Error: season not provided and current season not found");
@@ -202,14 +202,6 @@ export class TeamService implements ITeamService {
         const qb = (this.orm.em as EntityManager).createQueryBuilder(Fixture)
             .select("*")
             .where({
-                home: {
-                    name: team.name ?? name
-                },
-                away: {
-                    name: team.name ?? name
-                }
-            }, "$or")
-            .andWhere({
                 series: {
                     league: league
                 },
@@ -217,13 +209,20 @@ export class TeamService implements ITeamService {
                     season: {
                         seasonNumber: season
                     }
-                }
-            });
+                },
+                $or: [{
+                    home: {
+                        name: team.name ?? team
+                    }
+                },
+                {
+                    away: {
+                        name: team.name ?? team
+                    }
+                }]
+            }, "$and");
         
-        console.log("||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||");
-        console.log("||||||||||||||||||||||||||||||");
-        console.log(await qb.getResultList());
-        return true;
+        const results = await qb.getResultList();
+        return Boolean(results.length);
     }
 }

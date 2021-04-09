@@ -152,7 +152,7 @@ export class WaiverService implements IWaiverService {
     }
 
     private async teamHasLeague(team: Team, league: League): Promise<string | undefined> {
-        if (await this.teamService.hasFixturesInLeague(team, league, 12)) {
+        if (await this.teamService.hasFixturesInLeagueAndSeason(team, league)) {
             return `${team.name} do not appear to have a team in ${league}.`;
         }
     }
