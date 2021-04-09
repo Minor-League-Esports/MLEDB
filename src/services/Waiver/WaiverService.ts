@@ -110,7 +110,7 @@ export class WaiverService implements IWaiverService {
         }
         else {
             const claims = await this.getAllClaims();
-            if (claims.filter(e => e.teamName === team.name && e.league === league && e.priority === priority)) {
+            if (claims.filter(e => e.teamName === team.name && e.league === league && e.priority === priority).length) {
                 return `Claim with Priority ${priority} already exists.`;
             }
         }
@@ -137,11 +137,18 @@ export class WaiverService implements IWaiverService {
         }
     }
 
+    async teamHasLeague(team: Team, league: League): Promise<string | undefined> {
+        if (await this.teamService.hasFixturesInLeague(team, league, 12)) {
+            return `${team.name} do not appear to have a team in ${league}.`;
+        }
+    }
+
     async validateClaim(player: Player, team: Team, priority: number, ): Promise<Array<string> | undefined> {
         const validations = await Promise.all([
             this.isClaimable(player),
             this.isLegalPriority(priority, team, player.league),
-            this.isClaimPeriod()
+            this.isClaimPeriod(),
+            this.teamHasLeague(team, player.league)
         ]);
         const errors = (await Promise.all(validations)).filter(e => e);
         if (errors.length) {
