@@ -9,15 +9,8 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 export class Season extends BaseEntity{
     constructor(input: EntityData<Season>) {
         super();
-        /*
-            Assign all values from your CreateSeasonInput here
-        */
         Object.assign(this, input);
     }
-
-    /*
-        Put your properties here
-    */
 
     @PrimaryKey()
     @Field(() => Number)
