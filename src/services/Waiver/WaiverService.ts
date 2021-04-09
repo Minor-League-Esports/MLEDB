@@ -11,7 +11,8 @@ import {ITransactionService} from "../Transaction/TransactionService";
 import {ILogService} from "../Log/LogService";
 import {IContextService} from "../Context/ContextService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
-import {isWithinInterval} from "date-fns";
+import {add, isWithinInterval, nextMonday} from "date-fns";
+import {IPlayerHistoryService} from "../PlayerHistory/PlayerHistoryService";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -24,11 +25,7 @@ export interface IWaiverService {
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
 
-    isClaimable(player: Player): Promise<string | undefined>;
-
-    isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined>;
-
-    validateClaim(player: Player, team: Team, priority: number): Promise<Array<string> | undefined>;
+    validateClaim(player: Player, team: Team, priority: number, date?: Date): Promise<Array<string> | undefined>;
 
     getWaiverTeams(league: League): Promise<Array<IWaiverTeam>>;
 
@@ -45,6 +42,7 @@ export class WaiverService implements IWaiverService {
     @inject(TYPES.DateTimeService) dts: IDateTimeService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) ps: IPlayerService;
+    @inject(TYPES.PlayerHistoryService) phs: IPlayerHistoryService;
     @inject(TYPES.SeriesService) ss: ISeriesService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.TransactionService) transactionService: ITransactionService;
@@ -98,13 +96,13 @@ export class WaiverService implements IWaiverService {
         }))).join("\n");
     }
 
-    async isClaimable(player: Player): Promise<string | undefined> {
+    private async isClaimable(player: Player): Promise<string | undefined> {
         return player.team.name !== "Waivers"
             ? `${player.name} is not on Waivers.`
             : undefined;
     }
 
-    async isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined> {
+    private async isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined> {
         if (priority < 1 || priority > 100) {
             return `Priority of ${priority} is not between 1 and 100 inclusive.`;
         }
@@ -116,39 +114,56 @@ export class WaiverService implements IWaiverService {
         }
     }
 
-    async isClaimPeriod(): Promise<string | undefined> {
-        const now = new Date();
-        const monday = this.dts.getPreviousMondayForDate(now);
-
-        const tuesday = new Date(monday);
-        tuesday.setDate(monday.getDate() + 1);
-        tuesday.setHours(16); // 1600 UTC === 1200 Eastern
-
-        const thursday = new Date(monday);
-        thursday.setDate(monday.getDate() + 3);
-        thursday.setHours(16); // 1600 UTC === 1200 Eastern
-
-        const interval = {
-            start: tuesday,
-            end: thursday
-        };
-        if (!isWithinInterval(new Date(), interval)) {
+    private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
+        const lastMonday = add(nextMonday(date), {days: -7});
+        if (!isWithinInterval(date, {
+            start: add(lastMonday, {days: 1, hours: 16}), // this Tuesday, 12pm Eastern
+            end: add(lastMonday, {days: 3, hours: 16}) // this Thursday, 12pm Eastern
+        })) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
         }
     }
 
-    async teamHasLeague(team: Team, league: League): Promise<string | undefined> {
+    private async isPlayerOnCurrentWaiverPeriod(player: Player, date: Date = new Date()): Promise<string | undefined> {
+        const history = (await this.phs.getPlayerHistories({
+            mleid: player.mleid,
+            team: "Waivers"
+        }))
+            .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+            .shift();
+        if (!history) {
+            return `${player.name} is not on Waivers.`;
+        }
+        
+        const lastMonday = add(nextMonday(date), {days: -7});
+
+        if (!isWithinInterval(history.timestamp, {
+            start: add(lastMonday, {
+                days: -6, // last Tuesday
+                hours: 16 // 1600 UTC === 1200 Eastern
+            }),
+            end: add(lastMonday, {
+                days: 1, // this Tuesday
+                hours: 16
+            })
+        })) {
+            return `${player.name} is not on the current Waiver period.`;
+        }
+    }
+
+    private async teamHasLeague(team: Team, league: League): Promise<string | undefined> {
         if (await this.teamService.hasFixturesInLeague(team, league, 12)) {
             return `${team.name} do not appear to have a team in ${league}.`;
         }
     }
 
-    async validateClaim(player: Player, team: Team, priority: number, ): Promise<Array<string> | undefined> {
+    async validateClaim(player: Player, team: Team, priority: number, date: Date = new Date()): Promise<Array<string> | undefined> {
         const validations = await Promise.all([
             this.isClaimable(player),
             this.isLegalPriority(priority, team, player.league),
-            this.isClaimPeriod(),
-            this.teamHasLeague(team, player.league)
+            this.isClaimPeriod(date),
+            this.teamHasLeague(team, player.league),
+            this.isPlayerOnCurrentWaiverPeriod(player, date)
         ]);
         const errors = (await Promise.all(validations)).filter(e => e);
         if (errors.length) {
