@@ -88,4 +88,12 @@ export class SeasonService implements ISeasonService {
         }
     }
         
+    async getWeek(date: Date): Promise<number> {
+        const season = await this.getCurrentSeason();
+        if (!season) throw new Error();
+        const elapsedMillis = date.getMilliseconds() - season.startDate.getMilliseconds();
+        const elapsedDays = elapsedMillis / (1000 * 60 * 60 * 24);
+        
+        return Math.floor(elapsedDays / (season.weekLength));
+    }
 }
