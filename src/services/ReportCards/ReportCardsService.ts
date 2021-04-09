@@ -339,12 +339,14 @@ MVPR:    ${pss.mvpr.toFixed(2)}
     async getReportCard(seriesId: number): Promise<MessageEmbed> {
         const series = await this.seriesService.getSeriesById(seriesId, true);
         const replays = await series.replays.getItems();
-        const scrimType = series.scrim?.type;
-        if (scrimType) {
-            const returnEmbed = await this.getScrimReportCard(series, replays, scrimType);
-            return returnEmbed;
-        } else {//this do be a leeg match tho.
+        const fixture = series.fixture;
+        if (fixture) {
             const returnEmbed = await this.getLeagueReportCard(series, replays);
+            return returnEmbed;
+
+        } else {//this do be a scrim  tho.
+            const scrimType = series.scrim?.type as ScrimType;
+            const returnEmbed = await this.getScrimReportCard(series, replays, scrimType);
             return returnEmbed;
         }
 
