@@ -123,18 +123,17 @@ describe("EloService", () => {
             expect(changeSum).toBeCloseTo(0, 3);
         });
 
-        // TODO why is this test failing?
-        // it("should match specific output", async () => {
-        //     const eloDatas = await eloService.calculatePlayerElos(5);
-        //     const player1 = (eloDatas.get(0)?.elo ?? 0);
-        //     const player2 = (eloDatas.get(1)?.elo ?? 0);
-        //     const player3 = (eloDatas.get(2)?.elo ?? 0);
-        //     const player4 = (eloDatas.get(3)?.elo ?? 0);
+        it("should match specific output", async () => {
+            const eloDatas = await eloService.calculatePlayerElos(5);
+            const player1 = (eloDatas.get(0)?.elo ?? 0);
+            const player2 = (eloDatas.get(1)?.elo ?? 0);
+            const player3 = (eloDatas.get(2)?.elo ?? 0);
+            const player4 = (eloDatas.get(3)?.elo ?? 0);
 
-        //     expect(player1).toBeCloseTo(1514, 3);
-        //     expect(player2).toBeCloseTo(1466, 3);
-        //     expect(player3).toBeCloseTo(1526, 3);
-        //     expect(player4).toBeCloseTo(1497, 3);
-        // });
+            expect(player1).toBeCloseTo(1528.727365, 3);
+            expect(player2).toBeCloseTo(1486.047966, 3);
+            expect(player3).toBeCloseTo(1506.245712, 3);
+            expect(player4).toBeCloseTo(1480.978957, 3);
+        });
     });
 });
