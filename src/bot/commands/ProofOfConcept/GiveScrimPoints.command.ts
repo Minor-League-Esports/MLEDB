@@ -9,25 +9,27 @@ import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelp
 import {TYPES} from "../../../services/types";
 import {EligibilityDataInput} from "../../../models/db/EligibilityData/EligibilityData.inputs";
 import {IEligibilityDataService} from "../../../services/Eligibility/EligibilityDataService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 @injectable()
 export abstract class GiveScrimPointsCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs:IDiscordHelperService;
     @lazyInject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     @Command("giveScrimPoints :identification :pointValue")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.LO)
     )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.LO,
         description: "Manually gives a player scrim points",
         documentation: {
             verboseDescription: "Gives a player scrim points by specifying both point value and days ago they should have received the points",
             args: {
                 identification: "The player you'd like to give scrim points to by MLE ID",
-                pointValue: "The amount of points",
+                pointValue: "The amount of points, negative numbers will take away scrim points.",
             }
         }
     })
@@ -37,14 +39,25 @@ export abstract class GiveScrimPointsCommand {
             await command.reply("You need to add arguments here.");
             return ;
         }
-        const player = await this.dhs.resolvePlayerId(command.args["identification"].toString());
-        const points = Number.parseInt(command.args["pointValue"]);
+        try {
+            const player = await this.dhs.resolvePlayerId(command.args["identification"].toString());
+            const points = Number.parseInt(command.args["pointValue"]);
 
-        const eDInput = new EligibilityDataInput();
+            const eDInput = new EligibilityDataInput();
 
-        eDInput.player = player.id;
-        eDInput.scrimPoints = points;
-        eDInput.scrim = 77;
-        await this.eds.createEligibilityData(eDInput);
+            eDInput.player = player.id;
+            eDInput.scrimPoints = points;
+            eDInput.scrim = -1;
+
+            await this.eds.createEligibilityData(eDInput);
+
+            const embed = await this.des.getGenericEmbed(`${player.name} has been given ${points} scrim points by LO` );
+            await command.reply(embed);
+        }
+        catch (e) {
+            const embed = await this.des.getGenericEmbed("Failure to assign Scrim Points. Please check parameters." );
+            await command.reply(embed);
+            return;
+        }
     }
 }
