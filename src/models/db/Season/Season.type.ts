@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+import {Collection, Entity, EntityData, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
 import {SeasonInput} from "./Season.inputs";
 import {Match} from "../Match/Match.type";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
@@ -7,7 +7,7 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 @Entity()
 @ObjectType()
 export class Season extends BaseEntity{
-    constructor(input: SeasonInput) {
+    constructor(input: EntityData<Season>) {
         super();
         /*
             Assign all values from your CreateSeasonInput here

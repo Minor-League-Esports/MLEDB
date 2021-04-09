@@ -20,6 +20,8 @@ export interface ISeasonService {
     getCurrentSeason(): Promise<Season | undefined>;
 
     getUpcomingSeason(): Promise<Season | undefined>;
+
+    getWeek(date: Date): Promise<number>;
 }
 
 @injectable()
@@ -89,10 +91,12 @@ export class SeasonService implements ISeasonService {
     }
         
     async getWeek(date: Date): Promise<number> {
-        // TODO unit test
         const season = await this.getCurrentSeason();
         if (!season) throw new Error();
-        const elapsedMillis = date.getMilliseconds() - season.startDate.getMilliseconds();
+
+        if (date < season.startDate) return 0;
+        
+        const elapsedMillis = date.getTime() - season.startDate.getTime();
         const elapsedDays = elapsedMillis / (1000 * 60 * 60 * 24);
         
         return Math.floor(elapsedDays / (season.weekLength));
