@@ -89,6 +89,7 @@ export class SeasonService implements ISeasonService {
     }
         
     async getWeek(date: Date): Promise<number> {
+        // TODO unit test
         const season = await this.getCurrentSeason();
         if (!season) throw new Error();
         const elapsedMillis = date.getMilliseconds() - season.startDate.getMilliseconds();
