@@ -47,7 +47,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const staffCheck = async (property: string, name: string) => {
             const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property]?.id;
             const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-            await this.ls.log(originalTeam?.[property], newTeam[property]);
+            await this.ls.log(`${originalTeam?.[property]}, ${newTeam[property]}`);
 
             if (oldStaffId !== newStaffId) {
                 const newStaff = newTeam?.[property];
