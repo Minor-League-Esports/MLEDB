@@ -16,6 +16,8 @@ import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
+import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 
 export interface IScrimEmbedService {
     getOptsFailedToDm(): Promise<IEmbedOpts>;
@@ -68,6 +70,7 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -143,7 +146,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.)\n\n**Ensure that the account you are playing on has been reported, replays will not be accepted if you do not. (You can use \`${BotPrefixes.EMILIO}addAccount\` to report a new one)**`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
