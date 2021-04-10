@@ -64,6 +64,7 @@ export class TeamService implements ITeamService {
         switch (teamName.toUpperCase()){
             case "FA":
             case "RFA":
+            case "FP":
                 break;
             default:
                 teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
