@@ -36,7 +36,7 @@ export class DraftOrder extends BaseEntity {
     @Field(()=>Team)
     team: Team;
 
-    @Enum()
+    @Enum(()=>League)
     @Field(()=>League)
     league: League;
 
