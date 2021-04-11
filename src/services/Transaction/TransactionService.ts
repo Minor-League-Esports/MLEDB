@@ -146,9 +146,7 @@ export class TransactionService implements ITransactionService {
         }
     }
 
-    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {        
-        const playerInput = new PlayerInput();
-
+    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {
         let destination;
         if (typeof to === "string") {
             destination = to;
@@ -160,10 +158,7 @@ export class TransactionService implements ITransactionService {
             destination = player.team.name;
         }
 
-        playerInput.team = destination;
-        playerInput.role = Role.NONE;
-
-        await this.playerService.updatePlayer(playerInput,player.id);
+        await this.playerService.updatePlayer({team: destination, role: Role.NONE}, player.id);
     }
 
     async signPlayer(player: Player, team: Team, role: Role = Role.NONE): Promise<void> {        

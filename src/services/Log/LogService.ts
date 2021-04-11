@@ -8,7 +8,7 @@ import {TextChannel} from "discord.js";
 export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
 
-    log(msg: string | any, title?: string, url?: string): Promise<void>;
+    log(msg: string | any, title?: string, url?: string, forceDiscord?: boolean): Promise<void>;
 
     error(msg: string | any, title?: string, url?: string): Promise<void>;
 
@@ -43,12 +43,12 @@ export class LogService implements ILogService {
         }));
     }
 
-    async log(msg: string | any, title = "", url?: string): Promise<void> {
+    async log(msg: string | any, title = "", url?: string, forceDiscord = false): Promise<void> {
         if (!(msg instanceof String || typeof msg === "string"))
             msg = JSON.stringify(msg);
         const date = new Date();
         this.console("INFO", msg, title, date);
-        if(this._debug) {
+        if(this._debug || forceDiscord) {
             const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
             const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
             // Using old embed format to get around child process version differences.

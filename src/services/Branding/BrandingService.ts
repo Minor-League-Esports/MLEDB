@@ -262,14 +262,14 @@ export class BrandingService implements IBrandingService {
      * @param populate
      */
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
-        if (!["RFA", "FA", "Waivers"].includes(teamName)) {
+        if (!["RFA", "FA", "Waivers", "FP"].includes(teamName)) {
             return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
         }        
     }
 
     async getEmoji(teamName: string): Promise<string> {
         let str: string = Unicode.MONEY_WITH_WINGS;
-        if (!["RFA", "FA", "Waivers"].includes(teamName)) {
+        if (!["RFA", "FA", "Waivers", "FP"].includes(teamName)) {
             const tB = await this.getTeamBranding(teamName);
             if (tB && tB.discordEmojiId) {
                 str = tB.discordEmojiId;
