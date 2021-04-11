@@ -676,7 +676,7 @@ export abstract class TransactionsCommand {
         } else {
             confirmedMessage += "\n\nThey are now on Waivers";
         }
-        const confirmedEmbed = await this.des.getGenericEmbed("Player Released", confirmedMessage, releasee.league);
+        const confirmedEmbed = await this.des.getGenericEmbed("Release Confirmed", confirmedMessage, releasee.league);
         await this.dhs.getQuickConfirmation(command.author, {
             init: {message: confirmationEmbed},
             onConfirm: {
