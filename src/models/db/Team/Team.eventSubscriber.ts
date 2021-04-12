@@ -8,11 +8,14 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IContextService} from "../../../services/Context/ContextService";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {ILogService} from "../../../services/Log/LogService";
+import { ITransactionUpdateService } from "../../../services/Transaction/TransactionUpdateService";
+import { stringToPosition } from "../Enums/FranchiseStaff";
 
 @Subscriber()
 export class TeamSubscriber implements EventSubscriber<Team> {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.TransactionNotificationService) transactionNotificationService: ITransactionNotificationService;
+    @lazyInject(TYPES.TransactionUpdateService) transactionUpdateService: ITransactionUpdateService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ContextService) contextService: IContextService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
@@ -45,23 +48,26 @@ export class TeamSubscriber implements EventSubscriber<Team> {
 
         const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {
-            const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property]?.id;
+            const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
             const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-            await this.ls.log(originalTeam?.[property], newTeam[property]);
+            await this.ls.log(originalTeam?.[property], String(newTeam[property]));
 
             if (oldStaffId !== newStaffId) {
                 const newStaff = newTeam?.[property];
                 const oldStaff = originalTeam?.[property];
+                const staff = stringToPosition(name);
                 // If there is a change
                 if (oldStaff) {
                     // staff position unoccupied -> somebody stepped down
                     const oldFm = await this.playerService.getPlayerById(oldStaff);
                     await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                    await this.transactionUpdateService.updatePlayerFranchiseRoles(oldFm, originalTeam, staff);
                 }
                 if (newStaff) {
                     // new staff position filled
                     const newFm = await this.playerService.getPlayerById(newStaff);
                     await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
+                    await this.transactionUpdateService.updatePlayerFranchiseRoles(newFm, originalTeam, staff);
                 }
             }
         };

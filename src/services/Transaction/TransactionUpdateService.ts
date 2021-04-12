@@ -5,6 +5,8 @@ import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
 import {ILogService} from "../Log/LogService";
 import {GuildMember, Role} from "discord.js";
+import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
+import { IBrandingService } from "../Branding/BrandingService";
 
 /**
  * This service is responsible for updating a player's name, roles, etc.
@@ -15,12 +17,15 @@ export interface ITransactionUpdateService {
     updatePlayerName(player: Player, newTeam: Team): Promise<Player>;
 
     updatePlayerRoles(player: Player, newTeam: Team, oldTeam: Team): Promise<Player>;
+
+    updatePlayerFranchiseRoles(player: Player, team: Team, franchiseStaff: FranchiseStaff): Promise<Player>;
 }
 
 @injectable()
 export class TransactionUpdateService implements ITransactionUpdateService {
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.BrandingService) bs: IBrandingService;
 
     async getDiscordTeamRoles(member: GuildMember, team: Team): Promise<Array<Role>> {
         let roleName: string;
@@ -105,6 +110,40 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         }
         else {
             await this.ls.warn("Missing Team Role Error", `Cannot find ${newTeam.name} role on ${server.name}`);
+        }
+
+        return player;
+    }
+
+    async updatePlayerFranchiseRoles(player: Player, team: Team, franchiseStaff: FranchiseStaff): Promise<Player>{
+        const server = await this.dhs.getMainServer();
+        const role = await this.dhs.getFranchiseStaffRole(franchiseStaff);
+        if (!server) {
+            await this.ls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
+        }
+
+        console.log(role);
+
+        const member = await server.members.fetch(player.discordId);
+        if (!member) {
+            return player;
+        }
+        
+        if (member.roles.cache.has(role.id)){
+            try{
+                await member.roles.remove(role);
+            }
+            catch (e) {
+                await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync`);
+            }
+        }
+        else{
+            try {
+                await member.roles.add(role);
+            }
+            catch (e) {
+                await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync`);
+            }
         }
 
         return player;
