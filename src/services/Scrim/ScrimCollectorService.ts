@@ -1,4 +1,4 @@
-import {Client, Message} from "discord.js";
+import {Client} from "@typeit/discord";
 import {inject, injectable} from "inversify";
 import {Mode, modeToInt, modeToString} from "../../models/db/Enums/Mode";
 import {ScrimType} from "../../models/db/Enums/ScrimType";
@@ -12,14 +12,16 @@ import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {ILogService} from "../Log/LogService";
-import {Platform} from "../../models/db/Enums/Platform";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "./ScrimEmbedService";
 import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
-import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {IScrimStateService} from "./ScrimStateService";
+import {Message} from "discord.js";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
+import {Platform} from "../../models/db/Enums/Platform";
+import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 
 export interface IScrimCollectorService {
     
@@ -254,7 +256,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         await this.ses.getOptsQueuingWithTitle(
                             scrim,
                             "You have joined this scrim.",
-                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\n**The only way to leave this queue is to press ${Unicode.CANCEL} on the message with which you joined.** There is no way to leave your queue via command.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\n**The only way to leave this queue is to press ${Unicode.CANCEL} on the message with which you joined.** There is no way to leave your queue via command.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})\n\n**Ensure that the account you are playing on has been reported, replays will not be accepted if you do not. (You can use \`${BotPrefixes.EMILIO}addAccount\` to report a new one)**` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),

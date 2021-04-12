@@ -329,6 +329,7 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
+        // TODO how do we want to handle expiry of config at a specific date? Do we want to maintain that functionality, or just manually change values?
         await this.redis.set("scrimPointsMultiplier", mult, "ex", moment.unix());
         return this.getScrimPointsMultiplier();
     }

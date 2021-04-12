@@ -12,6 +12,8 @@ import {Player} from "../../models/db/Player/Player.type";
 import {ILogService} from "../Log/LogService";
 import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
+import {Role} from "../../models/db/Enums/Role";
+import {PlayerInput} from "../../models/db/Player/Player.inputs";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -199,7 +201,7 @@ export class EloService implements IEloService {
     }
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number> {
-        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: any, v: PlayerStatsCore) => {
+        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: TeamAggregate<number>, v: PlayerStatsCore) => {
             const prevElo = prevEloDatas.get(v.player.id);
             if (!prevElo) throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
             r[v.color] += prevElo.elo;
@@ -260,9 +262,16 @@ export class EloService implements IEloService {
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
         const newElo = up ? 1399 : 1600;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
-        await this.playerService.updatePlayer({league: to, salary: newSalary}, playerId);
+        const playerInput: PlayerInput = {
+            league: to,
+            salary: newSalary,
+            role: Role.NONE
+        };
+        if (!up) {
+            playerInput.team = "Waivers";
+        }
 
+        await this.playerService.updatePlayer(playerInput, playerId);
         return await this.initializePlayer(playerId, newElo);
     }
-
 }
