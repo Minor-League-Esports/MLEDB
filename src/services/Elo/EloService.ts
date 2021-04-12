@@ -201,7 +201,7 @@ export class EloService implements IEloService {
     }
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number> {
-        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: any, v: PlayerStatsCore) => {
+        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: TeamAggregate<number>, v: PlayerStatsCore) => {
             const prevElo = prevEloDatas.get(v.player.id);
             if (!prevElo) throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
             r[v.color] += prevElo.elo;

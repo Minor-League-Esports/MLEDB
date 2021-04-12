@@ -410,7 +410,10 @@ export abstract class TransactionsCommand {
     }
 
     @Command("dismiss :mention")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF)
+    )
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
         description: "Dismiss a staff member from their staff position on your franchise.",
@@ -667,8 +670,13 @@ export abstract class TransactionsCommand {
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Release", `Please confirm you wish to release <@${releasee.discordId}>, or cancel if you don't.`, releasee.league);
         const timedOutEmbed = await this.des.getGenericEmbed("Release Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`, releasee.league);
         const cancelledEmbed = await this.des.getGenericEmbed("Release Cancelled", `You cancelled releasing <@${releasee.discordId}>.`, releasee.league);
-        const confirmedEmbed = await this.des.getGenericEmbed("Player Released", `<@${releasee.discordId}> has been released from your team.`, releasee.league);
-
+        let confirmedMessage = `<@${releasee.discordId}> has been released from an playing position on your team.`;
+        if (releaseePosition) {
+            confirmedMessage += "\n\nThey still hold a franchise staff position on your team.";
+        } else {
+            confirmedMessage += "\n\nThey are now on Waivers";
+        }
+        const confirmedEmbed = await this.des.getGenericEmbed("Release Confirmed", confirmedMessage, releasee.league);
         await this.dhs.getQuickConfirmation(command.author, {
             init: {message: confirmationEmbed},
             onConfirm: {
