@@ -10,7 +10,7 @@ import jwt from "express-jwt";
 import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
 import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
 import {GraphQLError} from "graphql";
-import {IDiscordLogService} from "./services/DiscordLog/DiscordLogService";
+import {ILogService} from "./services/Log/LogService";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -38,12 +38,11 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
 
 class MLEGQLServer {
     @lazyInject(TYPES.ORM) orm: MikroORM;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     async start() {
         const schemaGenerator = this.orm.getSchemaGenerator();
-
-        await this.dls.log(await schemaGenerator.getUpdateSchemaSQL(false, true), "SQL Update Script");
+        await this.ls.log({updateSchema: await schemaGenerator.getUpdateSchemaSQL(true, true)}, "Update Script", undefined, true);
 
         const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
         const gqlSchema = await buildSchema(
@@ -88,15 +87,13 @@ class MLEGQLServer {
         apolloServer.applyMiddleware({app: expressServer, path});
 
         await expressServer.listen({port: 4000});
-        console.log("� Server ready");
+        this.ls.log("� Server ready");
     }
 }
 
 initInversify(true).then(() => {
     const MLEServer = new MLEGQLServer();
-    MLEServer.start().then(() => {
-        console.log("Goodbye!");
-    });
+    MLEServer.start();
 });
 
 

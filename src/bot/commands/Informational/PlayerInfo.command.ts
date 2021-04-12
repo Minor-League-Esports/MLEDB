@@ -16,6 +16,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {ILogService} from "../../../services/Log/LogService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -26,7 +27,7 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.ScrimService) ss: IScrimService;
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("salary")
     @Guard(
@@ -95,7 +96,7 @@ export abstract class PlayerInfoCommand {
             Please apply for Free Agency using the app in <#435916842343727106>.`)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         await command.reply(notInDBEmbed);
-        console.log(e);
+        await this.ls.log(e);
     }
 
     private async buildPlayerSalaryEmbed(player: Player) {

@@ -2,9 +2,11 @@ import {MikroORM, RequestContext} from "@mikro-orm/core";
 import {lazyInject} from "../../services/inversify.config";
 import {GuardFunction} from "@typeit/discord";
 import {TYPES} from "../../services/types";
+import {IContextService} from "../../services/Context/ContextService";
 
 class RequestContextGuardWrapper {
-    @lazyInject(TYPES.ORM) orm: MikroORM
+    @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 
     Guard: GuardFunction = async (a, b, next) => {
 
@@ -13,7 +15,10 @@ class RequestContextGuardWrapper {
                 const _output = await next();
                 resolve(_output);
             };
-            RequestContext.create(this.orm.em, wrappedFunction);
+
+            const namespaceFunction = async () => await this.cs.runInContext(wrappedFunction);
+
+            RequestContext.create(this.orm.em, namespaceFunction);
         });
 
     }

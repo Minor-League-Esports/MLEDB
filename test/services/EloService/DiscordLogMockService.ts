@@ -1,8 +1,9 @@
-import {IDiscordLogService} from "../../../src/services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../src/services/Log/LogService";
 import {injectable} from "inversify";
+import { Client, Guild, TextChannel } from "discord.js";
 
 @injectable()
-export class DiscordLogMockService implements IDiscordLogService {
+export class DiscordLogMockService implements ILogService {
     debug(): Promise<void> {
         return Promise.resolve(undefined);
     }
@@ -22,6 +23,10 @@ export class DiscordLogMockService implements IDiscordLogService {
 
     warn(): Promise<void> {
         return Promise.resolve(undefined);
+    }
+
+    getLogChannel(): Promise<TextChannel> {
+        return Promise.resolve(new TextChannel(new Guild(new Client(), {})));
     }
 
 }

@@ -1,14 +1,18 @@
-import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
+import {ConfigService, IConfigService} from "./Config/ConfigService";
+import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
+import {ContextService, IContextService} from "./Context/ContextService";
+import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
+import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
 import {EloDbService, IEloDbService} from "./Elo/EloDbService";
 import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
 import {EloService, IEloService} from "./Elo/EloService";
 import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
 import {PlatformService, IPlatformService} from "./Platform/PlatformService";
-import {TransactionNotificationService, ITransactionNotificationService} from "./TransactionNotification/TransactionNotificationService";
+import {TransactionNotificationService, ITransactionNotificationService} from "./Transaction/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
-import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
+import {LogService, ILogService} from "./Log/LogService";
 import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
@@ -41,7 +45,6 @@ import {MikroORM} from "@mikro-orm/core";
 import {getORM} from "../factories/ORMFactory";
 import {Redis} from "ioredis";
 import {getRedis} from "../factories/IORedisFactory";
-import {ITeamManagementService, TeamManagementService} from "./Team/TeamManagementService";
 import {IPsyonixService, PsyonixService} from "./Psyonix/PsyonixService";
 import {Client} from "@typeit/discord";
 import {getDiscordClient} from "../factories/DiscordClientFactory";
@@ -53,6 +56,7 @@ import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheck
 import {IScrimInternalService, ScrimInternalService} from "./Scrim/ScrimInternalService";
 import {IScrimStateService, ScrimStateService} from "./Scrim/ScrimStateService";
 import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
+import {IScrimRoleService, ScrimRoleService} from "./Scrim/ScrimRoleService";
 import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
 import {IScrimCollectorService, ScrimCollectorService} from "./Scrim/ScrimCollectorService";
 import {IScrimEmbedService, ScrimEmbedService} from "./Scrim/ScrimEmbedService";
@@ -62,6 +66,8 @@ import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
+import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
+import { ISchedulingChannelService, SchedulingChannelService } from "./SchedulingChannelService/SchedulingChannelService";
 
 let initialized = false;
 
@@ -70,19 +76,21 @@ export const myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
 export const initInversify = async (withBot = false): Promise<Container> => {
-
     if (initialized) return myContainer;
 
 
     // Service bindings
-    myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
+    myContainer.bind<IConfigService>(TYPES.ConfigService).to(ConfigService);
+    myContainer.bind<ILeagueBrandingService>(TYPES.LeagueBrandingService).to(LeagueBrandingService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
+    myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
+    myContainer.bind<ITransactionUpdateService>(TYPES.TransactionUpdateService).to(TransactionUpdateService);
     myContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbService);
     myContainer.bind<IEloService>(TYPES.EloService).to(EloService);
     myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
     myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
-    myContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogService);
+    myContainer.bind<ILogService>(TYPES.LogService).to(LogService);
     myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
     myContainer.bind<IRosterLockService>(TYPES.RosterLockService).to(RosterLockService);
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
@@ -91,7 +99,6 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IHelpCommandService>(TYPES.HelpCommandService).to(HelpCommandService);
     myContainer.bind<IBrandingService>(TYPES.BrandingService).to(BrandingService);
     myContainer.bind<ITeamToCaptainService>(TYPES.TeamToCaptainService).to(TeamToCaptainService);
-    myContainer.bind<ITeamManagementService>(TYPES.TeamManagementService).to(TeamManagementService);
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
@@ -120,6 +127,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IScrimStateService>(TYPES.ScrimStateService).to(ScrimStateService);
     myContainer.bind<IScrimCollectorService>(TYPES.ScrimCollectorService).to(ScrimCollectorService);
     myContainer.bind<IScrimChannelService>(TYPES.ScrimChannelService).to(ScrimChannelService);
+    myContainer.bind<IScrimRoleService>(TYPES.ScrimRoleService).to(ScrimRoleService);
     myContainer.bind<IScrimManagerService>(TYPES.ScrimManagerService).to(ScrimManagerService);
     myContainer.bind<IScrimEmbedService>(TYPES.ScrimEmbedService).to(ScrimEmbedService);
     myContainer.bind<IArrayHelperService>(TYPES.ArrayHelperService).to(ArrayHelperService);
@@ -129,12 +137,14 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
     myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
+    myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
+    myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
+    myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 
@@ -156,6 +166,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("Done.");
     return myContainer;
 };

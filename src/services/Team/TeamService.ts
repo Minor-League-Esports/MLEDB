@@ -38,6 +38,10 @@ export interface ITeamService {
     getExtraSalaryCap(team: Team, league: League): Promise<number>;
 
     resolveTeam(data: TeamResolvable, populate?: Populate<Team>): Promise<Team | undefined>;
+
+    flushTeam(team: Team): Promise<Team>;
+
+    populateTeam(team: Team, populate: Populate<Team>): Promise<Team>
 }
 
 @injectable()
@@ -60,6 +64,7 @@ export class TeamService implements ITeamService {
         switch (teamName.toUpperCase()){
             case "FA":
             case "RFA":
+            case "FP":
                 break;
             default:
                 teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
@@ -122,10 +127,18 @@ export class TeamService implements ITeamService {
         const team = new Team(data);
         await this.orm.em.persistAndFlush([team]);
         return team;
-
     }
 
-    async updateTeam(data: TeamInput, name: string): Promise<Team> {
+    async flushTeam(team: Team): Promise<Team> {
+        await this.orm.em.persistAndFlush(team);
+        return team;
+    }
+
+    async populateTeam(team: Team, populate: Populate<Team>): Promise<Team> {
+        return this.orm.em.populate(team, populate);
+    }
+
+    async updateTeam(data: EntityData<Team>, name: string): Promise<Team> {
         let team = await this.orm.em.findOneOrFail(Team, {name});
         team = Object.assign(team, data);
         await this.orm.em.persistAndFlush([team]);

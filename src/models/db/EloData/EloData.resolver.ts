@@ -6,7 +6,7 @@ import {lazyInject} from "../../../services/inversify.config";
 import {MikroORM} from "@mikro-orm/core";
 import {IEloService} from "../../../services/Elo/EloService";
 import {League} from "../Enums/League";
-import {EloUpdate} from "../../../jobs/EloUpdate/EloUpdate.Queue";
+import {EloUpdateQueue} from "../../../jobs/EloUpdate/EloUpdate.Queue";
 import {Jobs} from "../../../jobs/helpers";
 import {IEloDbService} from "../../../services/Elo/EloDbService";
 
@@ -52,13 +52,14 @@ export class EloDataResolver {
     }
 
     @Mutation(()=>Boolean)
-    async runRankouts(): Promise<boolean> {
-        await EloUpdate.queue.add(Jobs.ELO_UPDATE, {});
+    async runRankouts(@Arg("doRankdowns", {defaultValue: true, nullable: true}) rankdowns: boolean): Promise<boolean> {
+        await EloUpdateQueue.queue.add(Jobs.ELO_UPDATE, {rankdowns});
         return true;
     }
 
-    @Mutation(()=>[Number])
-    async getRankoutPlayers(): Promise<number[]> {
-        return this.eloDbService.getRankOutEligiblePlayerIds();
+    @Query(()=>[[String,String]])
+    async getRankoutData(): Promise<[number, number][]> {
+        const x = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        return x;
     }
 }

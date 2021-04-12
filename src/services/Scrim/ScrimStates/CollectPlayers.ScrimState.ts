@@ -21,12 +21,18 @@ class CollectPlayersScrimState {
         const collector = new MultiMessageCollectorHelper(queueMessage);
         collector.add(this.sis.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
-            timeout: 3600000, // 60 minutes
+            timeout: 1000 * 60 * 40, // 40 minutes
             max: 1,
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
-            await this.sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
+            if (!scrim.collected.length) {
+                await this.sis.setCancelReason(scrim, "Timed out while waiting for players to join.\nPlease feel free to re-queue.");
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
+            }
+            else {
+                await this.sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
+            }
         });
         collector.start();
     };

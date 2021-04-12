@@ -15,19 +15,7 @@ export async function getDiscordClient(): Promise<Client> {
             });
             await client.login(process.env["bot_token"]);
 
-
-            console.log(`${botName} Bot is ready!`);
-
-
-            client.user?.setActivity( {
-                name: "Pocket League",
-                type: "PLAYING"
-            });
-
-            console.log("Status set.");
-
             const clearStatus = async () => {
-                console.log("Removing presence");
                 await client?.user?.setPresence({status: "invisible"});
 
                 process.kill(process.pid, "SIGUSR2");

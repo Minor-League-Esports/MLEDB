@@ -3,9 +3,11 @@ import {AuthenticationTier} from "../../models/db/Enums/AuthenticationTier";
 import {TYPES} from "../../services/types";
 import {lazyInject} from "../../services/inversify.config";
 import {IAuthenticationService} from "../../services/Authentication/AuthenticationService";
+import {ILogService} from "../../services/Log/LogService";
 
 class AuthGuard {
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     Init(minTier: AuthenticationTier): GuardFunction<"message"> {
         return async (
@@ -19,7 +21,7 @@ class AuthGuard {
                     await next();
                 }
             } catch (e) {
-                console.log(e);
+                await this.ls.warn(e);
             }
         };
     }

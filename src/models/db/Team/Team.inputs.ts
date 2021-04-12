@@ -6,19 +6,25 @@ export class TeamInput {
         Put your inputs here
     */
     @Field(() => String, {nullable: true})
-    name: string;
+    name?: string;
 
     @Field(() => String, {nullable: true})
-    division: string;
+    division?: string;
 
     @Field(() => Number, {nullable: true})
-    generalManager: number;
+    franchiseManager?: number;
 
     @Field(() => Number, {nullable: true})
-    assistantGeneralManager: number;
+    generalManager?: number;
 
     @Field(() => Number, {nullable: true})
-    prSupport: number
+    doublesAssistantGeneralManager?: number;
+
+    @Field(() => Number, {nullable: true})
+    standardAssistantGeneralManager?: number;
+
+    @Field(() => Number, {nullable: true})
+    prSupport?: number
 
     @Field(() => String, {nullable: true})
     callsign?: number

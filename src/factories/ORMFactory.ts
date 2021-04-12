@@ -11,7 +11,7 @@ export async function getORM(): Promise<MikroORM> {
         type: "postgresql",
         clientUrl: process.env["connstring"],
         subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
-        debug: true, // Boolean(process.env.NODE_ENV === "development")
+        debug: false, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {
             expiration: 100,
             options: {}
@@ -23,13 +23,12 @@ export async function getORM(): Promise<MikroORM> {
             reapIntervalMillis: 1000
         }
     });
-    console.log("Found Models: ", Object.entries(orm.getMetadata().getAll()).map(([name, meta]) => {
-        return `${name} | ${meta.tableName}`;
-    }).join("\n\t"));
+
     // Try to connect to the database once every minute
     // This should prevent cold start errors
     setInterval(async () => {
         if (!await orm.isConnected()){
+            await orm.close();
             await orm.connect();
         }
     }, 60000);

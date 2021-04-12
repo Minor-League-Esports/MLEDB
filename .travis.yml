@@ -1,0 +1,48 @@
+# language: node_js
+language: minimal
+branches:
+  only:
+    - staging
+    - beta-master
+    - master
+services:
+  - docker
+
+before_install:
+  - echo "Installing Caprover Client"
+  - docker pull caprover/cli-caprover
+  - echo "Done installing caprover client"
+
+install:
+  - echo "Building base image"
+  - docker build -t mledb/core:$TRAVIS_BRANCH --target=APP_IMAGE -f travis/travis.Dockerfile .
+  - echo "Done building base image"
+
+script:
+  - echo "Beginning Build"
+  - echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+  - docker build -t actualsovietshark/bot:$TRAVIS_BRANCH    --target BOT_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - docker build -t actualsovietshark/gql:$TRAVIS_BRANCH    --target GQL_IMAGE    --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - docker build -t actualsovietshark/worker:$TRAVIS_BRANCH --target WORKER_IMAGE --build-arg BASE_IMAGE=mledb/core:$TRAVIS_BRANCH -f travis/travis.Dockerfile .
+  - echo "Done Building"
+  - echo "Pushing to Docker.com"
+  - docker push actualsovietshark/bot:$TRAVIS_BRANCH
+  - docker push actualsovietshark/gql:$TRAVIS_BRANCH
+  - docker push actualsovietshark/worker:$TRAVIS_BRANCH
+  - echo "Done pushing to docker.com"
+  - echo "Pushing to caprover"
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-bot --imageName registry.hub.docker.com/actualsovietshark/bot:$TRAVIS_BRANCH &
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-worker --imageName registry.hub.docker.com/actualsovietshark/worker:$TRAVIS_BRANCH &
+  - docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-gql --imageName registry.hub.docker.com/actualsovietshark/gql:$TRAVIS_BRANCH &
+  - if [ $TRAVIS_BRANCH == "master" ]; then docker run caprover/cli-caprover caprover deploy --caproverUrl $CAPROVER_URL --caproverPassword $CAPROVER_PASSWORD --caproverApp $TRAVIS_BRANCH-bot-2 --imageName registry.hub.docker.com/actualsovietshark/bot:$TRAVIS_BRANCH; fi
+  - echo "Done pushing to caprover"
+
+after_success:
+  - wget https://raw.githubusercontent.com/DiscordHooks/travis-ci-discord-webhook/master/send.sh
+  - chmod +x send.sh
+  - ./send.sh success $WEBHOOK_URL
+
+after_failure:
+  - wget https://raw.githubusercontent.com/DiscordHooks/travis-ci-discord-webhook/master/send.sh
+  - chmod +x send.sh
+  - ./send.sh failure $WEBHOOK_URL

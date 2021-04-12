@@ -1,32 +1,78 @@
-import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
+import {EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber} from "@mikro-orm/core";
 import {Team} from "./Team.type";
 import {lazyInject} from "../../../services/inversify.config";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {TYPES} from "../../../services/types";
-import {ITransactionNotificationService} from "../../../services/TransactionNotification/TransactionNotificationService";
+import {ITransactionNotificationService} from "../../../services/Transaction/TransactionNotificationService";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import {IContextService} from "../../../services/Context/ContextService";
+import {ITeamService} from "../../../services/Team/TeamService";
+import {ILogService} from "../../../services/Log/LogService";
 
 @Subscriber()
 export class TeamSubscriber implements EventSubscriber<Team> {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.TransactionNotificationService) transactionNotificationService: ITransactionNotificationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.ContextService) contextService: IContextService;
+    @lazyInject(TYPES.TeamService) teamService: ITeamService;
+    @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     getSubscribedEntities(): EntityName<Team>[] {
         return [Team];
     }
 
-    async afterUpdate(args: EventArgs<Team>): Promise<void> {
-        const teamBranding = await this.brandingService.getTeamBranding(args.entity.name);
+    async beforeUpdate(args: EventArgs<Team>): Promise<void> {
+        // Store the existing team first, do this in a request context to ensure we get a *fresh* copy from the database, unmodified, with the items that we need populated
+        // Wrap in a promise to prevent racing
+        await new Promise<void>(resolve =>  {
+            RequestContext.create(this.orm.em, async () => {
+                await this.contextService.set(`PreUpdateTeam:${args.entity.name}`, await this.teamService.getTeamByName(args.entity.name, ["franchiseManager","generalManager","doublesAssistantGeneralManager","standardAssistantGeneralManager","prSupport"]));
+                resolve();
+            });
+        });
+    }
 
+    async afterUpdate(args: EventArgs<Team>): Promise<void> {
+        const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
+        if(!args.changeSet || !args.changeSet.payload) {
+            // We know that there are no changes here, so we don't need to care
+            await this.ls.log("No changeset or payload found, skipping afterUpdate.");
+            return;
+        }
+        const originalTeam = await this.contextService.get(`PreUpdateTeam:${args.entity.name}`);
+
+        const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {
-            if(args.changeSet?.payload.hasOwnProperty(property)) {
-                if (args.changeSet?.payload?.[property] === undefined) {
-                    const oldFm = await this.playerService.getPlayerById(args.changeSet?.originalEntity?.[property] as number);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamBranding.discordEmojiId} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+            const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
+            const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
+
+            if (oldStaffId !== newStaffId) {
+                let newStaff, oldStaff;
+                if(newTeam?.[property] instanceof String) {
+                    newStaff = newTeam?.[property];
                 } else {
-                    const newFm = await this.playerService.getPlayerById(args.changeSet.payload?.[property] as number);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamBranding.discordEmojiId} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
+                    newTeam?.[property].name;
+                }
+                if(originalTeam?.[property] instanceof String) {
+                    oldStaff = originalTeam?.[property];
+                } else {
+                    oldStaff = originalTeam?.[property].name;
+                }
+
+                await this.ls.log({newStaff,oldStaff,scrimState: await this.contextService.get("scrim-state")}, "Team Staff Diff", undefined, true);
+
+                // If there is a change
+                if (oldStaff) {
+                    // staff position unoccupied -> somebody stepped down
+                    const oldFm = await this.playerService.getPlayerById(oldStaff);
+                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                }
+                if (newStaff) {
+                    // new staff position filled
+                    const newFm = await this.playerService.getPlayerById(newStaff);
+                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
                 }
             }
         };
@@ -36,5 +82,4 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         await staffCheck("doublesAssistantGeneralManager", "Assistant General Manager");
         await staffCheck("standardAssistantGeneralManager", "Assistant General Manager");
     }
-
 }

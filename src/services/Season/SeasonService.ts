@@ -18,6 +18,10 @@ export interface ISeasonService {
     updateSeason(data: SeasonInput, seasonNumber: number): Promise<Season>;
 
     getCurrentSeason(): Promise<Season | undefined>;
+
+    getUpcomingSeason(): Promise<Season | undefined>;
+
+    getWeek(date: Date): Promise<number>;
 }
 
 @injectable()
@@ -49,7 +53,7 @@ export class SeasonService implements ISeasonService {
         return playerStats;
     }
     /**
-     * Returns season where (end_date > now or end_date is null) or undefined.
+     * Returns season where (start_data < now and (end_date > now or end_date is null)) or undefined.
      */
     async getCurrentSeason(): Promise<Season | undefined> {
         const now = new Date();
@@ -66,5 +70,35 @@ export class SeasonService implements ISeasonService {
             return undefined;
         }
     }
+
+    /**
+     * Returns season where (start_date > now and (end_date > now or end_date is null)) or undefined.
+     */
+    async getUpcomingSeason(): Promise<Season | undefined> {
+        const now = new Date();
+        const season = await this.orm.em.findOne(Season, {$or: [
+            {"end_date >": now},
+            {"end_date": null}
+        ]});
+        if (season) {
+            if (await season.startDate > now)
+            {
+                return season;
+            }
+        } else {
+            return undefined;
+        }
+    }
         
+    async getWeek(date: Date): Promise<number> {
+        const season = await this.getCurrentSeason();
+        if (!season) throw new Error();
+
+        if (date < season.startDate) return 0;
+        
+        const elapsedMillis = date.getTime() - season.startDate.getTime();
+        const elapsedDays = elapsedMillis / (1000 * 60 * 60 * 24);
+        
+        return Math.floor(elapsedDays / (season.weekLength));
+    }
 }

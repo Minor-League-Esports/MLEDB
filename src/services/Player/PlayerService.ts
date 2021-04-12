@@ -38,6 +38,8 @@ export interface IPlayerService {
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
+    isPcPlayer(player: Player): Promise<boolean>;
+
     resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined>;
 }
 
@@ -117,6 +119,12 @@ export class PlayerService implements IPlayerService {
         }
     }
 
+    async isPcPlayer(player: Player): Promise<boolean> {
+        if (!player.accounts.isInitialized()) {
+            await player.accounts.init();
+        }
+        return Boolean(player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC));
+    }
 
     async resolvePlayer(data: PlayerResolvable, populate = false): Promise<Player | undefined> {
         // Players are Players

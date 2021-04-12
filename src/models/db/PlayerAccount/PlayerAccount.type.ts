@@ -1,9 +1,10 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {PlayerAccountInput} from "./PlayerAccount.inputs";
 import {Player} from "../Player/Player.type";
 import {Platform} from "../Enums/Platform";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import {PsyonixApiResult} from "../PsyonixApiResult/PsyonixApiResult.type";
 
 @Entity()
 @ObjectType()
@@ -40,4 +41,7 @@ export class PlayerAccount extends BaseEntity{
     @Property({default: "", columnType: "text", nullable: true})
     @Field(() => String)
     platformId: string;
+
+    @OneToMany({entity: ()=>PsyonixApiResult, mappedBy: par => par.playerAccount})
+    apiResults = new Collection<PsyonixApiResult>(this);
 }

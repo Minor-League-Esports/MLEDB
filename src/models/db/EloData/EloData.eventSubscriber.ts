@@ -1,4 +1,4 @@
-import {EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber} from "@mikro-orm/core";
+import {EntityName, EventSubscriber, MikroORM, Subscriber} from "@mikro-orm/core";
 import {EloData} from "./EloData.type";
 import {lazyInject} from "../../../services/inversify.config";
 import {IEloService} from "../../../services/Elo/EloService";
@@ -15,7 +15,4 @@ export class EloDataEventSubscriber implements EventSubscriber<EloData> {
         return [EloData];
     }
 
-    async beforeCreate(data: EventArgs<EloData>): Promise<void> {
-
-    }
 }

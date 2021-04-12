@@ -40,21 +40,17 @@ class CollectPingsScrimState {
         collector.add(this.sis.collectMessage(scrim, false), {
             collectorType: CollectorType.MESSAGE,
             collectorTarget: pingsMessage,
-            timeout: 30000, // 30 seconds
+            timeout: 1000 * 30, // 30 seconds
             max: 1,
             filter: (m: Message) => m.author.id === pingedUser.discordId,
-        });
-        collector.onFail(async () => {
-            if (pingsMessage.deletable) {
-                pingsMessage.delete();
-            }
-            await this.sis.clearCollected(scrim);
-            await this.sis.clearCollectPingsFrom(scrim);
-            await this.sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
         });
         collector.finally(async () => {
             if (pingsMessage.deletable) {
                 pingsMessage.delete();
+            }
+            if (!scrim.collected.length) {
+                await this.sis.clearCollected(scrim);
+                await this.sis.clearCollectPingsFrom(scrim);
             }
             await this.sss.queueJob(scrim, ScrimState.CHECK_PLAYERS);
         });

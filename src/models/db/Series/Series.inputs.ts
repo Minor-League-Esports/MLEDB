@@ -24,6 +24,9 @@ export class SeriesInput {
 
     @Field(() => Number, { nullable: true })
     scrim?: number;
+
+    @Field(() => String, {nullable: true})
+    stream_event_message_id?: string;
 }
 
 

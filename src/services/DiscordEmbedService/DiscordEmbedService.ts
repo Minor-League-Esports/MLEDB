@@ -100,12 +100,21 @@ export class DiscordEmbedService implements IDiscordEmbedService {
 
     getTeamEmbed = async (team_name: string, opts?: IEmbedOpts): Promise<MessageEmbed> => {
         const branding = await this.bS.getTeamBranding(team_name);
-        return await this.getEmbed({
-            ...opts,
-            color: branding.primaryColor,
-            thumbnail: branding.logoImgLink,
+        if (branding) {
+            return await this.getEmbed({
+                ...opts,
+                color: branding.primaryColor,
+                thumbnail: branding.logoImgLink,
 
-        });
+            });
+        }
+        else {
+            return await this.getEmbed({
+                ...opts,
+                color: await this.bS.getMLEColors(),
+                thumbnail: await this.bS.getMLELogoLink(),
+            });
+        }
 
     }
 }
