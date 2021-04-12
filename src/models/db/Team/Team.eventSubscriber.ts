@@ -47,11 +47,22 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const staffCheck = async (property: string, name: string) => {
             const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property]?.id;
             const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-            await this.ls.log(originalTeam?.[property], newTeam[property]);
 
             if (oldStaffId !== newStaffId) {
-                const newStaff = newTeam?.[property];
-                const oldStaff = originalTeam?.[property];
+                let newStaff, oldStaff;
+                if(newTeam?.[property] instanceof String) {
+                    newStaff = newTeam?.[property];
+                } else {
+                    newTeam?.[property].name;
+                }
+                if(originalTeam?.[property] instanceof String) {
+                    oldStaff = originalTeam?.[property];
+                } else {
+                    oldStaff = originalTeam?.[property].name;
+                }
+
+                await this.ls.log({newStaff,oldStaff,scrimState: await this.contextService.get("scrim-state")}, "Team Staff Diff", undefined, true);
+
                 // If there is a change
                 if (oldStaff) {
                     // staff position unoccupied -> somebody stepped down
