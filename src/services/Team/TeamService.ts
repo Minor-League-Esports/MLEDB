@@ -46,6 +46,8 @@ export interface ITeamService {
 
     populateTeam(team: Team, populate: Populate<Team>): Promise<Team>;
 
+    getTeamsByLeague(league: League, season?: number): Promise<Array<Team>>;
+
     hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean>;
 }
 
@@ -194,6 +196,16 @@ export class TeamService implements ITeamService {
         }
     }
 
+    async getTeamsByLeague(league: League, season?: number): Promise<Array<Team>> {
+        season = season ?? (await this.seasonService.getCurrentSeason())?.seasonNumber;
+        if (!season) {
+            throw new Error("Missing Season Error: season not provided and current season not found");
+        }
+
+        const teams = (await this.getAllTeams()).filter(async e => await this.hasFixturesInLeagueAndSeason(e, league, season));
+        return teams;
+    }
+
     async hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean> {
         season = season ?? (await this.seasonService.getCurrentSeason())?.seasonNumber;
         if (!season) {
@@ -220,7 +232,8 @@ export class TeamService implements ITeamService {
                         name: team.name ?? team
                     }
                 }]
-            }, "$and");
+            }, "$and")
+            .limit(1);
         
         const results = await qb.getResultList();
         return Boolean(results.length);
