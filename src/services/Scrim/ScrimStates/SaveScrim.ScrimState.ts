@@ -29,14 +29,19 @@ class SaveScrimScrimState {
 
         // Get a fresh identity map
         try {
+            await this.ls.log(1);
             const series = await this.sms.saveScrimToDatabase(scrim);
             await this.ls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
+            await this.ls.log(2);
             const _series = await this.seriesService.getSeriesById(series.id, false);
             try {
+                await this.ls.log(3);
                 for (const replay of _series.replays.getItems()) {
+                    await this.ls.log("elo")
                     const elos = await this.eloService.calculatePlayerElos(replay.id);
                     await this.eloDbService.saveEloData(elos);
                 }
+                await this.ls.log(4);
                 dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
                 scrim.seriesReplays = stupidReplays;
                 await Promise.all([
@@ -44,6 +49,7 @@ class SaveScrimScrimState {
                     ReportCardQueue.queue.add(series.id.toString(), {seriesId: series.id}),
                     EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId})
                 ]);
+                await this.ls.log(5);
                 return;
             } catch (e) {
                 await this.ls.reportException(e, "Error Saving Scrim ELO!");
@@ -53,7 +59,6 @@ class SaveScrimScrimState {
             await this.ls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
             await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
             await this.sss.queueJob(scrim, ScrimState.CANCEL);
-            throw e;
         }
 
     }
