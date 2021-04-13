@@ -55,7 +55,6 @@
     "js-base64": "^3.6.0",
     "jsonwebtoken": "^8.5.1",
     "moment-timezone": "^0.5.32",
-    "momentjs": "^2.0.0",
     "node-dev": "^6.6.0",
     "per-env": "^1.0.2",
     "reflect-metadata": "^0.1.13",
