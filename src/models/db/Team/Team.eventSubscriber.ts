@@ -70,7 +70,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                         newStaff,newStaffId,
                         oldStaff,oldStaffId,
                         scrimState: await this.contextService.get("scrim-state")
-                    }, "Team Staff Diff (Soviet also needs this)", undefined, true);
+                    }, "Team Staff Diff (Soviet also needs this)", undefined);
 
                     // If there is a change
                     if (oldStaff) {
