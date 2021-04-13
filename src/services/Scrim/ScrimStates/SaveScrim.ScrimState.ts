@@ -40,7 +40,7 @@ class SaveScrimScrimState {
             try {
                 await this.ls.log(3);
                 for (const replay of _series.replays.getItems()) {
-                    await this.ls.log("elo")
+                    await this.ls.log("elo");
                     const elos = await this.eloService.calculatePlayerElos(replay.id);
                     await this.eloDbService.saveEloData(elos);
                 }
