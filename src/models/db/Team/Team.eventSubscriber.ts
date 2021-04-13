@@ -74,12 +74,12 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                 // If there is a change
                 if (oldStaff) {
                     // staff position unoccupied -> somebody stepped down
-                    const oldFm = await this.playerService.getPlayerById(oldStaff);
+                    const oldFm = await this.playerService.getPlayerById(oldStaffId);
                     await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
                 }
                 if (newStaff) {
                     // new staff position filled
-                    const newFm = await this.playerService.getPlayerById(newStaff);
+                    const newFm = await this.playerService.getPlayerById(newStaffId);
                     await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
                 }
             }
