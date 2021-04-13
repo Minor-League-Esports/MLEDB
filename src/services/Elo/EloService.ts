@@ -23,7 +23,7 @@ export interface IEloService {
      * If no nodes already exist for the replayId, assume the most recent node with no nextId to be accurate Elo (First Time)
      * Else use the previous nodes referenced in the existing nodes (Recalculating)
      */
-    calculatePlayerElos(replayId: number): Promise<BatchEloData>;
+    calculatePlayerElos(replayId: number | SeriesReplay): Promise<BatchEloData>;
 
     /**
      * Create an initial node for a player
@@ -137,8 +137,14 @@ export class EloService implements IEloService {
         }
     }
 
-    async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
-        const replay = await this.srs.getSeriesReplayById(replayId, true);
+    async calculatePlayerElos(replayId: number | SeriesReplay): Promise<BatchEloData> {
+        let replay: SeriesReplay;
+        if(replayId instanceof SeriesReplay) {
+            replay = replayId;
+        } else {
+            replay = await this.srs.getSeriesReplayById(replayId, true);
+        }
+
         const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
         const prevEloDatas = await this.getPreviousEloDatas(participants);
         const coreStats = replay.playerCoreStats.getItems();
