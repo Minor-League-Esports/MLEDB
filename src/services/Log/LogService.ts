@@ -3,7 +3,7 @@ import {TYPES } from "../types";
 import {Client} from "@typeit/discord";
 import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {TextChannel} from "discord.js";
+import {MessageEmbed, TextChannel} from "discord.js";
 
 export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
@@ -55,6 +55,12 @@ export class LogService implements ILogService {
             const embed = {
                 color: "GREY",
                 title: `${title.substring(0, 256)}`,
+                fields: [
+                    {
+                        name: "Context",
+                        value: process.env.context ?? "Unknown"
+                    }
+                ],
                 description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
             };
