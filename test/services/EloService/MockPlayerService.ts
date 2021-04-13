@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { EntityData, FilterQuery, Populate } from "@mikro-orm/core";
 import { injectable } from "inversify";
 import { PubSubEngine } from "type-graphql";

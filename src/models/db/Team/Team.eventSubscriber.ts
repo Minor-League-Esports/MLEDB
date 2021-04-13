@@ -35,7 +35,6 @@ export class TeamSubscriber implements EventSubscriber<Team> {
     }
 
     async afterUpdate(args: EventArgs<Team>): Promise<void> {
-        const teamEmoji = await this.brandingService.getEmoji(args.entity.name);
         if (!args.changeSet || !args.changeSet.payload) {
             // We know that there are no changes here, so we don't need to care
             await this.ls.log("No changeset or payload found, skipping afterUpdate.");
@@ -44,6 +43,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const originalTeam = await this.contextService.get(`PreUpdateTeam:${args.entity.name}`);
 
         const newTeam = args.entity as any;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const staffCheck = async (property: string, name: string) => {
             try {
                 const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
@@ -75,12 +75,12 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                     // If there is a change
                     if (oldStaff) {
                         // staff position unoccupied -> somebody stepped down
-                        const oldFm = await this.playerService.getPlayerById(oldStaffId);
+                        // const oldFm = await this.playerService.getPlayerById(oldStaffId);
                         // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
                     }
                     if (newStaff) {
                         // new staff position filled
-                        const newFm = await this.playerService.getPlayerById(newStaffId);
+                        // const newFm = await this.playerService.getPlayerById(newStaffId);
                         // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
                     }
                 }
