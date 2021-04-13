@@ -52,13 +52,17 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                 let newStaff, oldStaff;
                 if (newTeam?.[property] instanceof String) {
                     newStaff = newTeam?.[property];
+                } else if (originalTeam?.[property]?.name) {
+                    newStaff = newTeam?.[property]?.name;
                 } else {
-                    newTeam?.[property]?.name;
+                    newStaff = false;
                 }
                 if (originalTeam?.[property] instanceof String) {
                     oldStaff = originalTeam?.[property];
-                } else {
+                } else if (originalTeam?.[property]?.name){
                     oldStaff = originalTeam?.[property]?.name;
+                } else {
+                    oldStaff = false;
                 }
 
                 await this.ls.log({
