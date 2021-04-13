@@ -11,6 +11,7 @@ import {MikroORM} from "@mikro-orm/core";
 import {ISeriesService} from "../../Series/SeriesService";
 import {IEloDbService} from "../../Elo/EloDbService";
 import {IScrimInternalService} from "../ScrimInternalService";
+import {IContextService} from "../../Context/ContextService";
 
 class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -21,11 +22,13 @@ class SaveScrimScrimState {
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 
 
     saveScrim = async (scrim: ScrimInternal): Promise<void> => {
         let dbScrimId: number;
         const stupidReplays = JSON.parse(JSON.stringify(scrim.seriesReplays));
+        await this.cs.set("scrim-state", scrim.state);
 
         // Get a fresh identity map
         try {
