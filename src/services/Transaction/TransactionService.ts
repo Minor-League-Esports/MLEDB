@@ -5,7 +5,6 @@ import {Role} from "../../models/db/Enums/Role";
 import {TYPES} from "../types";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
-import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
 import {ILogService} from "../Log/LogService";
@@ -13,33 +12,79 @@ import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseS
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 import {IRosterLockService} from "../RosterLock/RosterLockService";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
+import {League} from "../../models/db/Enums/League";
 
-export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
-
-export type ReleaseDestination = "FA" | "RFA" | "Waivers" | Team | false;
+export type ReleaseDestination = "FA" | "RFA" | "Waivers" | false;
 
 export interface ITransactionService {
-    verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
-
-    signPlayer(player: Player, team: Team, role?: Role): Promise<void>;
-
-    releasePlayer(player: Player, type?: ReleaseDestination): Promise<void>;
-
+    getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined>;
+    
     getOfferByTeam(player: Player, team: Team): Promise<ITransactionOffer | undefined>;
 
-    makeOffer(offerer: Player, signee: Player, team: Team, type?: Transaction, position?: FranchiseStaff): Promise<ITransactionOffer>;
+    makeOffer(offerer: Player, signee: Player, team: Team, position?: FranchiseStaff): Promise<ITransactionOffer>;
 
-    acceptOffer(player: Player, offer: ITransactionOffer): Promise<ITransactionOffer | undefined>;
+    acceptOffer(player: Player, offer: ITransactionOffer): Promise<void>;
 
-    clearOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
+    clearOffer(player: Player, id: number): Promise<void>;
+
+    getAllOffers(): Promise<Array<ITransactionOffer>>;
+
+    clearAllOffers(): Promise<Array<ITransactionOffer>>;
 
     getAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>>;
 
     clearAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>>;
 
-    getAllOffers(): Promise<Array<ITransactionOffer>>;
+    /**
+     * Discern the natural role for a newly signed player to occupy.
+     */
+    discernRole(team: Team, player: Player): Promise<Role>;
 
-    clearAllOffers(): Promise<Array<ITransactionOffer>>;
+    /**
+     * Sign a player to a team's provided role, or NONE if not provided.
+     */
+    signPlayer(player: Player, team: Team, role?: Role): Promise<void>;
+
+    /**
+     * Set a player's role to NONE, and send them to the provided destination, or leave them on their current team if false.
+     */
+    releasePlayer(player: Player, type?: ReleaseDestination): Promise<void>;
+
+    /**
+     * Appoint a player to the provided position, on the provided team.
+     * If the team is different than the player's team, gracefully remove them from the previous team.
+     */
+    appointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<void>;
+
+    /**
+     * Remove a player from the provided staff position on their own team, if they hold it.
+     */
+    dismissPlayer(player: Player, position: FranchiseStaff): Promise<void>;
+
+    /**
+     * Perform verifications for signing a player, and return any errors.
+     */
+    verifySignPlayer(player: Player, team: Team, role?: Role): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for releasing a player from a roster position, and return any errors.
+     */
+    verifyReleasePlayer(author: Player, releasee: Player, team: Team): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for a player accepting an offer, and return any errors.
+     */
+    verifyAcceptOffer(player: Player, team: Team, date: Date): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for appointing a player, and return any errors.
+     */
+    verifyAppointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for dismissing a player from a staff position, and return any errors.
+     */
+    verifyDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<Array<string>>;
 }
 
 @injectable()
@@ -61,8 +106,8 @@ export class TransactionService implements ITransactionService {
         return `${this.getKey()}:${player.id}`;
     }
 
-    private getTransactionKey(player: Player, id: number, type: Transaction): string {
-        return `${this.getPlayerkey(player)}:${id}:${type}`;
+    private getTransactionKey(player: Player, id: number): string {
+        return `${this.getPlayerkey(player)}:${id}`;
     }
 
     private async getNewTransactionId(): Promise<number> {
@@ -77,7 +122,9 @@ export class TransactionService implements ITransactionService {
         await this.redis.set(key, JSON.stringify(offer));
     }
 
-    private async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
+    ////////////////////////////////////////////
+
+    async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         return new Promise((resolve) => {
             const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:${id}*`});
             const offers: Array<ITransactionOffer> = [];
@@ -101,169 +148,44 @@ export class TransactionService implements ITransactionService {
         });
     }
 
-
-
-    async verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
-        const promises: Array<Promise<string | undefined>> = [];
-        switch (offer.type) {
-            case "LO":
-                break;
-            
-            case "APPOINT":
-                promises.push(this.verifications.isFaOrSameTeam(team, player));
-                promises.push(this.verifications.isNotRosterLock());
-                promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
-                if (offer.position) {
-                    promises.push(this.verifications.isUnderPositionSize(team, offer.position));
-                }
-                break;
-            
-            case "OFFER":
-                promises.push(this.verifications.isEligible(player));
-                promises.push(this.verifications.isUnderSalary(team, player));
-                promises.push(this.verifications.isFaOrSameTeam(team, player));
-                promises.push(this.verifications.isNotRosterLock());
-                promises.push(this.verifications.isUnderRosterSize(team, player));
-                promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
-                break;
-                
-            case "SIGN": {
-                promises.push(this.verifications.isEligible(player));
-                promises.push(this.verifications.isUnderSalary(team, player));
-                promises.push(this.verifications.isFaOrSameTeam(team, player));
-                promises.push(this.verifications.isNotRosterLock());
-                promises.push(this.verifications.isUnderRosterSize(team, player));
-                if (date) {
-                    promises.push(this.verifications.isBeforeTimeout(player, date));
-                }
-                break;
-            }
-        }
-
-        const errors = (await Promise.all(promises)).filter(e => e);
-        if (errors.length) {
-            return errors as Array<string>;
-        }
-    }
-
-    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {
-        let destination;
-        if (typeof to === "string") {
-            destination = to;
-        }
-        if (to instanceof Team) {
-            destination = to.name;
-        }
-        if (to === false) {
-            destination = player.team.name;
-        }
-
-        await this.playerService.updatePlayer({team: destination, role: Role.NONE}, player.id);
-    }
-
-    async signPlayer(player: Player, team: Team, role: Role = Role.NONE): Promise<void> {        
-        const playerInput = new PlayerInput();
-        playerInput.team = team.name;
-        playerInput.role = role;
-
-        await this.playerService.updatePlayer(playerInput, player.id);
-    }
-
     async getOfferByTeam(player: Player, team: Team): Promise<ITransactionOffer | undefined> {
         const offers = await this.getAllOffersByPlayer(player);
         return offers.filter(e => e.team === team.name)[0];
     }
 
-    async makeOffer(offerer: Player, signee: Player, team: Team, type: Transaction = "OFFER", position?: FranchiseStaff): Promise<ITransactionOffer> {
+    async makeOffer(offerer: Player, signee: Player, team: Team, position?: FranchiseStaff): Promise<ITransactionOffer> {
         const offer: ITransactionOffer = {
             id: await this.getNewTransactionId(),
-            type: type,
             team: team.name,
             signee: signee.id,
             offerer: offerer.id,
             position: position,
             timestamp: new Date().getTime()
         };
-
-        const errors = await this.verifyTransaction(offer, signee, team);
-        if (errors) {
-            offer.deniedReason = errors;
-            return offer;
-        }
-        else {
-            await this.setOffer(this.getTransactionKey(signee, offer.id, type), offer);
-            return offer;
-        }
+        await this.setOffer(this.getTransactionKey(signee, offer.id), offer);
+        return offer;
     }
 
-    async acceptOffer(player: Player, offer: ITransactionOffer): Promise<ITransactionOffer | undefined> {
+    async acceptOffer(player: Player, offer: ITransactionOffer): Promise<void> {
         await this.clearOffer(player, offer.id);
 
         const newTeam = await this.teamService.getTeamByName(offer.team, ["players", "franchiseManager"]);
-        const errors = await this.verifyTransaction(offer, player, newTeam, new Date(offer.timestamp));
-        if (errors) {
-            offer.deniedReason = errors;
-            return offer;
-        }
-        else {
-            if (newTeam.name !== player.team.name) {
-                // Player is moving to a new franchise, remove them from staff
-                await this.fss.removePlayerFromFranchiseStaff(player, player.team);
-            }
-            if (offer.position) {
-                if (newTeam.name !== player.team.name) {
-                    await this.signPlayer(player, newTeam);
-                }
-                await this.fss.assignFranchiseStaff(newTeam, player, offer.position);
-            }
-            else {
-                await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
-            }
-            return offer;
-        }
+        offer.position
+            ? await this.appointPlayer(player, newTeam, offer.position)
+            : await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
     }
 
-    async clearOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
+    async clearOffer(player: Player, id: number): Promise<void> {
         const offer = await this.getOfferById(player, id);
         if (offer) {
             try {
                 await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
-                await this.redis.del(this.getTransactionKey(player, id, offer.type));
-                return offer;
+                await this.redis.del(this.getTransactionKey(player, id));
             }
             catch (e) {
                 await this.ls.reportException(e, "Error while trying to clear transaction offer");
             }
         }
-    }
-
-    async getAllOffersByPlayer(player: Player, type?: Transaction): Promise<Array<ITransactionOffer>> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*${type ? `:${type}` : ""}`});
-            const offers: Array<ITransactionOffer> = [];
-            stream.on("data", async (keys) => {
-                if (keys.length) {
-                    for (const key of keys) {
-                        const serializedOffer = await this.redis.get(key);
-                        if (serializedOffer) {
-                            const offer = JSON.parse(serializedOffer) as ITransactionOffer;
-                            offers.push(offer);
-                        }
-                    }
-                }
-            });
-            stream.on("end", () => {
-                resolve(offers);
-            });
-        });
-    }
-
-    async clearAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>> {
-        const offers = await this.getAllOffersByPlayer(player);
-        for (const offer of offers) {
-            await this.clearOffer(player, offer.id);
-        }
-        return offers;
     }
 
     async getAllOffers(): Promise<Array<ITransactionOffer>> {
@@ -310,6 +232,35 @@ export class TransactionService implements ITransactionService {
         });
     }
 
+    async getAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>> {
+        return new Promise((resolve) => {
+            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*`});
+            const offers: Array<ITransactionOffer> = [];
+            stream.on("data", async (keys) => {
+                if (keys.length) {
+                    for (const key of keys) {
+                        const serializedOffer = await this.redis.get(key);
+                        if (serializedOffer) {
+                            const offer = JSON.parse(serializedOffer) as ITransactionOffer;
+                            offers.push(offer);
+                        }
+                    }
+                }
+            });
+            stream.on("end", () => {
+                resolve(offers);
+            });
+        });
+    }
+
+    async clearAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>> {
+        const offers = await this.getAllOffersByPlayer(player);
+        for (const offer of offers) {
+            await this.clearOffer(player, offer.id);
+        }
+        return offers;
+    }
+
     async discernRole(team: Team, player: Player): Promise<Role> {
         const players = await this.teamService.getPlayers(team, player.league);
         switch (true) {
@@ -342,7 +293,91 @@ export class TransactionService implements ITransactionService {
         }
     }
 
-    verifications = {
+    async signPlayer(player: Player, team: Team, role: Role = Role.NONE): Promise<void> {
+        await this.playerService.updatePlayer({team: team.name, role: role}, player.id);
+    }
+
+    async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {
+        if (to === false) {
+            await this.playerService.updatePlayer({role: Role.NONE}, player.id);
+        }
+        else {
+            await this.playerService.updatePlayer({team: to, role: Role.NONE}, player.id);
+        }
+    }
+
+    async appointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<void> {
+        if (player.team.name !== team.name) {
+            await this.signPlayer(player, team);
+        }
+        await this.fss.assignFranchiseStaff(player.team, player, position);
+    }
+
+    async dismissPlayer(player: Player, position: FranchiseStaff): Promise<void> {
+        const fsm = await this.fss.getPositionsByPlayer(player.team, player);
+        if (fsm.find(e => e === position)) {
+            await this.fss.unassignFranchiseStaff(player.team, position);
+        }
+    }
+
+    async verifySignPlayer(player: Player, team: Team, role?: Role): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isEligible(player));
+        promises.push(this.verifications.isUnderSalary(team, player));
+        promises.push(this.verifications.isFaOrSameTeam(team, player));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isUnderRosterSize(team, player));
+        promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
+        if (role) {
+            promises.push(this.verifications.isSlotVacant(team, player.league, role));
+        }
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    async verifyReleasePlayer(author: Player, releasee: Player, team: Team): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isSameTeam(author, releasee));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isAllowedToDismissPosition(author, releasee, team));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    async verifyAcceptOffer(player: Player, team: Team, date: Date): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isEligible(player));
+        promises.push(this.verifications.isUnderSalary(team, player));
+        promises.push(this.verifications.isFaOrSameTeam(team, player));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isUnderRosterSize(team, player));
+        promises.push(this.verifications.isBeforeTimeout(player, date));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    async verifyAppointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isFaOrSameTeam(team, player));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
+        promises.push(this.verifications.isUnderPositionSize(team, position));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    async verifyDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isSameTeam(author, dismissee));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isAllowedToDismissPosition(author, dismissee, team));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    /////////////////////////////////////////////
+
+    private verifications = {
         isFa: async (player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA") {
                 return `${player.name} must be a Free Agent.`;
@@ -352,6 +387,19 @@ export class TransactionService implements ITransactionService {
         isEligible: async (player: Player): Promise<string | undefined> => {
             if (!await this.eligibilityService.isEligible(player)) {
                 return `${player.name} is not eligible.`;
+            }
+        },
+
+        isSameTeam: async (player1: Player, player2: Player): Promise<string | undefined> => {
+            if (player1.team.name !== player2.team.name) {
+                return `${player2.name} is not on ${player1.name}'s team.`;
+            }
+        },
+
+        isSlotVacant: async (team: Team, league: League, role: Role): Promise<string | undefined> => {
+            const players = await this.teamService.getPlayers(team, league);
+            if (players.find(e => e.role === role)) {
+                return `${role} is occupied by another player.`;
             }
         },
 
@@ -437,18 +485,29 @@ export class TransactionService implements ITransactionService {
             return offers.filter(e => e.team === team.name).length
                 ? `${player.name} already has an open offer from the ${team.name}.`
                 : undefined;
+        },
+
+        isAllowedToAppointPosition: async (author: Player, team: Team, position: FranchiseStaff): Promise<string | undefined> => {
+            if (!(await this.fss.canAppointPosition(author, team, position))) {
+                return `${author.name} cannot appoint players to the provided position.`;
+            }
+        },
+
+        isAllowedToDismissPosition: async (player1: Player, player2: Player, team: Team): Promise<string | undefined> => {
+            if (!(await this.fss.canDismissPosition(player1, player2, team))) {
+                return `${player1.name} cannot dismiss ${player2.name} from any positions or rosters.`;
+            }
         }
     };
 }
 
 export interface ITransactionOffer {
     id: number;
-    type: Transaction;
     team: string;
     signee: number;
     offerer: number;
     timestamp: number;
 
     position?: FranchiseStaff;
-    deniedReason?: Array<string>
+    deniedReason?: Array<string>;
 }

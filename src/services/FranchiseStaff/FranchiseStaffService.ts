@@ -13,12 +13,14 @@ import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 export type PositionResolvable = string | number;
 
 export interface IFranchiseStaffService {
+    isFranchiseStaff(player: Player): Promise<boolean>;
+
     getAllFranchiseStaff(team: Team): Promise<Array<Player>>;
 
     getAssitantGeneralManagers(team: Team): Promise<Array<Player>>;
 
     getCaptains(team: Team): Promise<Array<Player>>;
-    
+
     getTeamToCaptains(team: Team): Promise<Array<TeamToCaptain>>;
 
     getModeByAgm(player: Player): Promise<Mode | undefined>;
@@ -28,6 +30,10 @@ export interface IFranchiseStaffService {
     getPositionsByPlayer(team: Team, player: Player): Promise<Array<FranchiseStaff>>;
     
     getFranchiseStaffMap(team: Team): Promise<FranchiseStaffMap>;
+
+    canAppointPosition(author: Player, team: Team, position: FranchiseStaff): Promise<boolean>;
+
+    canDismissPosition(author: Player, dismissee: Player, team: Team): Promise<boolean>;
 
     removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<Team>;
 
@@ -42,6 +48,11 @@ export interface IFranchiseStaffService {
 export class FranchiseStaffService implements IFranchiseStaffService {
     @inject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService;
     @inject(TYPES.TeamService) teamService: ITeamService;
+
+    async isFranchiseStaff(player: Player): Promise<boolean> {
+        const staff = await this.getAllFranchiseStaff(player.team);
+        return Boolean(staff.find(e => e.id === player.id));
+    }
 
     async getAllFranchiseStaff(team: Team): Promise<Array<Player>> {
         const staff = [];
@@ -125,6 +136,29 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         }
         
         return staffMap;
+    }
+
+    async canAppointPosition(author: Player, team: Team, position: FranchiseStaff): Promise<boolean> {
+        const staffWhoCanAppoint = {
+            [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+        };
+        const authorPosition = staffWhoCanAppoint[author.id];
+        return authorPosition < position;
+    }
+
+    async canDismissPosition(author: Player, dismissee: Player, team: Team): Promise<boolean> {
+        const staffWhoCanDismiss = {
+            [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
+            [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
+            [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+        };
+        const authorPosition = staffWhoCanDismiss[author.id];
+        const dismisseePosition = staffWhoCanDismiss[dismissee.id];
+        return authorPosition < dismisseePosition;
     }
 
     async removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<Team> {
