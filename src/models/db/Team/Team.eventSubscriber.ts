@@ -66,11 +66,11 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                         oldStaff = false;
                     }
 
-                    await this.ls.warn({
+                    await this.ls.warn(JSON.stringify({
                         newStaff,newStaffId,
                         oldStaff,oldStaffId,
                         scrimState: await this.contextService.get("scrim-state")
-                    }, "Team Staff Diff (Soviet also needs this)", undefined);
+                    }), "Team Staff Diff (Soviet also needs this)", undefined);
 
                     // If there is a change
                     if (oldStaff) {
