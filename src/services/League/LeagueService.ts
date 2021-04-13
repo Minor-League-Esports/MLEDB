@@ -5,6 +5,7 @@ export interface ILeagueService {
     resolveLeague(leagueName: string): League;
     getLeagueUp(league: League): League;
     getLeagueDown(league: League): League;
+    getMaxRosterSize(league: League): number;
 
     /**
      * Return 1 if newLeague is higher, -1 if lower, and 0 if UNKNOWN or equal.
@@ -66,6 +67,22 @@ export class LeagueService implements ILeagueService {
                 return League.MASTER;
             default:
                 return League.UNKNOWN;
+        }
+    }
+
+    getMaxRosterSize(league: League): number {
+        switch (league) {
+            case League.FOUNDATION:
+            case League.ACADEMY:
+            case League.CHAMPION:
+            case League.MASTER:
+                return 8;
+            
+            case League.PREMIER:
+                return 5;
+            
+            default:
+                return 0;
         }
     }
 
