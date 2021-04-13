@@ -18,6 +18,7 @@ export interface IFranchiseStaffService {
     getAssitantGeneralManagers(team: Team): Promise<Array<Player>>;
 
     getCaptains(team: Team): Promise<Array<Player>>;
+    
     getTeamToCaptains(team: Team): Promise<Array<TeamToCaptain>>;
 
     getModeByAgm(player: Player): Promise<Mode | undefined>;
