@@ -98,32 +98,6 @@ export class TransactionService implements ITransactionService {
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.SalaryCapService) scs: ISalaryCapService;
 
-    private getKey(): string {
-        return "transactions";
-    }
-
-    private getPlayerkey(player: Player): string {
-        return `${this.getKey()}:${player.id}`;
-    }
-
-    private getTransactionKey(player: Player, id: number): string {
-        return `${this.getPlayerkey(player)}:${id}`;
-    }
-
-    private async getNewTransactionId(): Promise<number> {
-        const current = await this.redis.get(`${this.getKey()}_id`) ?? 0;
-        const next = Number(current) + 1;
-        await this.redis.set(`${this.getKey()}_id`, next);
-        return next;
-    }
-
-    private async setOffer(key: string, offer: ITransactionOffer): Promise<void> {
-        await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
-        await this.redis.set(key, JSON.stringify(offer));
-    }
-
-    ////////////////////////////////////////////
-
     async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
         return new Promise((resolve) => {
             const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:${id}*`});
@@ -316,7 +290,7 @@ export class TransactionService implements ITransactionService {
     async dismissPlayer(player: Player, position: FranchiseStaff): Promise<void> {
         const fsm = await this.fss.getPositionsByPlayer(player.team, player);
         if (fsm.find(e => e === position)) {
-            await this.fss.unassignFranchiseStaff(player.team, position);
+            await this.fss.unassignFranchiseStaff(player.team, position, player);
         }
     }
 
@@ -329,7 +303,7 @@ export class TransactionService implements ITransactionService {
         promises.push(this.verifications.isUnderRosterSize(team, player));
         promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
         if (role) {
-            promises.push(this.verifications.isSlotVacant(team, player.league, role));
+            promises.push(this.verifications.isVacantSlot(team, player.league, role));
         }
         const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
         return errors;
@@ -377,6 +351,30 @@ export class TransactionService implements ITransactionService {
 
     /////////////////////////////////////////////
 
+    private getKey(): string {
+        return "transactions";
+    }
+
+    private getPlayerkey(player: Player): string {
+        return `${this.getKey()}:${player.id}`;
+    }
+
+    private getTransactionKey(player: Player, id: number): string {
+        return `${this.getPlayerkey(player)}:${id}`;
+    }
+
+    private async getNewTransactionId(): Promise<number> {
+        const current = await this.redis.get(`${this.getKey()}_id`) ?? 0;
+        const next = Number(current) + 1;
+        await this.redis.set(`${this.getKey()}_id`, next);
+        return next;
+    }
+
+    private async setOffer(key: string, offer: ITransactionOffer): Promise<void> {
+        await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
+        await this.redis.set(key, JSON.stringify(offer));
+    }
+
     private verifications = {
         isFa: async (player: Player): Promise<string | undefined> => {
             if (player.team.name !== "FA") {
@@ -396,7 +394,7 @@ export class TransactionService implements ITransactionService {
             }
         },
 
-        isSlotVacant: async (team: Team, league: League, role: Role): Promise<string | undefined> => {
+        isVacantSlot: async (team: Team, league: League, role: Role): Promise<string | undefined> => {
             const players = await this.teamService.getPlayers(team, league);
             if (players.find(e => e.role === role)) {
                 return `${role} is occupied by another player.`;
@@ -487,6 +485,13 @@ export class TransactionService implements ITransactionService {
                 : undefined;
         },
 
+        isLegalCombinationOfPositions: async (team: Team, player: Player, position: FranchiseStaff): Promise<string | undefined> => {
+            const highestPosition = await this.fss.getHighestStaffPosition(team, player);
+            if (!this.fss.legalPositionsAtPosition[highestPosition].includes(position)) {
+                return `A player cannot be ${positionToString(highestPosition)} and then assume a ${positionToString(position)} role.`;
+            }
+        },
+
         isAllowedToAppointPosition: async (author: Player, team: Team, position: FranchiseStaff): Promise<string | undefined> => {
             if (!(await this.fss.canAppointPosition(author, team, position))) {
                 return `${author.name} cannot appoint players to the provided position.`;
@@ -494,7 +499,7 @@ export class TransactionService implements ITransactionService {
         },
 
         isAllowedToDismissPosition: async (player1: Player, player2: Player, team: Team): Promise<string | undefined> => {
-            if (!(await this.fss.canDismissPosition(player1, player2, team))) {
+            if (!(await this.fss.canDismissPlayer(player1, player2, team))) {
                 return `${player1.name} cannot dismiss ${player2.name} from any positions or rosters.`;
             }
         }

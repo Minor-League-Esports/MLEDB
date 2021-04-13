@@ -180,6 +180,100 @@ export abstract class TransactionsCommand {
         });
     }
 
+    @Command("remove :team :position :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Remove a player from a franchise staff position.",
+        documentation: {
+            verboseDescription: "Bypass transaction verification and manually set a player to a position on a franchise. **WARNING**: This will overwrite things like waivers!",
+            args: {
+                team: "The franchise name (must be properly capitalized)",
+                position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async remove(command: CommandMessage): Promise<void> {
+        /*
+        As LO set somebody to the specified position.
+        This is a powerful command because LO knows what they're doing panDerp
+        */
+
+        // set the LO flag in the current namespace
+        await this.cs.set("isLO", true);
+
+        // Only one mention please
+        if (command.mentions.users.size > 1) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("You may only ping one player per command usage.")
+            );
+        }
+
+        // Parse all the needed args using helper functions
+        const [author, team, position, removee] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id, ["team"]),
+            this.ts.resolveTeam(command.args["team"], ["players", "captains"]),
+            this.fss.resolvePosition(command.args["position"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Assignment Failed", "You are not a player. How did you become LO?")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out the team you specified.")
+            );
+            return;
+        }
+        if (!position) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to assign.")
+            );
+            return;
+        }
+        if (!removee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you're trying to assign.")
+            );
+            return;
+        }
+
+        // Get verifications, to be displayed to the user before they possibly bypass them.
+        const errors = await this.transactionService.verifyDismissPlayer(author, removee, team);
+
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Removal", `Please confirm you wish to remove <@${removee.discordId}> from a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name}, or cancel if you don't.\n\n**Upon verification, the following errors occurred. By confirming this transaction, you will bypass them.**\n\n${errors.join("\n")}`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Removal Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
+        const cancelledEmbed = await this.des.getGenericEmbed("Removal Cancelled", `Your removal of <@${removee.discordId}> from a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name} has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Removal Confirmed", `<@${removee.discordId}> has been removed from a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name}.`);
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
+                callback: async () => {
+                    await this.transactionService.dismissPlayer(removee, position);
+                }
+            },
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
+        });
+    }
+
     @Command("sign :team :slot :mention")
     @Guard(
         RequestContextGuard,
@@ -269,7 +363,7 @@ export abstract class TransactionsCommand {
                     const offer = await this.transactionService.makeOffer(author, signee, team);
                     // immediately clear the offer because this is the LO command
                     await this.transactionService.clearOffer(signee, offer.id);
-                    await this.transactionService.signPlayer(signee, team);
+                    await this.transactionService.signPlayer(signee, team, slot);
                     await this.dmSigneeAccepted(offer, signee);
                     await this.dmPlayerUpdated(command, signee);
                 }
@@ -411,7 +505,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, position, team, dismissee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.fss.resolvePosition(command.args["mention"]),
+            this.fss.resolvePosition(command.args["position"]),
             this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
@@ -737,7 +831,7 @@ export abstract class TransactionsCommand {
         await this.transactionService.clearOffer(player, offer.id);
 
         // Get verifications, and if there are any errors, inform the author and stop.
-        const team = await this.ts.getTeamByName(offer.team);
+        const team = await this.ts.getTeamByName(offer.team, ["players"]);
         const errors = await this.transactionService.verifyAcceptOffer(player, team, new Date());
         if (errors.length) {
             offer.deniedReason = errors;
