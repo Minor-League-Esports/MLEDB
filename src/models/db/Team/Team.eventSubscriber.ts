@@ -66,8 +66,8 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                 }
 
                 await this.ls.log({
-                    newStaff,
-                    oldStaff,
+                    newStaff,newStaffId,
+                    oldStaff,oldStaffId,
                     scrimState: await this.contextService.get("scrim-state")
                 }, "Team Staff Diff", undefined, true);
 
@@ -75,12 +75,12 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                 if (oldStaff) {
                     // staff position unoccupied -> somebody stepped down
                     const oldFm = await this.playerService.getPlayerById(oldStaffId);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                    // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
                 }
                 if (newStaff) {
                     // new staff position filled
                     const newFm = await this.playerService.getPlayerById(newStaffId);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
+                    // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
                 }
             }
         };
