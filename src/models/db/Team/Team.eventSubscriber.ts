@@ -45,44 +45,49 @@ export class TeamSubscriber implements EventSubscriber<Team> {
 
         const newTeam = args.entity as any;
         const staffCheck = async (property: string, name: string) => {
-            const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
-            const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
+            try {
+                const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
+                const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
 
-            if (oldStaffId !== newStaffId) {
-                let newStaff, oldStaff;
-                if (newTeam?.[property] instanceof String) {
-                    newStaff = newTeam?.[property];
-                } else if (originalTeam?.[property]?.name) {
-                    newStaff = newTeam?.[property]?.name;
-                } else {
-                    newStaff = false;
-                }
-                if (originalTeam?.[property] instanceof String) {
-                    oldStaff = originalTeam?.[property];
-                } else if (originalTeam?.[property]?.name){
-                    oldStaff = originalTeam?.[property]?.name;
-                } else {
-                    oldStaff = false;
-                }
+                if (oldStaffId !== newStaffId) {
+                    let newStaff, oldStaff;
+                    if (newTeam?.[property] instanceof String) {
+                        newStaff = newTeam?.[property];
+                    } else if (originalTeam?.[property]?.name) {
+                        newStaff = newTeam?.[property]?.name;
+                    } else {
+                        newStaff = false;
+                    }
+                    if (originalTeam?.[property] instanceof String) {
+                        oldStaff = originalTeam?.[property];
+                    } else if (originalTeam?.[property]?.name){
+                        oldStaff = originalTeam?.[property]?.name;
+                    } else {
+                        oldStaff = false;
+                    }
 
-                await this.ls.log({
-                    newStaff,
-                    oldStaff,
-                    scrimState: await this.contextService.get("scrim-state")
-                }, "Team Staff Diff", undefined, true);
+                    await this.ls.warn(JSON.stringify({
+                        newStaff,newStaffId,
+                        oldStaff,oldStaffId,
+                        scrimState: await this.contextService.get("scrim-state")
+                    }), "Team Staff Diff (Soviet also needs this)", undefined);
 
-                // If there is a change
-                if (oldStaff) {
-                    // staff position unoccupied -> somebody stepped down
-                    const oldFm = await this.playerService.getPlayerById(oldStaffId);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                    // If there is a change
+                    if (oldStaff) {
+                        // staff position unoccupied -> somebody stepped down
+                        const oldFm = await this.playerService.getPlayerById(oldStaffId);
+                        // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                    }
+                    if (newStaff) {
+                        // new staff position filled
+                        const newFm = await this.playerService.getPlayerById(newStaffId);
+                        // await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
+                    }
                 }
-                if (newStaff) {
-                    // new staff position filled
-                    const newFm = await this.playerService.getPlayerById(newStaffId);
-                    await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
-                }
+            } catch (e) {
+                await this.ls.reportException(e, "Soviet needs to see this");
             }
+
         };
 
         await staffCheck("franchiseManager", "Franchise Manager");
