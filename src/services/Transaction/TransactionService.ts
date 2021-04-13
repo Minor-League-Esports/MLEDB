@@ -29,7 +29,7 @@ export interface ITransactionService {
 
     makeOffer(offerer: Player, signee: Player, team: Team, type?: Transaction, position?: FranchiseStaff): Promise<ITransactionOffer>;
 
-    acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
+    acceptOffer(player: Player, offer: ITransactionOffer): Promise<ITransactionOffer | undefined>;
 
     clearOffer(player: Player, id: number): Promise<ITransactionOffer | undefined>;
 
@@ -196,35 +196,30 @@ export class TransactionService implements ITransactionService {
         }
     }
 
-    async acceptOffer(player: Player, id: number): Promise<ITransactionOffer | undefined> {
-        const offer = await this.getOfferById(player, id);
-        if (offer) {
-            await this.clearOffer(player, offer.id);
+    async acceptOffer(player: Player, offer: ITransactionOffer): Promise<ITransactionOffer | undefined> {
+        await this.clearOffer(player, offer.id);
 
-            const newTeam = await this.teamService.getTeamByName(offer.team, ["players", "franchiseManager"]);
-            const errors = await this.verifyTransaction(offer, player, newTeam, new Date(offer.timestamp));
-            if (errors) {
-                offer.deniedReason = errors;
-                return offer;
+        const newTeam = await this.teamService.getTeamByName(offer.team, ["players", "franchiseManager"]);
+        const errors = await this.verifyTransaction(offer, player, newTeam, new Date(offer.timestamp));
+        if (errors) {
+            offer.deniedReason = errors;
+            return offer;
+        }
+        else {
+            if (newTeam.name !== player.team.name) {
+                // Player is moving to a new franchise, remove them from staff
+                await this.fss.removePlayerFromFranchiseStaff(player, player.team);
+            }
+            if (offer.position) {
+                if (newTeam.name !== player.team.name) {
+                    await this.signPlayer(player, newTeam);
+                }
+                await this.fss.assignFranchiseStaff(newTeam, player, offer.position);
             }
             else {
-                if(newTeam.name !== player.team.name) {
-                    // Player is moving to a new franchise, remove them from staff
-                    await this.fss.removePlayerFromFranchiseStaff(player, player.team);
-                }
-                if (offer.position) {
-                    if(newTeam.name !== player.team.name) {
-                        await this.signPlayer(player, newTeam);
-                    }
-                    await this.fss.assignFranchiseStaff(newTeam, player, offer.position);
-                }
-                else {
-                    await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
-                }
-                return offer;
+                await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
             }
-        } else {
-            throw new Error("Offer not found!");
+            return offer;
         }
     }
 

@@ -169,7 +169,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, appointee);
                     }
                     else {
-                        await this.transactionService.acceptOffer(appointee, offer.id);
+                        await this.transactionService.acceptOffer(appointee, offer);
                         await this.dmSigneeAccepted(offer, appointee);
                         await this.dmPlayerUpdated(command, appointee);
                     }
@@ -268,7 +268,7 @@ export abstract class TransactionsCommand {
                         await this.dmOffererDenied(offer, signee);
                     }
                     else {
-                        await this.transactionService.acceptOffer(signee, offer.id);
+                        await this.transactionService.acceptOffer(signee, offer);
                         await this.dmSigneeAccepted(offer, signee);
                         await this.dmPlayerUpdated(command, signee);
                     }
@@ -790,26 +790,32 @@ export abstract class TransactionsCommand {
 
         // If fail to hit an offer, send them a DM listing their offers, or saying they have none. 
         // Otherwise, process the command.
-        const offer = await this.transactionService.acceptOffer(player, Number(command.args["code"]));
-        if (offer) {
-            if (offer.deniedReason) {
-                await this.dmSigneeDenied(offer, player);
-                await this.dmOffererDenied(offer, player);
-            }
-            else {
-                await this.dmSigneeAccepted(offer, player);
-                await this.dmOffererAccepted(offer, player);
+        const offers = await this.transactionService.getAllOffersByPlayer(player);
+        let acceptedOffer = offers.find(e => e.id === Number(command.args["code"]));
+        if (!acceptedOffer) {
+            await this.dmPlayerOffers(command, player);
+            return;
+        }
+        acceptedOffer = await this.transactionService.acceptOffer(player, acceptedOffer);
+        if (!acceptedOffer) {
+            await this.dmPlayerOffers(command, player);
+            return;
+        }
 
-                // If there are any other currently open offers, yeet them and inform the offerers
-                const offers = await this.transactionService.getAllOffersByPlayer(player);
-                for (const o of [...offers]) {
-                    await this.dmOffererRejection(o, player);
-                    await this.transactionService.clearOffer(player, o.id);
-                }
-            }
+        if (acceptedOffer.deniedReason) {
+            await this.dmSigneeDenied(acceptedOffer, player);
+            await this.dmOffererDenied(acceptedOffer, player);
         }
         else {
-            await this.dmPlayerOffers(command, player);
+            await this.dmSigneeAccepted(acceptedOffer, player);
+            await this.dmOffererAccepted(acceptedOffer, player);
+
+            // If there are any other currently open offers, yeet them and inform the offerers
+            const offers = await this.transactionService.getAllOffersByPlayer(player);
+            for (const o of [...offers]) {
+                await this.dmOffererRejection(o, player);
+                await this.transactionService.clearOffer(player, o.id);
+            }
         }
     }
 
