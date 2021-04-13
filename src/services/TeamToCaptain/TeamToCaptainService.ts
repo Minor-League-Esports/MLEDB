@@ -51,6 +51,8 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     async deleteTeamToCaptain(id: number): Promise<TeamToCaptain | null> {
         const ttc = await this.getTeamToCaptainById(id);
         console.log("||||||||||||||||||||");
+        console.log("||||||||||||||||||||");
+        console.log("||||||||||||||||||||");
         console.log(ttc);
         if (ttc) {
             await this.orm.em.removeAndFlush(ttc); 

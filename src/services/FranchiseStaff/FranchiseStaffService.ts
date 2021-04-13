@@ -325,6 +325,10 @@ export class FranchiseStaffService implements IFranchiseStaffService {
 
     async unassignCaptain(team: Team, league: League): Promise<void> {
         const ttc = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
+        console.log("||||||||||||||||||||");
+        console.log("||||||||||||||||||||");
+        console.log("||||||||||||||||||||");
+        console.log(ttc);
         if(ttc) {
             await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
         }
