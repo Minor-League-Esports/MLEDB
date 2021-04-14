@@ -405,11 +405,9 @@ export class TransactionService implements ITransactionService {
             // Check to see if the team's cap hit is over the cap after the signing, 
             // and if yes, check to see if the player increased the cap hit.
             const salaryCap = await this.scs.getSalaryCapByLeague(player.league);
-            const capHit = await this.scs.getCapHit(team, player.league);
             const newCapHit = await this.scs.getNewCapHit(team, player);
-            console.log(salaryCap, capHit, newCapHit);
-            if (newCapHit > salaryCap && newCapHit > capHit) {
-                const overBy = newCapHit - capHit;
+            if (newCapHit > salaryCap) {
+                const overBy = newCapHit - salaryCap;
                 return `${player.name} is ${overBy.toFixed(1)} salary too expensive for the ${team.name}.`;
             }
         },
@@ -462,8 +460,8 @@ export class TransactionService implements ITransactionService {
                     break;
                 
                 case FranchiseStaff.CAPTAIN:
-                    if ((await this.fss.getCaptains(team)).length >= 5) {
-                        return `Teams can only have five ${positionToString(position)}s.`;
+                    if ((await this.fss.getCaptains(team)).length >= 4) {
+                        return `Teams can only have four ${positionToString(position)}s.`;
                     }
                     break;
                 
