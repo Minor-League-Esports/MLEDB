@@ -56,16 +56,16 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
                 RequestContext.create(this.orm.em, async () => {
                     resolve(
                         (await this.playerService.getPlayerById(args.entity.id, ["team"])).team.name
-                    )
-                })
-            })
+                    );
+                });
+            });
             const newTeam = args.entity?.team;
 
             const newTeamName = newTeam?.name ?? newTeam;
 
             // Team name is required for players, if it is undefined, we probably don't care?
             if (originalTeamName !== newTeamName) {
-                await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team})
+                await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team});
 
                 if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
                     throw new GraphQLError("Roster is currently locked so this operation cannot be performed");

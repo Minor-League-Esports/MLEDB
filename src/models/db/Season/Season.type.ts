@@ -1,6 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
 import {Collection, Entity, EntityData, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
-import {SeasonInput} from "./Season.inputs";
 import {Match} from "../Match/Match.type";
 import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
