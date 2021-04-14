@@ -13,6 +13,7 @@ import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseS
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 import {IRosterLockService} from "../RosterLock/RosterLockService";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
+import {ILeagueService} from "../League/LeagueService";
 
 export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 
@@ -45,6 +46,7 @@ export interface ITransactionService {
 @injectable()
 export class TransactionService implements ITransactionService {
     @inject(TYPES.LogService) ls: ILogService;
+    @inject(TYPES.LeagueService) leagueService: ILeagueService;
     @inject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -317,30 +319,31 @@ export class TransactionService implements ITransactionService {
 
     async discernRole(team: Team, player: Player): Promise<Role> {
         const players = await this.teamService.getPlayers(team, player.league);
+        const maxRosterSize = await this.leagueService.getMaxRosterSize(player.league);
         switch (true) {
             case !players.find(e => e.role === Role.PlayerA):
-                return Role.PlayerA;
+                return maxRosterSize < 1 ? Role.NONE : Role.PlayerA;
 
             case !players.find(e => e.role === Role.PlayerB):
-                return Role.PlayerB;
+                return maxRosterSize < 2 ? Role.NONE : Role.PlayerB;
 
             case !players.find(e => e.role === Role.PlayerC):
-                return Role.PlayerC;
+                return maxRosterSize < 3 ? Role.NONE : Role.PlayerC;
 
             case !players.find(e => e.role === Role.PlayerD):
-                return Role.PlayerD;
+                return maxRosterSize < 4 ? Role.NONE : Role.PlayerD;
 
             case !players.find(e => e.role === Role.PlayerE):
-                return Role.PlayerE;
+                return maxRosterSize < 5 ? Role.NONE : Role.PlayerE;
 
             case !players.find(e => e.role === Role.PlayerF):
-                return Role.PlayerF;
+                return maxRosterSize < 6 ? Role.NONE :  Role.PlayerF;
 
             case !players.find(e => e.role === Role.PlayerG):
-                return Role.PlayerG;
+                return maxRosterSize < 7 ? Role.NONE :  Role.PlayerG;
 
             case !players.find(e => e.role === Role.PlayerH):
-                return Role.PlayerH;
+                return maxRosterSize < 8 ? Role.NONE :  Role.PlayerH;
 
             default:
                 return Role.NONE;
