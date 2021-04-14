@@ -23,10 +23,10 @@ export abstract class WhoAmICommand {
     @Guard(
         RequestContextGuard,
         RateLimitGuard("mleid", 10),
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Returns your MLEID",
         documentation: {
             verboseDescription: "Returns your MLEID, useful for running other commands that require MLEIDs"

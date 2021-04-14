@@ -38,7 +38,7 @@ export abstract class StreamCommand {
 
     @Command("stream :id :url")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Claim a scheduled MLE match for your stream. Claiming a match immediately notifies the teams in the match that you are streaming it.",
@@ -50,7 +50,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
@@ -149,7 +149,7 @@ export abstract class StreamCommand {
 
     @Command("unstream :id")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Un-claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Un-claim a scheduled MLE match for your stream. Un-claiming a match will allow somebody else to claim it, and immediately notifies the teams in the match that you are no longer streaming it.",
@@ -160,7 +160,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        AuthenticationGuard(AuthenticationTier.ADMIN),
     )
     @MLECommand()
     async unstream(command: CommandMessage): Promise<void> {

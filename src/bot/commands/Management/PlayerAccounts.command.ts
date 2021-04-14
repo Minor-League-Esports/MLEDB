@@ -283,7 +283,7 @@ export abstract class PlayerAccountsCommand {
 
     }
 
-    @Command ("accounts")
+    @Command("accounts")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Get all the accounts you have reported for yourself",
