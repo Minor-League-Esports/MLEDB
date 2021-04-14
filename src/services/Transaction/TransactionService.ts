@@ -407,8 +407,8 @@ export class TransactionService implements ITransactionService {
             const salaryCap = await this.scs.getSalaryCapByLeague(player.league);
             const capHit = await this.scs.getCapHit(team, player.league);
             const newCapHit = await this.scs.getNewCapHit(team, player);
-            if (newCapHit > salaryCap &&
-                newCapHit > capHit) {
+            console.log(salaryCap, capHit, newCapHit);
+            if (newCapHit > salaryCap && newCapHit > capHit) {
                 const overBy = newCapHit - capHit;
                 return `${player.name} is ${overBy.toFixed(1)} salary too expensive for the ${team.name}.`;
             }
