@@ -122,8 +122,6 @@ export class TransactionUpdateService implements ITransactionUpdateService {
             await this.ls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
         }
 
-        console.log(role);
-
         const member = await server.members.fetch(player.discordId);
         if (!member) {
             return player;
