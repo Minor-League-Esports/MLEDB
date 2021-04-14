@@ -19,8 +19,11 @@ import {EmbedFieldData} from "discord.js";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IFranchiseStaffService} from "../../../services/FranchiseStaff/FranchiseStaffService";
+import {ISalaryCapService} from "../../../services/SalaryCap/SalaryCapService";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class TeamInfoCommand {
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -28,6 +31,7 @@ export abstract class TeamInfoCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
+    @lazyInject(TYPES.SalaryCapService) scs: ISalaryCapService;
 
     @Command("teaminfo :team_name")
     @Guard(
@@ -101,13 +105,29 @@ export abstract class TeamInfoCommand {
             embed.addField("PR Support", team.prSupport.name);
         }
 
-        (Object.entries(roster) as [League,string[]][]).sort(
-            ([league1]:[League,string[]],[league2]:[League,string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
-        ).forEach(([league, players]) => {
-            if(players.length){
-                embed.addField(league , players.join("\n"));
+        const leagueToPlayers = (Object.entries(roster) as [League, string[]][]).sort(
+            ([league1]: [League, string[]], [league2]: [League, string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
+        );
+        for (const [league, players] of leagueToPlayers) {
+            if (players.length) {
+                let capHit = 0;
+                let cap = 0;
+                try {
+                    capHit = await this.scs.getCapHit(team, league);
+                }
+                catch (e) {
+                    await this.ls.reportException(e, "Error while trying to get salary cap hit");
+                }
+                try {
+                    cap = await this.scs.getSalaryCapByLeague(league);
+                }
+                catch (e) {
+                    await this.ls.reportException(e, "Error while trying to get salary cap");
+                }
+                const title = `\`[${capHit.toFixed(1)} / ${cap.toFixed(1)}]\` ${league}`;
+                embed.addField(title, players.join("\n"));
             }
-        });
+        }
 
         await command.reply(embed);
 
