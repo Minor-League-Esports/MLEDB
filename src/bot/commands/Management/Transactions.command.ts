@@ -142,14 +142,14 @@ export abstract class TransactionsCommand {
         if (!position) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to assign.")
+                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out which position you're trying to assign.")
             );
             return;
         }
         if (!appointee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you're trying to assign.")
+                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out who you're trying to assign.")
             );
             return;
         }
@@ -227,28 +227,28 @@ export abstract class TransactionsCommand {
         if (!author) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Assignment Failed", "You are not a player. How did you become LO?")
+                await this.des.getGenericEmbed("Removal Failed", "You are not a player. How did you become LO?")
             );
             return;
         }
         if (!team) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Assignment Failed", "I couldn't figure out the team you specified.")
+                await this.des.getGenericEmbed("Removal Failed", "I couldn't figure out the team you specified.")
             );
             return;
         }
         if (!position) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to assign.")
+                await this.des.getGenericEmbed("Removal Failed", "I couldn't figure out which position you're trying to remove.")
             );
             return;
         }
         if (!removee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you're trying to assign.")
+                await this.des.getGenericEmbed("Removal Failed", "I couldn't figure out who you're trying to remove.")
             );
             return;
         }
@@ -335,14 +335,14 @@ export abstract class TransactionsCommand {
         if (!slot) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Signing Failed", "I couldn't figure out which position you're trying to assign.")
+                await this.des.getGenericEmbed("Signing Failed", "I couldn't figure out which position you're trying to sign.")
             );
             return;
         }
         if (!signee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Signing Failed", "I couldn't figure out who you're trying to assign.")
+                await this.des.getGenericEmbed("Signing Failed", "I couldn't figure out who you're trying to sign.")
             );
             return;
         }
@@ -521,7 +521,7 @@ export abstract class TransactionsCommand {
         if (!position) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to appoint.")
+                await this.des.getGenericEmbed("Dismissal Failed", "I couldn't figure out which position you're trying to dismiss.")
             );
             return;
         }
@@ -621,7 +621,7 @@ export abstract class TransactionsCommand {
         if (errors.length) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Signing Failed", `You cannot sign ${signee.name} to your team for the following reasons.\n\n${errors.join("\n")}`)
+                await this.des.getGenericEmbed("Offer Failed", `You cannot offer ${signee.name} a position for the following reasons.\n\n${errors.join("\n")}`)
             );
             return;
         }
@@ -759,7 +759,7 @@ export abstract class TransactionsCommand {
         if (!revokee) {
             await this.dhs.safeDm(
                 command.author,
-                await this.des.getGenericEmbed("Revokation Failed", "I couldn't figure out who you're trying to offer.")
+                await this.des.getGenericEmbed("Revokation Failed", "I couldn't figure out who you're trying to revoke.")
             );
             return;
         }
@@ -772,7 +772,7 @@ export abstract class TransactionsCommand {
             const confirmationEmbed = await this.des.getGenericEmbed("Confirm Revokation", `Please confirm you wish to revoke your open offer <@${revokee.discordId}>, or cancel if you don't.`, revokee.league);
             const timedOutEmbed = await this.des.getGenericEmbed("Revokation Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`, revokee.league);
             const cancelledEmbed = await this.des.getGenericEmbed("Revokation Cancelled", `Your Active Roster offer to <@${revokee.discordId}> remains open.`, revokee.league);
-            const confirmedEmbed = await this.des.getGenericEmbed("Player Offer Revoked", `You have revoked your Active Roster offer to <@${revokee.discordId}>.`, revokee.league);
+            const confirmedEmbed = await this.des.getGenericEmbed("Revocation Confirmed", `You have revoked your Active Roster offer to <@${revokee.discordId}>.`, revokee.league);
             
             await this.dhs.getQuickConfirmation(command.author, {
                 init: {message: confirmationEmbed},
