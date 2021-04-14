@@ -1,3 +1,4 @@
+import {ConfigService, IConfigService} from "./Config/ConfigService";
 import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
 import {ContextService, IContextService} from "./Context/ContextService";
 import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
@@ -79,6 +80,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
 
     // Service bindings
+    myContainer.bind<IConfigService>(TYPES.ConfigService).to(ConfigService);
     myContainer.bind<ILeagueBrandingService>(TYPES.LeagueBrandingService).to(LeagueBrandingService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
     myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
