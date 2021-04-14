@@ -6,9 +6,9 @@ export enum ConfigKey {
 }
 
 export const ConfigKeyDocs: { [key in ConfigKey]: string } = {
-    [ConfigKey.SCRIMS_ENABLED]: "Whether or not players are able to start new scrim queues using the !q command. This value should be either \`true\` or \`false\`.",
-    [ConfigKey.SCRIM_POINTS_MULTIPLIER]: "A multiplier to be applied to all scrim points gained by any player when a scrim is completed. This value should be a \`Number\`.",
-}
+    [ConfigKey.SCRIMS_ENABLED]: "Whether or not players are able to start new scrim queues using the !q command. This value should be either `true` or `false`.",
+    [ConfigKey.SCRIM_POINTS_MULTIPLIER]: "A multiplier to be applied to all scrim points gained by any player when a scrim is completed. This value should be a `Number`.",
+};
 
 @InputType()
 export class ConfigKeyInput {

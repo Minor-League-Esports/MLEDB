@@ -55,6 +55,12 @@ export class LogService implements ILogService {
             const embed = {
                 color: "GREY",
                 title: `${title.substring(0, 256)}`,
+                fields: [
+                    {
+                        name: "Context",
+                        value: process.env.context ?? "Unknown"
+                    }
+                ],
                 description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
             };

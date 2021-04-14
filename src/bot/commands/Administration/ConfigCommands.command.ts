@@ -22,7 +22,7 @@ export abstract class ConfigCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Get a config value used to control application behavior",
         documentation: {
-            verboseDescription: "Read the value of a row in the \`config\` table with a given key. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
+            verboseDescription: "Read the value of a row in the `config` table with a given key. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
             args: {
                 key: `The key value to read from. Must be one of the following values: \`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``
             }
@@ -33,13 +33,13 @@ export abstract class ConfigCommands {
 
         const {key} = command.args;
         if (!key) {
-            await command.reply(`Key is missing, please use format: \`getConfig [key]\``);
+            await command.reply("Key is missing, please use format: `getConfig [key]`");
             return;
         }
 
         const configKey = ConfigKey[(key as string).toUpperCase() as keyof typeof ConfigKey];
         if (!configKey) {
-            await command.reply(`Key \`${key}\` is not an acceptable config key. Please use one of:\n\`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``)
+            await command.reply(`Key \`${key}\` is not an acceptable config key. Please use one of:\n\`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``);
             return;
         }
 
@@ -49,7 +49,7 @@ export abstract class ConfigCommands {
             return;
         }
 
-        await command.reply(`Key \`${config.key}\` has value \`${config.value}\``)
+        await command.reply(`Key \`${config.key}\` has value \`${config.value}\``);
     }
 
     @Command("setConfig :key :value")
@@ -61,7 +61,7 @@ export abstract class ConfigCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Set a config value used to control application behavior",
         documentation: {
-            verboseDescription: "Set the value of a row in the \`config\` table with a given key to a given value. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
+            verboseDescription: "Set the value of a row in the `config` table with a given key to a given value. This table in used to control behavior across the application (EMILIO, EMILIA, website, etc).",
             args: {
                 key: `The key value to read from. Must be one of the following values: \`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``,
                 value: "A string containing no spaces. This value will need to be something specifically checked for in the code to control behavior."
@@ -73,17 +73,17 @@ export abstract class ConfigCommands {
 
         const {key, value} = command.args;
         if (!key) {
-            await command.reply(`Key is missing, please use format: \`setConfig [key] [value]\``);
+            await command.reply("Key is missing, please use format: `setConfig [key] [value]`");
             return;
         }
         if (!value) {
-            await command.reply(`Value is missing, please use format: \`setConfig [key] [value]\``);
+            await command.reply("Value is missing, please use format: `setConfig [key] [value]`");
             return;
         }
 
         const configKey = ConfigKey[(key as string).toUpperCase() as keyof typeof ConfigKey];
         if (!configKey) {
-            await command.reply(`Key \`${key}\` is not an acceptable config key. Please use one of:\n\`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``)
+            await command.reply(`Key \`${key}\` is not an acceptable config key. Please use one of:\n\`\`\`${Object.values(ConfigKey).join(", ")}\`\`\``);
             return;
         }
 
@@ -94,13 +94,13 @@ export abstract class ConfigCommands {
             return;
         }
 
-        let initMessage: string
+        let initMessage: string;
         let onCompleteMessage: string;
-        const onCancelMessage = "Confirmation cancelled, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
-        const onTimeoutMessage = "Confirmation timed out, please use \`!setConfig [key] [value]\` again if you still wish to set a config";
+        const onCancelMessage = "Confirmation cancelled, please use `!setConfig [key] [value]` again if you still wish to set a config";
+        const onTimeoutMessage = "Confirmation timed out, please use `!setConfig [key] [value]` again if you still wish to set a config";
         if (!config) {
             initMessage = `Key \`${configKey}\` does not yet exist in the config table. Please confirm that you wish to create this key and set its value to \`${value}\`\nBe sure you read the documentation for this key:\n>>> ${ConfigKeyDocs[configKey]}`;
-            onCompleteMessage = `Key ${configKey} has been created and set to ${value}`
+            onCompleteMessage = `Key ${configKey} has been created and set to ${value}`;
         } else {
             initMessage = `Key \`${configKey}\` currently has value \`${config.value}\`. Please confirm that you wish to overwrite this value and set it to \`${value}\`\nBe sure you read the documentation for this key:\n>>> ${ConfigKeyDocs[configKey]}`;
             onCompleteMessage = `Key \`${configKey}\` has been set to \`${value}\``;
@@ -129,7 +129,7 @@ export abstract class ConfigCommands {
                     await command.reply(onTimeoutMessage);            
                 }
             }
-        })
+        });
     }
 
 }
