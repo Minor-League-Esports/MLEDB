@@ -51,7 +51,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
 
         
         if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
-            console.log("BUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUTTS");
             // Unassign player from staff positions on their old team
             const oldTeamName = args.changeSet?.originalEntity?.team;
             const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);

@@ -1,4 +1,4 @@
-import {EntityName, EventArgs, EventSubscriber, Subscriber, wrap} from "@mikro-orm/core";
+import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
@@ -23,8 +23,6 @@ export class TeamToCaptainEventSubscriber implements EventSubscriber<TeamToCapta
     }
 
     async beforeDelete(args: EventArgs<TeamToCaptain>): Promise<void> {
-        await wrap(args.entity).init();
-        console.log(args.entity);
         const entity = await args.em.populate(args.entity, "player");
         const teamEmoji = await this.brandingService.getEmoji(args.entity.team.name);
         await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${entity.player?.discordId}> has stepped down as ${entity.team.name} Captain`);
