@@ -79,12 +79,10 @@ export class SalaryCapService implements ISalaryCapService {
 
     async getCapHitPlayers(team: Team, league: League): Promise<Array<Player>> {
         const leaguePlayers = team.players.getItems()
-            .filter(p => p.league === league && p.role !== Role.NONE)
-            .sort((a, b) => b.salary - a.salary);
-        console.log(leaguePlayers.map(e => e.name));
-        console.log(leaguePlayers.map(e => e.salary));
-        const results = leaguePlayers.slice(0, this.playersCountedForCap);
-        console.log(results.map(e => e.salary));
+            .filter(p => p.league === league && p.role !== Role.NONE);
+        const results = leaguePlayers
+            .sort((a, b) => b.salary - a.salary)
+            .slice(0, this.playersCountedForCap);
         return results;
     }
 
