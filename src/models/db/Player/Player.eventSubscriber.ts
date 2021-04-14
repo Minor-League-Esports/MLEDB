@@ -15,6 +15,7 @@ import {ILogService} from "../../../services/Log/LogService";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {ITransactionUpdateService} from "../../../services/Transaction/TransactionUpdateService";
+import {IPlayerService} from "../../../services/Player/PlayerService";
 
 @Subscriber()
 export class PlayerSubscriber implements EventSubscriber<Player> {
@@ -28,6 +29,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     getSubscribedEntities(): EntityName<Player>[] {
         return [Player];
@@ -50,14 +52,19 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         }
 
         if(args.changeSet?.payload.team) {
-            const originalTeam = args.changeSet?.originalEntity?.team;
+            const originalTeamName = await new Promise<string>(resolve => {
+                RequestContext.create(this.orm.em, async () => {
+                    resolve(
+                        (await this.playerService.getPlayerById(args.entity.id, ["team"])).team.name
+                    )
+                })
+            })
             const newTeam = args.entity?.team;
 
-            const oldTeamName = originalTeam?.name ?? originalTeam;
             const newTeamName = newTeam?.name ?? newTeam;
 
             // Team name is required for players, if it is undefined, we probably don't care?
-            if (oldTeamName && oldTeamName !== newTeamName) {
+            if (originalTeamName !== newTeamName) {
                 await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team})
 
                 if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
