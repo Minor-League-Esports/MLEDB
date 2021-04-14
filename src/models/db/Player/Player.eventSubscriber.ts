@@ -49,6 +49,18 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
+        
+        if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
+            console.log("BUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUTTS");
+            // Unassign player from staff positions on their old team
+            const oldTeamName = args.changeSet?.originalEntity?.team;
+            const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
+
+            RequestContext.create(this.orm.em, async () => {
+                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
+            });
+        }
+
         if (args?.changeSet?.payload.team) {
             const newTeam = args.changeSet?.entity?.team?.name;
             if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
@@ -68,6 +80,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const oldTeamName = args.changeSet?.originalEntity?.team;
 
 
+
         if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
             // Team has changed
             const newTeamName = args.changeSet.payload.team;
@@ -75,10 +88,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
 
             // Unassign player from staff positions on their old team
             const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
-
-            RequestContext.create(this.orm.em, async () => {
-                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
-            });
 
             await this.transactionUpdateService.updatePlayerName(args.entity, newTeam);
             await this.transactionUpdateService.updatePlayerRoles(args.entity, newTeam, oldTeam);

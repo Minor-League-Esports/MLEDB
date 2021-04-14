@@ -33,7 +33,7 @@ export interface IFranchiseStaffService {
 
     getModeByAgm(player: Player): Promise<Mode | undefined>;
 
-    getLeagueByCaptain(player: Player): Promise<League | undefined>;
+    getLeagueByCaptain(team: Team, player: Player): Promise<League | undefined>;
 
     getPositionsByPlayer(team: Team, player: Player): Promise<Array<FranchiseStaff>>;
     
@@ -154,10 +154,14 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         }
     }
 
-    async getLeagueByCaptain(player: Player): Promise<League | undefined> {
+    async getLeagueByCaptain(team: Team, player: Player): Promise<League | undefined> {
         for (const league of [League.PREMIER, League.MASTER, League.CHAMPION, League.ACADEMY, League.FOUNDATION]) {
-            const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(player.team.name, league).catch(() => undefined);
-            if (captain && captain.id === player.id) {
+            const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league).catch(() => undefined);
+            console.log("_______________________");
+            console.log("_______________________");
+            console.log("_______________________");
+            console.log(captain?.player.id, player.id, player);
+            if (captain && captain.player.id === player.id) {
                 return league;
             }
         }
@@ -277,7 +281,11 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 break;
             }
             case FranchiseStaff.CAPTAIN: {
-                const league = await this.getLeagueByCaptain(player);
+                const league = await this.getLeagueByCaptain(team, player);
+                console.log("====================");
+                console.log("====================");
+                console.log("====================");
+                console.log(league);
                 if (league) {
                     await this.unassignCaptain(team, league);
                 }
@@ -325,9 +333,9 @@ export class FranchiseStaffService implements IFranchiseStaffService {
 
     async unassignCaptain(team: Team, league: League): Promise<void> {
         const ttc = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        console.log("||||||||||||||||||||");
-        console.log("||||||||||||||||||||");
-        console.log("||||||||||||||||||||");
+        console.log("!!!!!!!!!!!!!!!!!!!!");
+        console.log("!!!!!!!!!!!!!!!!!!!!");
+        console.log("!!!!!!!!!!!!!!!!!!!!");
         console.log(ttc);
         if(ttc) {
             await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
