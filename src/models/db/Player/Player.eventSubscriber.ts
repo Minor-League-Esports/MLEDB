@@ -49,7 +49,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
-        if (args?.changeSet?.payload.team) {
+        if (args?.changeSet?.payload.team && args?.changeSet?.payload.team !== args?.changeSet.originalEntity?.team) {
+            await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team})
             const newTeam = args.changeSet?.entity?.team?.name;
             if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
                 throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
