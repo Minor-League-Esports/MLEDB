@@ -72,10 +72,7 @@ export abstract class PlayerInfoCommand {
     @MLECommand()
     async LOSalary(command: CommandMessage): Promise<void> {
         try {
-            // Parse all the needed args using helper functions
-            const [player] = await Promise.all([
-                this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"])
-            ]);
+            const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
             if (!player) {
                 await this.discordHelperService.safeDm(
                     command.author,
