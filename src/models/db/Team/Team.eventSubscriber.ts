@@ -44,6 +44,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         const originalTeam = await this.contextService.get(`PreUpdateTeam:${args.entity.name}`);
 
         const newTeam = args.entity as any;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const staffCheck = async (property: string, name: string) => {
             try {
                 const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];

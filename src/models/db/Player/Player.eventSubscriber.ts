@@ -51,6 +51,18 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
+        // moved this to beforeUpdate because for some reason, oldTeam was null in afterUpdate
+        // it is not null here
+        if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
+            // Unassign player from staff positions on their old team
+            const oldTeamName = args.changeSet?.originalEntity?.team;
+            const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
+
+            RequestContext.create(this.orm.em, async () => {
+                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
+            });
+        }
+
         if(args.changeSet?.payload.team) {
             const originalTeamName = await new Promise<string>(resolve => {
                 RequestContext.create(this.orm.em, async () => {
@@ -85,22 +97,19 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
         const oldTeamName = args.changeSet?.originalEntity?.team;
 
 
+
         if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
             // Team has changed
-            const newPlayerName = args.changeSet.payload.team;
-            const newPlayer = await this.teamService.getTeamByName(newPlayerName, ["branding"]);
+            const newTeamName = args.changeSet.payload.team;
+            const newTeam = await this.teamService.getTeamByName(newTeamName, ["branding"]);
 
             // Unassign player from staff positions on their old team
             const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
 
-            RequestContext.create(this.orm.em, async () => {
-                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
-            });
+            await this.transactionUpdateService.updatePlayerName(args.entity, newTeam);
+            await this.transactionUpdateService.updatePlayerRoles(args.entity, newTeam, oldTeam);
 
-            await this.transactionUpdateService.updatePlayerName(args.entity, newPlayer);
-            await this.transactionUpdateService.updatePlayerRoles(args.entity, newPlayer, oldTeam);
-
-            const message = await this.transactionNotificationService.getTransactionVerbiage(args.entity, oldTeam, newPlayer);
+            const message = await this.transactionNotificationService.getTransactionVerbiage(args.entity, oldTeam, newTeam);
             await this.transactionNotificationService.sendTransactionNotification(message);
         }
 
