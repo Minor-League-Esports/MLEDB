@@ -336,7 +336,7 @@ export class TransactionService implements ITransactionService {
         promises.push(this.verifications.isNotRosterLock());
         promises.push(this.verifications.isOnlyOfferFromTeam(team, appointee));
         promises.push(this.verifications.isUnderPositionSize(team, position));
-        promises.push(this.verifications.isAllowedToAppointPosition(author, appointee, team));
+        promises.push(this.verifications.isAllowedToAppointPosition(author, position, team));
         promises.push(this.verifications.isLegalCombinationOfPositions(team, appointee, position));
         const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
         return errors;
@@ -485,14 +485,11 @@ export class TransactionService implements ITransactionService {
                 : undefined;
         },
 
-        isAllowedToAppointPosition: async (author: Player, appointee: Player, team: Team): Promise<string | undefined> => {
-            const [authorPosition, appointeePosition] = await Promise.all([
-                this.fss.getHighestStaffPosition(team, author),
-                this.fss.getHighestStaffPosition(team, appointee)
-            ]);
+        isAllowedToAppointPosition: async (author: Player, position: FranchiseStaff, team: Team): Promise<string | undefined> => {
+            const authorPosition = await this.fss.getHighestStaffPosition(team, author);
             // if this isn't yourself, then you need to be able to affect the player's position
-            if (!(await this.fss.canPositionAffectPosition(authorPosition, appointeePosition))) {
-                return `${author.name} cannot create transactions for players in the ${positionToString(appointeePosition)} position.`;
+            if (!(await this.fss.canPositionAffectPosition(authorPosition, position))) {
+                return `${author.name} cannot create transactions for the ${positionToString(position)} position.`;
             }
         },
 
