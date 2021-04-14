@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {MikroORM, QueryOrder} from "@mikro-orm/core";
+import {MikroORM, Populate, QueryOrder} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
@@ -23,6 +23,10 @@ export interface IEloDbService {
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
     getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]>;
+
+    getBatchEloDataByReplayId(replayId: number, populate?: Populate<EloData>): Promise<BatchEloData>;
+
+    getConnectedReplayIds(replayId: number): Promise<number[]>;
 }
 
 @injectable()
@@ -137,5 +141,38 @@ export class EloDbService implements IEloDbService {
 
     }
 
+    async getBatchEloDataByReplayId(replayId: number, populate: Populate<EloData> = false): Promise<BatchEloData> {
+        const eloDatas: EloData[] = await this.orm.em.find(EloData, {replay: {id: replayId}}, {populate});
+        const output = new Map<number, EloData>();
+        eloDatas.forEach(ed => output.set(ed.player.id, ed));
+        return output;
+    }
+
+    async getConnectedReplayIds(replayId: number): Promise<number[]> {
+        
+        const replayIdsSet = new Set<number>();
+        
+        const recurse = async (rId: number) => {
+            // If replay has already been processed, no need to pursue this path any more
+            if (replayIdsSet.has(rId)) return;
+            else if (rId !== replayId) replayIdsSet.add(rId);
+
+            console.log(`recurse: replayId=${rId}, size=${replayIdsSet.size}`);
+    
+            const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
+            for (const eloData of batchEloData.values()) {
+                // If no next node, we are at a leaf node, no successive replays to process
+                if (!eloData.nextNode) continue;
+    
+                // Find successive replayIds and add the to accumulator set
+                await recurse(eloData.nextNode.replay.id);
+            }
+        }
+
+        await recurse(replayId);
+                
+        const replayIds = Array.from(replayIdsSet);
+        return replayIds.sort((r1, r2) => r1-r2);
+    }
 
 }
