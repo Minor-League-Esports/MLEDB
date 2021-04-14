@@ -155,7 +155,7 @@ export abstract class TransactionsCommand {
         }
 
         // Get verifications, to be displayed to the user before they possibly bypass them.
-        const errors = await this.transactionService.verifyAppointPlayer(appointee, team, position);
+        const errors = await this.transactionService.verifyAppointPlayer(author, appointee, team, position);
 
         const confirmationEmbed = await this.des.getGenericEmbed("Confirm Assignment Offer", `Please confirm you wish to assign <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position on the ${team.name}, or cancel if you don't.\n\n**Upon verification, the following errors occurred. By confirming this transaction, you will bypass them.**\n\n${errors.join("\n")}`);
         const timedOutEmbed = await this.des.getGenericEmbed("Assignment Offer Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
@@ -435,7 +435,7 @@ export abstract class TransactionsCommand {
         }
 
         // Get verifications, and if there are any errors, inform the author and stop.
-        const errors = await this.transactionService.verifyAppointPlayer(appointee, team, position);
+        const errors = await this.transactionService.verifyAppointPlayer(author, appointee, team, position);
         if (errors.length) {
             await this.dhs.safeDm(
                 command.author,

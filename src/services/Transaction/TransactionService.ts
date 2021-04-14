@@ -79,7 +79,7 @@ export interface ITransactionService {
     /**
      * Perform verifications for appointing a player, and return any errors.
      */
-    verifyAppointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<Array<string>>;
+    verifyAppointPlayer(author: Player, appointee: Player, team: Team, position: FranchiseStaff): Promise<Array<string>>;
 
     /**
      * Perform verifications for dismissing a player from a staff position, and return any errors.
@@ -330,12 +330,14 @@ export class TransactionService implements ITransactionService {
         return errors;
     }
 
-    async verifyAppointPlayer(player: Player, team: Team, position: FranchiseStaff): Promise<Array<string>> {
+    async verifyAppointPlayer(author: Player, appointee: Player, team: Team, position: FranchiseStaff): Promise<Array<string>> {
         const promises: Array<Promise<string | undefined>> = [];
-        promises.push(this.verifications.isFaOrSameTeam(team, player));
+        promises.push(this.verifications.isFaOrSameTeam(team, appointee));
         promises.push(this.verifications.isNotRosterLock());
-        promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
+        promises.push(this.verifications.isOnlyOfferFromTeam(team, appointee));
         promises.push(this.verifications.isUnderPositionSize(team, position));
+        promises.push(this.verifications.isAllowedToAppointPosition(author, appointee, team));
+        promises.push(this.verifications.isLegalCombinationOfPositions(team, appointee, position));
         const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
         return errors;
     }
@@ -466,7 +468,7 @@ export class TransactionService implements ITransactionService {
                     break;
                 
                 case FranchiseStaff.PR_SUPPORT:
-                    if ((await this.fss.getFranchiseStaffMap(team))[position]) {
+                    if (team.prSupport) {
                         return `Teams can only have one ${positionToString(position)}.`;
                     }
                     break;
@@ -483,22 +485,36 @@ export class TransactionService implements ITransactionService {
                 : undefined;
         },
 
+        isAllowedToAppointPosition: async (author: Player, appointee: Player, team: Team): Promise<string | undefined> => {
+            const [authorPosition, appointeePosition] = await Promise.all([
+                this.fss.getHighestStaffPosition(team, author),
+                this.fss.getHighestStaffPosition(team, appointee)
+            ]);
+            // if this isn't yourself, then you need to be able to affect the player's position
+            if (!(await this.fss.canPositionAffectPosition(authorPosition, appointeePosition))) {
+                return `${author.name} cannot create transactions for players in the ${positionToString(appointeePosition)} position.`;
+            }
+        },
+
+        isAllowedToDismissPosition: async (author: Player, dismissee: Player, team: Team): Promise<string | undefined> => {
+            // you can always dismiss yourself 
+            if (author.id === dismissee.id) {
+                return;
+            }
+            const [authorPosition, dismisseePosition] = await Promise.all([
+                this.fss.getHighestStaffPosition(team, author),
+                this.fss.getHighestStaffPosition(team, dismissee)
+            ]);
+            // if this isn't yourself, then you need to be able to affect the player's position
+            if (!(await this.fss.canPositionAffectPosition(authorPosition, dismisseePosition))) {
+                return `${author.name} cannot create transactions for players in the ${positionToString(dismisseePosition)} position.`;
+            }
+        },
+
         isLegalCombinationOfPositions: async (team: Team, player: Player, position: FranchiseStaff): Promise<string | undefined> => {
             const highestPosition = await this.fss.getHighestStaffPosition(team, player);
-            if (!this.fss.legalPositionsAtPosition[highestPosition].includes(position)) {
+            if (!this.fss.positionCanAlsoHold[highestPosition].includes(position)) {
                 return `A player cannot be ${positionToString(highestPosition)} and then assume a ${positionToString(position)} role.`;
-            }
-        },
-
-        isAllowedToAppointPosition: async (author: Player, team: Team, position: FranchiseStaff): Promise<string | undefined> => {
-            if (!(await this.fss.canAppointPosition(author, team, position))) {
-                return `${author.name} cannot appoint players to the provided position.`;
-            }
-        },
-
-        isAllowedToDismissPosition: async (player1: Player, player2: Player, team: Team): Promise<string | undefined> => {
-            if (!(await this.fss.canDismissPlayer(player1, player2, team))) {
-                return `${player1.name} cannot dismiss ${player2.name} from any positions or rosters.`;
             }
         }
     };

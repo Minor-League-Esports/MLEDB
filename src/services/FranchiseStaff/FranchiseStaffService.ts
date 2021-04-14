@@ -17,7 +17,7 @@ export type FranchiseStaffCombinations = {
 };
 
 export interface IFranchiseStaffService {
-    legalPositionsAtPosition: FranchiseStaffCombinations;
+    positionCanAlsoHold: FranchiseStaffCombinations;
     
     isFranchiseStaff(player: Player): Promise<boolean>;
 
@@ -39,9 +39,7 @@ export interface IFranchiseStaffService {
     
     getFranchiseStaffMap(team: Team): Promise<FranchiseStaffMap>;
 
-    canAppointPosition(author: Player, team: Team, position: FranchiseStaff): Promise<boolean>;
-
-    canDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<boolean>;
+    canPositionAffectPosition(pos1: FranchiseStaff, pos2: FranchiseStaff): Promise<boolean>;
 
     removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<Team>;
 
@@ -57,7 +55,10 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     @inject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService;
     @inject(TYPES.TeamService) teamService: ITeamService;
 
-    legalPositionsAtPosition: FranchiseStaffCombinations = {
+    /**
+     * All other positions you can hold, at the provided position.
+     */
+    positionCanAlsoHold: FranchiseStaffCombinations = {
         [FranchiseStaff.FRANCHISE_MANAGER]: [
             FranchiseStaff.GENERAL_MANAGER
         ],
@@ -84,6 +85,28 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             FranchiseStaff.PR_SUPPORT
         ]
     };
+
+    /**
+     * All positions you are allowed to sign / dismiss at the provided position.
+     */
+    positionCanAffect: FranchiseStaffCombinations = {
+        [FranchiseStaff.FRANCHISE_MANAGER]: [
+            FranchiseStaff.GENERAL_MANAGER,
+            FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            FranchiseStaff.CAPTAIN,
+            FranchiseStaff.PR_SUPPORT
+        ],
+        [FranchiseStaff.GENERAL_MANAGER]: [
+            FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
+            FranchiseStaff.CAPTAIN
+        ],
+        [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [
+            FranchiseStaff.CAPTAIN
+        ],
+        [FranchiseStaff.CAPTAIN]: [],
+        [FranchiseStaff.PR_SUPPORT]: [],
+        [FranchiseStaff.NONE]: []
+    }
 
     async isFranchiseStaff(player: Player): Promise<boolean> {
         const staff = await this.getAllFranchiseStaff(player.team);
@@ -189,27 +212,8 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         return staffMap;
     }
 
-    async canAppointPosition(author: Player, team: Team, position: FranchiseStaff): Promise<boolean> {
-        const authorPosition = await this.getHighestStaffPosition(team, author);
-        return (authorPosition) < position &&
-            [
-                FranchiseStaff.FRANCHISE_MANAGER,
-                FranchiseStaff.GENERAL_MANAGER,
-                FranchiseStaff.ASSISTANT_GENERAL_MANAGER
-            ].includes(authorPosition);
-    }
-
-    async canDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<boolean> {
-        const [authorPosition, dismisseePosition] = await Promise.all([
-            this.getHighestStaffPosition(team, author),
-            this.getHighestStaffPosition(team, dismissee)
-        ]);
-        return authorPosition < dismisseePosition &&
-            [
-                FranchiseStaff.FRANCHISE_MANAGER,
-                FranchiseStaff.GENERAL_MANAGER,
-                FranchiseStaff.ASSISTANT_GENERAL_MANAGER
-            ].includes(authorPosition);
+    async canPositionAffectPosition(pos1: FranchiseStaff, pos2: FranchiseStaff): Promise<boolean> {
+        return this.positionCanAffect[pos1].includes(pos2);
     }
 
     async removePlayerFromFranchiseStaff(player: Player, team: Team): Promise<Team> {
@@ -237,6 +241,9 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 break;
             case FranchiseStaff.CAPTAIN:
                 await this.assignCaptain(team, player);
+                break;
+            case FranchiseStaff.PR_SUPPORT:
+                team.prSupport = player;
                 break;
         }
 
