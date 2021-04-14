@@ -49,7 +49,6 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
-
         if(args.changeSet?.payload.team) {
             const originalTeam = args.changeSet?.originalEntity?.team;
             const newTeam = args.entity?.team;
@@ -57,7 +56,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const oldTeamName = originalTeam?.name ?? originalTeam;
             const newTeamName = newTeam?.name ?? newTeam;
 
-            if (oldTeamName !== newTeamName) {
+            // Team name is required for players, if it is undefined, we probably don't care?
+            if (oldTeamName && oldTeamName !== newTeamName) {
                 await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team})
 
                 if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
