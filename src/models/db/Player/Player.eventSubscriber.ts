@@ -49,7 +49,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             throw new GraphQLError("Reserve Roles have been deprecated and new reserves may not be signed.");
         }
 
-        
+        // moved this to beforeUpdate because for some reason, oldTeam was null in afterUpdate
+        // it is not null here
         if (args?.changeSet?.payload?.team && args.changeSet?.originalEntity?.team && args.changeSet?.originalEntity?.team !== args?.changeSet?.payload?.team) {
             // Unassign player from staff positions on their old team
             const oldTeamName = args.changeSet?.originalEntity?.team;
