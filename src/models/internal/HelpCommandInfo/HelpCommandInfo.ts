@@ -1,4 +1,5 @@
 import {AuthenticationTier} from "../../db/Enums/AuthenticationTier";
+import {OrgTeam} from "../../db/Enums/OrgTeam";
 
 export class HelpCommandInfo {
     prefix: string;
@@ -7,6 +8,7 @@ export class HelpCommandInfo {
     description: string;
     documentation: CommandDocumentation;
     authTier: AuthenticationTier;
+    orgTeams: OrgTeam[];
 }
 
 export interface CommandDocumentation {
