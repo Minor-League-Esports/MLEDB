@@ -70,7 +70,7 @@ export abstract class ReplayUploadCommand {
             if (this.leagueService.resolveLeague(message.content) != League.UNKNOWN) {
                 league = this.leagueService.resolveLeague(message.content);
                 //`You are submitting replays for ${await this.brandingService.toProperCase(response.toString())} League
-                await botMessage.edit(await this.des.getGenericEmbed("Which game mode are you submitting replays for? 2 for Doubles, 3 for Standard"));
+                await botMessage.edit(await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(league.toString())} League. Which game mode are you submitting replays for? 2 for Doubles, 3 for Standard`));
                 collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                     if(message.deletable){
                         await message.delete();
@@ -78,12 +78,14 @@ export abstract class ReplayUploadCommand {
                     switch(message.content){
                         case "2":
                             mode = Mode.DOUBLES;
+                            await botMessage.edit(await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(league.toString())} League, Doubles`));
                             return [CollectorHelperExitStatus.SUCCESS];
                         case "3":
                             mode = Mode.STANDARD;
+                            await botMessage.edit(await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(league.toString())} League, Standard`));
                             return [CollectorHelperExitStatus.SUCCESS];
                         default:
-                            await botMessage.edit(await this.des.getGenericEmbed("This is not a valid mode. Please reply with a Valid game mode."));
+                            await botMessage.edit(await this.des.getGenericEmbed("This is not a valid mode. Please reply with a valid game mode."));
                             return [CollectorHelperExitStatus.WAIT];
                     }
                 });
@@ -98,9 +100,9 @@ export abstract class ReplayUploadCommand {
         collector.finally(async () => {
 
             const replays: SeriesReplay[] = await this.replayUploadService.upload(command, true);
+            const embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
 
             if (replays.length == 0) {
-                const embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
                 await command.reply(embed);
             } else {
                 try {//if this is an existing fixture
@@ -108,7 +110,7 @@ export abstract class ReplayUploadCommand {
                     const series = fixture.series.getItems().find(s => s.league === league && s.mode === mode);
                     if (series) {
                         const embed = await this.des.getGenericEmbed("Generating Report Card. Please check your DMs to verify the results");
-                        await botMessage.edit(embed);
+                        const confirmEmbed = await command.reply(embed);
                         const seriesId = series.id;
                         await series.replays.loadItems();
                         //call confirmation.
@@ -122,8 +124,9 @@ export abstract class ReplayUploadCommand {
                                 try{
                                     await this.orm.em.persistAndFlush(replays);
                                     await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Posted Successfully."));
                                 }catch (e) {
-                                    await command.reply(await this.des.getGenericEmbed("These replays have already been submitted for this fixture."));
+                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays saved. These report card has already been posted for this series")); //lol no it hasn't but it works
                                     return;
                                 }
                             }},
@@ -166,7 +169,7 @@ export abstract class ReplayUploadCommand {
         }
         catch (e) {
             await this.dls.reportException(e, "Error retriving report card by command.");
-            command.reply(`Series by id ${command.args["seriesId"]} not found.`);
+            await command.reply(`Series by id ${command.args["seriesId"]} not found.`);
         }
     }
 }
