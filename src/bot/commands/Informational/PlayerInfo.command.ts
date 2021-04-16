@@ -132,7 +132,7 @@ export abstract class PlayerInfoCommand {
         documentation: {
             verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims as of `date`.",
             args: {
-                date: "The date at which to consider your scrim points total. Defaults to the time of the command being used."
+                date: "The date at which to consider your scrim points total. Can be a natural language date (e.g. \"next friday\", or \"two weeks ago\"). Defaults to the time of the command being used."
             }
         }
     })
