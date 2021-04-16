@@ -146,14 +146,7 @@ export class EligibilityService implements IEligibilityService {
     // I did this because I only wanted to need to query the database one time,
     // rather than once per eds
     async isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate: Date = new Date()): Promise<boolean> {
-        // if the player is eligible right now, just return true
-        if (await this.isEligible(player)) {
-            return true;
-        }
-
-        // otherwise, calculate it
-
-        // we get all eds because we need the ones prior to the date provided, 
+        // we get all eds because we need the ones prior to the date provided,
         // since we're checking eligibility as of that date, which will count dates prior to it
         const eds = (await this.eds.getEligibilityDatas({
             player: player.id

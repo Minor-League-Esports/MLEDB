@@ -1,4 +1,4 @@
-import {Client} from "@typeit/discord";
+import {Client, CommandMessage} from "@typeit/discord";
 import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
@@ -42,6 +42,11 @@ export interface IDiscordHelperService {
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
     getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
+
+    /**
+     * Get args from a command split by commas instead of spaces.
+     */
+    getCommaArgs(command: CommandMessage): Promise<Array<string>>;
 }
 
 @injectable()
@@ -290,6 +295,20 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
         }
         throw new Error("Did not find any expected servers!");
+    }
+
+    getCommaArgs(command: CommandMessage): Promise<Array<string>> {
+        let arr = command.content.split(" ");
+        // remove the command itself
+        arr.shift();
+        // reform the content and split it again by commas instead
+        arr = arr
+            .join(" ")
+            .split(",")
+            .map(e => e.trim())
+            .filter(e => e.length);
+        console.log(arr);
+        return Promise.resolve(arr);
     }
 }
 
