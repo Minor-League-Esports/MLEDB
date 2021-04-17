@@ -45,7 +45,7 @@ export interface IEloService {
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
-    markNcp(replayId: number, isNcp: boolean): Promise<void>;
+    markReplayNcp(replayId: number, isNcp: boolean): Promise<void>;
 }
 
 type TeamAggregate<T> = {
@@ -276,7 +276,7 @@ export class EloService implements IEloService {
         return await this.initializePlayer(playerId, newElo);
     }
 
-    async markNcp(replayId: number, isNcp: boolean): Promise<void> {
+    async markReplayNcp(replayId: number, isNcp: boolean): Promise<void> {
         const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
 
         // Set series replay to NCP
