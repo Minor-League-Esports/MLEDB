@@ -52,7 +52,6 @@ export class TeamSubscriber implements EventSubscriber<Team> {
             try {
                 const oldStaffId = originalTeam?.[property]?.id ?? originalTeam?.[property];
                 const newStaffId = newTeam?.[property]?.id ?? newTeam?.[property];
-                const staff = stringToPosition(name);
 
                 if (oldStaffId !== newStaffId) {
                     let newStaff, oldStaff;
