@@ -12,6 +12,7 @@ import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
 import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
+import { IContextService } from "../Context/ContextService";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -51,6 +52,7 @@ export class DiscordHelperService implements IDiscordHelperService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @inject(TYPES.ContextService) contextService: IContextService;
 
     async resolvePlayerId(playerIdentifier: string): Promise<Player>{
         if(playerIdentifier.length === 5) {
@@ -128,7 +130,9 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 
     async getTeamRole(team: Team): Promise<Role> {
-        const server = await this.getMainServer();
+        let server: Guild = await this.contextService.get("discord:CommandGuild")
+        if (!server || !(server instanceof Guild)) server = await this.getMainServer();
+
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name === team.name);
