@@ -5,7 +5,7 @@ import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.t
 import {TYPES} from "../types";
 
 export interface IEligibilityDataService {
-    getAllEligibilityData(popultate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
+    getAllEligibilityData(populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
 
     getEligibilityDataById(id: number, populate?: Populate<EligibilityData>): Promise<EligibilityData>;
 
