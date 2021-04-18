@@ -138,11 +138,11 @@ export class EloService implements IEloService {
     }
 
     async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
-        const replay = await this.srs.getSeriesReplayById(replayId, true);
-        const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
+        const replay = await this.srs.getSeriesReplayById(replayId, ['playerCoreStats', 'teamStats', 'series.scrim', 'series.fixture']);
+        const participants = replay.playerCoreStats.getItems(false).map(pcs => pcs.player);
         const prevEloDatas = await this.getPreviousEloDatas(participants);
-        const coreStats = replay.playerCoreStats.getItems();
-        const teamStats = replay.teamStats.getItems();
+        const coreStats = replay.playerCoreStats.getItems(false);
+        const teamStats = replay.teamStats.getItems(false);
 
 
         if (replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
@@ -172,7 +172,6 @@ export class EloService implements IEloService {
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
             // If the team has 0 MVPR, we should default to 1 / numPlayers to avoid dividing by 0
             const mvprP = mvprSumByTeam[coreStat.color] ? (coreStat.mvpr / mvprSumByTeam[coreStat.color]) : 1 / playersPerTeam;
-
             const newElo = (
                 (r.elo) +
                 (fGd * kFactor * playersPerTeam) *
@@ -194,7 +193,7 @@ export class EloService implements IEloService {
     async getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>> {
         const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
             const c = await _c;
-            c.set(v.id, await this.eloDbService.getPlayerElo(v.id));
+            c.set(v.id, await this.eloDbService.getPlayerElo(v.id, false));
             return c;
         }, Promise.resolve(new Map<number, EloData>()));
         return prevEloDatas;
