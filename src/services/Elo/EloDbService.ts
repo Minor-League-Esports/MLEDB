@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {MikroORM, Populate, QueryOrder} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate, QueryOrder} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
@@ -20,6 +20,8 @@ export interface IEloDbService {
 
     saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
 
+    updateEloData(data: EntityData<EloData>, id: number): Promise<EloData>
+    
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
     getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]>;
@@ -82,10 +84,21 @@ export class EloDbService implements IEloDbService {
             await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush(data);
         } else {
+            console.log("==============================");
+            console.log(`Saving elo_data [${Array.from(data.values()).map(ed => ed.id).join(", ")}]`);
+            // console.log(data);
+            console.log("==============================");
             await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush([...data.values()]);
         }
         return data;
+    }
+
+    async updateEloData(data: EntityData<EloData>, id: number): Promise<EloData> {
+        let eloData = await this.orm.em.findOneOrFail(EloData, {id});
+        eloData = Object.assign(eloData, data);
+        await this.orm.em.persistAndFlush([eloData]);
+        return eloData;
     }
 
     async getRankOutEligiblePlayerIds(): Promise<number[]> {

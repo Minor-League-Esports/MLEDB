@@ -278,19 +278,23 @@ export class EloService implements IEloService {
 
     async markReplayNcp(replayId: number, isNcp: boolean): Promise<void> {
         const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+        console.log(`Found ${replayIds.length} replays affected by replay ${replayId}`);
 
         // Set series replay to NCP
         await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        console.log(`Set replayId=${replayId} to NCP`);
 
         // If we are NCPing a replay
         if (isNcp) {
+            console.log(`Setting elo_data connected to replay ${replayId} to use elo from their previous nodes`);
             // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
-            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId);
+            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
             batchEloData.forEach(ed => {
                 if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
-                ed.elo = ed.previousNode?.elo;
+                ed.elo = ed.previousNode.elo;
             });
-            this.eloDbService.saveEloData(batchEloData);
+            await this.eloDbService.saveEloData(batchEloData);
+            console.log(`Done setting nodes to previous node elos`);
         }
         // If we are un-NCPing a replay
         else {
@@ -300,19 +304,28 @@ export class EloService implements IEloService {
 
         // For each replayId
         for (const rId of replayIds) {
+            console.log(`Recalculating elos attached to replay ${rId}...`);
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
             const newBatchEloData = await this.calculatePlayerElos(rId);
             
-            // Reassign the elo on each EloData to the new calculated Elo
-            batchEloData.forEach(eloData => {
-                const newElo = newBatchEloData.get(eloData.player.id);
-                if (!newElo) throw new Error(`Error reassigning Elo for playerId=${eloData.player.id} on replayId=${rId} when marking replayId=${replayId} as ncp=${isNcp}.`);
+            console.log(`Initial elo_data\n${Array.from(batchEloData.values()).map(ed => `  ${ed.id}\t${ed.player.id}\t${ed.replay.id}`).join("\n")}`);
 
-                eloData.elo = newElo.elo;
-            });
+            // Reassign the elo on each EloData to the new calculated Elo
+            // batchEloData.forEach(ed => {
+            for (const ed of batchEloData.values()) {
+                const newElo = newBatchEloData.get(ed.player.id);
+                if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayId=${replayId} as ncp=${isNcp}.`);
+                console.log(`${ed.id}\t${ed.elo} -> ${newElo.elo}`)
+                ed.elo = newElo.elo;
+            }
+            // });
+
+            console.log(`Modified elo_data\n${Array.from(batchEloData.values()).map(ed => `  ${ed.id}\t${ed.player.id}\t${ed.replay.id}`).join("\n")}`);
 
             // Save BatchEloData with new elos
+            console.log("Saving elos");
             await this.eloDbService.saveEloData(batchEloData);
+            console.log(`Done recalculating ${rId}`);
         }
     }
 }
