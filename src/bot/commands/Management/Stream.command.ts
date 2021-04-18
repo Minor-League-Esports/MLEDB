@@ -2,7 +2,6 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";

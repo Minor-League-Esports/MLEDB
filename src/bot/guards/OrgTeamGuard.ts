@@ -30,11 +30,11 @@ class _OrgTeamGuard {
                     }
                 }
             } catch (e) {
-                await this.ls.warn(e)
+                await this.ls.warn(e);
             }
-        }
+        };
     }
 }
 
-const guard = new _OrgTeamGuard()
+const guard = new _OrgTeamGuard();
 export const OrgTeamGuard: (orgTeams: OrgTeam[]) => GuardFunction<"message"> = guard.Init.bind(guard);

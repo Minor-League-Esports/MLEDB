@@ -138,7 +138,7 @@ export class EloService implements IEloService {
     }
 
     async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
-        const replay = await this.srs.getSeriesReplayById(replayId, ['playerCoreStats', 'teamStats', 'series.scrim', 'series.fixture']);
+        const replay = await this.srs.getSeriesReplayById(replayId, ["playerCoreStats", "teamStats", "series.scrim", "series.fixture"]);
         const participants = replay.playerCoreStats.getItems(false).map(pcs => pcs.player);
         const prevEloDatas = await this.getPreviousEloDatas(participants);
         const coreStats = replay.playerCoreStats.getItems(false);

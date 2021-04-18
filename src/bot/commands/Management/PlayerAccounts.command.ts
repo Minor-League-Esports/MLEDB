@@ -226,8 +226,15 @@ export abstract class PlayerAccountsCommand {
                 // Validate Link Uniqueness
                 const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
                 if (trackerExists) {
-                    await embedMessage.edit(embed.setDescription("That tracker link has already been claimed!"));
-                    await message.delete();
+                    if (command.member?.id && (await this.playerAccountService.getPlayerAccountsByDiscordId(command.member?.id)).find(a => a.tracker.toLowerCase() === content.toLowerCase())){
+                        await embedMessage.edit(embed.setDescription("You have already claimed this tracker link!"));
+                        await message.delete();
+                    }
+                    else{
+                        await embedMessage.edit(embed.setDescription("That tracker link has already been claimed!"));
+                        await message.delete();
+                    }
+                    
                     return [CollectorHelperExitStatus.DIE];
                 }
 
@@ -430,6 +437,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                         await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
+                        console.log(e);
                         await this.ls.reportException(e, "Error while adding account");
                         embed.setDescription("I'm sorry, that account appears to be registered to another player.")
                             .spliceFields(0, embed.fields.length);
