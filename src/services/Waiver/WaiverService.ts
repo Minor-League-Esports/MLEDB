@@ -213,7 +213,7 @@ export class WaiverService implements IWaiverService {
             const leagueTeams = (await this.getWaiverTeams(league)).sort(this.sortWaiverTeams);
             let count = 0;
             while (leagueTeams.length) {
-                await this.ls.log(`WAIVERS: Loop ${count++}`);
+                await this.ls.debug(`WAIVERS: Loop ${count++}`);
 
                 // filter out claimed player claims
                 leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(p => p.id === c.playerId));
@@ -224,10 +224,10 @@ export class WaiverService implements IWaiverService {
                 // get the team with the next claim
                 const waiverTeam = leagueTeams.shift();
                 if (!waiverTeam) {
-                    await this.ls.log("WAIVERS: No team with claim found.");
+                    await this.ls.debug("WAIVERS: No team with claim found.");
                     continue;
                 }
-                await this.ls.log(waiverTeam, "WAIVERS: Processing claim.");
+                await this.ls.debug(waiverTeam, "WAIVERS: Processing claim.");
                 const team = await this.teamService.getTeamByName(waiverTeam.teamName, ["players"]);
 
                 // get the team's claims
@@ -238,7 +238,7 @@ export class WaiverService implements IWaiverService {
                 // get the team's highest priority claim
                 const claim = teamClaims.shift();
                 if (!claim) {
-                    await this.ls.log(`WAIVERS: ${team.name}'s claim not found.`);
+                    await this.ls.debug(`WAIVERS: ${team.name}'s claim not found.`);
                     continue;
                 }
 
@@ -249,28 +249,25 @@ export class WaiverService implements IWaiverService {
                 // claim the player to the team
                 const claimee = leaguePlayers.find(e => e.id === claim.playerId);
                 if (!claimee) {
-                    await this.ls.log(`WAIVERS: ${team.name}'s claim's player not found.`);
+                    await this.ls.debug(`WAIVERS: ${team.name}'s claim's player not found.`);
                     continue;
                 }
-
-                // create a new offer, which verifies the transaction automatically
-                const claimer = await this.ps.getPlayerById(claim.submitter);
-                const offer = await this.transactionService.makeOffer(claimer, claimee, team, "CLAIM");
-
-                // if the offer is denied, log it
-                // otherwise, auto-accept it
-                if (offer.deniedReason) {
-                    await this.ls.warn(offer.deniedReason.join("\n"), `${offer.team} failed to claim ${claimee.name} off Waivers.`);
+                
+                // if signing this player would generate an error, cancel
+                // otherwise, sign the player
+                const errors = await this.transactionService.verifySignPlayer(claimee, team);
+                if (errors.length) {
+                    await this.ls.warn(errors.join("\n"), `${team.name} failed to claim ${claimee.name} off Waivers.`);
                 }
                 else {
-                    await this.transactionService.acceptOffer(claimee, offer.id);
+                    await this.transactionService.signPlayer(claimee, team);
                     claimedPlayers.push(claimee);
-                    await this.ls.log(JSON.stringify(waiverTeam, null, 2), `${offer.team} has claimed ${claimee.name} off Waivers.`);
+                    await this.ls.debug(JSON.stringify(waiverTeam, null, 2), `${team.name} has claimed ${claimee.name} off Waivers.`);
                 }
 
                 // if the team has more claims, put them back
                 if (teamClaims.length) {
-                    await this.ls.log(`WAIVERS: ${team.name} has more claims, going back into queue.`);
+                    await this.ls.debug(`WAIVERS: ${team.name} has more claims, going back into queue.`);
                     waiverTeam.claims += 1;
                     leagueTeams.push(waiverTeam);
                 }

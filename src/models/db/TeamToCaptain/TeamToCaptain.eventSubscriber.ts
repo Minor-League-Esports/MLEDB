@@ -22,10 +22,10 @@ export class TeamToCaptainEventSubscriber implements EventSubscriber<TeamToCapta
         await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${entity.player?.discordId}> has become a ${entity.team.name} Captain`);
     }
 
-    async afterDelete(args: EventArgs<TeamToCaptain>): Promise<void> {
+    async beforeDelete(args: EventArgs<TeamToCaptain>): Promise<void> {
         const entity = await args.em.populate(args.entity, "player");
-        const teamEmoji = await this.brandingService.getEmoji(args.entity.team.name);
-        await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${entity.player?.discordId}> has stepped down as ${entity.team.name} Captain`);
+        const teamEmoji = await this.brandingService.getEmoji(entity.player.team.name);
+        await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${entity.player?.discordId}> has stepped down as ${entity.player.team.name} Captain`);
     }
 
 }

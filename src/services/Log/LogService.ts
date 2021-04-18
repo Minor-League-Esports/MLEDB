@@ -8,7 +8,7 @@ import {TextChannel} from "discord.js";
 export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
 
-    log(msg: string | any, title?: string, url?: string): Promise<void>;
+    log(msg: string | any, title?: string, url?: string, forceDiscord?: boolean): Promise<void>;
 
     error(msg: string | any, title?: string, url?: string): Promise<void>;
 
@@ -27,29 +27,41 @@ export class LogService implements ILogService {
     _debug: boolean = process.env.DEBUG === "true";
 
     private console(type: "INFO" | "WARN" | "DEBUG" | "ERROR", msg: string, title = "", date = new Date()): void {
+        let message = msg;
+        try {
+            message = JSON.parse(msg);
+        } catch {
+            // Do nothing?
+        }
         // const prefix = `[ls | ${type}]`;
         // console.log(`${prefix} ${date.toUTCString()} ${title} \n${msg.slice()}`.replace(/\r?\n/g, `\n${prefix} `));
         console.log(JSON.stringify({
             timestamp: date.getTime(),
             title,
-            message: msg,
+            message,
             level: type
         }, null, 2));
     }
 
-    async log(msg: string | any, title = "", url?: string): Promise<void> {
+    async log(msg: string | any, title = "", url?: string, forceDiscord = false): Promise<void> {
         if (!(msg instanceof String || typeof msg === "string"))
             msg = JSON.stringify(msg);
         const date = new Date();
         this.console("INFO", msg, title, date);
-        if(this._debug) {
+        if(this._debug || forceDiscord) {
             const fallbackChannelId = await this.channelMapService.getChannelIdByType(ChannelType.FALLBACK);
             const fallbackChannel: TextChannel = await this.client.channels.fetch(fallbackChannelId) as TextChannel;
             // Using old embed format to get around child process version differences.
             const embed = {
                 color: "GREY",
                 title: `${title.substring(0, 256)}`,
-                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
+                fields: [
+                    {
+                        name: "Context",
+                        value: process.env.context ?? "Unknown"
+                    }
+                ],
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
                 timestamp: date
             };
             fallbackChannel.send({embed});
