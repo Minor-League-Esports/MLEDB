@@ -147,6 +147,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
         const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
@@ -157,7 +158,7 @@ export abstract class ScheduleMatchCommand {
         return fixtures[0];
     }
 
-    parseCommandAndValidate = async (command: CommandMessage, fixture: Fixture): Promise<ParsedCommand | undefined> => {
+    parseCommandAndValidate = async (command: CommandMessage, fixture: Fixture, isLO: boolean = false): Promise<ParsedCommand | undefined> => {
         const {league, mode} = command.args;
 
         if (!league) {
@@ -199,21 +200,23 @@ export abstract class ScheduleMatchCommand {
             return undefined;
         }
 
-        // Check if submitted time is within match time bounds
-        const start = moment(fixture.match.from);
-        const end = moment(fixture.match.to);
+        // Check if submitted time is within match time bounds (unless command author is LO, then we let them schedule outside match bounds
+        if (!isLO) {
+            const start = moment(fixture.match.from);
+            const end = moment(fixture.match.to);
 
-        if (datetime.isBefore(start)) {
-            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
-            return;
-        }
-        if (datetime.isAfter(end)) {
-            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
-            return;
-        }
-        if (datetime.isBefore(moment())) {
-            await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot be in the past.`);
-            return;
+            if (datetime.isBefore(start)) {
+                await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur before the match period starts (${this.momentToString(start)})`);
+                return;
+            }
+            if (datetime.isAfter(end)) {
+                await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot occur after the match period ends (${this.momentToString(end)})`);
+                return;
+            }
+            if (datetime.isBefore(moment())) {
+                await command.reply(`Input date/time (${this.momentToString(datetime)}) cannot be in the past.`);
+                return;
+            }
         }
 
         return {
@@ -354,11 +357,14 @@ export abstract class ScheduleMatchCommand {
     )
     @MLECommand()
     async schedule(command: CommandMessage): Promise<void> {
+
+        const isLO: boolean = await this.authService.getPermissionLevelByDiscordId(command.author.id) <= AuthenticationTier.LO;
+
         const channelId = command.channel.id;
         const fixture = await this.findFixtureFromChannelId(channelId);
         if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
 
-        const parsedCommand = await this.parseCommandAndValidate(command, fixture);
+        const parsedCommand = await this.parseCommandAndValidate(command, fixture, isLO);
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
