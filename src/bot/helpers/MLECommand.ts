@@ -1,5 +1,5 @@
 import {CommandMessage} from "@typeit/discord";
-import {Guild, TextChannel} from "discord.js";
+import {TextChannel} from "discord.js";
 import {TYPES} from "../../services/types";
 import {ILogService} from "../../services/Log/LogService";
 import {lazyInject} from "../../services/inversify.config";

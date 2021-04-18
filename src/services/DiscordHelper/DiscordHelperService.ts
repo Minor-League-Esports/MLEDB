@@ -133,7 +133,7 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 
     async getTeamRole(team: Team): Promise<Role> {
-        let server: Guild = await this.contextService.get("discord:CommandGuild")
+        let server: Guild = await this.contextService.get("discord:CommandGuild");
         if (!server || !(server instanceof Guild)) server = await this.getMainServer();
 
         const serverRoles = server.roles.cache;
