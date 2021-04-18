@@ -1,6 +1,7 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
+import { League } from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
 import {ILogService} from "../Log/LogService";
 import {IScrimService} from "../Scrim/ScrimService";
@@ -127,8 +128,12 @@ export class EligibilityService implements IEligibilityService {
     
     // TODO: implement this
     async isEligible(player: Player): Promise<boolean> {
-        //return Boolean(player); //if riz complains then this is the placeholder he was using before I uncommented the line below
-        return await this.getScrimPoints(player) >= 30; //this line was commented out, riz did it and idk why, he's sleeping now and i need this function so ima uncomment it
+        // PL eligibility doesn't matter, if the player is PL just return true
+        if(player.league === League.PREMIER){
+            return true;
+        }
+        // in all other leagues, if the player has 30 or more scrim points then they are elligible
+        return await this.getScrimPoints(player) >= 30;
     }
 }
 
