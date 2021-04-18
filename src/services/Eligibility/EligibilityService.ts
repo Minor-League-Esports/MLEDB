@@ -1,7 +1,7 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
-import { League } from "../../models/db/Enums/League";
+import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
 import {ILogService} from "../Log/LogService";
 import {IScrimService} from "../Scrim/ScrimService";
@@ -92,8 +92,12 @@ export class EligibilityService implements IEligibilityService {
     async getScrimPoints(player: Player): Promise<number> {
         const cutoff = await this.getCutoffDate();
         const eds = (await this.eds.getEligibilityDatas({
-            player: player.id
-        })).filter(e => e.created_at > cutoff);
+                player: player.id,
+                created_at: {
+                    "$gt": cutoff
+                }
+            }
+        ));
 
         return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);
     }
