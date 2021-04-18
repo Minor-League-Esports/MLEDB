@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {Series} from "../../models/db/Series/Series.type";
 import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {MikroORM, Populate, wrap} from "@mikro-orm/core";
 
 
 export interface ISeriesService {
@@ -16,7 +16,7 @@ export interface ISeriesService {
 
     updateSeries(data: SeriesInput, id: number): Promise<Series>;
 
-    getScheduledTime(data: Series): Date | undefined
+    getScheduledTime(data: Series): Promise<Date | undefined>;
 }
 
 @injectable()
@@ -48,8 +48,14 @@ export class SeriesService implements ISeriesService {
         return playerStats;
     }
 
-    getScheduledTime(series: Series): Date | undefined {
-        if (series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
-        return series.scheduled_time;
+    async getScheduledTime(series: Series): Promise<Date | undefined> {
+        await wrap(series).init();
+        if (series.stream_event) {
+            await wrap(series.stream_event).init();
+            console.log(series.stream_event);
+            if (series.stream_event.event_time) return series.stream_event.event_time;
+        } else {
+            return series.scheduled_time;
+        }
     }
 }

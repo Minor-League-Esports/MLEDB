@@ -12,6 +12,7 @@ import { IDiscordEmbedService } from "../DiscordEmbedService/DiscordEmbedService
 import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { TYPES } from "../types";
 import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
+import { ISeriesService } from "../Series/SeriesService";
 
 export interface ISchedulingChannelService {
     sendInitialPinnedEmbed(fixture: Fixture): Promise<void>;
@@ -27,6 +28,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
+    @inject(TYPES.SeriesService) seriesService: ISeriesService;
 
     async sendInitialPinnedEmbed(fixture: Fixture): Promise<void> {
         const fixtureChannel = await this.getFixtureChannel(fixture);
@@ -106,13 +108,15 @@ export class SchedulingChannelService implements ISchedulingChannelService {
             
             if (s.league === League.UNKNOWN) continue;
             
+            const scheduledTime = await this.seriesService.getScheduledTime(s);
+            console.log(`${fixture.match.matchNumber}-${fixture.home.name}-${fixture.away.name}\t${s.id}\t${scheduledTime}`);
             let schedAndStream = "";
-            if (s.scheduled_time) {
+            if (scheduledTime) {
                 if (!s.stream_event) {
-                    schedAndStream = await this.brandingService.getDateTimeString(s.scheduled_time);
+                    schedAndStream = await this.brandingService.getDateTimeString(scheduledTime);
                 } else {
                     const se = await wrap(s.stream_event).init();
-                    schedAndStream = `** ${await this.brandingService.getDateTimeString(s.scheduled_time)}  [[STREAMED](${se.channel})]**`;
+                    schedAndStream = `** ${await this.brandingService.getDateTimeString(scheduledTime)}  [[STREAMED](${se.channel})]**`;
                 }
             }
 

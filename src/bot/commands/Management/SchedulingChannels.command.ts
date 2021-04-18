@@ -175,8 +175,9 @@ export abstract class SchedulingCommand {
             await command.reply("You must provide a season number.");
             return;
         }
-
         const seasonNumber = Number(command.args["season"]);
+        await command.reply(`Force updating scheduling embeds for season ${seasonNumber}`);
+        
         const season = await this.seasonService.getSeasonByNumber(seasonNumber);
         const matches = await season.matches.init();
         for (const match of matches) {
@@ -194,5 +195,7 @@ export abstract class SchedulingCommand {
                 await this.schedulingChannelService.updatePinnedEmbed(fixture);
             }
         }
+
+        await command.reply("Done.");
     }
 }
