@@ -1,25 +1,36 @@
 import {CommandMessage} from "@typeit/discord";
-import {TextChannel} from "discord.js";
+import {Guild, TextChannel} from "discord.js";
 import {TYPES} from "../../services/types";
 import {ILogService} from "../../services/Log/LogService";
 import {lazyInject} from "../../services/inversify.config";
+import { IContextService } from "../../services/Context/ContextService";
 
-class LogWrapper {
+class ServiceWrapper {
     @lazyInject(TYPES.LogService) ls: ILogService;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 }
 
-let lsWrap: LogWrapper;
+let serviceWrap: ServiceWrapper;
 export function MLECommand(errorMsg = "Sorry, we've encountered an error"): CallableFunction {
 
     return (target: any, key: any, descriptor: any) => {
-        if(!lsWrap) lsWrap = new LogWrapper();
+        if(!serviceWrap) serviceWrap = new ServiceWrapper();
         const method = descriptor.value;
         descriptor.value = async function (...args: any[]) {
             const message: CommandMessage = <CommandMessage>args[0];
             try {
-                const guild = message.channel instanceof TextChannel ? `${message.channel.guild}` : "DMs";
-                const channel = message.channel instanceof TextChannel ? `${message.channel.name}` : "DMs";
-                await lsWrap.ls.log(JSON.stringify({
+                let guild, channel;
+                if (message.channel instanceof TextChannel) {
+                    guild = message.channel.guild;
+                    channel = message.channel;
+                    serviceWrap.cs.set("discord:CommandGuild", guild.id);
+                    serviceWrap.cs.set("discord:CommandChannel", channel.id);
+                } else {
+                    guild = "DMs";
+                    channel = "DMs";
+                }
+
+                await serviceWrap.ls.log(JSON.stringify({
                     user: message.author.tag,
                     guild,
                     channel,
@@ -30,7 +41,7 @@ export function MLECommand(errorMsg = "Sorry, we've encountered an error"): Call
                 return result;
             } catch (e) {
                 await message.reply(errorMsg);
-                lsWrap.ls.warn(e);
+                serviceWrap.ls.warn(e);
             }
         };
         return descriptor;
