@@ -89,39 +89,39 @@ export class EloService implements IEloService {
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
             [1700, 10.5],
-            [1650, 10  ],
-            [1600, 9.5 ],
-            [1550, 9   ],
-            [1475, 8.5 ],
-            [1400, 8   ],
-            [1325, 7.5 ],
-            [1275, 7   ],
-            [1150, 6.5 ],
-            [1000, 6.0 ],
-            [800 , 5.5 ],
-            [0   , 5   ],
+            [1650, 10],
+            [1600, 9.5],
+            [1550, 9],
+            [1475, 8.5],
+            [1400, 8],
+            [1325, 7.5],
+            [1275, 7],
+            [1150, 6.5],
+            [1000, 6.0],
+            [800, 5.5],
+            [0, 5],
         ])],
         [League.ACADEMY, new Map([
-            [1700, 13   ],
-            [1625, 12.5 ],
-            [1550, 12   ],
-            [1475, 11.5 ],
-            [1400, 11   ],
-            [0   , 10.5 ],
+            [1700, 13],
+            [1625, 12.5],
+            [1550, 12],
+            [1475, 11.5],
+            [1400, 11],
+            [0, 10.5],
         ])],
         [League.CHAMPION, new Map([
-            [1700, 15  ],
+            [1700, 15],
             [1600, 14.5],
-            [1500, 14  ],
+            [1500, 14],
             [1400, 13.5],
-            [0   , 13  ],
+            [0, 13],
         ])],
         [League.MASTER, new Map([
-            [ 1700, 17   ],
-            [ 1600, 16.5 ],
-            [ 1500, 16   ],
-            [ 1400, 15.5 ],
-            [ 0   , 15   ],
+            [1700, 17],
+            [1600, 16.5],
+            [1500, 16],
+            [1400, 15.5],
+            [0, 15],
         ])],
         [League.PREMIER, new Map([
             [2400, 23],
@@ -290,14 +290,13 @@ export class EloService implements IEloService {
     }
 
     getKFactors(league: League, isLeagueMatch: boolean): number {
-        if(isLeagueMatch && league !== League.UNKNOWN) {
+        if (isLeagueMatch && league !== League.UNKNOWN) {
             return (this.leagueKFactors[league] as number);
+        } else if (this.scrimKFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
+            return (this.scrimKFactors[league] as number);
         } else {
-            if (this.scrimKFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
-                return (this.scrimKFactors[league] as number);
-            } else {
-                throw new Error(`Invalid league "${league}" given. K Factor not available`);
-            }
+            throw new Error(`Invalid league "${league}" given. K Factor not available`);
         }
+        
     }
 }
