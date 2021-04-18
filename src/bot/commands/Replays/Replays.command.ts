@@ -22,7 +22,7 @@ import {Message} from "discord.js";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 
 
 export abstract class ReplayUploadCommand {
@@ -36,12 +36,12 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @lazyInject(TYPES.DiscordLogService) dls : IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls : ILogService;
 
     @Command("submit")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
-        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
         documentation: {
             verboseDescription: "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in."
@@ -87,7 +87,7 @@ export abstract class ReplayUploadCommand {
                     }
                     //TODO: await series.replays.loadItems(), then pass in series to reportCard, parse series for player stats
                 } catch (e) {
-                    await this.dls.error(`${e}`, "Replays were not saved to db");
+                    await this.ls.error(`${e}`, "Replays were not saved to db");
                     const embed = await this.des.getGenericEmbed("This is not a scheduling channel.");
                     await command.reply(embed);
                     return;

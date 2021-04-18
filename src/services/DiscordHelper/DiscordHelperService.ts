@@ -6,7 +6,7 @@ import {Role as Slot} from "../../models/db/Enums/Role";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
@@ -46,7 +46,7 @@ export interface IDiscordHelperService {
 
 @injectable()
 export class DiscordHelperService implements IDiscordHelperService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
@@ -152,7 +152,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             };
         }
         catch (e) {
-            await this.dls.reportException(e, `Failed to send DM to ${user.tag}`);
+            await this.ls.reportException(e, `Failed to send DM to ${user.tag}`);
             if (fallback) {
                 try {
                     return {
@@ -162,7 +162,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     };
                 }
                 catch (e) {
-                    await this.dls.reportException(e, `Failed to utilize ${fallback.channel} as fallback for DMing ${user.tag}`);
+                    await this.ls.reportException(e, `Failed to utilize ${fallback.channel} as fallback for DMing ${user.tag}`);
                     return {
                         success: false,
                         user: user
@@ -211,7 +211,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             try {
                 await opts.init.callback();
             } catch (e) {
-                await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                 confirmationMessage.edit(opts.onCancel.message);
                 return false;
             }
@@ -229,7 +229,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
-                            await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                            await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                             // no edit of message here because we're failing anyway
                         }
                     }
@@ -255,7 +255,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
-                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;
                     }
@@ -266,7 +266,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
-                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;
                     }

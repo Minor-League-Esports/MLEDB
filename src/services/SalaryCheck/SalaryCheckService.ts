@@ -5,7 +5,7 @@ import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type"
 import { PsyonixApiResult } from "../../models/db/PsyonixApiResult/PsyonixApiResult.type";
 import { PsyonixApiResponse } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { IArrayHelperService } from "../ArrayHelper/ArrayHelperService";
-import { IDiscordLogService } from "../DiscordLog/DiscordLogService";
+import { ILogService } from "../Log/LogService";
 import { IPlayerAccountService } from "../Player/PlayerAccountService";
 import { IPlayerService } from "../Player/PlayerService";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
@@ -32,7 +32,7 @@ export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
 
     async getValidPlatforms(): Promise<Array<Platform>> {
         return [Platform.STEAM, Platform.PS4, Platform.XBOX];
@@ -94,7 +94,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 }
                 // When we isolate a bad account, log
                 else {
-                    this.dls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`);
+                    this.ls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`);
                     return [];
                 }
             }
@@ -113,10 +113,10 @@ export class SalaryCheckService implements ISalaryCheckService {
                 ? await this.getPlatformAccountsByMleid(platform, mleid)
                 : await this.getPlatformAccounts(platform);
 
-            await this.dls.log(`Getting PsyonixApiResults for ~${accountsArrays.length * 100} players on ${platform}`);
+            await this.ls.log(`Getting PsyonixApiResults for ~${accountsArrays.length * 100} players on ${platform}`);
 
             for (const [i, array] of accountsArrays.entries()) {
-                await this.dls.log(`Getting PsyonixApiResults for batch ${i+1}/${accountsArrays.length} on ${platform}`);
+                await this.ls.log(`Getting PsyonixApiResults for batch ${i+1}/${accountsArrays.length} on ${platform}`);
 
                 const apiResults = await this.pingWithSplitOnFail(platform, array);
 
@@ -126,20 +126,20 @@ export class SalaryCheckService implements ISalaryCheckService {
                 const chunks = [];
                 while (apiResults.length) chunks.push(apiResults.splice(0, chunkSize));
 
-                await this.dls.log(`Saving ${len} PsyonixApiResults in batches of size ${chunkSize}...`);
+                await this.ls.log(`Saving ${len} PsyonixApiResults in batches of size ${chunkSize}...`);
 
                 // Save each chunk
                 let totalSaved = 0;
                 for (const chunk of chunks) {
                     await this.orm.em.persistAndFlush(chunk);
                     totalSaved += chunk.length;
-                    await this.dls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`);
+                    await this.ls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`);
                 }
 
             }
-            await this.dls.log(`Done saving PsyonixApiResults for ${platform}.`);
+            await this.ls.log(`Done saving PsyonixApiResults for ${platform}.`);
         }
-        await this.dls.log("Done saving PsyonixApiResults.");
+        await this.ls.log("Done saving PsyonixApiResults.");
     }
 
     async getPsyonixApiResults(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
@@ -169,7 +169,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                 try {
                     playerAccount = await this.playerAccountService.getPlayerAccountByPlatformId(platformId);
                 } catch (e) {
-                    await this.dls.warn(`Error getting player account for platformId=${platformId}: ` + e);
+                    await this.ls.warn(`Error getting player account for platformId=${platformId}: ` + e);
                     continue;
                 }
 

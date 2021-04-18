@@ -9,13 +9,15 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IBrandingService} from "../Branding/BrandingService";
 import {IDiscordEmbedService, IEmbedOpts, IFieldOpts} from "../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ISeasonService} from "../Season/SeasonService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
+import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 
 export interface IScrimEmbedService {
     getOptsFailedToDm(): Promise<IEmbedOpts>;
@@ -68,7 +70,8 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
@@ -143,7 +146,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.)\n\n**Ensure that the account you are playing on has been reported, replays will not be accepted if you do not. (You can use \`${BotPrefixes.EMILIO}addAccount\` to report a new one)**`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
@@ -167,7 +170,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
                 await message.react(reaction);
             }
         } catch (e) {
-            await this.dls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
+            await this.ls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
         }
         return;
     }
@@ -179,7 +182,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
             }
         } catch (e) {
 
-            await this.dls.reportException(e, "Error while preparing setup confirmation embed.");
+            await this.ls.reportException(e, "Error while preparing setup confirmation embed.");
         }
         return;
     }

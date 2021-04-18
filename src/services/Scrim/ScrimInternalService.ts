@@ -13,7 +13,7 @@ import {ISeasonService} from "../Season/SeasonService";
 import {ISeriesReplayService} from "../SeriesReplay/SeriesReplayService";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {CollectorHelperFunctionOutput, CollectorHelperExitStatus} from "../../bot/helpers/CollectorHelpers";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {Platform} from "../../models/db/Enums/Platform";
@@ -289,7 +289,7 @@ export class ScrimInternalService implements IScrimInternalService {
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.SeriesReplayService) seriesReplayService: ISeriesReplayService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
 
     setLogTitle = async (scrim: ScrimInternal, title: string): Promise<boolean> => {
         scrim.logTitle = title;
@@ -346,7 +346,7 @@ TYPE    : ${scrim.scrimType}`;
                     // try to reciprocate the reaction
                     reaction.message.react(reaction.emoji.name)
                         .catch(e =>
-                            this.dls.reportException(e, `${scrim.state} Error reciprocating reaction`)
+                            this.ls.reportException(e, `${scrim.state} Error reciprocating reaction`)
                         );
                     break;
                 }
@@ -887,13 +887,13 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     getNumReplays = async (scrim: ScrimInternal): Promise<number> => {
-        await this.dls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`, "getNumReplays");
+        await this.ls.debug(`Expected Count: ${scrim.expectedReplayCount}\nNumber of Games: ${scrim.numGames}`, "getNumReplays");
         return scrim.expectedReplayCount ?? scrim.numGames;
     }
 
     hasCollectedAllReplays = async (scrim: ScrimInternal): Promise<boolean> => {
         const expectedNum = await this.getNumReplays(scrim);
-        await this.dls.debug(`Games Collected: ${scrim.replayFilesCollected}\nExpected: ${expectedNum}`, "hasCollectedAllReplays");
+        await this.ls.debug(`Games Collected: ${scrim.replayFilesCollected}\nExpected: ${expectedNum}`, "hasCollectedAllReplays");
         return scrim.replayFilesCollected === expectedNum;
     }
     addReplaysCollected = async (scrim: ScrimInternal, count: number): Promise<boolean> => {
@@ -942,7 +942,7 @@ TYPE    : ${scrim.scrimType}`;
     }
 
     resetReplays = async (scrim: ScrimInternal): Promise<boolean> => {
-        await this.dls.debug("Resetting scrim replays.", scrim.state);
+        await this.ls.debug("Resetting scrim replays.", scrim.state);
         scrim.seriesReplays = [];
         scrim.replayUploadResponses = [];
         scrim.replayDownloadResponses = [];
@@ -1124,7 +1124,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.setupMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getSetupMessage");
+            await this.ls.reportException(e, "Failed to getSetupMessage");
             return undefined;
         }
     }
@@ -1140,7 +1140,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.queueMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getQueueMessage");
+            await this.ls.reportException(e, "Failed to getQueueMessage");
             return undefined;
         }
     }
@@ -1159,7 +1159,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.pingsMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getPingsMessage");
+            await this.ls.reportException(e, "Failed to getPingsMessage");
             return undefined;
         }
     }
@@ -1181,7 +1181,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.pendingMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getPendingMessage");
+            await this.ls.reportException(e, "Failed to getPendingMessage");
             return undefined;
         }
     }
@@ -1194,14 +1194,14 @@ TYPE    : ${scrim.scrimType}`;
     }
     getReplayMessage = async (scrim: ScrimInternal): Promise<Message | undefined> => {
         if (!scrim.replayMessageChannelId || !scrim.replayMessageId) {
-            await this.dls.debug("Unable to find a messageChannelId or a messageId!", "getReplayMessage");
+            await this.ls.debug("Unable to find a messageChannelId or a messageId!", "getReplayMessage");
             return;
         }
         const channel = this.discordClient.channels.cache.get(scrim.replayMessageChannelId) as TextChannel;
         try {
             return await channel?.messages.fetch(scrim.replayMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getReplayMessage");
+            await this.ls.reportException(e, "Failed to getReplayMessage");
             return undefined;
         }
     }
@@ -1217,7 +1217,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.replayErrorMessageId);
         } catch (e) {
-            await this.dls.reportException(e, "Failed to getReplayErrorMessage");
+            await this.ls.reportException(e, "Failed to getReplayErrorMessage");
             return undefined;
         }
     }

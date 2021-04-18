@@ -7,14 +7,14 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Redis} from "ioredis";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 import {Unicode} from "../../../models/db/Enums/Unicode";
 
 export abstract class LeagueOpsCommand {
     @lazyInject(TYPES.DiscordClient) client: Client;
     @lazyInject(TYPES.Redis) redis: Redis;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     private getRedisKey(key: string) {
         return `emilio:${key}`;
@@ -42,7 +42,7 @@ export abstract class LeagueOpsCommand {
                     desc: command.content.replace(`<#${channel.id}>`, "").replace(`${command.prefix}say`, "").trim()
                 }))
                     .catch(e => {
-                        this.dls.reportException(e, `Error saying words\n\`IN:\` #${channel.name}\n\`ON:\` ${channel.guild.name}`);
+                        this.ls.reportException(e, `Error saying words\n\`IN:\` #${channel.name}\n\`ON:\` ${channel.guild.name}`);
                     });
             }
         }
@@ -203,7 +203,7 @@ export abstract class LeagueOpsCommand {
         RateLimitGuard("lo:sov", 5)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN
+        authTier:AuthenticationTier.COMMUNITY_MEMBER
     })
     async sov(command: CommandMessage): Promise<void> {
         command.channel.send("***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* \nhttps://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png");

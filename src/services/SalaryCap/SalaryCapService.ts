@@ -6,6 +6,7 @@ import {MikroORM, Populate} from "@mikro-orm/core";
 import {League} from "../../models/db/Enums/League";
 import {Team} from "../../models/db/Team/Team.type";
 import {Player} from "../../models/db/Player/Player.type";
+import {Role} from "../../models/db/Enums/Role";
 
 
 export interface ISalaryCapService {
@@ -77,8 +78,12 @@ export class SalaryCapService implements ISalaryCapService {
     playersCountedForCap = 5;
 
     async getCapHitPlayers(team: Team, league: League): Promise<Array<Player>> {
-        const leaguePlayers = team.players.getItems().filter(p => p.league === league);
-        return leaguePlayers.sort((a, b) => b.salary - a.salary).slice(0, this.playersCountedForCap);
+        const leaguePlayers = team.players.getItems()
+            .filter(p => p.league === league && p.role !== Role.NONE);
+        const results = leaguePlayers
+            .sort((a, b) => b.salary - a.salary)
+            .slice(0, this.playersCountedForCap);
+        return results;
     }
 
     async getCapHit(team: Team, league: League): Promise<number> {

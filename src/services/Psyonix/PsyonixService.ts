@@ -43,7 +43,8 @@ export class PsyonixService implements IPsyonixService {
 
     /**
      * Get an array of platformIds from an array of PlayerAccounts
-     * @param accounts 
+     * @param accounts
+     * @param forPsyonix
      */
     async getPlatformIds(accounts: Array<PlayerAccount>, forPsyonix = false): Promise<string[]> {
         return accounts.map(account => {

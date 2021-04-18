@@ -13,7 +13,7 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
 import { IFixtureService } from "../../../services/Fixture/FixtureService";
 import { ISeriesService } from "../../../services/Series/SeriesService";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
+import { ILogService } from "../../../services/Log/LogService";
 import { IStreamEventService } from "../../../services/StreamEvent/StreamEventService";
 import { StreamType } from "../../../models/db/Enums/StreamType";
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
@@ -21,6 +21,8 @@ import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHe
 import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
+import {OrgTeam} from "../../../models/db/Enums/OrgTeam";
+import {OrgTeamGuard} from "../../guards/OrgTeamGuard";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -29,7 +31,7 @@ export abstract class StreamCommand {
     @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.StreamEventService) streamEventService: IStreamEventService;
     @lazyInject(TYPES.StreamEventEmbedService) streamEventEmbedService: IStreamEventEmbedService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
@@ -38,7 +40,8 @@ export abstract class StreamCommand {
 
     @Command("stream :id :url")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
+        orgTeams: [OrgTeam.AFFILIATE_BROADCASTER],
         description: "Claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Claim a scheduled MLE match for your stream. Claiming a match immediately notifies the teams in the match that you are streaming it.",
@@ -50,7 +53,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
@@ -71,7 +74,7 @@ export abstract class StreamCommand {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
-            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
+            this.ls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
@@ -122,7 +125,7 @@ export abstract class StreamCommand {
                 await msg.react(Unicode.MICROPHONE);
                 await msg.edit(claimedEmbedForMatchTimes);
             } else {
-                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+                this.ls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }
 
             // Send stream event embed in scheduling channel to notify teams
@@ -149,7 +152,8 @@ export abstract class StreamCommand {
 
     @Command("unstream :id")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
+        orgTeams: [OrgTeam.AFFILIATE_BROADCASTER],
         description: "Un-claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Un-claim a scheduled MLE match for your stream. Un-claiming a match will allow somebody else to claim it, and immediately notifies the teams in the match that you are no longer streaming it.",
@@ -160,7 +164,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
     )
     @MLECommand()
     async unstream(command: CommandMessage): Promise<void> {
@@ -177,7 +181,7 @@ export abstract class StreamCommand {
             series = await this.seriesService.getSeriesById(id, ["fixture.match", "fixture.home", "fixture.away", "stream_event"]);
         } catch {
             await this.dhs.safeDm(command.author, `Sorry, I couldn't find a series with an ID of \`${id}\`. Make sure you entered it correctly, or ping \`@Bot Team\`.`);
-            this.dls.warn(`Error finding series with id=${id} when claiming for stream`);
+            this.ls.warn(`Error finding series with id=${id} when claiming for stream`);
             return;
         }
 
@@ -221,7 +225,7 @@ export abstract class StreamCommand {
                 await msg.reactions.removeAll();
                 await msg.edit(availableEmbed);
             } else {
-                this.dls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
+                this.ls.warn(`Series with id=${series.id} did not have a \`stream_event_message_id\`, so unable to edit the corresponding stream event offer in the match times channel`);
             }            
 
             // Send stream event embed in scheduling channel to notify teams

@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    ConfigService: Symbol.for("ConfigService"),
     LeagueBrandingService: Symbol.for("LeagueBrandingService"),
     EloWorkerService: Symbol.for("EloWorkerService"),
     DateTimeService: Symbol.for("DateTimeService"),
@@ -9,7 +10,7 @@ export const TYPES = {
     PlatformService: Symbol.for("PlatformService"),
     RateLimitService: Symbol.for("RateLimitService"),
     DiscordHelperService: Symbol.for("DiscordHelperService"),
-    DiscordLogService: Symbol.for("DiscordLogService"),
+    LogService: Symbol.for("LogService"),
     ScrimService: Symbol.for("ScrimService"),
     RosterLockService: Symbol.for("RosterLockService"),
     ReplayFileService: Symbol.for("ReplayFileService"),

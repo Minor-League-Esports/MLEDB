@@ -1,6 +1,6 @@
 import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
 import { lazyInject } from "../../inversify.config";
-import { IDiscordLogService } from "../../DiscordLog/DiscordLogService";
+import { ILogService } from "../../Log/LogService";
 import { Client } from "@typeit/discord";
 import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
@@ -13,7 +13,7 @@ class DoneScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
@@ -23,7 +23,7 @@ class DoneScrimState {
         // This way if there are any errors for some reason, we've at least killed the scrim entirely
         const isPurged = await this.sms.purgeScrim(scrim);
         if (!isPurged) {
-            await this.dls.reportException(new Error("Failed To Purge Scrim"), "Error while purging scrim");
+            await this.ls.reportException(new Error("Failed To Purge Scrim"), "Error while purging scrim");
         }
         else {
             Promise.all([
@@ -39,7 +39,7 @@ class DoneScrimState {
                     }
                 }
             }).catch(async e => {
-                await this.dls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
+                await this.ls.debug(e?.message, `${scrim.state} ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag ?? "User not found"} Error while cleaning up messages.`);
             });
 
             // If the scrim is hosted, we need to add the host to the mailing list

@@ -13,8 +13,10 @@ import {TeamSubscriber} from "./Team/Team.eventSubscriber";
 import {Team} from "./Team/Team.type";
 import {TeamToCaptainEventSubscriber} from "./TeamToCaptain/TeamToCaptain.eventSubscriber";
 import {TeamToCaptain} from "./TeamToCaptain/TeamToCaptain.type";
-import { StreamEvent } from "./StreamEvent/StreamEvent.type";
-import { StreamEventEventSubscriber } from "./StreamEvent/StreamEvent.eventSubscriber";
+import {StreamEvent} from "./StreamEvent/StreamEvent.type";
+import {StreamEventEventSubscriber} from "./StreamEvent/StreamEvent.eventSubscriber";
+import {SeriesReplayEventSubscriber} from "./SeriesReplay/SeriesReplay.eventSubscriber";
+import {SeriesReplay} from "./SeriesReplay/SeriesReplay.type";
 
 export const Subscribers: EventSubscriber[] = [
     PlayerSubscriber as EventSubscriber<Player>,
@@ -25,4 +27,5 @@ export const Subscribers: EventSubscriber[] = [
     EloDataEventSubscriber as EventSubscriber<EloData>,
     TeamSubscriber as EventSubscriber<Team>,
     TeamToCaptainEventSubscriber as EventSubscriber<TeamToCaptain>,
+    SeriesReplayEventSubscriber as EventSubscriber<SeriesReplay>
 ];

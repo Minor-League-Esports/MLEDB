@@ -10,7 +10,7 @@ import {MikroORM} from "@mikro-orm/core";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {ISeriesService} from "../Series/SeriesService";
 import {IScrimService} from "./ScrimService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {Scrim} from "../../models/db/Scrim/Scrim.type";
 import {Series} from "../../models/db/Series/Series.type";
@@ -133,7 +133,7 @@ export interface IScrimManagerService {
 export class ScrimManagerService implements IScrimManagerService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.Redis) redis: Redis;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ScrimService) scrimService: IScrimService;
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
@@ -236,22 +236,19 @@ export class ScrimManagerService implements IScrimManagerService {
 
         await Promise.all(scrim.seriesReplays.map(async (sr) => {
             if(!sr.teamStatsArray) {
-                console.log("Expected team stats array!");
-                console.log(sr);
+                await this.ls.log(`Expected team stats array!\n${sr}`);
                 throw new Error("Expected team stats array!");
             }
             const teamStats: TeamCoreStats[] = sr.teamStatsArray.map(tsa => this.orm.em.create(TeamCoreStats, tsa));
 
             if(!sr.playerCoreStatsArray) {
-                console.log("Expected player core stats array!");
-                console.log(sr);
+                await this.ls.log(`Expected player core stats array!\n${sr}`);
                 throw new Error("Expected player core stats array!");
             }
             const playerCoreStats: PlayerStatsCore[] = sr.playerCoreStatsArray.map(pcs => this.orm.em.create(PlayerStatsCore, pcs));
 
             if(!sr.playerExtraStatsArray) {
-                console.log("Expected player stats array!");
-                console.log(sr);
+                await this.ls.log(`Expected player stats array!\n${sr}`);
                 throw new Error("Expected player stats array!");
             }
             const playerExtraStats: PlayerStats[] = sr.playerExtraStatsArray.map(pxs => {
@@ -332,6 +329,7 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     setScrimPointsMultiplier = async (mult: number, moment: Moment): Promise<number> => {
+        // TODO how do we want to handle expiry of config at a specific date? Do we want to maintain that functionality, or just manually change values?
         await this.redis.set("scrimPointsMultiplier", mult, "ex", moment.unix());
         return this.getScrimPointsMultiplier();
     }

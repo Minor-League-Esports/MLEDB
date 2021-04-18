@@ -3,7 +3,7 @@ import {TYPES} from "../types";
 import {Team} from "../../models/db/Team/Team.type";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {GuildMember, Role} from "discord.js";
 
 /**
@@ -19,7 +19,7 @@ export interface ITransactionUpdateService {
 
 @injectable()
 export class TransactionUpdateService implements ITransactionUpdateService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
     async getDiscordTeamRoles(member: GuildMember, team: Team): Promise<Array<Role>> {
@@ -44,7 +44,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         // TODO: This should subscribe to a list of servers who want syncing or something
         const server = await this.dhs.getMainServer();
         if (!server) {
-            await this.dls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
+            await this.ls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
         }
 
         const member = await server.members.fetch(player.discordId);
@@ -58,11 +58,11 @@ export class TransactionUpdateService implements ITransactionUpdateService {
             }
             else {
                 await member.setNickname(`${player.name}`, "Automated transaction update");
-                await this.dls.warn("Missing Callsign Error", `Cannot set player name for new ${newTeam.name} player ${player}`);
+                await this.ls.warn("Missing Callsign Error", `Cannot set player name for new ${newTeam.name} player ${player}`);
             }
         }
         catch (e) {
-            await this.dls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync`);
+            await this.ls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync`);
         }
 
         return player;
@@ -72,7 +72,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         // TODO: This should subscribe to a list of servers who want syncing or something
         const server = await this.dhs.getMainServer();
         if (!server) {
-            await this.dls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
+            await this.ls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
         }
 
         const member = await server.members.fetch(player.discordId);
@@ -88,11 +88,11 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.remove(oldRoles);
             }
             catch (e) {
-                await this.dls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync\nRoles: ${oldRoles.map(e => e.name).join(", ")}`);
+                await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync\nRoles: ${oldRoles.map(e => e.name).join(", ")}`);
             }
         }
         else {
-            await this.dls.warn("Missing Team Role Error", `Cannot find ${oldTeam.name} role on ${server.name}`);
+            await this.ls.warn("Missing Team Role Error", `Cannot find ${oldTeam.name} role on ${server.name}`);
         }
         
         if (newRoles.length) {
@@ -100,11 +100,11 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.add(newRoles);
             }
             catch (e) {
-                await this.dls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync\nRoles: ${newRoles.map(e => e.name).join(", ")}`);
+                await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync\nRoles: ${newRoles.map(e => e.name).join(", ")}`);
             }
         }
         else {
-            await this.dls.warn("Missing Team Role Error", `Cannot find ${newTeam.name} role on ${server.name}`);
+            await this.ls.warn("Missing Team Role Error", `Cannot find ${newTeam.name} role on ${server.name}`);
         }
 
         return player;

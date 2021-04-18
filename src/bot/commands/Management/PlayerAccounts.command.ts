@@ -19,22 +19,19 @@ import {
     CollectorType,
     MultiMessageCollectorHelper,
 } from "../../helpers/CollectorHelpers";
-import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import { Platform } from "../../../models/db/Enums/Platform";
-import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
-import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
-import { RequestContextGuard } from "../../guards/RequestContextGuard";
-import { League } from "../../../models/db/Enums/League";
-import { IBrandingService } from "../../../services/Branding/BrandingService";
-import {
-    IReplayFileService,
-    ReplayFileUploadDatas,
-} from "../../../services/ReplayFile/ReplayFileService";
-import { IBallchasingService } from "../../../services/Ballchasing/BallchasingService";
-import { IPlatformService } from "../../../services/Platform/PlatformService";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
-import { RateLimitGuard } from "../../guards/RateLimitGuard";
-import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
+import {Platform} from "../../../models/db/Enums/Platform";
+import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
+import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import {League} from "../../../models/db/Enums/League";
+import {IBrandingService} from "../../../services/Branding/BrandingService";
+import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
+import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
+import {IPlatformService} from "../../../services/Platform/PlatformService";
+import {ILogService} from "../../../services/Log/LogService";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import { BotPrefixes } from "../../../models/db/Enums/BotPrefixes";
@@ -47,7 +44,7 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
@@ -145,10 +142,7 @@ export abstract class PlayerAccountsCommand {
                                 "Please run this command with another replay."
                             );
                             await embedMessage.edit(embed);
-                            await this.dls.reportException(
-                                e,
-                                "Failed to get replay stats for adding an account."
-                            );
+                            await this.ls.reportException(e,"Failed to get replay stats for adding an account.");
                             throw new Error(e);
                         }
                         if (
@@ -665,17 +659,9 @@ export abstract class PlayerAccountsCommand {
                                                 playerAccount.platformId = player.name;
                                                 break;
                                             }
-                                            default: {
-                                                //Should not happen
-                                                await this.dls.warn(
-                                                    results,
-                                                    "Error reporting an account"
-                                                );
-                                                await embedMessage.edit(
-                                                    embed.setDescription(
-                                                        "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
-                                                    )
-                                                );
+                                            default: { //Should not happen
+                                                await this.ls.warn(results, "Error reporting an account");
+                                                await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
                                             }
                                         }
@@ -688,20 +674,20 @@ export abstract class PlayerAccountsCommand {
                                         "I'm sorry, I couldn't understand that, please try again.",
                                     ];
                                 }
-                            }
-                        );
-                        await embedMessage.edit(embed);
-                        // Clear this 'finally'
-                        collector.finally(async () => { });
-                        // Go around again.
-                        await collector.start();
+                            });
+                            await embedMessage.edit(embed);
+                            // Clear this 'finally'
+                            collector.finally(async () => {});
+                            // Go around again.
+                            await collector.start();
+                        } else {
+                            await this.ls.warn(results, "Error reporting an account");
+                            await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
+                            return [CollectorHelperExitStatus.DIE];
+                        }
                     } else {
-                        await this.dls.warn(results, "Error reporting an account");
-                        await embedMessage.edit(
-                            embed.setDescription(
-                                "I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"
-                            )
-                        );
+                        await this.ls.warn("No uploaded result", "Error reporting an account");
+                        await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                         return [CollectorHelperExitStatus.DIE];
                     }
                 } else {

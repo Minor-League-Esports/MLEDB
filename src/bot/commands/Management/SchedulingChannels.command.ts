@@ -2,7 +2,7 @@ import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {CategoryChannel, OverwriteResolvable, Role, Snowflake} from "discord.js";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {Team} from "../../../models/db/Team/Team.type";
-import { IDiscordLogService } from "../../../services/DiscordLog/DiscordLogService";
+import { ILogService } from "../../../services/Log/LogService";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {lazyInject} from "../../../services/inversify.config";
 import {IMatchService} from "../../../services/Match/MatchService";
@@ -21,7 +21,7 @@ export abstract class SchedulingCommand {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
     @lazyInject(TYPES.SchedulingChannelService) schedulingChannelService: ISchedulingChannelService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     overwritesBot(): Array<OverwriteResolvable> { 
         return [{
@@ -73,7 +73,7 @@ export abstract class SchedulingCommand {
         }
 
         const seasonNumber = Number(command.args["season"]);
-        const seasonMatches = (await this.matchService.getAllMatches(true))
+        const seasonMatches = (await this.matchService.getAllMatches(["season", "fixtures.home", "fixtures.away"]))
             .filter(match => match.season.seasonNumber === seasonNumber);
         seasonMatches.sort((a, b) => {return a.matchNumber - b.matchNumber;});
 
@@ -135,7 +135,7 @@ export abstract class SchedulingCommand {
         }
 
         const seasonNumber = Number(command.args["season"]);
-        const seasonMatches = (await this.matchService.getAllMatches(true))
+        const seasonMatches = (await this.matchService.getAllMatches(false))
             .filter(match => match.season.seasonNumber === seasonNumber);
 
         for (const match of seasonMatches) {
@@ -184,7 +184,7 @@ export abstract class SchedulingCommand {
             for (const fixture of fixtures) {
                 await fixture.series.init();
 
-                this.dls.log(
+                await this.ls.log(
                     `Fixture:
   id        : ${fixture.id}
   home      : ${fixture.home.name}

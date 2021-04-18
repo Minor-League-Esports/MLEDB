@@ -5,8 +5,9 @@ import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.t
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
+import {Populate} from "@mikro-orm/core/typings";
 
 
 export interface IEloDbService {
@@ -14,7 +15,7 @@ export interface IEloDbService {
 
     getPlayerChain(playerId: number): Promise<number>;
 
-    getPlayerElo(playerId: number): Promise<EloData>;
+    getPlayerElo(playerId: number, populate?: Populate<EloData>): Promise<EloData>;
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
 
@@ -28,7 +29,7 @@ export interface IEloDbService {
 @injectable()
 export class EloDbService implements IEloDbService {
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
@@ -40,21 +41,21 @@ export class EloDbService implements IEloDbService {
 
     async getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData> {
         return this.orm.em.create(EloData, {
-            player: coreStat.player,
-            replay: coreStat.replay,
+            player: coreStat.player.id,
+            replay: coreStat.replay.id,
             elo: newElo,
-            previousNode: prevEloDatas.get(coreStat.player.id),
+            previousNode: prevEloDatas.get(coreStat.player.id)?.id,
             chain
         });
     }
 
-    async getPlayerElo(playerId: number): Promise<EloData> {
+    async getPlayerElo(playerId: number, populate: Populate<EloData> = false): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
         return this.orm.em.findOneOrFail(EloData, {
             player: playerId,
             nextNode: null,
             chain: maxChain
-        }, {populate: true});
+        }, {populate});
     }
 
     async getPlayerChain(playerId: number): Promise<number> {
@@ -75,10 +76,10 @@ export class EloDbService implements IEloDbService {
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
         const realEm = em ?? this.orm.em;
         if (data instanceof EloData) {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush(data);
         } else {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush([...data.values()]);
         }
         return data;

@@ -7,12 +7,14 @@ import {ILeagueService} from "../League/LeagueService";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {MikroORM} from "@mikro-orm/core";
 import {IEloService} from "./EloService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {IEloDbService} from "./EloDbService";
 import {Player} from "../../models/db/Player/Player.type";
 import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
+import {IEligibilityService} from "../Eligibility/EligibilityService";
+import {ISeasonService} from "../Season/SeasonService";
 
 export interface IEloWorkerService {
     processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]>
@@ -36,9 +38,11 @@ export class EloWorkerService implements IEloWorkerService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.EloService) eloService: IEloService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
     rankdownStopKey = "StopRankdowns"
 
@@ -46,7 +50,7 @@ export class EloWorkerService implements IEloWorkerService {
         const brokenPlayers = [];
         const rankoutPlayers = [];
 
-        const logChannel = await this.dls.getLogChannel();
+        const logChannel = await this.ls.getLogChannel();
         const interval = Math.floor(playerEloTuples.length / 15);
         let i = 0;
 
@@ -54,19 +58,17 @@ export class EloWorkerService implements IEloWorkerService {
             const full = i > 2
                 ? Array(Math.abs(Math.floor((i - 1) / interval))).join("=")
                 : "";
-            console.log(full);
             const empty = (playerEloTuples.length - i) > 2
                 ? Array(Math.abs(Math.ceil((playerEloTuples.length - i) / interval))).join(" ")
                 : "";
-            console.log(empty);
             return `\`[${full}${empty}]\``;
         };
         const message = await logChannel.send(progressBar());
         const noRankoutList = await this.getCurrentNoRankdownList();
-        this.dls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
+        await this.ls.log("Ignoring players: " + JSON.stringify(noRankoutList, null, 2));
         for (const [playerId, playerElo] of playerEloTuples) {
             if (noRankoutList.includes(playerId.toString())) {
-                this.dls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
+                await this.ls.log(`Skipping rankout for ${playerId} due to LO intervention.`);
                 continue;
             }
             if (i++ % interval === 0) {
@@ -78,14 +80,14 @@ export class EloWorkerService implements IEloWorkerService {
                 try {
                     if (playerElo >= 1700) {
                         if (player.league === League.PREMIER) {
-                            await this.dls.log(`${player.name} is performing *exceptionally* well in Premier, and probably needs to go find an org to play for`, `${Unicode.HANDS_MUSCLE} RLCS TIME ${Unicode.HANDS_MUSCLE}`);
+                            await this.ls.log(`${player.name} is performing *exceptionally* well in Premier, and probably needs to go find an org to play for`, `${Unicode.HANDS_MUSCLE} RLCS TIME ${Unicode.HANDS_MUSCLE}`);
                             continue;
                         }
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
                     } else if (playerElo < 1300) {
                         if (player.league === League.FOUNDATION) {
-                            await this.dls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
+                            await this.ls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
                         }
                         try {
@@ -106,12 +108,12 @@ export class EloWorkerService implements IEloWorkerService {
             }
         }
         if (brokenPlayers.length) {
-            await this.dls.warn(`I encountered errors with the following players:\n${JSON.stringify(brokenPlayers)}`);
+            await this.ls.warn(`I encountered errors with the following players:\n${JSON.stringify(brokenPlayers)}`);
         }
         if (rankoutPlayers.length) {
-            await this.dls.log(`I ranked out the following players:\n${JSON.stringify(rankoutPlayers)}`);
+            await this.ls.log(`I ranked out the following players:\n${JSON.stringify(rankoutPlayers)}`);
         }
-        await this.dls.log(Unicode.HANDS_HANDSHAKE, "Finished Rankouts");
+        await this.ls.log(Unicode.HANDS_HANDSHAKE, "Finished Rankouts");
         await this.setCurrentNoRankdownList([]);
         return rankoutPlayers;
     }
@@ -120,9 +122,9 @@ export class EloWorkerService implements IEloWorkerService {
         const output = [];
         for (const [playerId,playerElo] of playerTuples) {
             const player = await this.playerService.getPlayerById(playerId, false);
-            const newSalary = await this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
+            const newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             if (player.salary !== newSalary) {
-                await this.dls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
+                await this.ls.log(`${player.id} | ${playerId} | Changing ${player.name}'s salary of ${player.salary} to be ${newSalary}`, "Salary Update");
                 player.salary = newSalary;
                 output.push(player);
             }

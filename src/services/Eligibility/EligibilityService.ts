@@ -1,8 +1,9 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
+import { League } from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
@@ -26,7 +27,7 @@ export class EligibilityService implements IEligibilityService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.ScrimService) ss: IScrimService;
     @inject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     
     /**
      * Return the number of players from a scrim a player has already seen.
@@ -127,8 +128,12 @@ export class EligibilityService implements IEligibilityService {
     
     // TODO: implement this
     async isEligible(player: Player): Promise<boolean> {
-        return Boolean(player);
-        // return await this.getScrimPoints(player) >= 30;
+        // PL eligibility doesn't matter, if the player is PL just return true
+        if(player.league === League.PREMIER){
+            return true;
+        }
+        // in all other leagues, if the player has 30 or more scrim points then they are elligible
+        return await this.getScrimPoints(player) >= 30;
     }
 }
 
