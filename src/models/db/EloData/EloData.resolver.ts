@@ -9,6 +9,7 @@ import {League} from "../Enums/League";
 import {EloUpdateQueue} from "../../../jobs/EloUpdate/EloUpdate.Queue";
 import {Jobs} from "../../../jobs/helpers";
 import {IEloDbService} from "../../../services/Elo/EloDbService";
+import {EligibilityQueue} from "../../../jobs/Queues";
 
 
 
@@ -49,6 +50,27 @@ export class EloDataResolver {
         const playerElos = await this.eloService.calculatePlayerElos(replayId);
         await this.orm.em.persistAndFlush([...playerElos.values()]);
         return true;
+    }
+
+    @Mutation(()=>Boolean)
+    async evalElos(@Arg("replayIds", ()=>[Number]) replayIds: number[]): Promise<boolean> {
+        let i=0;
+        for(const id of replayIds) {
+            console.log(`Processing replay ${id} (${i++})`);
+            const playerElos = await this.eloService.calculatePlayerElos(id);
+            await this.orm.em.persistAndFlush([...playerElos.values()])
+            console.log("Next...")
+        }
+        return true;
+    }
+
+    @Mutation(()=>Boolean)
+    async evalEligibility(@Arg("scrimIds", ()=>[Number]) scrimIds: number[]): Promise<boolean> {
+        scrimIds.forEach(id=>{
+            EligibilityQueue.queue.add(id.toString(), {dbScrimId: id, removeOnComplete: false})
+        })
+        return true
+
     }
 
     @Mutation(()=>Boolean)

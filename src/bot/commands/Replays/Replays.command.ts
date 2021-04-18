@@ -39,9 +39,9 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.LogService) ls : ILogService;
 
     @Command("submit")
-    @Guard(AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
-        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
         documentation: {
             verboseDescription: "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in."
