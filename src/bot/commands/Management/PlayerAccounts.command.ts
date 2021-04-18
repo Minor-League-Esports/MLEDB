@@ -905,7 +905,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER),
-        RateLimitGuard("addAccount", 1) //TODO: change to 30 again
+        RateLimitGuard("addAccount", 30)
     )
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
