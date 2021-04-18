@@ -92,11 +92,11 @@ export class EligibilityService implements IEligibilityService {
     async getScrimPoints(player: Player): Promise<number> {
         const cutoff = await this.getCutoffDate();
         const eds = (await this.eds.getEligibilityDatas({
-                player: player.id,
-                created_at: {
-                    "$gt": cutoff
-                }
+            player: player.id,
+            created_at: {
+                "$gt": cutoff
             }
+        }
         ));
 
         return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);

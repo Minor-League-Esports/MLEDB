@@ -58,8 +58,8 @@ export class EloDataResolver {
         for(const id of replayIds) {
             console.log(`Processing replay ${id} (${i++})`);
             const playerElos = await this.eloService.calculatePlayerElos(id);
-            await this.orm.em.persistAndFlush([...playerElos.values()])
-            console.log("Next...")
+            await this.orm.em.persistAndFlush([...playerElos.values()]);
+            console.log("Next...");
         }
         return true;
     }
@@ -67,9 +67,9 @@ export class EloDataResolver {
     @Mutation(()=>Boolean)
     async evalEligibility(@Arg("scrimIds", ()=>[Number]) scrimIds: number[]): Promise<boolean> {
         scrimIds.forEach(id=>{
-            EligibilityQueue.queue.add(id.toString(), {dbScrimId: id, removeOnComplete: false})
-        })
-        return true
+            EligibilityQueue.queue.add(id.toString(), {dbScrimId: id, removeOnComplete: false});
+        });
+        return true;
 
     }
 

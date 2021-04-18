@@ -12,6 +12,7 @@ import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
 import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
+import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
 import { IContextService } from "../Context/ContextService";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
@@ -24,6 +25,8 @@ export interface IDiscordHelperService {
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
     getTeamRole(team: Team): Promise<Role>;
+
+    getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -130,13 +133,23 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 
     async getTeamRole(team: Team): Promise<Role> {
-        let server: Guild = await this.contextService.get("discord:CommandGuild")
+        let server: Guild = await this.contextService.get("discord:CommandGuild");
         if (!server || !(server instanceof Guild)) server = await this.getMainServer();
 
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name === team.name);
         if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
+
+        return role;
+    }
+
+    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>{
+        const server = await this.getMainServer();
+        const serverRoles = server.roles.cache;
+        if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+        const role = serverRoles.find(role => role.name.toLowerCase() === positionToString(franchiseStaff).toLowerCase());
+        if (!role) throw new Error(`Couldn't find role for team with name=${positionToString(franchiseStaff)} role in server with id=${server.id}`);
 
         return role;
     }
