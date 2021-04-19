@@ -9,13 +9,15 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IBrandingService} from "../Branding/BrandingService";
 import {IDiscordEmbedService, IEmbedOpts, IFieldOpts} from "../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ISeasonService} from "../Season/SeasonService";
 import {TYPES} from "../types";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IScrimInternalService} from "./ScrimInternalService";
 import {IScrimManagerService} from "./ScrimManagerService";
+import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
+import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 
 export interface IScrimEmbedService {
     getOptsFailedToDm(): Promise<IEmbedOpts>;
@@ -40,7 +42,7 @@ export interface IScrimEmbedService {
 
     prepMessageQueuingConfirmPings(message: Message): Promise<void>;
 
-    getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts>
+    getFieldCurrentOptions(scrim: ScrimInternal, withLink?: boolean): Promise<IFieldOpts>
 
     getOptsPending(scrim: ScrimInternal): Promise<IEmbedOpts>;
 
@@ -68,7 +70,8 @@ export class ScrimEmbedService implements IScrimEmbedService {
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
@@ -115,7 +118,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         fields.push(await this.getFieldScrimType());
 
         // Three fields in a row
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         fields.push(await this.getFieldPleaseNoteDms());
 
         if (scrim.authorCanHost) {
@@ -143,7 +146,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
     async getOptsSetupComplete(scrim: ScrimInternal): Promise<IEmbedOpts> {
         return {
             title: "Setup complete.",
-            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 20 minutes between each player collection before timing out and cancelling.`,
+            desc: `This scrim is now waiting for players to join.\nSee the post in ${await this.scs.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)}.\n\nScrims sit open for 40 minutes between each player collection before timing out and cancelling.)\n\n**Ensure that the account you are playing on has been reported, replays will not be accepted if you do not. (You can use \`${BotPrefixes.EMILIO}addAccount\` to report a new one)**`,
             fields: [await this.getFieldCurrentOptions(scrim)],
             league: scrim.league
         };
@@ -167,7 +170,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
                 await message.react(reaction);
             }
         } catch (e) {
-            await this.dls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
+            await this.ls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
         }
         return;
     }
@@ -179,7 +182,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
             }
         } catch (e) {
 
-            await this.dls.reportException(e, "Error while preparing setup confirmation embed.");
+            await this.ls.reportException(e, "Error while preparing setup confirmation embed.");
         }
         return;
     }
@@ -264,14 +267,23 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
         };
     }
 
-    async getFieldCurrentOptions(scrim: ScrimInternal): Promise<IFieldOpts> {
+    async getFieldCurrentOptions(scrim: ScrimInternal, withLink = true): Promise<IFieldOpts> {
+        const url = withLink
+            ? ((await this.sis.getQueueMessage(scrim))?.url)
+            : undefined;
         const title = "Current Settings";
-        const text = `
-\`Mode    :\` **${modeToString(scrim.mode)}**
-\`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
-\`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
-${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
-${scrim.isCasual
+        // Check to see if Scrim message exists, if so then add link to it on already in a scrim message.
+        // AsOf 3-28 Cannot not exist as deleting message cancels scrim.
+        const text =
+            `\`Mode    :\` **${modeToString(scrim.mode)}**
+             \`Type    :\` **${scrimTypeToString(scrim.scrimType)}**
+             \`Games   :\` **${await this.sis.getNumGamesString(scrim)}**
+            ${url
+        ? `\`Scrim   :\` **[Open Scrim Message](${url})**`
+        : ""
+}           
+            ${scrim.authorCanHost ? `\`Hosted  :\` **${scrim.isHostedByAuthor}**` : ""}
+            ${scrim.isCasual
         ? `${Unicode.HANDS_HANDSHAKE} **Casual**\n*No elo*\n*No eligibility*`
         : `${Unicode.HANDS_MUSCLE} **Competitive**\n*Will affect elo*\n*Will affect eligibility*`}`;
         return {
@@ -436,7 +448,7 @@ ${scrim.isCasual
             fields.push(await this.getFieldPendingTeamOrange(scrim));
         }
 
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         
         return {
             title: title,
@@ -447,10 +459,10 @@ ${scrim.isCasual
 
     async getOptsQueuePoppedInit(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "Your queue has popped!";
-        const desc = "You have 10 minutes to check in to this scrim.\n\nChoosing to cancel or failing to check in on time will result in a 24 hour scrim ban.\nOnce all players have checked in, you will all be DMed lobby info.";
+        const desc = "You have 10 minutes to check in to this scrim.\n\n**Choosing to cancel, or failing to check in on time,** will result in a 12 hour scrim ban.\n\nOnce all players have checked in, you will all be DMed lobby info.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -465,7 +477,7 @@ ${scrim.isCasual
         const desc = "You will receive lobby information once all players have checked in.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -480,7 +492,7 @@ ${scrim.isCasual
         const desc = "You will be unable to requeue for 24 hours.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -495,7 +507,7 @@ ${scrim.isCasual
         const desc = "You will be unable to requeue for 24 hours.";
 
         const fields: Array<IFieldOpts> = [];
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
 
         return {
             title: title,
@@ -542,7 +554,7 @@ ${scrim.isCasual
             fields.push(await this.getFieldPendingTeamOrange(scrim));
         }
 
-        fields.push(await this.getFieldCurrentOptions(scrim));
+        fields.push(await this.getFieldCurrentOptions(scrim, false));
         fields.push({
             name: "Lobby Information",
             text: `\`Name:\` **${scrim.lobbyName || "NOT_SET"}**\n\`Pass:\` **${scrim.lobbyPass || "NOT_SET"}**`,

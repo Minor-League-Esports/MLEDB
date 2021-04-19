@@ -16,6 +16,7 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {ILogService} from "../../../services/Log/LogService";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -26,7 +27,7 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.ScrimService) ss: IScrimService;
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("salary")
     @Guard(
@@ -53,7 +54,7 @@ export abstract class PlayerInfoCommand {
         }
     }
 
-    @Command("getSalary :identification")
+    @Command("getSalary :mention")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
@@ -64,18 +65,20 @@ export abstract class PlayerInfoCommand {
         documentation: {
             verboseDescription: "Shows a player's salary information including MLE Name, MLEID, League, Team, Salary, Scrim Points, and Eligibility",
             args: {
-                identification: "The player to see information for; can either be their MLEID, or an @ mention"
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
     @MLECommand()
     async LOSalary(command: CommandMessage): Promise<void> {
         try {
-            let player: Player;
-            if (await this.authenticationService.getPermissionLevelByDiscordId(command.author.id) > AuthenticationTier.LO) {
-                player = await this.playerService.getPlayerByDiscordId(command.author.id);
-            } else {
-                player = await this.discordHelperService.resolvePlayerId(command.args["identification"].toString());
+            const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
+            if (!player) {
+                await this.discordHelperService.safeDm(
+                    command.author,
+                    await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention.")
+                );
+                return;
             }
 
             const salaryEmbed = await this.buildPlayerSalaryEmbed(player);
@@ -95,7 +98,7 @@ export abstract class PlayerInfoCommand {
             Please apply for Free Agency using the app in <#435916842343727106>.`)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         await command.reply(notInDBEmbed);
-        console.log(e);
+        await this.ls.log(e);
     }
 
     private async buildPlayerSalaryEmbed(player: Player) {

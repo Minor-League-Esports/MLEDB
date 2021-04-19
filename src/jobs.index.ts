@@ -1,18 +1,20 @@
 import "reflect-metadata";
 import {initInversify} from "./services/inversify.config";
 import cluster from "cluster";
+import {TYPES} from "./services/types";
+import {ILogService} from "./services/Log/LogService";
 
 async function start() {
     if (cluster.isMaster) {
-        console.log("Spawning cluster process...");
         cluster.fork();
         return;
     } else {
-        await initInversify(true);
+        const container = await initInversify(true);
+        const logService = container.get<ILogService>(TYPES.LogService);
         const workers = await import("./jobs/Workers");
-        console.log(workers);
-        console.log("~Listening for jobs~");
+        await logService.log(JSON.stringify({available_workers: Object.keys(workers)}) + "\n ~Listening for jobs~");
     }
 }
+
 
 start();

@@ -23,7 +23,7 @@ import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
 import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
 import {IPlatformService} from "../../../services/Platform/PlatformService";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
@@ -37,7 +37,7 @@ export abstract class PlayerAccountsCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @lazyInject(TYPES.PlatformService) platformService: IPlatformService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
 
@@ -99,7 +99,7 @@ export abstract class PlayerAccountsCommand {
                             embed.setTitle("Invalid Replay");
                             embed.setDescription("Please run this command with another replay.");
                             await embedMessage.edit(embed);
-                            await this.dls.reportException(e,"Failed to get replay stats for adding an account.");
+                            await this.ls.reportException(e,"Failed to get replay stats for adding an account.");
                             throw new Error(e);
                         }
                         if (results && results.hasOwnProperty("blue")
@@ -159,7 +159,7 @@ export abstract class PlayerAccountsCommand {
                                                 break;
                                             }
                                             default: { //Should not happen
-                                                await this.dls.warn(results, "Error reporting an account");
+                                                await this.ls.warn(results, "Error reporting an account");
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
                                             }
@@ -177,12 +177,12 @@ export abstract class PlayerAccountsCommand {
                             // Go around again.
                             await collector.start();
                         } else {
-                            await this.dls.warn(results, "Error reporting an account");
+                            await this.ls.warn(results, "Error reporting an account");
                             await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                             return [CollectorHelperExitStatus.DIE];
                         }
                     } else {
-                        await this.dls.warn("No uploaded result", "Error reporting an account");
+                        await this.ls.warn("No uploaded result", "Error reporting an account");
                         await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                         return [CollectorHelperExitStatus.DIE];
                     }
@@ -283,7 +283,7 @@ export abstract class PlayerAccountsCommand {
 
     }
 
-    @Command ("accounts")
+    @Command("accounts")
     @Infos({
         authTier: AuthenticationTier.PLAYER,
         description: "Get all the accounts you have reported for yourself",
@@ -370,7 +370,7 @@ export abstract class PlayerAccountsCommand {
         const embed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setTitle("Account Reporting Utility")
-            .setDescription("Are you reporting with a `tracker` or a `replay`?")
+            .setDescription("Are you reporting with a `tracker` or a `replay`? If you are submitting an epic account, you must submit a ranked replay that you played the full duration of.")
             .addField("Tracker", Unicode.NUM_ONE, true)
             .addField("Replay", Unicode.NUM_TWO, true);
 
@@ -430,7 +430,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                         await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
-                        await this.dls.reportException(e, "Error while adding account");
+                        await this.ls.reportException(e, "Error while adding account");
                         embed.setDescription("I'm sorry, that account appears to be registered to another player.")
                             .spliceFields(0, embed.fields.length);
                         await embedMessage.edit(embed);

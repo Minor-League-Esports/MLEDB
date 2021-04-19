@@ -17,10 +17,10 @@ export abstract class TeamAvgSalCommand {
     @Guard(
         RequestContextGuard,
         RateLimitGuard("teamAvgSalary", 10),
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Get the average salary for a team",
         documentation: {
             verboseDescription: "Get the average of the salary of all players on a team",

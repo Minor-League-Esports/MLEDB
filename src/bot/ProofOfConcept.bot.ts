@@ -5,7 +5,7 @@ import {BaseBot} from "./BaseBot";
 import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
-import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../services/Log/LogService";
 
 @Discord("!", {
     import: [
@@ -23,7 +23,7 @@ import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
 })
 export abstract class ProofOfConceptBot extends BaseBot {
     @lazyInject(TYPES.DiscordClient) client: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
 
     protected constructor() {
@@ -37,7 +37,8 @@ export abstract class ProofOfConceptBot extends BaseBot {
 
     @On("ready")
     async onReady(): Promise<void> {
-        await this.dls.log("Running onReady...", `Logged in as ${this.client.user?.tag}!`);
+        await this.ls.log("Running onReady...", `Logged in as ${this.client.user?.tag}!`);
+        await this.ls.debug("Debug logs are showing!", "Debug Status");
         this.client.user?.setActivity(this.status);
         await this.scrimStateService.onReady();
     }

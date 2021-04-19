@@ -12,7 +12,6 @@ import {
 import {ReactionCollectorHelper} from "./ReactionCollectorHelpers";
 import {SingleMessageCollectorHelper} from "./SingleMessageCollectorHelper";
 
-
 export class MultiMessageCollectorHelper {
     private readonly authorId: string;
     defaultFilterFunctions: Record<CollectorType, CollectorFilterFunction> = {
@@ -32,9 +31,6 @@ export class MultiMessageCollectorHelper {
         this.initiator = initiator;
         this.finalFunction = () => Promise.resolve();
         this.failFunction = () => Promise.resolve();
-        if (initiator.author.bot) {
-            console.warn("MultiMessageCollectorHelper initialized on bot message.");
-        }
     }
 
 
@@ -48,9 +44,6 @@ export class MultiMessageCollectorHelper {
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                 // @ts-ignore
                 const output = this.defaultFilterFunctions[args?.collectorType ?? CollectorType.MESSAGE](m, u);
-                if (!output) {
-                    console.debug("Message failed filter test on MultiMessageCollectorHelper!");
-                }
                 return output;
             },
             opts

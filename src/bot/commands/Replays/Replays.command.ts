@@ -16,7 +16,7 @@ import {ILeagueService} from "../../../services/League/LeagueService";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../../services/Log/LogService";
 import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
 import {ISeriesService} from "../../../services/Series/SeriesService";
 import {IReportCardsService} from "../../../services/ReportCards/ReportCardsService";
@@ -46,13 +46,13 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService; //get scheudled time
     @lazyInject(TYPES.ORM) orm: MikroORM;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
     @lazyInject(TYPES.EloDbService) eloDbService:IEloDbService;
     @lazyInject(TYPES.EligibilityService) es:IEligibilityService;
     @lazyInject(TYPES.EloService) eloService:IEloService;
+    @lazyInject(TYPES.LogService) ls : ILogService;
 
 
     parseCommandAndValidate = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
@@ -94,9 +94,9 @@ export abstract class ReplayUploadCommand {
     //saveMatchElos =
 
     @Command("submit :league :mode") //TODO: ELO INNIT, FUCKING ELIGIBILITY
-    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.FRANCHISE_STAFF))
+    @Guard(AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
-        authTier: AuthenticationTier.FRANCHISE_STAFF,
+        authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
         documentation: {
             verboseDescription: "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in."

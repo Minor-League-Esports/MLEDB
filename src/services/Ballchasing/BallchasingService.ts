@@ -17,15 +17,19 @@ import {IPlayerAccountService} from "../Player/PlayerAccountService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {ITeamService} from "../Team/TeamService";
 import {RateLimit} from "./RateLimit";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
 import {IPlayerService} from "../Player/PlayerService";
+import {ILogService} from "../Log/LogService";
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
 
     uploadReplay(file: Buffer, filename?: string): Promise<BallchasingUploadResponse>;
 
+    downloadReplay(replayId: string): Promise<Response>;
+
     getReplayStats(replayId: string): Promise<BallchasingApiResponse>;
+
+    getReplayStatsFromResponse(response: Response): Promise<BallchasingApiResponse>;
 
     mapReplayStats(rawStats: BallchasingApiResponse, isLeagueMatch?: boolean): Promise<SeriesReplay>;
 }
@@ -42,8 +46,8 @@ const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
 export class BallchasingService implements IBallchasingService {
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.LogService) ls: ILogService;
     apiKey: string;
     lastRequest: number;
 
@@ -138,6 +142,17 @@ export class BallchasingService implements IBallchasingService {
     }
 
     @RateLimit(rateLimitDuration)
+    async downloadReplay(replayId: string): Promise<Response> {
+        const response: Response | undefined = await superagent
+            .get(`https://ballchasing.com/api/replays/${replayId}`)
+            .set("Authorization", this.apiKey);
+        if (!response) {
+            throw new Error("Response missing!");
+        }
+        return response;
+    }
+
+    @RateLimit(rateLimitDuration)
     async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
         if (depth > 3) {
             throw new Error("Replay took too long to process");
@@ -154,18 +169,26 @@ export class BallchasingService implements IBallchasingService {
             // Retry in 10 seconds
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
             await sleep(10000);
-            console.log("Retrying...");
+            await this.ls.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
             try {
                 return BallchasingApiResponseFactory(response.body);
             } catch (e) {
-                await this.dls.reportException(e, "Failed to Parse Replay File");
+                await this.ls.reportException(e, "Failed to Parse Replay File");
                 throw new Error(e);
             }
         }
     }
 
+    async getReplayStatsFromResponse(response: Response): Promise<BallchasingApiResponse> {
+        try {
+            return BallchasingApiResponseFactory(response.body);
+        } catch (e) {
+            await this.ls.reportException(e, "Failed to Parse Replay File");
+            throw new Error(e);
+        }
+    }
 
     mapReplayStats = async (rawStats: BallchasingApiResponse, isLeagueMatch = false): Promise<SeriesReplay> => {
         const seriesReplay = new SeriesReplay();

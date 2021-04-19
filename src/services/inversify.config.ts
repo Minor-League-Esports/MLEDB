@@ -1,3 +1,6 @@
+import {ConfigService, IConfigService} from "./Config/ConfigService";
+import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
+import {ContextService, IContextService} from "./Context/ContextService";
 import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
 import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
 import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
@@ -9,7 +12,7 @@ import {PlatformService, IPlatformService} from "./Platform/PlatformService";
 import {TransactionNotificationService, ITransactionNotificationService} from "./Transaction/TransactionNotificationService";
 import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
 import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
-import {DiscordLogService, IDiscordLogService} from "./DiscordLog/DiscordLogService";
+import {LogService, ILogService} from "./Log/LogService";
 import {ScrimService, IScrimService} from "./Scrim/ScrimService";
 import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
 import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
@@ -64,6 +67,7 @@ import {IEligibilityService, EligibilityService} from "./Eligibility/Eligibility
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
+import { ISchedulingChannelService, SchedulingChannelService } from "./SchedulingChannelService/SchedulingChannelService";
 
 let initialized = false;
 
@@ -72,12 +76,12 @@ export const myContainer = new Container();
 export let lazyInject = getDecorators(myContainer, true).lazyInject;
 
 export const initInversify = async (withBot = false): Promise<Container> => {
-    console.log("initInversify - START");
-
     if (initialized) return myContainer;
 
 
     // Service bindings
+    myContainer.bind<IConfigService>(TYPES.ConfigService).to(ConfigService);
+    myContainer.bind<ILeagueBrandingService>(TYPES.LeagueBrandingService).to(LeagueBrandingService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
     myContainer.bind<IDateTimeService>(TYPES.DateTimeService).to(DateTimeService);
     myContainer.bind<ITransactionUpdateService>(TYPES.TransactionUpdateService).to(TransactionUpdateService);
@@ -86,7 +90,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IPlatformService>(TYPES.PlatformService).to(PlatformService);
     myContainer.bind<IRateLimitService>(TYPES.RateLimitService).to(RateLimitService);
     myContainer.bind<IDiscordHelperService>(TYPES.DiscordHelperService).to(DiscordHelperService);
-    myContainer.bind<IDiscordLogService>(TYPES.DiscordLogService).to(DiscordLogService);
+    myContainer.bind<ILogService>(TYPES.LogService).to(LogService);
     myContainer.bind<IScrimService>(TYPES.ScrimService).to(ScrimService);
     myContainer.bind<IRosterLockService>(TYPES.RosterLockService).to(RosterLockService);
     myContainer.bind<IReplayFileService>(TYPES.ReplayFileService).to(ReplayFileService);
@@ -134,12 +138,13 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
     myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
     myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
+    myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
+    myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
-        console.log("Connecting to discord...");
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
     }
 
@@ -161,6 +166,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
-    console.log("initInversify - COMPLETE");
     return myContainer;
 };

@@ -14,11 +14,13 @@ import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { League } from "../../../models/db/Enums/League";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IPlayerService} from "../../../services/Player/PlayerService";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
-    @lazyInject(TYPES.AuthenticationService) AuthenticationService: IAuthenticationService;
+    @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
 
     @Command("help :commandName")
     @Infos({
@@ -38,8 +40,10 @@ export abstract class HelpCommand {
     )
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {
-        const permissionLevel = await this.AuthenticationService.getPermissionLevelByDiscordId(command.author.id);
-        const availableCommands: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTier(permissionLevel);
+        const permissionLevel = await this.authenticationService.getPermissionLevelByDiscordId(command.author.id);
+        const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const orgTeams = await this.playerService.getOrgTeams(player);
+        const availableCommands: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTierAndOrgTeams(permissionLevel, orgTeams);
 
         if (command.args["commandName"]) {
             this.helpVerbose(command, availableCommands);
