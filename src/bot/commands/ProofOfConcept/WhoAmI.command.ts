@@ -10,12 +10,14 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 import { ITeamService } from "../../../services/Team/TeamService";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class WhoAmICommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("mleid")
     @Guard(
@@ -37,7 +39,7 @@ export abstract class WhoAmICommand {
             await command.reply(`You are ${player.name} and your MLEID is ${player.mleid}. Your authentication level is ${await this.authService.getPermissionLevelByDiscordId(command.author.id)}`);
         } catch (e) {
             await command.reply("You do not appear to be in MLE!");
-            console.log(e);
+            this.ls.warn(e);
         }
     }
 }

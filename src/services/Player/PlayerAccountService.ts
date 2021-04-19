@@ -7,7 +7,7 @@ import { PlayerAccountInput, PlayerAccountQuery } from "../../models/db/PlayerAc
 import { Platform } from "../../models/db/Enums/Platform";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { IPsyonixService } from "../Psyonix/PsyonixService";
-import { IDiscordLogService } from "../DiscordLog/DiscordLogService";
+import { ILogService } from "../Log/LogService";
 
 export interface IPlayerAccountService {
     getPlayerAccountById(id: number, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
@@ -38,7 +38,7 @@ export class PlayerAccountService implements IPlayerAccountService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
 
     async getAllPlayerAccounts(populate = false): Promise<Array<PlayerAccount>> {
         return this.orm.em.find(PlayerAccount, {}, { populate });
@@ -83,9 +83,9 @@ export class PlayerAccountService implements IPlayerAccountService {
         // Don't do this for Epic accounts, since we need their platformId to be the Epic ID
         if (![Platform.STEAM, Platform.EPIC].includes(playerAccount.platform)) {
             const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(playerAccount.platform, [playerAccount]);
-            console.log("Response: ", psyonixApiResponse);
+            await this.ls.log(`Response: ${psyonixApiResponse}`);
             if (!psyonixApiResponse.users.length) {
-                this.dls.error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
+                this.ls.error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
                 throw new Error(`Error adding playerAccount, PsyonixService said account doesn't exist, platformId=${playerAccount.platformId}`);
             }
 

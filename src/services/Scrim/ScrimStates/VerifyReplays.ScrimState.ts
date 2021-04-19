@@ -4,7 +4,7 @@ import { TYPES } from "../../types";
 import {IReplayTeams, IScrimInternalService} from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
-import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
+import {ILogService} from "../../Log/LogService";
 import {IPlayerService} from "../../Player/PlayerService";
 import {IScrimEmbedService} from "../ScrimEmbedService";
 import {MikroORM} from "@mikro-orm/core";
@@ -12,7 +12,7 @@ import {EntityManager} from "@mikro-orm/postgresql";
 import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
 
 class VerifyReplaysScrimState {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -48,7 +48,7 @@ class VerifyReplaysScrimState {
         }
         catch (e) {
             const msg = "Failed to generate confirmation message.";
-            await this.dls.reportException(e, `${scrim.state} ${msg}`);
+            await this.ls.reportException(e, `${scrim.state} ${msg}`);
             return msg;
         }
     }
@@ -104,9 +104,9 @@ class VerifyReplaysScrimState {
                 return true;
             });
 
-            await this.dls.debug(JSON.stringify(replayTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "replayTeams (players in this scrim who were found in the replay)");
-            await this.dls.debug(JSON.stringify(expectedTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "expectedTeams (the teams I am trying to find)");
-            await this.dls.debug(JSON.stringify(missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "missingTeams (the teams that are in expectedTeams, but not replayTeams)");
+            await this.ls.debug(JSON.stringify(replayTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "replayTeams (players in this scrim who were found in the replay)");
+            await this.ls.debug(JSON.stringify(expectedTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "expectedTeams (the teams I am trying to find)");
+            await this.ls.debug(JSON.stringify(missingTeams.map(r => `BLUE: ${r.blue.map(p => p.name).join(", ")} | ORANGE: ${r.orange.map(p => p.name).join(", ")}\n`).join("\n"), null, 2), "missingTeams (the teams that are in expectedTeams, but not replayTeams)");
 
             if (missingTeams.length) {
                 return `Expected replays not found:
@@ -115,7 +115,7 @@ ${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`OR
         }
         catch (e) { 
             const msg = "Error attempting to verify teams in replays.";
-            await this.dls.reportException(e, `${scrim.state} ${msg}`);
+            await this.ls.reportException(e, `${scrim.state} ${msg}`);
             return msg;
         }
     }
@@ -140,7 +140,7 @@ ${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`OR
     private checkReplayIds = async (scrim: ScrimInternal): Promise<string | undefined> => {
         const replayGuids = scrim.seriesReplays.map(sr => sr.matchGuid);
         const em: EntityManager = this.orm.em as EntityManager;
-        console.log(replayGuids);
+        await this.ls.log(JSON.stringify(replayGuids));
         const result: string[] = await em.createQueryBuilder(SeriesReplay).select("matchGuid").where({
             matchGuid: {
                 $in: replayGuids

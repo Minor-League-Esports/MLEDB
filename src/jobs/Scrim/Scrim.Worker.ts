@@ -4,22 +4,26 @@ import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {lazyInject} from "../../services/inversify.config";
 import {IScrimStateService} from "../../services/Scrim/ScrimStateService";
 import {TYPES} from "../../services/types";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../services/Log/LogService";
 import {MikroORM} from "@mikro-orm/core";
 import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
 import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
 import {IDiscordHelperService} from "../../services/DiscordHelper/DiscordHelperService";
 import {Client} from "@typeit/discord";
+import {IScrimManagerService} from "../../services/Scrim/ScrimManagerService";
+import {IContextService} from "../../services/Context/ContextService";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 
     constructor() {
         super();
@@ -30,16 +34,21 @@ class ScrimWorker extends BaseWorker {
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
         if(!(await this.orm.isConnected())) {
-            await this.dls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
+            await this.ls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
             await this.orm.connect();
         }
+
+        scrim.jobId = job.id;
+        await this.sis.setState(scrim, job.name as ScrimState);
+        await this.sis.setLogTitle(scrim, await this.logTitle(job));
+
+        await this.sms.saveScrimToRedis(scrim);
 
         const jobHandler = await this.sss.getJobHandler(scrim);
         if (!jobHandler) {
             throw new Error(`${job.name} Scrim state not found`);
         }
-
-        await this.sis.setLogTitle(scrim, await this.logTitle(job));
+        await this.cs.set("scrim-state", scrim.state);
         return await jobHandler.bind(this.sss)(scrim);
     }
 
@@ -65,7 +74,7 @@ class ScrimWorker extends BaseWorker {
             if ((job.opts.backoff as BackoffOptions)?.delay) {
                 retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
             }
-            await this.dls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
+            await this.ls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
 
             // If we're pulling replays, 
             // and we've already failed a couple times,
@@ -84,7 +93,7 @@ class ScrimWorker extends BaseWorker {
                     }
                 }
                 catch (e) {
-                    await this.dls.reportException(e, "Error while trying to DM submitter about replay failure.");
+                    await this.ls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }
         }

@@ -18,14 +18,20 @@ import {IPlayerService} from "../../../services/Player/PlayerService";
 import {EmbedFieldData} from "discord.js";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
+import {IFranchiseStaffService} from "../../../services/FranchiseStaff/FranchiseStaffService";
+import {ISalaryCapService} from "../../../services/SalaryCap/SalaryCapService";
+import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class TeamInfoCommand {
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
-    @lazyInject(TYPES.EligibilityService) es : IEligibilityService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
+    @lazyInject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
+    @lazyInject(TYPES.SalaryCapService) scs: ISalaryCapService;
 
     @Command("teaminfo :team_name")
     @Guard(
@@ -52,7 +58,7 @@ export abstract class TeamInfoCommand {
         let team: Team;
         try {
             const team_name = await this.brandingService.toProperCase(command.args.team_name);
-            team = await this.teamService.getTeamByName(team_name);
+            team = await this.teamService.getTeamByName(team_name, ["franchiseManager", "generalManager", "prSupport"]);
         } catch(e) {
             await command.reply(await this.des.getGenericEmbed("Please provide a valid team name!", ""));
             return;
@@ -77,13 +83,51 @@ export abstract class TeamInfoCommand {
 
         const embed = await this.des.getTeamEmbed(team.name, {title: `${team.name} Roster`});
 
-        (Object.entries(roster) as [League,string[]][]).sort(
-            ([league1]:[League,string[]],[league2]:[League,string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
-        ).forEach(([league, players]) => {
-            if(players.length){
-                embed.addField(league , players.join("\n"));
+        if (team.franchiseManager) {
+            embed.addField("Franchise Manager", team.franchiseManager.name, true);
+        }
+
+        if (team.generalManager) {
+            embed.addField("General Manager", team.generalManager.name);
+        }
+
+        const agms = await this.fss.getAssitantGeneralManagers(team);
+        if (agms.length) {
+            embed.addField("Assistant General Manager", agms.map(e => e.name).sort().join("\n"));
+        }
+
+        const captains = await this.fss.getCaptains(team);
+        if (captains.length) {
+            embed.addField("Captains", captains.map(e => e.name).sort().join("\n"));
+        }
+
+        if (team.prSupport) {
+            embed.addField("PR Support", team.prSupport.name);
+        }
+
+        const leagueToPlayers = (Object.entries(roster) as [League, string[]][]).sort(
+            ([league1]: [League, string[]], [league2]: [League, string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
+        );
+        for (const [league, players] of leagueToPlayers) {
+            if (players.length) {
+                let capHit = 0;
+                let cap = 0;
+                try {
+                    capHit = await this.scs.getCapHit(team, league);
+                }
+                catch (e) {
+                    await this.ls.reportException(e, "Error while trying to get salary cap hit");
+                }
+                try {
+                    cap = await this.scs.getSalaryCapByLeague(league);
+                }
+                catch (e) {
+                    await this.ls.reportException(e, "Error while trying to get salary cap");
+                }
+                const title = `\`[${capHit.toFixed(1)} / ${cap.toFixed(1)}]\` ${league}`;
+                embed.addField(title, players.join("\n"));
             }
-        });
+        }
 
         await command.reply(embed);
 

@@ -29,7 +29,6 @@ export class PlayerToOrgResolver {
     @Mutation(() => PlayerToOrg)
     async createPlayerToOrg(@Arg("data") data: PlayerToOrgInput): Promise<PlayerToOrg> {
         const playerToOrg = new PlayerToOrg(data);
-        console.log(playerToOrg);
         await this.orm.em.persistAndFlush([playerToOrg]);
         return playerToOrg;
     }

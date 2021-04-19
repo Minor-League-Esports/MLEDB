@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 import {TeamToCaptainInput} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
-import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {League} from "../../models/db/Enums/League";
 
 
@@ -15,7 +15,7 @@ export interface ITeamToCaptainService {
 
     getTeamToCaptains(query: FilterQuery<TeamToCaptain>, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>
 
-    createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain>;
+    createTeamToCaptain(data: EntityData<TeamToCaptain>): Promise<TeamToCaptain>;
 
     updateTeamToCaptain(data: TeamToCaptainInput, id: number): Promise<TeamToCaptain>;
 
@@ -42,8 +42,8 @@ export class TeamToCaptainService implements ITeamToCaptainService {
         return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 
-    async createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain> {
-        const teamToCaptain = new TeamToCaptain(data);
+    async createTeamToCaptain(data: EntityData<TeamToCaptain>): Promise<TeamToCaptain> {
+        const teamToCaptain = this.orm.em.create(TeamToCaptain, data);
         await this.orm.em.persistAndFlush([teamToCaptain]);
         return teamToCaptain;
     }
@@ -51,7 +51,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     async deleteTeamToCaptain(id: number): Promise<TeamToCaptain | null> {
         const ttc = await this.getTeamToCaptainById(id);
         if (ttc) {
-            await this.orm.em.remove(ttc);
+            await this.orm.em.removeAndFlush(ttc); 
         }
         return ttc;
     }

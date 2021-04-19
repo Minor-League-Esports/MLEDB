@@ -31,14 +31,18 @@ export class ScrimInternal {
             player.id === player.team.standardAssistantGeneralManager?.id;
     }
 
+    id: number;
+    jobId?: string;
+    createdTime: Date;
+    logTitle: string;
+
     isDirty = false;
     state: ScrimState;
     lastState: ScrimState;
+    cancelReason: string;
+
     filledAt: Date;
     filledAtTimeOut = 1000 * 60 * 60 * 2;
-    cancelReason: string;
-    createdTime: Date;
-    logTitle: string;
 
     league: League = League.UNKNOWN;
     authorDiscordId: Snowflake;

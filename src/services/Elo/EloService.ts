@@ -9,9 +9,11 @@ import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
+import {Role} from "../../models/db/Enums/Role";
+import {PlayerInput} from "../../models/db/Player/Player.inputs";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -51,7 +53,7 @@ type TeamAggregate<T> = {
 @injectable()
 export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
@@ -60,29 +62,50 @@ export class EloService implements IEloService {
         [Mode.DOUBLES]: 2,
         [Mode.STANDARD]: 3
     };
-    kFactors = {
-        [League.PREMIER]: 19,
-        [League.MASTER]: 14.5,
-        [League.CHAMPION]: 13.5,
-        [League.ACADEMY]: 22,
-        [League.FOUNDATION]: 24.5,
+    scrimKFactors = {
+        [League.PREMIER]: 12,
+        // [League.PREMIER]: 19,
+        // [League.PREMIER]: 14,
+        [League.MASTER]: 12,
+        // [League.MASTER]: 14.5,
+        // [League.MASTER]: 14,
+        [League.CHAMPION]: 12,
+        // [League.CHAMPION]: 13.5,
+        // [League.CHAMPION]: 14,
+        [League.ACADEMY]: 12,
+        // [League.ACADEMY]: 22,
+        // [League.ACADEMY]:14,
+        [League.FOUNDATION]: 12
+        // [League.FOUNDATION]: 24.5,
+        // [League.FOUNDATION]: 14,
+    };
+    leagueKFactors = {
+        [League.PREMIER]: 6,
+        [League.MASTER]: 6,
+        [League.CHAMPION]: 6,
+        [League.ACADEMY]: 6,
+        [League.FOUNDATION]: 6
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
             [1700, 10.5],
-            [1600, 10],
-            [1550, 9.5],
-            [1500, 9],
-            [1450, 8.5],
+            [1650, 10],
+            [1600, 9.5],
+            [1550, 9],
+            [1475, 8.5],
             [1400, 8],
-            [1350, 7.5],
-            [0, 7],
+            [1325, 7.5],
+            [1275, 7],
+            [1150, 6.5],
+            [1000, 6.0],
+            [800, 5.5],
+            [0, 5],
         ])],
         [League.ACADEMY, new Map([
             [1700, 13],
-            [1650, 12.5],
+            [1625, 12.5],
             [1550, 12],
-            [1450, 11.5],
+            [1475, 11.5],
             [1400, 11],
             [0, 10.5],
         ])],
@@ -101,14 +124,18 @@ export class EloService implements IEloService {
             [0, 15],
         ])],
         [League.PREMIER, new Map([
+            [2400, 23],
+            [2300, 22.5],
+            [2200, 22],
+            [2100, 21.5],
             [2000, 21],
             [1900, 20.5],
             [1800, 20],
             [1700, 19.5],
-            [1650, 19],
-            [1600, 18.5],
-            [1500, 18],
-            [1400, 17.5],
+            [1600, 19],
+            [1525, 18.5],
+            [1450, 18],
+            [1375, 17.5],
             [0, 17],
         ])],
         [League.UNKNOWN, new Map([[0, 0]])]
@@ -125,15 +152,15 @@ export class EloService implements IEloService {
     }
 
     async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
-        const replay = await this.srs.getSeriesReplayById(replayId, true);
-        const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
+        const replay = await this.srs.getSeriesReplayById(replayId, ["playerCoreStats", "teamStats", "series.scrim", "series.fixture"]);
+        const participants = replay.playerCoreStats.getItems(false).map(pcs => pcs.player);
         const prevEloDatas = await this.getPreviousEloDatas(participants);
-        const coreStats = replay.playerCoreStats.getItems();
-        const teamStats = replay.teamStats.getItems();
+        const coreStats = replay.playerCoreStats.getItems(false);
+        const teamStats = replay.teamStats.getItems(false);
 
 
         if (replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
-        const kFactor = this.kFactors[replay.series.league];
+        const kFactor = this.getKFactors(replay.series.league, replay.series.fixture !== undefined);
 
         const eloSumByTeam = this.getEloSumByTeam(coreStats, prevEloDatas);
         const goalDiffByTeam = this.getGoalDiffByTeam(teamStats);
@@ -159,7 +186,6 @@ export class EloService implements IEloService {
             const winMod = (coreStat.color === winner ? 1.0 : -1.0);
             // If the team has 0 MVPR, we should default to 1 / numPlayers to avoid dividing by 0
             const mvprP = mvprSumByTeam[coreStat.color] ? (coreStat.mvpr / mvprSumByTeam[coreStat.color]) : 1 / playersPerTeam;
-
             const newElo = (
                 (r.elo) +
                 (fGd * kFactor * playersPerTeam) *
@@ -181,14 +207,14 @@ export class EloService implements IEloService {
     async getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>> {
         const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
             const c = await _c;
-            c.set(v.id, await this.eloDbService.getPlayerElo(v.id));
+            c.set(v.id, await this.eloDbService.getPlayerElo(v.id, false));
             return c;
         }, Promise.resolve(new Map<number, EloData>()));
         return prevEloDatas;
     }
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number> {
-        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: any, v: PlayerStatsCore) => {
+        const eloSumByTeam: TeamAggregate<number> = coreStats.reduce<any>((r: TeamAggregate<number>, v: PlayerStatsCore) => {
             const prevElo = prevEloDatas.get(v.player.id);
             if (!prevElo) throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
             r[v.color] += prevElo.elo;
@@ -246,12 +272,31 @@ export class EloService implements IEloService {
         }
         throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
     }
+
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
         const newElo = up ? 1399 : 1600;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
-        await this.playerService.updatePlayer({league: to, salary: newSalary}, playerId);
+        const playerInput: PlayerInput = {
+            league: to,
+            salary: newSalary,
+            role: Role.NONE
+        };
+        if (!up) {
+            playerInput.team = "Waivers";
+        }
 
+        await this.playerService.updatePlayer(playerInput, playerId);
         return await this.initializePlayer(playerId, newElo);
     }
 
+    getKFactors(league: League, isLeagueMatch: boolean): number {
+        if (isLeagueMatch && league !== League.UNKNOWN) {
+            return (this.leagueKFactors[league] as number);
+        } else if (this.scrimKFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
+            return (this.scrimKFactors[league] as number);
+        } else {
+            throw new Error(`Invalid league "${league}" given. K Factor not available`);
+        }
+        
+    }
 }

@@ -1,15 +1,15 @@
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../inversify.config";
-import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
+import {ILogService} from "../../Log/LogService";
 import {Client} from "@typeit/discord";
 import {TYPES} from "../../types";
 
 class CollectReplaysScrimState {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     
     collectReplays = async (scrim: ScrimInternal): Promise<void> => {
-        await this.dls.debug(`${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag ?? "User not found"}`, scrim.state);
+        await this.ls.debug(`${(await this.discordClient.users.fetch(scrim.hostDiscordId)).tag ?? "User not found"}`, scrim.state);
     };
 }
 

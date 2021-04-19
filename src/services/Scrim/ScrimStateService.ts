@@ -4,7 +4,7 @@ import {ScrimState} from "../../models/internal/Scrim/ScrimState";
 import {TYPES} from "../types";
 import {IScrimManagerService} from "./ScrimManagerService";
 import {IScrimInternalService} from "./ScrimInternalService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {ScheduledQueue} from "../../jobs/helpers";
 import {JobsOptions} from "bullmq";
 import {Client} from "@typeit/discord";
@@ -43,7 +43,7 @@ export interface IScrimStateService {
 
 @injectable()
 export class ScrimStateService implements IScrimStateService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
@@ -113,7 +113,7 @@ export class ScrimStateService implements IScrimStateService {
             try {
                 await this.start(scrim);
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
+                await this.ls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
                 await this.sms.purgeScrim(scrim);
             }
         }
@@ -153,11 +153,8 @@ export class ScrimStateService implements IScrimStateService {
     }
 
     queueJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
-        await this.sis.setState(scrim, state);
-        await this.sms.saveScrimToRedis(scrim);
-
         await this.scrimQueuePromise;
-        this.scrimQueue.queue.add(scrim.state, JSON.stringify(scrim), await this.getJobOpts(scrim.state));
+        await this.scrimQueue.queue.add(state, JSON.stringify(scrim), await this.getJobOpts(scrim.state));
     }
 
     getJobOpts = async (state: ScrimState): Promise<JobsOptions | undefined> => {

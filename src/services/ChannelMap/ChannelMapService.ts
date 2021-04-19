@@ -5,7 +5,6 @@ import {ChannelMap} from "../../models/db/ChannelMap/ChannelMap.type";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {Redis} from "ioredis";
 
-
 export interface IChannelMapService {
     getChannelIdByType(type: ChannelType): Promise<string>;
 
@@ -32,7 +31,6 @@ export class ChannelMapService implements IChannelMapService {
             default: {
                 const cachedValue = await this.redis.get(`channel-type-cache-${type}`);
                 if (cachedValue) {
-                    console.log("Using cached channel type...");
                     return cachedValue;
                 } else {
                     const dbValue = (await this.orm.em.findOneOrFail(ChannelMap, {channelType: type})).channelId;

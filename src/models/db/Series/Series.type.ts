@@ -67,4 +67,8 @@ export class Series extends BaseEntity{
     @OneToMany(() => SeriesReplay, sr => sr.series)
     @Field(() => [SeriesReplay])
     replays = new Collection<SeriesReplay>(this);
+
+    @Property({nullable: true})
+    @Field(() => String, {nullable: true})
+    stream_event_message_id?: string;
 }

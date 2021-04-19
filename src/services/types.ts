@@ -1,5 +1,7 @@
 export const TYPES = {
     // Services
+    ConfigService: Symbol.for("ConfigService"),
+    LeagueBrandingService: Symbol.for("LeagueBrandingService"),
     EloWorkerService: Symbol.for("EloWorkerService"),
     DateTimeService: Symbol.for("DateTimeService"),
     TransactionUpdateService: Symbol.for("TransactionUpdateService"),
@@ -8,7 +10,7 @@ export const TYPES = {
     PlatformService: Symbol.for("PlatformService"),
     RateLimitService: Symbol.for("RateLimitService"),
     DiscordHelperService: Symbol.for("DiscordHelperService"),
-    DiscordLogService: Symbol.for("DiscordLogService"),
+    LogService: Symbol.for("LogService"),
     ScrimService: Symbol.for("ScrimService"),
     RosterLockService: Symbol.for("RosterLockService"),
     ReplayFileService: Symbol.for("ReplayFileService"),
@@ -57,6 +59,9 @@ export const TYPES = {
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
     WhiteHatService: Symbol.for("WhiteHatService"),
+    StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
+    SchedulingChannelService: Symbol.for("SchedulingChannelService"),
+    ContextService: Symbol.for("ContextService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

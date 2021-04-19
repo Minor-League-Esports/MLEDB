@@ -3,14 +3,14 @@ import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
 import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {IBallchasingService} from "../../Ballchasing/BallchasingService";
-import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
+import {ILogService} from "../../Log/LogService";
 import {lazyInject} from "../../inversify.config";
 import {TYPES} from "../../types";
 import {IScrimInternalService} from "../ScrimInternalService";
 import {IScrimStateService} from "../ScrimStateService";
 
 class ParseReplaysScrimState {
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -29,7 +29,7 @@ class ParseReplaysScrimState {
                 seriesReplays.push(await this.ballchasingService.mapReplayStats(apiResponse));
             }
         } catch (e) {
-            await this.dls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to map replays.`);
+            await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to map replays.`);
             await this.sis.setResetReplaysReason(scrim, "There was an error while trying to parse replays. Usually this means somebody played on an unreported account.");
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;

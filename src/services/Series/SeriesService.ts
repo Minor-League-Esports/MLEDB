@@ -28,7 +28,6 @@ export class SeriesService implements ISeriesService {
     }
 
     async getSeriesById(id: number, populate: Populate<Series> = false): Promise<Series> {
-        console.log(id, populate);
         return this.orm.em.findOneOrFail(Series, {id}, {populate});
     }
 

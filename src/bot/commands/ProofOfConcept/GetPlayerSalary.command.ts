@@ -34,10 +34,10 @@ export class GetPlayerSalary {
     @Guard(
         RequestContextGuard,
         RateLimitGuard("playerSalary", 10),
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "Get the salary of a player in MLE",
         args: {
             mleid: "The MLEID of the player to check"
