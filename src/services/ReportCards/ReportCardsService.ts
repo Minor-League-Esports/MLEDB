@@ -13,7 +13,7 @@ import {Mode} from "../../models/db/Enums/Mode";
 import {Series} from "../../models/db/Series/Series.type";
 import {Team} from "../../models/db/Team/Team.type";
 import {ITeamService} from "../Team/TeamService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 
 export interface IReportCardsService {
     getReportCard(seriesId: number): Promise<MessageEmbed>;
@@ -59,7 +59,7 @@ export class ReportCardsService implements IReportCardsService {
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
     @inject(TYPES.DiscordEmbedService) discordEmbedService: IDiscordEmbedService;
     @inject(TYPES.TeamService) ts: ITeamService
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
 
     private getScrimGameResults(replays: SeriesReplay[]): EmbedFieldData {
         const teamsByGame = replays.reduce<string>(
@@ -210,7 +210,7 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         let resultsObj: SeriesResults;
 
         if(!team1 || !team2){
-            await this.dls.error(`Series ID: ${replays[0].series.id} has an undefined team`, "UNDEFINED TEAM IN LEAGUE MATCH");
+            await this.ls.error(`Series ID: ${replays[0].series.id} has an undefined team`, "UNDEFINED TEAM IN LEAGUE MATCH");
             throw new Error("Undefined Team in League Match");
         }
 
