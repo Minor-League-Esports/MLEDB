@@ -21,10 +21,10 @@ export function MLECommand(errorMsg = "Sorry, we've encountered an error"): Call
             try {
                 let guild, channel;
                 if (message.channel instanceof TextChannel) {
-                    guild = message.channel.guild;
-                    channel = message.channel;
-                    serviceWrap.cs.set("discord:CommandGuild", guild);
-                    serviceWrap.cs.set("discord:CommandChannel", channel);
+                    guild = message.channel.guild.name;
+                    channel = message.channel.name;
+                    serviceWrap.cs.set("discord:CommandGuild", message.channel.guild);
+                    serviceWrap.cs.set("discord:CommandChannel", message.channel);
                 } else {
                     guild = "DMs";
                     channel = "DMs";
