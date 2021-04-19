@@ -94,7 +94,7 @@ export abstract class ReplayUploadCommand {
     //saveMatchElos =
 
     @Command("submit :league :mode") //TODO: ELO INNIT, FUCKING ELIGIBILITY
-    @Guard(AuthenticationGuard(AuthenticationTier.CAPTAIN))
+    @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
         authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
@@ -127,7 +127,7 @@ export abstract class ReplayUploadCommand {
         const series = fixtureChannel.series.getItems().find(s => s.league === league && s.mode === mode);
 
         if(!series){
-            await this.dls.error("Series does not exist on fixture","Issue with getting series on fixture");
+            await this.ls.error("Series does not exist on fixture","Issue with getting series on fixture");
             return;
         }
 
@@ -228,7 +228,7 @@ export abstract class ReplayUploadCommand {
                     return;
                 }
             } catch (e) {
-                await this.dls.error(`${e}`, "Error while attempting to submit replays.");
+                await this.ls.error(`${e}`, "Error while attempting to submit replays.");
                 const embed = await this.des.getGenericEmbed("There was an issue with replay submission saving. Please notify a developer.");
                 await botMessage.edit(embed);
                 return;
@@ -252,7 +252,7 @@ export abstract class ReplayUploadCommand {
             const seriesReportCard = await this.reportCardsService.getReportCard(Number(command.args["seriesId"]));
             await command.channel.send(seriesReportCard);
         } catch (e) {
-            await this.dls.reportException(e, "Error retriving report card by command.");
+            await this.ls.reportException(e, "Error retriving report card by command.");
             await command.reply(`Series by id ${command.args["seriesId"]} not found.`);
         }
     }
