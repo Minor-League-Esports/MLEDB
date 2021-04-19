@@ -17,8 +17,7 @@ import {IEligibilityService} from "../../../services/Eligibility/EligibilityServ
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { IWhiteHatService } from "../../../services/WhiteHat/WhiteHatService";
-import { Unicode } from "../../../models/db/Enums/Unicode";
-import { Enum } from "@mikro-orm/core";
+import { WhiteHatEmoji } from "../../../models/internal/Emojis";
 
 @injectable()
 export abstract class PlayerInfoCommand {
@@ -107,7 +106,7 @@ export abstract class PlayerInfoCommand {
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
-            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? Unicode.STAR : ''}`)
+            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ''}`)
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
