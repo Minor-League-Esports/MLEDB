@@ -163,6 +163,7 @@ export class BrandingService implements IBrandingService {
         "Nice roster, bro",
         "Riz drinks beanless coffee",
         "You're gonna have to give me a sec...",
+        "Frij just got COCONUT MALLED! Share this with all your Frij to totally COCONUT MALL them.",
         "One shark.",
         "Two shark.",
         "Red shark.",
