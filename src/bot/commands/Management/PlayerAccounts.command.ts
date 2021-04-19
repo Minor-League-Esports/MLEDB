@@ -456,7 +456,6 @@ Please be sure you are the sole owner of this account before adding it. If you a
                         await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
-                        console.log(e);
                         await this.ls.reportException(e, "Error while adding account");
                         embed.setDescription("I'm sorry, that account appears to be registered to another player.")
                             .spliceFields(0, embed.fields.length);
