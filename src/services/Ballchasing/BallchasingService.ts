@@ -345,8 +345,6 @@ export class BallchasingService implements IBallchasingService {
         }
 
 
-        //TODO: take a look here as to what is happening. Everything else before besides Player worked well. What this does is as follows in the comments
-
 
         if (!isLeagueMatch) { // this is a scrim
             seriesReplay.winningTeam = await this.teamService.getTeamByName("FA");
