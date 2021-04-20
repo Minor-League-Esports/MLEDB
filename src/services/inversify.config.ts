@@ -154,14 +154,32 @@ export const initInversify = async (withBot = false): Promise<Container> => {
 
     // Customize Chrono to assume Eastern Time
     const chronoEastern = chrono.casual.clone();
+
+    // Get our timezone offset by checking if we are in Daylight Savings Time or not
+    var currentDate = new Date();
+    var currentYear = currentDate.getFullYear();
+
+    // DST Start
+    var firstOfMarch = new Date(currentYear, 2, 1);
+    var daysUntilFirstSundayInMarch = (7 - firstOfMarch.getDay()) % 7;
+    var secondSundayInMarch = firstOfMarch.getDate() + daysUntilFirstSundayInMarch + 7;
+    // In UTC, DST in America begins on the second Sunday in March at 07:00am
+    var dstStartDate = new Date(currentYear, 2, secondSundayInMarch, 7);
+
+    // DST End
+    var firstOfNovember = new Date(currentYear, 10, 1);
+    var daysUntilFirstSundayInNov = (7 - firstOfNovember.getDay()) % 7;
+    var firstSundayInNovember = firstOfNovember.getDate() + daysUntilFirstSundayInNov;
+    // In UTC, DST in America ends on the first Sunday in November at 06:00am
+    var dstEndDate = new Date(currentYear, 10, firstSundayInNovember, 6);
+
+    const currentTimezoneOffset = currentDate > dstStartDate && currentDate < dstEndDate ? -240 : -300;
+
     chronoEastern.refiners.push({
         refine: (context, results) => {
             results.forEach(r => {
-                // TODO find a fix for this. -300=EST, -240=EDT. We need to programmatically detect whether we are in DST or not, and set our assumed timezone accordingly
-                // r.start.imply("timezoneOffset", -300);
-                // r.end && r.end.imply("timezoneOffset", -300);
-                r.start.imply("timezoneOffset", -240);
-                r.end && r.end.imply("timezoneOffset", -240);
+                r.start.assign("timezoneOffset", currentTimezoneOffset);
+                r.end && r.end.assign("timezoneOffset", currentTimezoneOffset);
             });
             return results;
         }
