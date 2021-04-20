@@ -238,6 +238,7 @@ export class WaiverService implements IWaiverService {
         // for each league
         for (const league of leagues) {
             await this.ls.log(`WAIVERS: ${league}`);
+            const processedClaims: Array<IClaim> = [];
             let leagueClaims = allClaims.filter(e => e.league === league);
             const leaguePlayers = await this.ps.getPlayers({league: league, team: {name: "Waivers"}}, ["team"]);
 
@@ -253,8 +254,8 @@ export class WaiverService implements IWaiverService {
                     await this.deleteClaim(claim);
                 }
 
-                // filter out claimed player claims
-                leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(p => p.id === c.playerId));
+                // filter out claimed player claims and already processed claims
+                leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(e => e.id === c.playerId) && !processedClaims.find(e => e.id === c.id));
 
                 // sort teams
                 (await this.seasonService.getWeek(date)) - 52 >= 3
@@ -285,6 +286,7 @@ export class WaiverService implements IWaiverService {
                 }
 
                 // delete the claim from redis because we're processing it literally right now
+                processedClaims.push(claim);
                 await this.deleteClaim(claim);
 
                 // player has not been modified yet,
