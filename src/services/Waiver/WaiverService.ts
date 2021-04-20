@@ -258,7 +258,7 @@ export class WaiverService implements IWaiverService {
                 leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(e => e.id === c.playerId) && !processedClaims.find(e => e.id === c.id));
 
                 // sort teams
-                (await this.seasonService.getWeek(date)) - 52 >= 3
+                await this.seasonService.getWeek(date) >= 3
                     ? teamsWithClaims.sort(this.sortWaiverTeamsByStandings)
                     : teamsWithClaims.sort(this.sortWaiverTeamsByDraftOrder);
 

@@ -228,8 +228,7 @@ export abstract class WaiversCommands {
         }
 
         const leagueTeams = await this.ws.getWaiverTeams(league);
-        console.log(await this.seasonService.getWeek(new Date()), (await this.seasonService.getWeek(new Date())) >= 3);
-        (await this.seasonService.getWeek(new Date())) - 52 >= 3
+        await this.seasonService.getWeek(new Date()) >= 3
             ? leagueTeams.sort(this.ws.sortWaiverTeamsByStandings)
             : leagueTeams.sort(this.ws.sortWaiverTeamsByDraftOrder);
         
