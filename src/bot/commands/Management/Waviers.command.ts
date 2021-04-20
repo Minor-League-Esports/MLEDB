@@ -336,9 +336,9 @@ then use \`${BotPrefixes.EMILIO}claim [priority] [mention]\` to resubmit.`,
     )
     @Infos({
         authTier: AuthenticationTier.FRANCHISE_STAFF,
-        description: "Get a list of all players currently on Waivers, by League.",
+        description: "Submit a claim for a player on Waivers.",
         documentation: {
-            verboseDescription: "Get a list of all players currently on Waivers, by League.",
+            verboseDescription: "Submit a claim for a player on Waivers. Signing the player must be a legal transaction to work.",
             args: {
                 priority: "The order in which your claims are processed during Waivers processing. Higher = earlier.",
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
