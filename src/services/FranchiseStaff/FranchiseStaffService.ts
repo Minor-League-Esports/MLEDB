@@ -94,14 +94,17 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             FranchiseStaff.GENERAL_MANAGER,
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             FranchiseStaff.CAPTAIN,
-            FranchiseStaff.PR_SUPPORT
+            FranchiseStaff.PR_SUPPORT,
+            FranchiseStaff.NONE
         ],
         [FranchiseStaff.GENERAL_MANAGER]: [
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
-            FranchiseStaff.CAPTAIN
+            FranchiseStaff.CAPTAIN,
+            FranchiseStaff.NONE
         ],
         [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [
-            FranchiseStaff.CAPTAIN
+            FranchiseStaff.CAPTAIN,
+            FranchiseStaff.NONE
         ],
         [FranchiseStaff.CAPTAIN]: [],
         [FranchiseStaff.PR_SUPPORT]: [],

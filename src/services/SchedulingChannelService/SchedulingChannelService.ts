@@ -11,6 +11,7 @@ import { IBrandingService } from "../Branding/BrandingService";
 import { IDiscordEmbedService } from "../DiscordEmbedService/DiscordEmbedService";
 import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { TYPES } from "../types";
+import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 
 export interface ISchedulingChannelService {
     sendInitialPinnedEmbed(fixture: Fixture): Promise<void>;
@@ -55,7 +56,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         const fixtureChannel = await this.getFixtureChannel(fixture);
 
         const pins = await fixtureChannel.messages.fetchPinned();
-        const msg = pins.first();
+        const msg = pins.last();
         if (!msg) throw new Error(`Could not find pinned message in scheduling channel for fixture with id=${fixture.id}`);
 
         return msg.id;
@@ -87,8 +88,9 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField(
             "Important Notes", 
             `- *Both teams are required to save and submit replays for __all series__!*
-             - Submit replays for this series using the \`???????????????????\` command in this channel.
-             - If a series is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).`
+             - Submit replays for this series using the \`${BotPrefixes.EMILIA}submit [league] [mode]\` command in this channel.
+             - If a series is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).
+             - Have Fun!`
         );
 
         return embed;
