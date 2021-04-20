@@ -137,7 +137,7 @@ export class WaiverService implements IWaiverService {
         console.log(lastMonday);
 
         if (!isWithinInterval(date, {
-            start: add(lastMonday, {days: 0}), // this Tuesday
+            start: add(lastMonday, {days: 1}), // this Tuesday
             end: add(lastMonday, {days: 3}) // this Thursday
         })) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
