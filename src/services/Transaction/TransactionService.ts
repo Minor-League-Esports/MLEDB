@@ -16,7 +16,6 @@ import {ILeagueService} from "../League/LeagueService";
 import {League} from "../../models/db/Enums/League";
 
 export type ReleaseDestination = "FA" | "RFA" | "Waivers" | false;
-export type Transaction = "APPOINT" | "CLAIM" | "LO" | "OFFER" | "SIGN";
 
 export interface ITransactionService {
     getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined>;
@@ -87,6 +86,11 @@ export interface ITransactionService {
      * Perform verifications for dismissing a player from a staff position, and return any errors.
      */
     verifyDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for claiming a player from Waivers, and return any errors.
+     */
+    verifyClaimPlayer(claimee: Player, team: Team): Promise<Array<string>>;
 }
 
 @injectable()
@@ -351,6 +355,17 @@ export class TransactionService implements ITransactionService {
         promises.push(this.verifications.isSameTeam(author, dismissee));
         promises.push(this.verifications.isNotRosterLock());
         promises.push(this.verifications.isAllowedToDismissPosition(author, dismissee, team));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
+    async verifyClaimPlayer(claimee: Player, team: Team): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isEligible(claimee));
+        promises.push(this.verifications.isOnWaivers(claimee));
+        promises.push(this.verifications.isUnderSalary(team, claimee));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isUnderRosterSize(team, claimee));
         const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
         return errors;
     }
