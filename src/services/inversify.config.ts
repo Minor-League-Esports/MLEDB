@@ -150,18 +150,38 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
-    }
+    }    
 
     // Customize Chrono to assume Eastern Time
     const chronoEastern = chrono.casual.clone();
+
+    // Calculate our timezone offset depending on if DST is active or not
+    // If you see this, consider signing a petition to eliminate daylight savings time KEKW
+    // https://www.change.org/search?q=daylight%20savings
+    var currentDate = new Date();
+    var currentYear = currentDate.getFullYear();
+    
+    // DST Start
+    var firstOfMarch = new Date(currentYear, 2, 1);
+    var daysUntilFirstSundayInMarch = (7 - firstOfMarch.getDay()) % 7;
+    var secondSundayInMarch = firstOfMarch.getDate() + daysUntilFirstSundayInMarch + 7;
+    var dstStartDate = new Date(currentYear, 2, secondSundayInMarch);
+    
+    // DST End
+    var firstOfNovember = new Date(currentYear, 10, 1);
+    var daysUntilFirstSundayInNov = (7 - firstOfNovember.getDay()) % 7;
+    var firstSundayInNovember = firstOfNovember.getDate() + daysUntilFirstSundayInNov;
+    var dstEndDate = new Date(currentYear, 10, firstSundayInNovember);
+
+    const now = new Date();
+    const currentTimezoneOffset = now > dstStartDate && now < dstEndDate ? -240 : -300;
+    console.log(`currentTimezoneOffset: ${currentTimezoneOffset}`);
+
     chronoEastern.refiners.push({
         refine: (context, results) => {
             results.forEach(r => {
-                // TODO find a fix for this. -300=EST, -240=EDT. We need to programmatically detect whether we are in DST or not, and set our assumed timezone accordingly
-                // r.start.imply("timezoneOffset", -300);
-                // r.end && r.end.imply("timezoneOffset", -300);
-                r.start.imply("timezoneOffset", -240);
-                r.end && r.end.imply("timezoneOffset", -240);
+                r.start.assign("timezoneOffset", currentTimezoneOffset);
+                if (r.end) r.end.assign("timezoneOffset", currentTimezoneOffset);
             });
             return results;
         }
