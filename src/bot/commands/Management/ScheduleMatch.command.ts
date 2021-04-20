@@ -674,11 +674,11 @@ export abstract class ScheduleMatchCommand {
         const {league, mode} = command.args;
 
         if (!league) {
-            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
+            await command.reply("League is missing, please use format `!scheduleReject [league] [mode]`");
             return undefined;
         }
         if (!mode) {
-            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
+            await command.reply("Mode is missing, please use format `!scheduleReject [league] [mode]`");
             return undefined;
         }
 
