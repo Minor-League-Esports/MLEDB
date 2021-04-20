@@ -142,9 +142,11 @@ export abstract class PlayerInfoCommand {
     async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
         const commaArgs = await this.discordHelperService.getCommaArgs(command);
-        const datetime = this.chrono.parseDate(commaArgs.shift() ?? new Date().toString(), new Date());
+        const rawDate = new Date();
+        const dateArg = commaArgs.shift() ?? rawDate.toString();
+        const date = this.chrono.parseDate(dateArg, rawDate) ?? rawDate;
         await command.reply(await this.des.getGenericEmbed(
-            `You have ${await this.es.getScrimPoints(player, datetime)} Scrim Points as of ${datetime.toLocaleString()} UTC.`,
+            `You have ${await this.es.getScrimPoints(player, date)} Scrim Points as of ${date.toLocaleString()} UTC.`,
             undefined,
             player.league
         ));
