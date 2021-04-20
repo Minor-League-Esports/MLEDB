@@ -171,6 +171,8 @@ export class WaiverService implements IWaiverService {
         }
     }
 
+    // TODO: Need to verify that this is working properly because I don't think it is
+    // For now, we're just asking franchises to respect that it doesn't work correctly
     private async teamHasLeague(team: Team, league: League): Promise<string | undefined> {
         if (await this.teamService.hasFixturesInLeagueAndSeason(team, league)) {
             return `${team.name} do not appear to have a team in ${league}.`;
