@@ -156,6 +156,8 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     const chronoEastern = chrono.casual.clone();
 
     // Get our timezone offset by checking if we are in Daylight Savings Time or not
+    // Daylight Savings Time is the most nonsensical thing ever created
+    // https://www.change.org/search?q=daylight%20savings
     var currentDate = new Date();
     var currentYear = currentDate.getFullYear();
 
