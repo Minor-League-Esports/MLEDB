@@ -86,6 +86,11 @@ export interface ITransactionService {
      * Perform verifications for dismissing a player from a staff position, and return any errors.
      */
     verifyDismissPlayer(author: Player, dismissee: Player, team: Team): Promise<Array<string>>;
+
+    /**
+     * Perform verifications for claiming a player from Waivers, and return any errors.
+     */
+    verifyClaimPlayer(claimee: Player, team: Team): Promise<Array<string>>;
 }
 
 @injectable()
@@ -354,6 +359,17 @@ export class TransactionService implements ITransactionService {
         return errors;
     }
 
+    async verifyClaimPlayer(claimee: Player, team: Team): Promise<Array<string>> {
+        const promises: Array<Promise<string | undefined>> = [];
+        promises.push(this.verifications.isEligible(claimee));
+        promises.push(this.verifications.isOnWaivers(claimee));
+        promises.push(this.verifications.isUnderSalary(team, claimee));
+        promises.push(this.verifications.isNotRosterLock());
+        promises.push(this.verifications.isUnderRosterSize(team, claimee));
+        const errors = (await Promise.all(promises)).filter(e => e) as Array<string>;
+        return errors;
+    }
+
     /////////////////////////////////////////////
 
     private getKey(): string {
@@ -414,6 +430,12 @@ export class TransactionService implements ITransactionService {
             if (newCapHit > salaryCap) {
                 const overBy = newCapHit - salaryCap;
                 return `${player.name} is ${overBy.toFixed(1)} salary too expensive for the ${team.name}.`;
+            }
+        },
+
+        isOnWaivers: async (player: Player): Promise<string | undefined> => {
+            if (player.team.name !== "Waivers") {
+                return `${player.name} is not on Waivers.`;
             }
         },
 
