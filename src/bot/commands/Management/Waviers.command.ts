@@ -9,6 +9,7 @@ import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelp
 import {lazyInject} from "../../../services/inversify.config";
 import {ILeagueService} from "../../../services/League/LeagueService";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import {ISeasonService} from "../../../services/Season/SeasonService";
 import {ITeamService} from "../../../services/Team/TeamService";
 import {TYPES} from "../../../services/types";
 import {IWaiverService} from "../../../services/Waiver/WaiverService";
@@ -24,6 +25,7 @@ export abstract class WaiversCommands {
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
     @lazyInject(TYPES.WaiverService) ws: IWaiverService;
+    @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
 
     @Command("processWaivers")
     @Guard(
@@ -56,10 +58,7 @@ export abstract class WaiversCommands {
     })
     @MLECommand()
     async clearAllClaims(): Promise<void> {
-        const claims = await this.ws.getAllClaims();
-        for (const claim of claims) {
-            await this.ws.deleteClaim(claim);
-        }
+        await this.ws.deleteAllClaims();
     }
 
     @Command("getAllClaims")
@@ -181,6 +180,66 @@ export abstract class WaiversCommands {
             await this.des.getGenericEmbed(
                 `Here is a list of all players on Waivers in ${await this.bs.toProperCase(league)} League.`,
                 `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")})\` <@${p.discordId}>`).join("\n")}`,
+                league
+            )
+        );
+    }
+
+    @Command("getClaimPriorityOrder :league")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get the list of priority order for the specified league.",
+        documentation: {
+            verboseDescription: "Get the list of priority order for the specified league.",
+            args: {
+                league: "A league."
+            }
+        }
+    })
+    @MLECommand()
+    async getClaimPriorityOrder(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        if (!command.args["league"]) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed(
+                    "You must provide a league argument."
+                )
+            );
+            return;
+        }
+
+        const league = this.ls.resolveLeague(command.args["league"]);
+        if (league === League.UNKNOWN) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed(
+                    `I couldn't resolve ${command.args["league"]} into a league.`
+                )
+            );
+            return;
+        }
+
+        const leagueTeams = await this.ws.getWaiverTeams(league);
+        console.log(await this.seasonService.getWeek(new Date()), (await this.seasonService.getWeek(new Date())) >= 3);
+        (await this.seasonService.getWeek(new Date())) - 52 >= 3
+            ? leagueTeams.sort(this.ws.sortWaiverTeamsByStandings)
+            : leagueTeams.sort(this.ws.sortWaiverTeamsByDraftOrder);
+        
+        console.log(JSON.stringify(leagueTeams, null, 2));
+
+        await this.dhs.safeDm(
+            command.author,
+            await this.des.getGenericEmbed(
+                `${await this.bs.toProperCase(league)} League Priority Order`,
+                `${leagueTeams.map(p => `\`(${p.draftOrder.toString().padStart(2, "0")})\` \`(${p.winPercent.toFixed(3)})\` ${p.teamName}`).join("\n")}`,
                 league
             )
         );
