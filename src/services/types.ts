@@ -62,6 +62,7 @@ export const TYPES = {
     SchedulingChannelService: Symbol.for("SchedulingChannelService"),
     ContextService: Symbol.for("ContextService"),
     WaiverService: Symbol.for("WaiverService"),
+    DraftOrderService: Symbol.for("DraftOrderService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

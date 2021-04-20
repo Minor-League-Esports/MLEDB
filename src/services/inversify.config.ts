@@ -1,3 +1,4 @@
+import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
 import {ConfigService, IConfigService} from "./Config/ConfigService";
 import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
 import {ContextService, IContextService} from "./Context/ContextService";
@@ -142,6 +143,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
     myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
     myContainer.bind<IWaiverService>(TYPES.WaiverService).to(WaiverService);
+    myContainer.bind<IDraftOrderService>(TYPES.DraftOrderService).to(DraftOrderService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
