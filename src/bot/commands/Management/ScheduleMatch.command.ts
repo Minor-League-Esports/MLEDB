@@ -161,11 +161,11 @@ export abstract class ScheduleMatchCommand {
         const {league, mode} = command.args;
 
         if (!league) {
-            await command.reply(`League is missing, please use format \`!${commandName} [league] [mode] [date/time]\``);
+            await command.reply(`League is missing, please use format \`${command.prefix}${commandName} [league] [mode] [date/time]\``);
             return undefined;
         }
         if (!mode) {
-            await command.reply(`Mode is missing, please use format \`!${commandName} [league] [mode] [date/time]\``);
+            await command.reply(`Mode is missing, please use format \`${command.prefix}${commandName} [league] [mode] [date/time]\``);
             return undefined;
         }
 
@@ -531,7 +531,7 @@ export abstract class ScheduleMatchCommand {
                     await this.handleApproval(command, approvalMessage, league, mode, datetime, fixture, homeRole, awayRole);
                 } else if (await this.redisGet(redisKey)) {
                     approvalMessage.reactions.removeAll();
-                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`!scheduleApprove\` command when you're ready to approve, or use \`!scheduleReject\` if you'd like to reject the proposed time. For help, use \`!help <command>\`.`);
+                    approvalEmbed.setDescription(`${pingString}, ${command.author} has proposed a series time for ${properLeague} League ${properMode}. Please use the \`${command.prefix}scheduleApprove\` command when you're ready to approve, or use \`${command.prefix}scheduleReject\` if you'd like to reject the proposed time. For help, use \`${command.prefix}help <command>\`.`);
                     approvalMessage.edit(approvalEmbed);
                 }
             });
@@ -600,7 +600,7 @@ export abstract class ScheduleMatchCommand {
 
         const redisValue = await this.redisGet(redisKey);
         if (!redisValue) {
-            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
+            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`${command.prefix}schedule\` command to propose a series time.`);
             return;
         }
 
@@ -674,11 +674,11 @@ export abstract class ScheduleMatchCommand {
         const {league, mode} = command.args;
 
         if (!league) {
-            await command.reply("League is missing, please use format `!scheduleReject [league] [mode]`");
+            await command.reply(`League is missing, please use format \`${command.prefix}scheduleReject [league] [mode]\``);
             return undefined;
         }
         if (!mode) {
-            await command.reply("Mode is missing, please use format `!scheduleReject [league] [mode]`");
+            await command.reply(`Mode is missing, please use format \`${command.prefix}scheduleReject [league] [mode]\``);
             return undefined;
         }
 
@@ -708,7 +708,7 @@ export abstract class ScheduleMatchCommand {
         const redisKey = new RedisKey(leagueEnum, modeEnum, command.channel.id);
         const redisValue = await this.redisGet(redisKey);
         if (!redisValue) {
-            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`!schedule\` command to propose a series time.`);
+            command.reply(`A series time has not been proposed for ${properLeague} League ${properMode} yet. Use the \`${command.prefix}schedule\` command to propose a series time.`);
             return;
         }
 
