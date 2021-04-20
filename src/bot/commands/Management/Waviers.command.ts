@@ -110,7 +110,7 @@ export abstract class WaiversCommands {
             command.author,
             await this.des.getGenericEmbed(
                 `Here is a list of all players on Waivers in ${await this.bs.toProperCase(league)} League.`,
-                `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")})\` <@${p.discordId}>`).join("\n")}`,
+                `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")})\` ${p.name} | <@${p.discordId}>`).join("\n")}`,
                 league
             )
         );

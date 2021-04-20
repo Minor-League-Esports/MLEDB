@@ -109,7 +109,7 @@ export class WaiverService implements IWaiverService {
     async getClaimsString(claims: Array<IClaim>, includeTeam = false): Promise<string> {
         return (await Promise.all(claims.map(async e => {
             const p = await this.ps.getPlayerById(e.playerId);
-            return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${includeTeam ? ` [${e.teamName}] ` : " "}<@${p.discordId}>`;
+            return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${includeTeam ? ` [${e.teamName}] ` : " "}${p.name} | <@${p.discordId}>`;
         }))).join("\n");
     }
 
