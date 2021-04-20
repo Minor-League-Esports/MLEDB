@@ -56,7 +56,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         const fixtureChannel = await this.getFixtureChannel(fixture);
 
         const pins = await fixtureChannel.messages.fetchPinned();
-        const msg = pins.first();
+        const msg = pins.last();
         if (!msg) throw new Error(`Could not find pinned message in scheduling channel for fixture with id=${fixture.id}`);
 
         return msg.id;
