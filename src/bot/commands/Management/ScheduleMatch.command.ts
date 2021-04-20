@@ -157,15 +157,15 @@ export abstract class ScheduleMatchCommand {
         return fixtures[0];
     }
 
-    parseCommandAndValidate = async (command: CommandMessage, fixture: Fixture): Promise<ParsedCommand | undefined> => {
+    parseCommandAndValidate = async (command: CommandMessage, fixture: Fixture, commandName: string): Promise<ParsedCommand | undefined> => {
         const {league, mode} = command.args;
 
         if (!league) {
-            await command.reply("League is missing, please use format `!schedule [league] [mode] [date/time]`");
+            await command.reply(`League is missing, please use format \`!${commandName} [league] [mode] [date/time]\``);
             return undefined;
         }
         if (!mode) {
-            await command.reply("Mode is missing, please use format `!schedule [league] [mode] [date/time]`");
+            await command.reply(`Mode is missing, please use format \`!${commandName} [league] [mode] [date/time]\``);
             return undefined;
         }
 
@@ -358,7 +358,7 @@ export abstract class ScheduleMatchCommand {
         const fixture = await this.findFixtureFromChannelId(channelId);
         if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
 
-        const parsedCommand = await this.parseCommandAndValidate(command, fixture);
+        const parsedCommand = await this.parseCommandAndValidate(command, fixture, "schedule");
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 
@@ -585,7 +585,7 @@ export abstract class ScheduleMatchCommand {
         const fixture = await this.findFixtureFromChannelId(channelId);
         if (!fixture) throw new Error(`Could not find fixture for channel id ${channelId}`);
 
-        const parsedCommand = await this.parseCommandAndValidate(command, fixture);
+        const parsedCommand = await this.parseCommandAndValidate(command, fixture, "scheduleApprove");
         if (!parsedCommand) return;
         const {league, mode, datetime} = parsedCommand;
 

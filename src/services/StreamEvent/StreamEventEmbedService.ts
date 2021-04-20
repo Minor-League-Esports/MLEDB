@@ -82,6 +82,8 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         const homeRole = await this.dhs.getTeamRole(series.fixture.home);
         const awayRole = await this.dhs.getTeamRole(series.fixture.away);
 
+        // TODO use role.deleted to see if role is deleted and would be shown as "@deleted-role"?
+
         embed
             .addField("Match", series.fixture?.match.matchNumber, true)
             .addField("League", await this.brandingService.toProperCase(series.league), true)
