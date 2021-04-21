@@ -9,6 +9,9 @@ import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 import {GuildChannel, Role} from "discord.js";
+import {ISeasonService} from "../Season/SeasonService";
+import {EntityManager} from "@mikro-orm/postgresql";
+import {Fixture} from "../../models/db/Fixture/Fixture.type";
 
 export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 
@@ -41,7 +44,11 @@ export interface ITeamService {
 
     flushTeam(team: Team): Promise<Team>;
 
-    populateTeam(team: Team, populate: Populate<Team>): Promise<Team>
+    populateTeam(team: Team, populate: Populate<Team>): Promise<Team>;
+
+    getTeamsByLeague(league: League, season?: number): Promise<Array<Team>>;
+
+    hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean>;
 }
 
 @injectable()
@@ -49,6 +56,7 @@ export class TeamService implements ITeamService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.SalaryCapService) salaryCapService: ISalaryCapService;
+    @inject(TYPES.SeasonService) seasonService: ISeasonService;
 
     async getTeamByMLEID(mleid: number): Promise<Team> {
         const player = await this.playerService.getPlayerByMLEID(mleid, ["team"]);
@@ -187,5 +195,48 @@ export class TeamService implements ITeamService {
                 // don't care about this error
             }
         }
+    }
+
+    async getTeamsByLeague(league: League, season?: number): Promise<Array<Team>> {
+        season = season ?? (await this.seasonService.getCurrentSeason())?.seasonNumber;
+        if (!season) {
+            throw new Error("Missing Season Error: season not provided and current season not found");
+        }
+
+        const teams = (await this.getAllTeams()).filter(async e => await this.hasFixturesInLeagueAndSeason(e, league, season));
+        return teams;
+    }
+
+    async hasFixturesInLeagueAndSeason(team: Team, league: League, season?: number): Promise<boolean> {
+        season = season ?? (await this.seasonService.getCurrentSeason())?.seasonNumber;
+        if (!season) {
+            throw new Error("Missing Season Error: season not provided and current season not found");
+        }
+        const qb = (this.orm.em as EntityManager).createQueryBuilder(Fixture)
+            .select("*")
+            .where({
+                series: {
+                    league: league
+                },
+                match: {
+                    season: {
+                        seasonNumber: season
+                    }
+                },
+                $or: [{
+                    home: {
+                        name: team.name ?? team
+                    }
+                },
+                {
+                    away: {
+                        name: team.name ?? team
+                    }
+                }]
+            }, "$and")
+            .limit(1);
+        
+        const results = await qb.getResultList();
+        return Boolean(results.length);
     }
 }

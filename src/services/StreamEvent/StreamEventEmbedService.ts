@@ -79,15 +79,12 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         if (!series.scheduled_time) throw new Error(`When trying to send streamEvent embed, series with id=${series.id} has no scheduled time (${series.scheduled_time})`);
         if (!series.fixture) throw new Error(`When trying to send streamEvent embed, series with id=${series.id} has no associated fixture (${series.fixture})`);
         
-        const homeRole = await this.dhs.getTeamRole(series.fixture.home);
-        const awayRole = await this.dhs.getTeamRole(series.fixture.away);
-
         embed
             .addField("Match", series.fixture?.match.matchNumber, true)
             .addField("League", await this.brandingService.toProperCase(series.league), true)
             .addField("Gamemode", await this.brandingService.toProperCase(series.mode), true)
-            .addField("Home", dest == StreamEventEmbedDestination.STREAMER_DMS ? homeRole.name : homeRole, true)
-            .addField("Away", dest == StreamEventEmbedDestination.STREAMER_DMS ? awayRole.name : awayRole, true)
+            .addField("Home", series.fixture.home.name, true)
+            .addField("Away", series.fixture.away.name, true)
             .addField(Unicode.ZERO_WIDTH_SPACE, Unicode.ZERO_WIDTH_SPACE, true)
             .addField("Series Time", await this.brandingService.getDateTimeString(series.scheduled_time), true);
 
