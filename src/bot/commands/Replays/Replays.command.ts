@@ -83,7 +83,7 @@ export abstract class ReplayUploadCommand {
             return undefined;
         }
         if (!(modeEnum === Mode.STANDARD || modeEnum === Mode.DOUBLES)) {
-            await command.reply(`Sorry, I can't schedule a series for ${await this.brandingService.toProperCase(modeEnum)}. Please schedule a series for Standard or Doubles modes.`);
+            await command.reply(`Sorry, I can't submit replays for ${await this.brandingService.toProperCase(modeEnum)}. Please schedule a series for Standard or Doubles modes.`);
             return undefined;
         }
 
@@ -91,9 +91,9 @@ export abstract class ReplayUploadCommand {
 
     }
 
-    //saveMatchElos =
+    
 
-    @Command("submit :league :mode") //TODO: ELO INNIT, FUCKING ELIGIBILITY
+    @Command("submit :league :mode")
     @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
         authTier: AuthenticationTier.CAPTAIN,

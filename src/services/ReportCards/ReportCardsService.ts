@@ -315,17 +315,23 @@ MVPR:    ${pss.mvpr.toFixed(2)}
         const winningTeamEmbed = allPlayerStats.filter(s => s.teamName === results.winningTeam?.name).map(p => this.playerSeriesStatsToField(p));
         const losingTeamEmbed = allPlayerStats.filter(s => s.teamName === results.losingTeam?.name).map(p => this.playerSeriesStatsToField(p));
 
-        let winTeamBlank = winningTeamEmbed.length%3;
-        let lossTeamBlank = winningTeamEmbed.length%3;
+        const winTeamBlank = (-1* winningTeamEmbed.length) %3;
+        const lossTeamBlank = (-1 * losingTeamEmbed.length) %3;
 
-        while (winTeamBlank){
-            winningTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
-            winTeamBlank -= 1;
+        for (let w = 0; w < winTeamBlank; w++) {
+            winningTeamEmbed.push({
+                name: Unicode.ZERO_WIDTH_SPACE,
+                value: Unicode.ZERO_WIDTH_SPACE,
+                inline: true
+            });
         }
 
-        while (lossTeamBlank){
-            losingTeamEmbed.push({name:Unicode.ZERO_WIDTH_SPACE,value:Unicode.ZERO_WIDTH_SPACE,inline: true});
-            lossTeamBlank -= 1;
+        for (let l = 0; l < lossTeamBlank; l++) {
+            losingTeamEmbed.push({
+                name: Unicode.ZERO_WIDTH_SPACE,
+                value: Unicode.ZERO_WIDTH_SPACE,
+                inline: true
+            });
         }
 
         winningTeamEmbed.unshift({value:results.winningTeam.name,name:Unicode.ZERO_WIDTH_SPACE});
