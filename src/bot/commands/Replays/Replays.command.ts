@@ -49,10 +49,10 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.LeagueService) LeagueService: ILeagueService;
     @lazyInject(TYPES.ModeService) ModeService: IModeService;
-    @lazyInject(TYPES.EloDbService) eloDbService:IEloDbService;
-    @lazyInject(TYPES.EligibilityService) es:IEligibilityService;
-    @lazyInject(TYPES.EloService) eloService:IEloService;
-    @lazyInject(TYPES.LogService) ls : ILogService;
+    @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
+    @lazyInject(TYPES.EloService) eloService: IEloService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
 
     parseCommandAndValidate = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
@@ -94,7 +94,7 @@ export abstract class ReplayUploadCommand {
     //saveMatchElos =
 
     @Command("submit :league :mode") //TODO: ELO INNIT, FUCKING ELIGIBILITY
-    @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.CAPTAIN))
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.CAPTAIN))
     @Infos({
         authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
@@ -107,7 +107,7 @@ export abstract class ReplayUploadCommand {
     async uploadReplay(command: CommandMessage): Promise<void> {
         //all validation steps
 
-        const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id,true);
+        const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
 
         if (!fixtureChannel) { //check this is a valid fixture
             const embed = await this.des.getGenericEmbed("You cannot upload replays here as this is not a scheduling channel.");
@@ -126,20 +126,20 @@ export abstract class ReplayUploadCommand {
 
         const series = fixtureChannel.series.getItems().find(s => s.league === league && s.mode === mode);
 
-        if(!series){
-            await this.ls.error("Series does not exist on fixture","Issue with getting series on fixture");
+        if (!series) {
+            await this.ls.error("Series does not exist on fixture", "Issue with getting series on fixture");
             return;
         }
 
         const scheduledTime = await this.seriesService.getScheduledTime(series);
 
-        if(!scheduledTime){
+        if (!scheduledTime) {
             await command.reply(await this.des.getGenericEmbed("This series has not been scheduled yet, therefore you may not submit replays for this.",
                 "Please note that your series must have been played at some point after the scheduled time."));
             return;
         }
 
-        if(Date.now() < scheduledTime.getTime()){ //check if current time is before scheduled time
+        if (Date.now() < scheduledTime.getTime()) { //check if current time is before scheduled time
             await command.reply(await this.des.getGenericEmbed("You cannot submit replays before your scheduled series time.",
                 "Please note that your series must have been played at some point after the scheduled time."));
             return;
@@ -150,33 +150,32 @@ export abstract class ReplayUploadCommand {
         const botMessage = await command.reply(embed);
 
 
-
         const replays: SeriesReplay[] = await this.replayUploadService.upload(command, true);
 
         let pingFlag = true;
         const ineligiblePlayers: string[] = [];
 
-        for (const replay of replays){
-            if (replay.played.getTime() < scheduledTime.getTime()-1000 * 60 * 30){ //30 min leeway given.
+        for (const replay of replays) {
+            if (replay.played.getTime() < scheduledTime.getTime() - 1000 * 60 * 30) { //30 min leeway given.
                 await command.reply(await this.des.getGenericEmbed("You cannot submit replays that were played before your scheduled series time.",
                     "One or more of your replays were played before the scheduled time. " +
                     "Your series must have been played at some point after the scheduled time."));
                 return;
             }
 
-            for (const pcs of replay.playerCoreStats){
-                if(!await this.es.isEligible(pcs.player)){
-                    if (pingFlag){
+            for (const pcs of replay.playerCoreStats) {
+                if (!await this.es.isEligible(pcs.player)) {
+                    if (pingFlag) {
                         pingFlag = false;
                         await command.reply("<@649249134326579210>, there were ineligible players in this series.");
                     }
-                    if (!ineligiblePlayers.includes(pcs.player.name)){
+                    if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
                     }
                 }
             }
         }
-        if(ineligiblePlayers.length){
+        if (ineligiblePlayers.length) {
             //reply with all ineligible players.
             await command.reply("'" + ineligiblePlayers.join("//") + "'");
         }
@@ -201,8 +200,15 @@ export abstract class ReplayUploadCommand {
                         onConfirm: {
                             message: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
                             callback: async () => {
-                                replays.forEach(r => r.series = series);
+                                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                // @ts-ignore
+                                replays.forEach(r => r.series = series.id);
                                 try {
+                                    if (series.replays.getItems().length) {
+                                        console.log(series.replays.getItems().length);
+                                        await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
+                                        return;
+                                    }
                                     await this.orm.em.persistAndFlush(replays);
                                     for (const replay of series.replays.getItems()) {
                                         const elos = await this.eloService.calculatePlayerElos(replay.id);
@@ -211,8 +217,8 @@ export abstract class ReplayUploadCommand {
                                     await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
                                     await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Report Card Posted Successfully."));
                                 } catch (e) {
-                                    console.log(e);
-                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
+                                    await this.ls.error(`Error Saving Series ID = ${seriesId}`, "ERROR SAVING LEAGUE REPLAY MATCH.");
+                                    await confirmEmbed.edit(await this.des.getGenericEmbed("There was an error saving replays. Please notify a developer ASAP"));
                                     return;
                                 }
                             }

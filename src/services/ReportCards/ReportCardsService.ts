@@ -160,12 +160,12 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
                         mvpr: 0,
                     };
 
-                replay.winningTeam.name === p.teamName ? p.wins+=1 : p.losses +=1;
+                replay.winningColor === pcs.color ? p.wins+=1 : p.losses +=1;
                 p.goals += pcs.goals;
                 p.assists += pcs.assists;
                 p.saves += pcs.saves;
                 p.shots += pcs.shots;
-                p.mvpr = (pcs.mvpr + p.mvpr)/(p.wins + p.losses);
+                p.mvpr += pcs.mvpr/replays.length;
 
                 array = array.filter(o => o.playerId !== p.playerId);
                 array.push(p);
@@ -203,8 +203,8 @@ MVPR:    ${(playerStats.mvpr / replays.length).toFixed(2)}
         const team1 = replays[0].teamStats[0].team;
         const team2 = replays[0].teamStats[1].team;
 
-        const team1Count = results.filter(r => r === team1).length;
-        const team2Count = results.filter(r => r === team2).length;
+        const team1Count = results.filter(r => r === team1?.name || r === team1).length;
+        const team2Count = results.filter(r => r === team2?.name || r === team2).length;
 
 
         let resultsObj: SeriesResults;

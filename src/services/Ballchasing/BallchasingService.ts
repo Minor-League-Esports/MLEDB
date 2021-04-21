@@ -397,7 +397,7 @@ export class BallchasingService implements IBallchasingService {
             }
 
             //map team to the team on the team stats portion because we finally have them.
-            seriesReplay.winningTeam = winningTeam;
+            seriesReplay.winningTeam = winningTeam.name;
             seriesReplay.teamStats.getItems().map(t =>{
                 if (t.color === seriesReplay.winningColor){
                     t.team = winningTeam;
