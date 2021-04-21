@@ -32,6 +32,7 @@ export class HelpCommandService implements IHelpCommandService {
     async getAllCommands(): Promise<HelpCommandInfo[]> {
         return Client.getCommands().map(this._transformCommandInfos);
     }
+
     authTierFilter = (authTier: AuthenticationTier) => (c: HelpCommandInfo): boolean => authTier <= c.authTier;
     orgTeamFilter = (orgTeams: OrgTeam[]) => (c: HelpCommandInfo): boolean => Boolean(c.orgTeams.length) && orgTeams.some(ot => c.orgTeams.includes(ot));
 
