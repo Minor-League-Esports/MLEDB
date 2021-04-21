@@ -7,6 +7,7 @@ import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgres
 import {BatchEloData} from "./EloService";
 import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
+import {Populate} from "@mikro-orm/core/typings";
 
 
 export interface IEloDbService {
@@ -14,7 +15,7 @@ export interface IEloDbService {
 
     getPlayerChain(playerId: number): Promise<number>;
 
-    getPlayerElo(playerId: number): Promise<EloData>;
+    getPlayerElo(playerId: number, populate?: Populate<EloData>): Promise<EloData>;
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
 
@@ -48,13 +49,13 @@ export class EloDbService implements IEloDbService {
         });
     }
 
-    async getPlayerElo(playerId: number): Promise<EloData> {
+    async getPlayerElo(playerId: number, populate: Populate<EloData> = false): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
         return this.orm.em.findOneOrFail(EloData, {
             player: playerId,
             nextNode: null,
             chain: maxChain
-        }, {populate: true});
+        }, {populate});
     }
 
     async getPlayerChain(playerId: number): Promise<number> {

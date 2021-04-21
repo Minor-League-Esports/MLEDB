@@ -17,9 +17,11 @@ import {IEligibilityService} from "../../../services/Eligibility/EligibilityServ
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {ILogService} from "../../../services/Log/LogService";
+import {Chrono} from "chrono-node";
 
 @injectable()
 export abstract class PlayerInfoCommand {
+    @lazyInject(TYPES.Chrono) chrono: Chrono;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
@@ -121,7 +123,7 @@ export abstract class PlayerInfoCommand {
         return salaryEmbed;
     }
 
-    @Command("scrimpoints")
+    @Command("scrimpoints :date")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER)
@@ -130,14 +132,21 @@ export abstract class PlayerInfoCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Get your current Scrim Points total.",
         documentation: {
-            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims."
+            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims as of `date`.",
+            args: {
+                date: "The date at which to consider your scrim points total. Can be a natural language date (e.g. \"next friday\", or \"two weeks ago\"). Defaults to the time of the command being used."
+            }
         }
     })
     @MLECommand()
     async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const commaArgs = await this.discordHelperService.getCommaArgs(command);
+        const rawDate = new Date();
+        const dateArg = commaArgs.shift() ?? rawDate.toString();
+        const date = this.chrono.parseDate(dateArg, rawDate) ?? rawDate;
         await command.reply(await this.des.getGenericEmbed(
-            `You have ${await this.es.getScrimPoints(player)} Scrim Points.`,
+            `You have ${await this.es.getScrimPoints(player, date)} Scrim Points as of ${date.toLocaleString()} UTC.`,
             undefined,
             player.league
         ));

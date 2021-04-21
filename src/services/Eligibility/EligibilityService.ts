@@ -1,32 +1,50 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
+import {isWithinInterval} from "date-fns";
 import {inject, injectable} from "inversify";
+import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
+import {IDateTimeService} from "../DateTime/DateTimeService";
 import {ILogService} from "../Log/LogService";
 import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
 
 export interface IEligibilityService {
+
+    requiredScrimPoints: number;
+
+    draftLockCutoffTimestamp: number;
+
     getPlayedWithCounts(playerId: number): Promise<Array<IPlayedWithCounts>>;
 
     getModifiedScrimPoints(scrimId: number, playerId: number): Promise<number>;
 
     getCutoffDate(date?: Date): Promise<Date>;
 
-    getScrimPoints(player: Player): Promise<number>;
+    getScrimPoints(player: Player, date?: Date): Promise<number>;
 
     getLapseDate(player:Player): Promise<string>;
     
-    isEligible(player: Player): Promise<boolean>;
+    isEligible(player: Player, date?: Date): Promise<boolean>;
+
+    isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate?: Date): Promise<boolean>;
 }
 
 @injectable()
 export class EligibilityService implements IEligibilityService {
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.DateTimeService) dts: IDateTimeService;
     @inject(TYPES.ScrimService) ss: IScrimService;
     @inject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
     @inject(TYPES.LogService) ls: ILogService;
+
+    // config table? 
+    requiredScrimPoints = 30;
+
+    // TODO: this shouldn't be hard-coded
+    // this date is April 8th, 12pm Eastern, the draft lock for Season 12
+    draftLockCutoffTimestamp = 1617897600;
     
     /**
      * Return the number of players from a scrim a player has already seen.
@@ -77,28 +95,26 @@ export class EligibilityService implements IEligibilityService {
      * This function is pretty dumb but I'm leaving it for now so I can revisit later.
      */
     async getCutoffDate(date: Date = new Date()): Promise<Date> {
-        const lastMonday = (d: Date) => {
-            const day = d.getDay();
-            const diff = d.getDate() - day + (day == 0 ? -6 : 1); // adjust when day is sunday
-            return new Date(d.setDate(diff));
-        };
-
-        const cutoffDate = lastMonday(date);
+        const cutoffDate = await this.dts.getPreviousMondayForDate(date);
         cutoffDate.setDate(cutoffDate.getDate() - 30);
         return cutoffDate;
     }
 
-    async getScrimPoints(player: Player): Promise<number> {
-        const cutoff = await this.getCutoffDate();
+    async getScrimPoints(player: Player, date: Date = new Date()): Promise<number> {
+        const cutoff = await this.getCutoffDate(date);
         const eds = (await this.eds.getEligibilityDatas({
-            player: player.id
-        })).filter(e => e.created_at > cutoff);
+            player: player.id,
+            created_at: {
+                "$gt": cutoff
+            }
+        }
+        ));
 
         return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);
     }
 
     async getLapseDate(player:Player): Promise<string>{ //TODO: create interface that would have EDS for the eligibility period as well as the Lapse Date
-        const currentlyIneligible = await this.getScrimPoints(player) < 30;
+        const currentlyIneligible = await this.getScrimPoints(player) < this.requiredScrimPoints;
         if (currentlyIneligible){
             return "*Currently Ineligible*";
         }
@@ -127,8 +143,48 @@ export class EligibilityService implements IEligibilityService {
     
     // TODO: implement this
     async isEligible(player: Player): Promise<boolean> {
-        //return Boolean(player); //if riz complains then this is the placeholder he was using before I uncommented the line below
-        return await this.getScrimPoints(player) >= 30; //this line was commented out, riz did it and idk why, he's sleeping now and i need this function so ima uncomment it
+        // PL eligibility doesn't matter, if the player is PL just return true
+        if(player.league === League.PREMIER){
+            return true;
+        }
+        // in all other leagues, if the player has 30 or more scrim points then they are elligible
+        return await this.getScrimPoints(player) >= 30;
+    }
+
+    // TODO: this function re-uses some code from getScrimPoints
+    // I did this because I only wanted to need to query the database one time,
+    // rather than once per eds
+    async isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate: Date = new Date()): Promise<boolean> {
+        // we get all eds because we need the ones prior to the date provided,
+        // since we're checking eligibility as of that date, which will count dates prior to it
+        const eds = (await this.eds.getEligibilityDatas({
+            player: player.id
+        })).sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
+        
+        for (let i = 0; i < eds.length; i++) {
+            // ignore starting points outside our interval
+            if (!isWithinInterval(eds[i].created_at, {
+                start: startDate,
+                end: endDate
+            })) {
+                continue;
+            }
+
+            // filter our eds down to only those between our index's created_at, and the cutoff of that date
+            // then reduce it down to scrim points
+            // if eligible, return true, otherwise keep trying until we run out of datas
+            const cutoff = await this.getCutoffDate(eds[i].created_at);
+            const isEligible = this.requiredScrimPoints <= eds
+                .filter(e => isWithinInterval(e.created_at, {
+                    start: cutoff,
+                    end: eds[i].created_at
+                }))
+                .reduce((c, v) => c + v.scrimPoints, 0);
+            if (isEligible) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

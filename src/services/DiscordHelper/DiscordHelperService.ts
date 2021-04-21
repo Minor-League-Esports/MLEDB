@@ -1,4 +1,4 @@
-import {Client} from "@typeit/discord";
+import {Client, CommandMessage} from "@typeit/discord";
 import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
@@ -12,6 +12,8 @@ import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
 import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
+import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
+import { IContextService } from "../Context/ContextService";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -23,6 +25,8 @@ export interface IDiscordHelperService {
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
     getTeamRole(team: Team): Promise<Role>;
+
+    getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -42,6 +46,11 @@ export interface IDiscordHelperService {
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
     getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
+
+    /**
+     * Get args from a command split by commas instead of spaces.
+     */
+    getCommaArgs(command: CommandMessage): Promise<Array<string>>;
 }
 
 @injectable()
@@ -51,6 +60,7 @@ export class DiscordHelperService implements IDiscordHelperService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @inject(TYPES.ContextService) contextService: IContextService;
 
     async resolvePlayerId(playerIdentifier: string): Promise<Player>{
         if(playerIdentifier.length === 5) {
@@ -128,11 +138,23 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 
     async getTeamRole(team: Team): Promise<Role> {
-        const server = await this.getMainServer();
+        let server: Guild = await this.contextService.get("discord:CommandGuild");
+        if (!server || !(server instanceof Guild)) server = await this.getMainServer();
+
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name === team.name);
         if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
+
+        return role;
+    }
+
+    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>{
+        const server = await this.getMainServer();
+        const serverRoles = server.roles.cache;
+        if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+        const role = serverRoles.find(role => role.name.toLowerCase() === positionToString(franchiseStaff).toLowerCase());
+        if (!role) throw new Error(`Couldn't find role for team with name=${positionToString(franchiseStaff)} role in server with id=${server.id}`);
 
         return role;
     }
@@ -290,6 +312,20 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
         }
         throw new Error("Did not find any expected servers!");
+    }
+
+    getCommaArgs(command: CommandMessage): Promise<Array<string>> {
+        let arr = command.content.split(" ");
+        // remove the command itself
+        arr.shift();
+        // reform the content and split it again by commas instead
+        arr = arr
+            .join(" ")
+            .split(",")
+            .map(e => e.trim())
+            .filter(e => e.length);
+        console.log(arr);
+        return Promise.resolve(arr);
     }
 }
 

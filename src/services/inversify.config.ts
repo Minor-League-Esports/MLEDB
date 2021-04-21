@@ -1,3 +1,4 @@
+import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
 import {ConfigService, IConfigService} from "./Config/ConfigService";
 import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
 import {ContextService, IContextService} from "./Context/ContextService";
@@ -67,7 +68,9 @@ import {IEligibilityService, EligibilityService} from "./Eligibility/Eligibility
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
-import { ISchedulingChannelService, SchedulingChannelService } from "./SchedulingChannelService/SchedulingChannelService";
+import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
+import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
+import {getChrono} from '../factories/ChronoFactory';
 
 let initialized = false;
 
@@ -140,29 +143,16 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
     myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
     myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
+    myContainer.bind<IWaiverService>(TYPES.WaiverService).to(WaiverService);
+    myContainer.bind<IDraftOrderService>(TYPES.DraftOrderService).to(DraftOrderService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
-    }
-
-    // Customize Chrono to assume Eastern Time
-    const chronoEastern = chrono.casual.clone();
-    chronoEastern.refiners.push({
-        refine: (context, results) => {
-            results.forEach(r => {
-                // TODO find a fix for this. -300=EST, -240=EDT. We need to programmatically detect whether we are in DST or not, and set our assumed timezone accordingly
-                // r.start.imply("timezoneOffset", -300);
-                // r.end && r.end.imply("timezoneOffset", -300);
-                r.start.imply("timezoneOffset", -240);
-                r.end && r.end.imply("timezoneOffset", -240);
-            });
-            return results;
-        }
-    });
-    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(chronoEastern);
+    }    
+    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(await getChrono());
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;

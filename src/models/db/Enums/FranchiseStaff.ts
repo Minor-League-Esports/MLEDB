@@ -26,6 +26,23 @@ export function positionToString(position: FranchiseStaff): string {
     }
 }
 
+export function stringToPosition(name: string): FranchiseStaff {
+    switch (name.toLowerCase()) {
+        case "franchise manager":
+            return FranchiseStaff.FRANCHISE_MANAGER;
+        case "general manager":
+            return FranchiseStaff.GENERAL_MANAGER;
+        case "assistant general manager":
+            return FranchiseStaff.ASSISTANT_GENERAL_MANAGER;
+        case "captain":
+            return FranchiseStaff.CAPTAIN;
+        case "pr support":
+            return FranchiseStaff.PR_SUPPORT;
+        default:
+            return FranchiseStaff.NONE;
+    }
+}
+
 export function positionToStringAbbr(position: FranchiseStaff): string {
     switch (position) {
         case FranchiseStaff.FRANCHISE_MANAGER:
