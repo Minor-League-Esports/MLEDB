@@ -29,7 +29,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     @inject(TYPES.BrandingService) brandingService: IBrandingService;
 
     async getStreamEventAvailableEmbed(series: Series): Promise<MessageEmbed> {
-        const embed = await this.getStreamEventEmbed(series, StreamEventEmbedDestination.SCHEDULING_CHANNEL);
+        const embed = await this.getStreamEventEmbed(series);
 
         embed.setTitle(`${Unicode.QUESTION} Series Available ${Unicode.QUESTION}`);
         embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id} [url]\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
@@ -40,7 +40,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
 
     async getStreamEventClaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
         if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
-        const embed = await this.getStreamEventEmbed(streamEvent.series, dest);
+        const embed = await this.getStreamEventEmbed(streamEvent.series);
 
         let desc;
         switch (dest) {
@@ -58,9 +58,9 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         return embed;
     }
 
-    async getStreamEventUnclaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
+    async getStreamEventUnclaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed> {
         if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
-        const embed = await this.getStreamEventEmbed(streamEvent.series, dest);
+        const embed = await this.getStreamEventEmbed(streamEvent.series);
 
         embed.setTitle(`${Unicode.REJECT} Series Not Streamed ${Unicode.REJECT}`);
         embed.setDescription(`This series will no longer be streamed on ${streamEvent.channel}.`);
@@ -68,7 +68,7 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         return embed;
     }
 
-    private async getStreamEventEmbed(series: Series, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
+    private async getStreamEventEmbed(series: Series): Promise<MessageEmbed> {
         const embed = await this.des.getEmbed({
             includeColor: true,
             includeTimestamp: true,

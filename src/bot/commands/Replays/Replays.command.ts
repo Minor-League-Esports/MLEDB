@@ -27,6 +27,9 @@ import {IModeService} from "../../../services/Mode/ModeService";
 import {IEloService} from "../../../services/Elo/EloService";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IEloDbService} from "../../../services/Elo/EloDbService";
+import {ITeamRoleUsageService} from "../../../services/TeamRoleUsage/TeamRoleUsageService";
+import {Player} from "../../../models/db/Player/Player.type";
+import {Color} from "../../../models/db/Enums/Color";
 
 interface ParsedCommand {
     league: League;
@@ -53,6 +56,7 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.LogService) ls: ILogService;
+    @lazyInject(TYPES.TeamRoleUsageService) trus: ITeamRoleUsageService;
 
 
     parseCommandAndValidate = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
@@ -91,7 +95,6 @@ export abstract class ReplayUploadCommand {
 
     }
 
-    
 
     @Command("submit :league :mode")
     @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.CAPTAIN))
@@ -205,7 +208,6 @@ export abstract class ReplayUploadCommand {
                                 replays.forEach(r => r.series = series.id);
                                 try {
                                     if (series.replays.getItems().length) {
-                                        console.log(series.replays.getItems().length);
                                         await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
                                         return;
                                     }
@@ -214,8 +216,27 @@ export abstract class ReplayUploadCommand {
                                         const elos = await this.eloService.calculatePlayerElos(replay.id);
                                         await this.eloDbService.saveEloData(elos);
                                     }
+
+                                    const players = new Set<Player>();
+
+                                    replays.forEach(replay => {
+                                        const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
+                                        const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
+                                        allPlayers.forEach(p => players.add(p));
+                                    });
+
+                                    for (const p of players){
+                                        await this.trus.createTeamRoleUsage({
+                                            team: p.team,
+                                            league: series.league,
+                                            series: series,
+                                            role: p.role
+                                        });
+                                    }
+
                                     await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
                                     await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Report Card Posted Successfully."));
+
                                 } catch (e) {
                                     await this.ls.error(`Error Saving Series ID = ${seriesId}`, "ERROR SAVING LEAGUE REPLAY MATCH.");
                                     await confirmEmbed.edit(await this.des.getGenericEmbed("There was an error saving replays. Please notify a developer ASAP"));

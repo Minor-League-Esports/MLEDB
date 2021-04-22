@@ -23,6 +23,8 @@ export interface IReportCardsService {
     getConfirmationSummary(replays: SeriesReplay[]): Promise<MessageEmbed>;
 
     getSeriesResults(replays: SeriesReplay[]): Promise<SeriesResults>;
+
+    getPlayersByTeamFromReplay(replay: SeriesReplay): { [key in Color]: Array<Player> };
 }
 
 type TeamAggregate<T> = {
@@ -97,7 +99,7 @@ export class ReportCardsService implements IReportCardsService {
         return {name:"**Series Results**",value:gameByGame};
     }
 
-    private getPlayersByTeamFromReplay(replay: SeriesReplay) {
+    getPlayersByTeamFromReplay(replay: SeriesReplay) : { [key in Color]: Array<Player> }{
         return replay.playerCoreStats.getItems().reduce<TeamAggregate<Array<Player>>>(
             (playersByTeam, psc) => {
                 playersByTeam[psc.color].push(psc.player);

@@ -1,3 +1,4 @@
+import {TeamRoleUsageService, ITeamRoleUsageService} from "./TeamRoleUsage/TeamRoleUsageService";
 import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
 import {ConfigService, IConfigService} from "./Config/ConfigService";
 import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
@@ -70,7 +71,7 @@ import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
 import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
 import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
-import {getChrono} from '../factories/ChronoFactory';
+import {getChrono} from "../factories/ChronoFactory";
 
 let initialized = false;
 
@@ -158,3 +159,5 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     initialized = true;
     return myContainer;
 };
+
+myContainer.bind<ITeamRoleUsageService>(TYPES.TeamRoleUsageService).to(TeamRoleUsageService);
