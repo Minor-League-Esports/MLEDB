@@ -159,7 +159,7 @@ export abstract class ReplayUploadCommand {
         const ineligiblePlayers: string[] = [];
 
         for (const replay of replays) {
-            if (replay.played.getTime() < scheduledTime.getTime() - 1000 * 60 * 30) { //30 min leeway given.
+            if (replay.played.getTime() < scheduledTime.getTime() - 1000 * 60 * 60 * 3) { //3hr leeway given.
                 await command.reply(await this.des.getGenericEmbed("You cannot submit replays that were played before your scheduled series time.",
                     "One or more of your replays were played before the scheduled time. " +
                     "Your series must have been played at some point after the scheduled time."));
