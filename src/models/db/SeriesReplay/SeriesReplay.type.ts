@@ -65,7 +65,7 @@ export class SeriesReplay extends BaseEntity{
 
     @ManyToOne(() => Team, {nullable: true})
     @Field(() => Team, {nullable: true})
-    winningTeam: Team;
+    winningTeam: Team | string;
 
     @Enum(()=> Color)
     @Field(() => Color)

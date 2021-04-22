@@ -1,9 +1,9 @@
-import { Container, injectable } from 'inversify';
-import { ISeasonService, SeasonService } from '../../../src/services/Season/SeasonService';
-import { TYPES } from '../../../src/services/types';
-import { Season } from '../../../src/models/db/Season/Season.type';
+import { Container, injectable } from "inversify";
+import { ISeasonService, SeasonService } from "../../../src/services/Season/SeasonService";
+import { TYPES } from "../../../src/services/types";
+import { Season } from "../../../src/models/db/Season/Season.type";
 
-describe('SeasonService', () => {
+describe("SeasonService", () => {
 
     let seasonService: ISeasonService;
 
@@ -27,13 +27,13 @@ describe('SeasonService', () => {
         seasonService = mockContainer.get(TYPES.SeasonService);
     });
 
-    describe('getWeek', () => {
+    describe("getWeek", () => {
         
-        test('pass', () => {
+        test("pass", () => {
             expect(true).toBe(true);
         });
 
-        it('should return week 1 when given date is equal to season start date', async () => {
+        it("should return week 1 when given date is equal to season start date", async () => {
             const elapsedDays = 0;
 
             const d = new Date(startDate);
@@ -44,7 +44,7 @@ describe('SeasonService', () => {
             expect(week).toBe(0);
         });
 
-        it('should return correct week based on weekLength and given date', async () => {
+        it("should return correct week based on weekLength and given date", async () => {
             const expectedWeek = 999;
             const elapsedDays = Math.floor(weekLength * (expectedWeek + 0.5));
 
@@ -56,7 +56,7 @@ describe('SeasonService', () => {
             expect(week).toBe(expectedWeek);
         });
 
-        it('should return 0 when given date is before season start date', async () => {
+        it("should return 0 when given date is before season start date", async () => {
             const elapsedDays = -1;
 
             const d = new Date(startDate);

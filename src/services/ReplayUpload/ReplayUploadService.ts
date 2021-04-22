@@ -13,6 +13,7 @@ import {
 } from "../../bot/helpers/CollectorHelpers";
 import {Message} from "discord.js";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
+import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 
 
 export interface IReplayUploadService {
@@ -26,10 +27,12 @@ export class ReplayUploadService implements IReplayUploadService {
     @inject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
     @inject(TYPES.StreamService) streamService: IStreamService;
     @inject(TYPES.FixtureService) fixtureService: IFixtureService;
+    @inject(TYPES.DiscordEmbedService) des:IDiscordEmbedService;
 
     upload(command: CommandMessage, isLeagueMatch = false): Promise<SeriesReplay[]> {
         return new Promise<SeriesReplay[]>(async (resolve) => {
-            await command.reply("Please upload your files now... you have 5 minutes. Type `continue` when done.");
+            const botEmbed = await this.des.getGenericEmbed("Please upload your files now... you have 5 minutes. Type `continue` when done.");
+            const botMessage = await command.reply(botEmbed);
             const collector = new MultiMessageCollectorHelper(command);
             const messages: Message[] = [];
             const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
@@ -38,8 +41,11 @@ export class ReplayUploadService implements IReplayUploadService {
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
 
                 if (message.content === "continue") {
+                    if(message.deletable){
+                        await message.delete();
+                    }
                     messages.forEach(m => m.delete());
-                    await message.reply("Please wait for uploads to finalize");
+                    await botMessage.edit( await this.des.getGenericEmbed("Finalizing Replays."));
                     const uploadDatas = await Promise.all(uploadDataPromises);
                     const replayPromises = [];
                     for (const m of uploadDatas) {
@@ -47,7 +53,7 @@ export class ReplayUploadService implements IReplayUploadService {
                         replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats,isLeagueMatch));
                     }
                     seriesReplays = seriesReplays.concat(replayPromises);
-                    return [CollectorHelperExitStatus.SUCCESS, "Finalizing Replays..."];
+                    return [CollectorHelperExitStatus.SUCCESS];
                 }
 
                 if (message.attachments.size) {
@@ -55,7 +61,8 @@ export class ReplayUploadService implements IReplayUploadService {
                     for (const attachment of message.attachments.values()) {
                         const isReplay = attachment.name?.endsWith(".replay");
                         if (!isReplay) {
-                            return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
+                            await botMessage.edit(await this.des.getGenericEmbed("This does not appear to be a valid replay file"));
+                            return [CollectorHelperExitStatus.WAIT];
                         }
                         if (attachment && attachment.name) { //uploading here.
                             uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));

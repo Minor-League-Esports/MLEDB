@@ -3,7 +3,7 @@ import {TYPES } from "../types";
 import {Client} from "@typeit/discord";
 import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {MessageEmbed, TextChannel} from "discord.js";
+import {TextChannel} from "discord.js";
 
 export interface ILogService {
     warn(msg: string, title?: string, url?: string): Promise<void>;
@@ -40,7 +40,7 @@ export class LogService implements ILogService {
             title,
             message,
             level: type
-        }));
+        }, null, 2));
     }
 
     async log(msg: string | any, title = "", url?: string, forceDiscord = false): Promise<void> {
@@ -78,7 +78,7 @@ export class LogService implements ILogService {
         fallbackChannel.send({embed: {
             color: "YELLOW",
             title: `${title.substring(0, 256)}`,
-            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
     }
@@ -93,7 +93,7 @@ export class LogService implements ILogService {
         fallbackChannel.send({embed: {
             color: "RED",
             title: `${title.substring(0, 256)}`,
-            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+            description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
             timestamp: date
         }});
         if(process.env.NODE_ENV == "production"){
@@ -117,7 +117,7 @@ export class LogService implements ILogService {
             fallbackChannel.send({embed: {
                 color: "BLUE",
                 title: `${title.substring(0, 256)}`,
-                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${msg.substring(0, 2000)}\`\`\``,
+                description: `${url ? `[Message](${url})` : ""}\n\`\`\`${JSON.stringify(msg, null, 2).substring(0, 2000)}\`\`\``,
                 timestamp: date
             }});
         }

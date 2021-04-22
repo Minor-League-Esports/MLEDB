@@ -17,10 +17,10 @@ export abstract class GetTeam {
     @Guard(
         RequestContextGuard,
         RateLimitGuard("team", 10),
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER)
+        AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
         description: "See what team an MLE player is on",
         documentation: {
             verboseDescription: "See what team an MLE player is on",
