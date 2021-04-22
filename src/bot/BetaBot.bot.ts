@@ -14,6 +14,7 @@ import {MikroORM} from "@mikro-orm/core";
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
+        Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`)
     ]
