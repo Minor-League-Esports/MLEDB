@@ -142,11 +142,13 @@ export abstract class ReplayUploadCommand {
             return;
         }
 
-        if (Date.now() < scheduledTime.getTime()) { //check if current time is before scheduled time
-            await command.reply(await this.des.getGenericEmbed("You cannot submit replays before your scheduled series time.",
-                "Please note that your series must have been played at some point after the scheduled time."));
-            return;
-        }
+        //TODO: All these Date Time Checks that are below that do not function as intended.
+
+        // if (Date.now() < scheduledTime.getTime()) { //check if current time is before scheduled time
+        //     await command.reply(await this.des.getGenericEmbed("You cannot submit replays before your scheduled series time.",
+        //         "Please note that your series must have been played at some point after the scheduled time."));
+        //     return;
+        // }
 
         //replay collection
         let embed = await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(leagueAndMode.league.toString())} League ${await this.brandingService.toProperCase(leagueAndMode.mode.toString())}`);
@@ -159,12 +161,12 @@ export abstract class ReplayUploadCommand {
         const ineligiblePlayers: string[] = [];
 
         for (const replay of replays) {
-            if (replay.played.getTime() < scheduledTime.getTime() - 1000 * 60 * 30) { //30 min leeway given.
-                await command.reply(await this.des.getGenericEmbed("You cannot submit replays that were played before your scheduled series time.",
-                    "One or more of your replays were played before the scheduled time. " +
-                    "Your series must have been played at some point after the scheduled time."));
-                return;
-            }
+            // if (replay.played.getTime() < (scheduledTime.getTime() - 1000 * 60 * 60 * 3)) { //3hr leeway given.
+            //     await command.reply(await this.des.getGenericEmbed("You cannot submit replays that were played before your scheduled series time.",
+            //         "One or more of your replays were played before the scheduled time. " +
+            //         "Your series must have been played at some point after the scheduled time."));
+            //     return;
+            // }
 
             for (const pcs of replay.playerCoreStats) {
                 if (!await this.es.isEligible(pcs.player)) {
