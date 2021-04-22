@@ -21,12 +21,18 @@ class CollectSettingsScrimState {
         const collector = new MultiMessageCollectorHelper(setupMessage);
         collector.add(this.sis.collectReaction(scrim), {
             collectorType: CollectorType.REACTION,
-            timeout: 900000, // 15 minutes
+            timeout: 1000 * 60 * 5, // 5 minutes
             max: 1,
             filter: (reaction: MessageReaction, user: User) => !user.bot
         });
         collector.finally(async () => {
-            await this.sss.queueJob(scrim, ScrimState.CHECK_SETTINGS);
+            if (!scrim.collected.length) {
+                await this.sis.setCancelReason(scrim, "Timed out while collecting scrim settings.");
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
+            }
+            else {
+                await this.sss.queueJob(scrim, ScrimState.CHECK_SETTINGS);
+            }
         });
         collector.start();
     };

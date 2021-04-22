@@ -29,5 +29,14 @@ export enum Unicode {
     ROBOT = "🤖",
     BLANK = "\u200b",
     MONEY_WITH_WINGS = "💸",
-    WARNING = "⚠"
+    WARNING = "⚠",
+    FIRE = "🔥",
+    HEART = "❤️",
+    BRICK = "🧱",
+    VIDEO_CAMERA = "📹",
+    MICROPHONE = "🎙️",
+    ALARM_CLOCK = "⏰",
+    CLOCK_1 = "🕐",
+    CLOCK_11 = "🕚",
+    RED_X = "❌"
 }

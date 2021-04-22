@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
 import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
-import {TeamToCaptainInput, TeamToCaptainQuery} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
+import {TeamToCaptainInput} from "../../models/db/TeamToCaptain/TeamToCaptain.inputs";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {League} from "../../models/db/Enums/League";
 
 
@@ -13,9 +13,9 @@ export interface ITeamToCaptainService {
 
     getTeamToCaptainByTeamNameAndLeague(teamName: string, league: League, populate?: Populate<TeamToCaptain>): Promise<TeamToCaptain | null>;
 
-    getTeamToCaptains(query: TeamToCaptainQuery, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>;
+    getTeamToCaptains(query: FilterQuery<TeamToCaptain>, populate?: Populate<TeamToCaptain>): Promise<Array<TeamToCaptain>>
 
-    createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain>;
+    createTeamToCaptain(data: EntityData<TeamToCaptain>): Promise<TeamToCaptain>;
 
     updateTeamToCaptain(data: TeamToCaptainInput, id: number): Promise<TeamToCaptain>;
 
@@ -38,12 +38,12 @@ export class TeamToCaptainService implements ITeamToCaptainService {
         return this.orm.em.findOne<TeamToCaptain>(TeamToCaptain, <any>{team: teamName, league}, {populate});
     }
 
-    async getTeamToCaptains(query: TeamToCaptainQuery, populate = false): Promise<Array<TeamToCaptain>> {
+    async getTeamToCaptains(query: FilterQuery<TeamToCaptain>, populate = false): Promise<Array<TeamToCaptain>> {
         return this.orm.em.find(TeamToCaptain, <any>query, {populate});
     }
 
-    async createTeamToCaptain(data: TeamToCaptainInput): Promise<TeamToCaptain> {
-        const teamToCaptain = new TeamToCaptain(data);
+    async createTeamToCaptain(data: EntityData<TeamToCaptain>): Promise<TeamToCaptain> {
+        const teamToCaptain = this.orm.em.create(TeamToCaptain, data);
         await this.orm.em.persistAndFlush([teamToCaptain]);
         return teamToCaptain;
     }
@@ -51,7 +51,7 @@ export class TeamToCaptainService implements ITeamToCaptainService {
     async deleteTeamToCaptain(id: number): Promise<TeamToCaptain | null> {
         const ttc = await this.getTeamToCaptainById(id);
         if (ttc) {
-            await this.orm.em.remove(ttc);
+            await this.orm.em.remove(ttc); // TODO should this be removeAndFlush? This doesn't actually commit to the DB
         }
         return ttc;
     }

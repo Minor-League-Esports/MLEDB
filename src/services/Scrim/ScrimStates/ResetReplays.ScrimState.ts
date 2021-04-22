@@ -38,7 +38,6 @@ class ResetReplaysScrimState {
         }
 
         await this.sis.resetReplays(scrim);
-        await this.sis.clearLastReactor(scrim);
         await this.sis.clearCollectConfirmationFrom(scrim);
         await this.sss.queueJob(scrim, ScrimState.AWAITING_REPLAYS);
         return;

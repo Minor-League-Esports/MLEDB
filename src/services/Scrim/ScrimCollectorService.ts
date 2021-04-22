@@ -11,13 +11,15 @@ import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
 import {Player} from "../../models/db/Player/Player.type";
 import {IReplayFileService, ReplayFileUploadDatas} from "../ReplayFile/ReplayFileService";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {Platform} from "../../models/db/Enums/Platform";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
 import {IScrimEmbedService} from "./ScrimEmbedService";
 import {IDiscordHelperService, SafeDmResponse} from "../DiscordHelper/DiscordHelperService";
 import {IScrimChannelService} from "./ScrimChannelService";
 import {IPlayerAccountService} from "../Player/PlayerAccountService";
+import {ScrimState} from "../../models/internal/Scrim/ScrimState";
+import {IScrimStateService} from "./ScrimStateService";
 
 export interface IScrimCollectorService {
     
@@ -56,12 +58,13 @@ export interface IScrimCollectorService {
 export class ScrimCollectorService implements IScrimCollectorService {
     @inject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @inject(TYPES.ScrimInteralService) sis: IScrimInternalService;
+    @inject(TYPES.ScrimStateService) sss: IScrimStateService;
     @inject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @inject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @inject(TYPES.DiscordClient) discordClient: Client;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @inject(TYPES.ScrimChannelService) scs: IScrimChannelService;
@@ -69,7 +72,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
     applyCollectSettings = async (scrim: ScrimInternal): Promise<boolean> => {
         const collected = (await this.sis.getCollected(scrim))[0];
         if (!collected.emoji || !collected.user) {
-            return false;
+            return await this.sis.clearCollected(scrim);
         }
 
         // TODO: This can probably be a map or something
@@ -186,7 +189,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             return await this.sis.clearCollected(scrim);
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         let player: Player;
         // We try -> catch this because getPlayerByDiscordId throws an error if it fails.
         // We don't want to kill the scrim process if that fails, we just want to go back to collecting reactions.
@@ -222,6 +224,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
                 const checks = (await Promise.all([
                     this.verifications.isQueued(player),
                     this.verifications.hasAccounts(player),
+                    this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
                     this.verifications.requiresPcPlayer(scrim, player)
                 ]));
@@ -244,10 +247,14 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     return await this.sis.clearCollected(scrim);
                 }
 
+                const msgUrl = await this.sis.getQueueMessage(scrim);
                 const safeDm = await this.dhs.safeDm(
                     collected.user,
                     await this.des.getEmbed(
-                        await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                        await this.ses.getOptsQueuingWithTitle(
+                            scrim,
+                            "You have joined this scrim.",
+                            `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\n**The only way to leave this queue is to press ${Unicode.CANCEL} on the message with which you joined.** There is no way to leave your queue via command.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                     ),
                     {
                         channel: await this.scs.getScrimChannel(scrim.league),
@@ -277,6 +284,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 if (scrim.scrimType === ScrimType.BEST_OF) {
                     const checks = (await Promise.all([
+                        this.verifications.isQueueBanned(player),
                         this.verifications.isQueuedInScrim(scrim, player),
                         this.verifications.isAlreadyTeamed(scrim, player),
                         this.verifications.isLeagueLocked(scrim, player)
@@ -348,10 +356,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
         if (!collected || !collected.message) {
             return await this.cleanCollectPings(scrim, collected?.message);
         }
-        await this.sis.setLastReactor(scrim, collected.message.author.id);
 
         // If we fail to understand any of the mentions, don't accept anyone.
-        const playerDiscordIds = collected.message.mentions.members?.map(e => e.id);
+        // Filter out the pinger because we don't need them we're better than that.
+        const playerDiscordIds = collected.message.mentions.members?.map(e => e.id).filter(e => e !== scrim.collectPingsFrom);
         if (!playerDiscordIds || !playerDiscordIds.length) {
             collected.message.reply("I couldn't figure out who you pinged.")
                 .then(m => {
@@ -396,6 +404,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             this.verifications.isTeamTooConsole(scrim, players),
             ...players.map(p => this.verifications.isQueued(p)),
             ...players.map(p => this.verifications.hasAccounts(p)),
+            ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
         ]));
         const errors = checks.filter(e => e);
@@ -459,6 +468,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             
             const safeDmPromises: Array<Promise<SafeDmResponse>> = [];
 
+            const msgUrl = await this.sis.getQueueMessage(scrim);
             for (const col of collected) {
                 if (!col.emoji || !col.user) {
                     continue;
@@ -468,7 +478,10 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     this.dhs.safeDm(
                         col.user,
                         await this.des.getEmbed(
-                            await this.ses.getOptsQueuingWithTitle(scrim, "You have joined this scrim.")
+                            await this.ses.getOptsQueuingWithTitle(
+                                scrim,
+                                "You have joined this scrim.",
+                                `Once enough players have also joined this scrim, I will DM you with lobby information and teams.\nYou can leave this scrim by reacting with ${Unicode.CANCEL} to the same message you joined with.${msgUrl ? `\n\n[Your Scrim Message](${msgUrl?.url})` : ""}`)
                         ),
                         {
                             channel: await this.scs.getScrimChannel(scrim.league),
@@ -523,7 +536,6 @@ export class ScrimCollectorService implements IScrimCollectorService {
             await this.sis.collectConfirmation(scrim, await this.playerService.getPlayerByDiscordId(collected.user.id));
         }
 
-        await this.sis.setLastReactor(scrim, collected.user.id);
         return await this.sis.clearCollected(scrim);
     }
 
@@ -600,7 +612,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 await this.sis.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
             } catch (e) {
-                await this.dls.reportException(e, `${scrim.state} Ballchasing API Error`);
+                await this.ls.reportException(e, `${scrim.state} Ballchasing API Error`);
                 throw e;
             }
         }
@@ -630,8 +642,16 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
     private verifications = {
         isQueued: async (player: Player): Promise<string | undefined> => {
-            if (await this.sms.getScrimBySnowflake(player.discordId)) {
-                return `${player.name} may only join one scrim at a time.`;
+            const pScrim = await this.sms.getScrimBySnowflake(player.discordId);
+            if (pScrim) {
+                if (await this.sis.hasTimedOut(pScrim)) {
+                    await this.sis.setCancelReason(pScrim, "Your scrim has timed out while waiting for replays.");
+                    await this.sss.queueJob(pScrim, ScrimState.CANCEL);
+                    return `${player.name}'s previous scrim has timed out. Please wait for their Scrim Cancelled DM before attempting to requeue.`;
+                }
+                else {
+                    return `${player.name} may only join one scrim at a time.`;
+                }
             }
         },
 
@@ -692,9 +712,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
         isTeamTooConsole: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
             if (!scrim.isCasual && !(await this.sis.hasPcPlayer(scrim))) {
-                const isPcPlayer = await Promise.all(
-                    players.map(p => Boolean(p.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)))
-                );
+                const isPcPlayer = await Promise.all(players.map(this.playerService.isPcPlayer));
                 if (isPcPlayer.every(e => !e)) {
                     return "You pinged exclusively console players and this scrim needs a PC player for replays.";
                 }
@@ -704,6 +722,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
         isScrimTooFull: async (scrim: ScrimInternal, players: Array<Player>): Promise<string | undefined> => {
             if (players.length > await this.sis.getSpotsRemaining(scrim)) {
                 return "There aren't enough spots left for this team.";
+            }
+        },
+
+        isQueueBanned: async (player: Player): Promise<string | undefined> => {
+            if (await this.sms.isQueueBanned(player.discordId)) {
+                return `${player.name} is currently banned from joining queues.`;
             }
         }
     };

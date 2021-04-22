@@ -21,7 +21,7 @@ export class TeamBranding extends BaseEntity {
     @Field(()=>Number)
     id: number;
 
-    @OneToOne()
+    @OneToOne(() => Team)
     @Field(()=> Team)
     team: Team;
 

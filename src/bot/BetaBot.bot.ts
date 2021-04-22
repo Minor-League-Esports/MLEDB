@@ -5,7 +5,7 @@ import {BaseBot} from "./BaseBot";
 import {lazyInject} from "../services/inversify.config";
 import {TYPES} from "../services/types";
 import {Guild, GuildMember, MessageReaction, Role, TextChannel, User} from "discord.js";
-import {IDiscordLogService} from "../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../services/Log/LogService";
 import {IScrimStateService} from "../services/Scrim/ScrimStateService";
 import {MikroORM} from "@mikro-orm/core";
 
@@ -18,25 +18,23 @@ import {MikroORM} from "@mikro-orm/core";
         Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`)
     ]
 })
-export abstract class BetaBot extends BaseBot{
+export abstract class BetaBot extends BaseBot {
     @lazyInject(TYPES.DiscordClient) client: Client;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.ScrimStateService) scrimStateService: IScrimStateService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
 
     protected constructor() {
         super();
-        console.log("Instantiating bot!");
-
     }
 
     @On("ready")
     async onReady(): Promise<void> {
-        console.log("Running onReady...");
+        await this.ls.log("Running onReady...", `Logged in as ${this.client.user?.tag}!`);
+        this.client.user?.setActivity(this.status);
+
         const schemaGenerator = this.orm.getSchemaGenerator();
-
-        await this.dls.log(`<@!112140878637707264>${await schemaGenerator.getUpdateSchemaSQL(false, true)}`, "SQL Update Script");
-
+        await this.ls.log(`<@!112140878637707264>${await schemaGenerator.getUpdateSchemaSQL(false, true)}`, "SQL Update Script");
         await this.scrimStateService.onReady();
     }
 

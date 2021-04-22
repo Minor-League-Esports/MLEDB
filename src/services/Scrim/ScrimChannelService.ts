@@ -4,7 +4,7 @@ import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {TYPES} from "../types";
 import {Client, TextChannel} from "discord.js";
 import {League} from "../../models/db/Enums/League";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 
 export interface IScrimChannelService {
 
@@ -23,7 +23,7 @@ export interface IScrimChannelService {
 @injectable()
 export class ScrimChannelService implements IScrimChannelService {
     @inject(TYPES.DiscordClient) discordClient: Client;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     leagueToScrimChannel = {
@@ -50,7 +50,7 @@ export class ScrimChannelService implements IScrimChannelService {
             throw new Error("Missing Scrim Channel Error: Unable to identify CASUAL scrim channel.");
         }
         else {
-            const channel = this.discordClient.channels.cache.get(scrimChannelId) as TextChannel | undefined;
+            const channel = await this.discordClient.channels.fetch(scrimChannelId) as TextChannel | undefined;
             if (!channel) {
                 throw new Error("Missing Scrim Channel Error: Unable to fetch CASUAL scrim channel.");
             }
@@ -68,7 +68,7 @@ export class ScrimChannelService implements IScrimChannelService {
             throw new Error(`Missing Scrim Channel Error: Unable to identify ${league} scrim channel.`);
         }
         else {
-            const channel = this.discordClient.channels.cache.get(scrimChannelId) as TextChannel | undefined;
+            const channel = await this.discordClient.channels.fetch(scrimChannelId) as TextChannel | undefined;
             if (!channel) {
                 throw new Error(`Missing Scrim Channel Error: Unable to fetch ${league} scrim channel.`);
             }
@@ -90,7 +90,7 @@ export class ScrimChannelService implements IScrimChannelService {
             throw new Error(`Missing Scrim Channel Error: Unable to identify ${league} scrim channel.`);
         }
         else {
-            const channel = this.discordClient.channels.cache.get(scrimChannelId) as TextChannel | undefined;
+            const channel = await this.discordClient.channels.fetch(scrimChannelId) as TextChannel | undefined;
             if (!channel) {
                 throw new Error(`Missing Scrim Channel Error: Unable to fetch ${league} scrim channel.`);
             }
@@ -106,7 +106,7 @@ export class ScrimChannelService implements IScrimChannelService {
             return await this.getLeagueScrimChannel(league);
         }
         catch (e) {
-            await this.dls.reportException(e, "getScrimChannel");
+            await this.ls.reportException(e, "getScrimChannel");
             return await this.getDefaultScrimChannel();
         }
     }

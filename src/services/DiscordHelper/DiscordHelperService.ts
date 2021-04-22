@@ -1,15 +1,17 @@
 import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction} from "discord.js";
+import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {Unicode} from "../../models/db/Enums/Unicode";
 import {Player} from "../../models/db/Player/Player.type";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IPlayerService} from "../Player/PlayerService";
 import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
+import {KnownServers} from "../../models/internal/KnownServers";
+import { Team } from "../../models/db/Team/Team.type";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -20,6 +22,8 @@ export interface IDiscordHelperService {
 
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
+    getTeamRole(team: Team): Promise<Role>;
+
     /**
      * Attempt to send a message to a discord user.
      * If it fails, attempt to send the provided fallback message to the provided fallback channel.
@@ -28,14 +32,21 @@ export interface IDiscordHelperService {
     safeDm(user: User, msg: SafeDmResolvable, fallback?: SafeDmFallbackOpts): Promise<SafeDmResponse>;
 
     /**
+     * Because the bot operates in a number of places, we need to identify which is the "main" one
+     *  This works via a tier list right now, if the current identity is in MLE Main, use that, if Beta, use that
+     *      else use the dev server.
+     */
+    getMainServer(): Promise<Guild>;
+
+    /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
-    getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean>;
+    getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
 }
 
 @injectable()
 export class DiscordHelperService implements IDiscordHelperService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DiscordClient) discordClient: Client;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
@@ -47,11 +58,11 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.playerService.getPlayerByMLEID(Number.parseInt(playerIdentifier), false);
         } else if (playerIdentifier.startsWith("<@")) {
             // DiscordID
-            return this.playerService.getPlayerByDiscordId(
-                playerIdentifier
-                    .substring(2)
-                    .substring(0,playerIdentifier.length-1)
-            );
+            const discordId = (playerIdentifier.match(/([\d]+)/) ?? [])[0];
+            if(!discordId) {
+                throw new Error("Invalid Player Identifier!");
+            }
+            return this.playerService.getPlayerByDiscordId(discordId);
         } else {
             throw new Error("Invalid Player Identifier!");
         }
@@ -116,6 +127,16 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
+    async getTeamRole(team: Team): Promise<Role> {
+        const server = await this.getMainServer();
+        const serverRoles = server.roles.cache;
+        if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+        const role = serverRoles.find(role => role.name === team.name);
+        if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
+
+        return role;
+    }
+
     private async sendMessage(target: User | TextChannel, msg: SafeDmResolvable): Promise<Message> {
         return typeof msg === "string" || msg instanceof MessageEmbed
             ? target.send(msg)
@@ -131,7 +152,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             };
         }
         catch (e) {
-            await this.dls.reportException(e, `Failed to send DM to ${user.tag}`);
+            await this.ls.reportException(e, `Failed to send DM to ${user.tag}`);
             if (fallback) {
                 try {
                     return {
@@ -141,7 +162,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     };
                 }
                 catch (e) {
-                    await this.dls.reportException(e, `Failed to utilize ${fallback.channel} as fallback for DMing ${user.tag}`);
+                    await this.ls.reportException(e, `Failed to utilize ${fallback.channel} as fallback for DMing ${user.tag}`);
                     return {
                         success: false,
                         user: user
@@ -157,7 +178,22 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
     }
 
-    async getQuickConfirmation(user: User, opts: QuickConfirmationOpts): Promise<boolean> {
+    async getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean> {
+        let user: User;
+        if (target instanceof User) {
+            user = target;
+        }
+        else if (target instanceof Player) {
+            user = await this.discordClient.users.fetch(target.discordId);
+        }
+        else {
+            throw new Error("Incorrect type of arg provided to QuickConfirmation");
+        }
+
+        if (!user) {
+            throw new Error("Failed to find User for QuickConfirmation");
+        }
+
         const safeDmResponse = await this.safeDm(
             user,
             opts.init.message
@@ -175,7 +211,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             try {
                 await opts.init.callback();
             } catch (e) {
-                await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                 confirmationMessage.edit(opts.onCancel.message);
                 return false;
             }
@@ -193,7 +229,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
-                            await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                            await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                             // no edit of message here because we're failing anyway
                         }
                     }
@@ -219,7 +255,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
-                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;
                     }
@@ -230,7 +266,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
-                        await this.dls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
+                        await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;
                     }
@@ -241,6 +277,19 @@ export class DiscordHelperService implements IDiscordHelperService {
 
         await confirmationCollector.start();
         return isConfirmed;
+    }
+
+    async getMainServer(): Promise<Guild> {
+        const allServers = this.discordClient.guilds.cache.map(g => g.id);
+        // TODO: Make this a function
+        if(allServers.includes(KnownServers.MLE_MAIN)) {
+            return await this.discordClient.guilds.fetch(KnownServers.MLE_MAIN);
+        } else if (allServers.includes(KnownServers.MLE_BETA)) {
+            return await this.discordClient.guilds.fetch(KnownServers.MLE_BETA);
+        } else if (allServers.includes(KnownServers.MLE_DEV)) {
+            return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
+        }
+        throw new Error("Did not find any expected servers!");
     }
 }
 

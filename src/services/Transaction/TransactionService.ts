@@ -8,7 +8,7 @@ import {ITeamService} from "../Team/TeamService";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {Redis} from "ioredis";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
 import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
 import {IRosterLockService} from "../RosterLock/RosterLockService";
@@ -19,7 +19,7 @@ export type Transaction = "APPOINT" | "LO" | "OFFER" | "SIGN";
 export type ReleaseDestination = "FA" | "RFA" | "Waivers" | Team | false;
 
 export interface ITransactionService {
-    verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
+    verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined>;
 
     signPlayer(player: Player, team: Team, role?: Role): Promise<void>;
 
@@ -44,7 +44,7 @@ export interface ITransactionService {
 
 @injectable()
 export class TransactionService implements ITransactionService {
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.FranchiseStaffService) fss: IFranchiseStaffService;
     @inject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -73,7 +73,7 @@ export class TransactionService implements ITransactionService {
     }
 
     private async setOffer(key: string, offer: ITransactionOffer): Promise<void> {
-        await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
+        await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Saved");
         await this.redis.set(key, JSON.stringify(offer));
     }
 
@@ -103,18 +103,19 @@ export class TransactionService implements ITransactionService {
 
 
 
-    async verifyTransaction(type: Transaction, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
+    async verifyTransaction(offer: ITransactionOffer, player: Player, team: Team, date?: Date): Promise<Array<string> | undefined> {
         const promises: Array<Promise<string | undefined>> = [];
-        switch (type) {
+        switch (offer.type) {
             case "LO":
-                promises.push(this.verifications.isNotRosterLock());
                 break;
             
             case "APPOINT":
-                promises.push(this.verifications.isEligible(player));
                 promises.push(this.verifications.isFaOrSameTeam(team, player));
                 promises.push(this.verifications.isNotRosterLock());
                 promises.push(this.verifications.isOnlyOfferFromTeam(team, player));
+                if (offer.position) {
+                    promises.push(this.verifications.isUnderPositionSize(team, offer.position));
+                }
                 break;
             
             case "OFFER":
@@ -189,7 +190,7 @@ export class TransactionService implements ITransactionService {
             timestamp: new Date().getTime()
         };
 
-        const errors = await this.verifyTransaction(type, signee, team);
+        const errors = await this.verifyTransaction(offer, signee, team);
         if (errors) {
             offer.deniedReason = errors;
             return offer;
@@ -205,22 +206,30 @@ export class TransactionService implements ITransactionService {
         if (offer) {
             await this.clearOffer(player, offer.id);
 
-            const team = await this.teamService.getTeamByName(offer.team, ["players"]);
-            const errors = await this.verifyTransaction(offer.type, player, team, new Date(offer.timestamp));
+            const newTeam = await this.teamService.getTeamByName(offer.team, ["players", "franchiseManager"]);
+            const errors = await this.verifyTransaction(offer, player, newTeam, new Date(offer.timestamp));
             if (errors) {
                 offer.deniedReason = errors;
                 return offer;
             }
             else {
+                if(newTeam.name !== player.team.name) {
+                    // Player is moving to a new franchise, remove them from staff
+                    await this.fss.removePlayerFromFranchiseStaff(player, player.team);
+                }
                 if (offer.position) {
-                    await this.fss.assignFranchiseStaff(team, player, offer.position);
-                    await this.signPlayer(player as Player, team);
+                    if(newTeam.name !== player.team.name) {
+                        await this.signPlayer(player, newTeam);
+                    }
+                    await this.fss.assignFranchiseStaff(newTeam, player, offer.position);
                 }
                 else {
-                    await this.signPlayer(player, team, await this.discernRole(team, player));
+                    await this.signPlayer(player, newTeam, await this.discernRole(newTeam, player));
                 }
                 return offer;
             }
+        } else {
+            throw new Error("Offer not found!");
         }
     }
 
@@ -228,12 +237,12 @@ export class TransactionService implements ITransactionService {
         const offer = await this.getOfferById(player, id);
         if (offer) {
             try {
-                await this.dls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
+                await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
                 await this.redis.del(this.getTransactionKey(player, id, offer.type));
                 return offer;
             }
             catch (e) {
-                await this.dls.reportException(e, "Error while trying to clear transaction offer");
+                await this.ls.reportException(e, "Error while trying to clear transaction offer");
             }
         }
     }
@@ -417,7 +426,7 @@ export class TransactionService implements ITransactionService {
                     break;
                 
                 case FranchiseStaff.CAPTAIN:
-                    if ((await this.fss.getCaptains(team)).length >= 2) {
+                    if ((await this.fss.getCaptains(team)).length >= 5) {
                         return `Teams can only have five ${positionToString(position)}s.`;
                     }
                     break;

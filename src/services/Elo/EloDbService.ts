@@ -5,7 +5,7 @@ import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.t
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
 
 
@@ -20,17 +20,15 @@ export interface IEloDbService {
 
     saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
 
-    getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }>;
-
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
-    getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<Record<number, number>>;
+    getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]>;
 }
 
 @injectable()
 export class EloDbService implements IEloDbService {
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
@@ -77,26 +75,13 @@ export class EloDbService implements IEloDbService {
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
         const realEm = em ?? this.orm.em;
         if (data instanceof EloData) {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush(data);
         } else {
-            await this.dls.debug(data.toString(), "Saving Elo...");
+            await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush([...data.values()]);
         }
         return data;
-    }
-
-    async getMinMaxEloDataForPlayer(playerId: number): Promise<{ min: EloData, max: EloData }> {
-        const chain = await this.getPlayerChain(playerId);
-        const max = await this.orm.em.findOneOrFail(EloData, {
-            player: {id: playerId},
-            chain: chain
-        }, {populate: false, orderBy: {elo: QueryOrder.DESC}});
-        const min = await this.orm.em.findOneOrFail(EloData, {
-            player: {id: playerId},
-            chain: chain
-        }, {populate: false, orderBy: {elo: QueryOrder.ASC}});
-        return {min, max};
     }
 
     async getRankOutEligiblePlayerIds(): Promise<number[]> {
@@ -116,29 +101,40 @@ export class EloDbService implements IEloDbService {
         return result.map(p => p.player);
     }
 
-    async getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<Record<number, number>> {
+    async getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]> {
         const targetDate = this.dts.getPreviousMondayForDate(new Date());
         const qb = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "a");
         const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
         const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
+        const currentEloSubQuery = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "b").select("b.elo").where({
+            player: {
+                id: {
+                    $eq: knex.ref("a.player_id")
+                }
+            },
+            nextNode: {
+                $eq: null
+            },
+            chain: {
+                $eq: maxChainQuery
+            }
+        }).getKnexQuery();
 
-        const result: {player:number, elo: number}[] = await qb.select(["player_id", "elo"], true)
+        const result: {player: number,minmaxelo: number, elo: number}[] = await qb.select(["max(a.elo) + min(a.elo) as minMaxElo",`(${currentEloSubQuery})`, "a.player_id as player"])
             .where( {chain: {$eq: maxChainQuery}})
             .andWhere({
                 created_at: {
                     $gte: targetDate
                 }
-            }).execute();
-        return result.reduce<Record<number,number>>(
-            (c, v) => {
-                if(!c.hasOwnProperty(v.player)) {
-                    c[v.player] = v.elo
-                } else if (c[v.player] < v.elo) {
-                    c[v.player] = v.elo
-                }
-                return c;
-            }, {} as Record<number,number>
-        );
+            })
+            .groupBy("player_id")
+            .execute();
+
+        return result.reduce<[number,number][]>((c,v) => {
+            c.push([v.player, (v.elo + v.minmaxelo) / 3]);
+            return c;
+        }, []) as [number,number][];
+
     }
 
 

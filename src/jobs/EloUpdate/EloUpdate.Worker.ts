@@ -2,35 +2,85 @@ import {BaseWorker, Jobs} from "../helpers";
 import {lazyInject} from "../../services/inversify.config";
 import {TYPES} from "../../services/types";
 import {IEloDbService} from "../../services/Elo/EloDbService";
-import {IPlayerService} from "../../services/Player/PlayerService";
 import {MikroORM} from "@mikro-orm/core";
-import {IDiscordLogService} from "../../services/DiscordLog/DiscordLogService";
+import {ILogService} from "../../services/Log/LogService";
 import {IEloService} from "../../services/Elo/EloService";
-import {ILeagueService} from "../../services/League/LeagueService";
 import {Unicode} from "../../models/db/Enums/Unicode";
-import {League} from "../../models/db/Enums/League";
-import {Client} from "@typeit/discord";
-import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
 import {IEloWorkerService} from "../../services/Elo/EloWorkerService";
+import {Job} from "bullmq";
+import {ISeasonService} from "../../services/Season/SeasonService";
+import {IPlayerService} from "../../services/Player/PlayerService";
+import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.EloWorkerService) ews: IEloWorkerService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
+    @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
 
-    readonly handler = async (): Promise<void> => {
+
+    readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
+        const rankdowns = job.data.rankdowns ?? true;
+        const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        let rankoutPlayerIds: number[] = [];
         // Process rankouts
-        const rankoutPlayerIds = await this.eloDbService.getRankOutEligiblePlayerIds();
-        this.dls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
-        if(rankoutPlayerIds.length) {
-            await this.ews.processAllRankouts(rankoutPlayerIds);
+        if(rankdowns) {
+            await this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
+            if(effectiveEloTuples.length) {
+                rankoutPlayerIds = await this.ews.processAllRankouts(effectiveEloTuples);
+            }
+        } else {
+            await this.ls.warn(Unicode.WARNING, "Skipping Rankouts!");
         }
-        const salaryUpdatePlayerIds = await this.eloDbService.getMaxEloAndPlayerIdForPlayersWithEloInTheLastWeek();
 
-        const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdatePlayerIds);
-        console.log(updatedPlayers);
+        const salaryUpdateTuples = effectiveEloTuples.filter(
+            ([playerId]) =>
+                !rankoutPlayerIds.some((_playerId) =>
+                    _playerId === playerId
+                )
+        );
+
+        await this.ls.log(Unicode.HANDS_MUSCLE, "Updating Salaries");
+        await this.ls.log(JSON.stringify(salaryUpdateTuples), "Players getting updated salaries");
+
+        const updatedPlayers = await this.ews.processSalaryUpdates(salaryUpdateTuples);
+        
+        const now = new Date();
+        
+        const upcommingSeason = await this.seasonService.getUpcomingSeason();
+
+        if (upcommingSeason){
+            //subtract the unix time of current time from season start data then convert difference to days and check if season starts in less than 7 days
+            if (now.getTime() <= upcommingSeason.startDate.getTime() && ((upcommingSeason.startDate.getTime() - now.getTime())/(1000*60*60*24) <= 7)){
+                //getting all the players currently on a team
+                const playersOnTeams = await this.playerService.getPlayers({team: {division: {name: {$ne: "Meta"}}}});
+                //checking if each player within this subset is eligible, if they aren't then increase their salary by 1
+                for (let index = 0; index < playersOnTeams.length; index++){
+                    const player = playersOnTeams[index];
+                    const isEligible = await this.eligibilityService.isEligible(player);
+                    if (!isEligible){
+                        //if the player is already included in updatedPlayers then modify the object that's already inside the array...
+                        //otherwise modify this object and append it to updatedPlayers
+                        const indexOfPlayer = updatedPlayers.findIndex(uP => uP.id === player.id);
+                        if (indexOfPlayer >= 0){
+                            const updatedPlayer = updatedPlayers[indexOfPlayer];
+                            await this.ls.log(`${updatedPlayer.name} is not eligible and will receive a penalty\nold salary: ${updatedPlayer.salary}\nnew salary: ${updatedPlayer.salary + 1}`);
+                            updatedPlayer.salary += 1;
+                            updatedPlayers[indexOfPlayer] = updatedPlayer;
+                        } else{
+                            await this.ls.log(`${player.name} is not eligible and will receive a penalty\nold salary: ${player.salary}\nnew salary: ${player.salary + 1}`);
+                            player.salary += 1;
+                            updatedPlayers.push(player);
+                        }
+                    }
+                }
+            }
+        }
+
         if(updatedPlayers.length) {
             await this.orm.em.persistAndFlush(updatedPlayers);
         }

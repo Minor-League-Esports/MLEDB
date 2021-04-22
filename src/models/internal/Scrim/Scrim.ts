@@ -15,10 +15,8 @@ export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
     constructor(player: Player) {
-        this.league = player.league;
         this.authorDiscordId = player.discordId;
         this.playerDiscordIds = [player.discordId];
-        this.lastReactor = player.discordId;
 
         // "Host" just means the person who will end up creating the lobby.
         // It defaults to the author, and gets reset if the author leaves later.
@@ -33,19 +31,22 @@ export class ScrimInternal {
             player.id === player.team.standardAssistantGeneralManager?.id;
     }
 
-    isDirty = false;
-    state: ScrimState;
-    lastState: ScrimState;
-    filledAt: Date;
-    filledAtTimeOut = 1000 * 60 * 60 * 2;
-    cancelReason: string;
+    id: number;
+    jobId?: string;
     createdTime: Date;
     logTitle: string;
 
-    league: League;
+    isDirty = false;
+    state: ScrimState;
+    lastState: ScrimState;
+    cancelReason: string;
+
+    filledAt: Date;
+    filledAtTimeOut = 1000 * 60 * 60 * 2;
+
+    league: League = League.UNKNOWN;
     authorDiscordId: Snowflake;
     playerDiscordIds: Array<Snowflake>;
-    lastReactor?: Snowflake;
     collectConfirmationFrom: Array<Snowflake> = [];
     hasConfirmed: Array<Snowflake> = [];
     collectPingsFrom?: Snowflake;

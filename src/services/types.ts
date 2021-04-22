@@ -1,13 +1,15 @@
 export const TYPES = {
     // Services
-    DateTimeService: Symbol.for("DateTimeService"),
+    LeagueBrandingService: Symbol.for("LeagueBrandingService"),
     EloWorkerService: Symbol.for("EloWorkerService"),
+    DateTimeService: Symbol.for("DateTimeService"),
+    TransactionUpdateService: Symbol.for("TransactionUpdateService"),
     EloDbService: Symbol.for("EloDbService"),
     EloService: Symbol.for("EloService"),
     PlatformService: Symbol.for("PlatformService"),
     RateLimitService: Symbol.for("RateLimitService"),
     DiscordHelperService: Symbol.for("DiscordHelperService"),
-    DiscordLogService: Symbol.for("DiscordLogService"),
+    LogService: Symbol.for("LogService"),
     ScrimService: Symbol.for("ScrimService"),
     RosterLockService: Symbol.for("RosterLockService"),
     ReplayFileService: Symbol.for("ReplayFileService"),
@@ -16,7 +18,6 @@ export const TYPES = {
     HelpCommandService: Symbol.for("HelpCommandService"),
     BrandingService: Symbol.for("BrandingService"),
     TeamToCaptainService: Symbol.for("TeamToCaptainService"),
-    TeamManagementService: Symbol.for("TeamManagementService"),
     ChannelMapService: Symbol.for("ChannelMapService"),
     GuidService: Symbol.for("GuidService"),
     FileStorageService: Symbol.for("FileStorageService"),
@@ -47,6 +48,7 @@ export const TYPES = {
     ScrimStateService: Symbol.for("ScrimStateService"),
     ScrimCollectorService: Symbol.for("ScrimCollectorService"),
     ScrimChannelService: Symbol.for("ScrimChannelService"),
+    ScrimRoleService: Symbol.for("ScrimRoleService"),
     ScrimManagerService: Symbol.for("ScrimManagerService"),
     ScrimEmbedService: Symbol.for("ScrimEmbedService"),
     ReportCardsService: Symbol.for("ReportCardsService"),
@@ -55,6 +57,9 @@ export const TYPES = {
     EligibilityDataService: Symbol.for("EligibilityDataService"),
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
+    StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
+    SchedulingChannelService: Symbol.for("SchedulingChannelService"),
+    ContextService: Symbol.for("ContextService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

@@ -6,28 +6,20 @@ import {IScrimChannelService} from "../ScrimChannelService";
 import {IScrimCollectorService} from "../ScrimCollectorService";
 import {IScrimInternalService} from "../ScrimInternalService";
 import {IScrimStateService} from "../ScrimStateService";
-import {League} from "../../../models/db/Enums/League";
 import {IScrimEmbedService} from "../ScrimEmbedService";
 import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import {IScrimRoleService} from "../ScrimRoleService";
 
 class CheckPlayersScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimRoleService) srs: IScrimRoleService;
     @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
-        // We need to prep the queue message if it doesn't exist
-        let queueMessage = await this.sis.getQueueMessage(scrim);
-        if (!queueMessage) {
-            queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-                .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
-            await this.sis.setQueueMessage(scrim, queueMessage);
-            this.ses.prepMessageQueuing(scrim, queueMessage);
-        }
-
         // Check if we have any collections, and apply relevant settings.
         const collected = await this.sis.getCollected(scrim);
         if (collected.length) {
@@ -63,6 +55,13 @@ class CheckPlayersScrimState {
 
         // Update the queue message if necessary.
         if (scrim.isDirty) {
+            // we're not editing the message to have the role ping because it won't matter after the initial post
+            // you only get pinged one time regardless
+            // Added bonus: Fresh scrims will have the ping highlight, might look nice panShrug
+            const queueMessage = await this.sis.getQueueMessage(scrim);
+            if (!queueMessage) {
+                throw new Error("Could not find QueueMessage");
+            }
             await queueMessage.edit(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
             await this.sis.clean(scrim);
         }
@@ -87,21 +86,9 @@ class CheckPlayersScrimState {
             return;
         }
 
-        // lastReactor gets set whenever someone joins or leaves,
-        // If lastReactor is not set when we reach sss, that means the
-        // COLLECT_PLAYERS collector timed out, and we want to cancel
-        if (scrim.lastReactor) {
-            await this.sis.clearLastReactor(scrim);
-            await this.sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
-            return;
-        }
-
-        // If we're here, that means the collector timed out and ran .finally()
-        // Since it timed out, we stop.
-        await this.sis.setCancelReason(scrim, "Your scrim timed out while waiting for players to join.");
-        await this.sss.queueJob(scrim, ScrimState.CANCEL);
+        // We need MOAR PLAYERS
+        await this.sss.queueJob(scrim, ScrimState.COLLECT_PLAYERS);
     };
-
 }
 
 const _scrimStateFunc = new CheckPlayersScrimState();

@@ -6,8 +6,8 @@ import {IScrimStateService} from "../ScrimStateService";
 import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
 import {EligibilityQueue, ReportCardQueue} from "../../../jobs/Queues";
 import {IEloService} from "../../Elo/EloService";
-import {IDiscordLogService} from "../../DiscordLog/DiscordLogService";
-import {MikroORM, RequestContext} from "@mikro-orm/core";
+import {ILogService} from "../../Log/LogService";
+import {MikroORM} from "@mikro-orm/core";
 import {ISeriesService} from "../../Series/SeriesService";
 import {IEloDbService} from "../../Elo/EloDbService";
 import {IScrimInternalService} from "../ScrimInternalService";
@@ -15,7 +15,7 @@ import {IScrimInternalService} from "../ScrimInternalService";
 class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
-    @lazyInject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.ORM) orm: MikroORM;
@@ -23,44 +23,39 @@ class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
 
 
-    saveScrim = (scrim: ScrimInternal): Promise<void> => {
-        let seriesId: number;
+    saveScrim = async (scrim: ScrimInternal): Promise<void> => {
         let dbScrimId: number;
         const stupidReplays = JSON.parse(JSON.stringify(scrim.seriesReplays));
-        return new Promise<void>((resolve, reject) => {
-            // Get a fresh identity map
-            RequestContext.create(this.orm.em, async () => {
-                try {
-                    const series = await this.sms.saveScrimToDatabase(scrim);
-                    await this.dls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
-                    const _series = await this.seriesService.getSeriesById(series.id, false);
-                    try {
-                        seriesId = series.id;
-                        for (const replay of _series.replays.getItems()) {
-                            const elos = await this.eloService.calculatePlayerElos(replay.id);
-                            await this.eloDbService.saveEloData(elos);
-                        }
-                        dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
-                        scrim.seriesReplays = stupidReplays;
-                        this.sss.queueJob(scrim, ScrimState.DONE);
-                        resolve();
-                        return;
-                    } catch (e) {
-                        await this.dls.reportException(e, "Error Saving Scrim ELO!");
-                        throw e;
-                    }
-                } catch (e) {
-                    await this.dls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
-                    await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
-                    await this.sss.queueJob(scrim, ScrimState.CANCEL);
-                    reject(e);
-                    return;
+
+        // Get a fresh identity map
+        try {
+            const series = await this.sms.saveScrimToDatabase(scrim);
+            await this.ls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
+            const _series = await this.seriesService.getSeriesById(series.id, false);
+            try {
+                for (const replay of _series.replays.getItems()) {
+                    const elos = await this.eloService.calculatePlayerElos(replay.id);
+                    await this.eloDbService.saveEloData(elos);
                 }
-            });
-        }).then(()=>{
-            ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
-            EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId});
-        });
+                dbScrimId = series.scrim?.id as number; // We just saved the series with a scrim so we know this is not undefined
+                scrim.seriesReplays = stupidReplays;
+                await Promise.all([
+                    this.sss.queueJob(scrim, ScrimState.DONE),
+                    ReportCardQueue.queue.add(series.id.toString(), {seriesId: series.id}),
+                    EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId})
+                ]);
+                return;
+            } catch (e) {
+                await this.ls.reportException(e, "Error Saving Scrim ELO!");
+                throw e;
+            }
+        } catch (e) {
+            await this.ls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
+            await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
+            await this.sss.queueJob(scrim, ScrimState.CANCEL);
+            throw e;
+        }
+
     }
 }
 

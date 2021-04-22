@@ -9,7 +9,7 @@ import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
-import {IDiscordLogService} from "../DiscordLog/DiscordLogService";
+import {ILogService} from "../Log/LogService";
 import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
 
@@ -51,7 +51,7 @@ type TeamAggregate<T> = {
 @injectable()
 export class EloService implements IEloService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
-    @inject(TYPES.DiscordLogService) dls: IDiscordLogService;
+    @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
 
@@ -61,11 +61,22 @@ export class EloService implements IEloService {
         [Mode.STANDARD]: 3
     };
     kFactors = {
-        [League.PREMIER]: 19,
-        [League.MASTER]: 14.5,
-        [League.CHAMPION]: 13.5,
-        [League.ACADEMY]: 22,
-        [League.FOUNDATION]: 24.5,
+        [League.PREMIER]: 10,
+        // [League.PREMIER]: 19,
+        // [League.PREMIER]: 14,
+        [League.MASTER]: 10,
+        // [League.MASTER]: 14.5,
+        // [League.MASTER]: 14,
+        [League.CHAMPION]: 10,
+        // [League.CHAMPION]: 13.5,
+        // [League.CHAMPION]: 14,
+        [League.ACADEMY]: 10,
+        // [League.ACADEMY]: 22,
+        // [League.ACADEMY]:14,
+        [League.FOUNDATION]: 10
+        // [League.FOUNDATION]: 24.5,
+        // [League.FOUNDATION]: 14,
+
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
@@ -228,7 +239,7 @@ export class EloService implements IEloService {
         const maxChain = await this.eloDbService.getPlayerChain(playerId);
 
         const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
-        const player = await this.playerService.getPlayerById(playerId);
+        const player = await this.playerService.getPlayerById(playerId, false);
         newElo.league = player.league;
         await this.eloDbService.saveEloData(newElo);
         return newElo;
