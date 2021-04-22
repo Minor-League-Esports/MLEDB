@@ -12,6 +12,7 @@ import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEm
 import {IDiscordHelperService} from "../../services/DiscordHelper/DiscordHelperService";
 import {Client} from "@typeit/discord";
 import {IScrimManagerService} from "../../services/Scrim/ScrimManagerService";
+import {IContextService} from "../../services/Context/ContextService";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -22,6 +23,7 @@ class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
     @lazyInject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.ContextService) cs: IContextService;
 
     constructor() {
         super();
@@ -46,7 +48,7 @@ class ScrimWorker extends BaseWorker {
         if (!jobHandler) {
             throw new Error(`${job.name} Scrim state not found`);
         }
-
+        await this.cs.set("scrim-state", scrim.state);
         return await jobHandler.bind(this.sss)(scrim);
     }
 

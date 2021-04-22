@@ -4,7 +4,6 @@ export enum Color {
     BLUE = "BLUE",
     ORANGE = "ORANGE"
 }
-
 @InputType()
 export class ColorInput {
     @Field(() => Color)
