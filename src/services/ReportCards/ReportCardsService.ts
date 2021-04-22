@@ -91,7 +91,10 @@ export class ReportCardsService implements IReportCardsService {
                 message += "`"+ teamStat[0].team?.name+ " ";
                 message += teamStat[0].goals+"-";
                 message += teamStat[1].goals+ " ";
-                message += teamStat[1].team?.name+"`";
+                message += teamStat[1].team?.name + " @ ";
+                const dt = replays.played.toLocaleString("en-US",{month: "2-digit", day: "2-digit", hour:"2-digit",minute:"2-digit"});
+                message += dt;
+                message +=  "`";
 
                 return message + "\n";
             },""
@@ -262,7 +265,7 @@ MVPR:    ${pss.mvpr.toFixed(2)}
 
         const reportCard = await this.discordEmbedService.getTeamEmbed(results.winningTeam.name);
         reportCard.setTitle(`${results.winningTeam.name} ${results.winningGameScore}-${results.losingTeamScore} ${results.losingTeam.name}`)
-            .setDescription(`**${await this.brandingService.toProperCase(series.league.toString())} League** ${await this.brandingService.toProperCase(series.mode.toString())}`);
+            .setDescription(`**${await this.brandingService.toProperCase(series.league.toString())} League ${await this.brandingService.toProperCase(series.mode.toString())}**`);
 
         const allPlayerStats = this.createPlayerSeriesStats(replays);
 
