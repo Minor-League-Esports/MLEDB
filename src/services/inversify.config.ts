@@ -1,3 +1,4 @@
+import {TeamRoleUsageService, ITeamRoleUsageService} from "./TeamRoleUsage/TeamRoleUsageService";
 import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
 import {ConfigService, IConfigService} from "./Config/ConfigService";
 import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
@@ -70,6 +71,7 @@ import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
 import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
 import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
+import {getChrono} from "../factories/ChronoFactory";
 
 let initialized = false;
 
@@ -150,25 +152,12 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
-    }
-
-    // Customize Chrono to assume Eastern Time
-    const chronoEastern = chrono.casual.clone();
-    chronoEastern.refiners.push({
-        refine: (context, results) => {
-            results.forEach(r => {
-                // TODO find a fix for this. -300=EST, -240=EDT. We need to programmatically detect whether we are in DST or not, and set our assumed timezone accordingly
-                // r.start.imply("timezoneOffset", -300);
-                // r.end && r.end.imply("timezoneOffset", -300);
-                r.start.imply("timezoneOffset", -240);
-                r.end && r.end.imply("timezoneOffset", -240);
-            });
-            return results;
-        }
-    });
-    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(chronoEastern);
+    }    
+    myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(await getChrono());
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
     return myContainer;
 };
+
+myContainer.bind<ITeamRoleUsageService>(TYPES.TeamRoleUsageService).to(TeamRoleUsageService);

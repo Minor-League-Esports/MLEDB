@@ -9,7 +9,6 @@ import {Unicode} from "../../models/db/Enums/Unicode";
 import { ILeagueBrandingService } from "../LeagueBranding/LeagueBrandingService";
 import moment from "moment";
 import "moment-timezone";
-import { ITeamService } from "../Team/TeamService";
 
 
 export interface LeagueMetaInfo {
@@ -57,7 +56,6 @@ export interface IBrandingService {
 export class BrandingService implements IBrandingService {
     @inject(TYPES.ORM) orm: MikroORM;
     @inject(TYPES.LeagueBrandingService) leagueBrandingService: ILeagueBrandingService;
-    @inject(TYPES.TeamService) teamService: ITeamService;
 
     leagueMeta: LeagueMetaInfos;
     footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
@@ -165,6 +163,7 @@ export class BrandingService implements IBrandingService {
         "Nice roster, bro",
         "Riz drinks beanless coffee",
         "You're gonna have to give me a sec...",
+        "Frij just got COCONUT MALLED! Share this with all your Frij to totally COCONUT MALL them.",
         "One shark.",
         "Two shark.",
         "Red shark.",
@@ -264,16 +263,14 @@ export class BrandingService implements IBrandingService {
      * @param populate
      */
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
-        const special_teams = await this.teamService.getMetaTeams();
-        if (!special_teams.some(t => t.name === teamName)) {
+        if (!["RFA", "FA", "Waivers", "FP"].includes(teamName)) {
             return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
         }        
     }
 
     async getEmoji(teamName: string): Promise<string> {
         let str: string = Unicode.MONEY_WITH_WINGS;
-        const special_teams = await this.teamService.getMetaTeams();
-        if (!special_teams.some(t => t.name === teamName)) {
+        if (!["RFA", "FA", "Waivers", "FP"].includes(teamName)) {
             const tB = await this.getTeamBranding(teamName);
             if (tB && tB.discordEmojiId) {
                 str = tB.discordEmojiId;

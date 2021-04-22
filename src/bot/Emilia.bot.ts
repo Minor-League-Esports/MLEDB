@@ -15,7 +15,6 @@ import {BotPrefixes} from "../models/db/Enums/BotPrefixes";
         Path.join(__dirname, "commands", "Emilia", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Fun", `*.command${fileExtension}`),
-        Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`)
     ]
 })
