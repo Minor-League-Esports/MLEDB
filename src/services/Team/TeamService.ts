@@ -32,6 +32,8 @@ export interface ITeamService {
 
     getAllTeams(populate?: Populate<Team>): Promise<Array<Team>>;
 
+    getMetaTeams(): Promise<Array<Team>>
+
     createTeam(data: TeamInput): Promise<Team>;
 
     updateTeam(data: EntityData<Team>, name: string): Promise<Team>;
@@ -125,6 +127,10 @@ export class TeamService implements ITeamService {
 
     getAllTeams(populate = false): Promise<Array<Team>> {
         return this.orm.em.find(Team, {}, {populate});
+    }
+
+    getMetaTeams() : Promise<Array<Team>>{
+        return this.orm.em.find(Team, { name: ["FA", "RFA", "Waivers", "FP"] });
     }
 
     getTeams(q: TeamQuery, populate = false): Promise<Array<Team>> {

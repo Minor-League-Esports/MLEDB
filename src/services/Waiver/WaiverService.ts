@@ -145,19 +145,23 @@ export class WaiverService implements IWaiverService {
     }
 
     private async isPlayerOnCurrentWaiverPeriod(player: Player, date: Date = new Date()): Promise<string | undefined> {
-        const history = (await this.phs.getPlayerHistories({
+        const lastMonday = add(nextMonday(date), {days: -7, hours: 16});
+        const pHistory = (await this.phs.getPlayerHistories({
             mleid: player.mleid,
             team: "Waivers"
         }))
             .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
             .shift();
-        if (!history) {
-            return `${player.name} is not on Waivers.`;
-        }
         
-        const lastMonday = add(nextMonday(date), {days: -7, hours: 16});
+        if (!pHistory) {
+            await this.ls.warn(`${player.name} is on Waivers and has no PlayerHistories`, "WARN: isPlayerOnCurrentWaiverPeriod");
+        }
 
-        if (!isWithinInterval(history.timestamp, {
+        // if there is no player history and the player 
+        // was created within the waiver period,
+        // they are on the current waiver period.
+        const timeToCheck = pHistory ? pHistory.timestamp : player.created_at;
+        if (!isWithinInterval(timeToCheck, {
             start: add(lastMonday, {
                 days: -6, // last Tuesday
                 hours: 16 // 1600 UTC === 1200 Eastern
