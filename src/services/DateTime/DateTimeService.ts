@@ -1,25 +1,24 @@
 import {injectable} from "inversify";
+import {isMonday, nextMonday, add, endOfDay} from "date-fns";
 
 export interface IDateTimeService {
-    getPreviousMondayForDate(input: Date): Date;
+    getPreviousMondayForDate(input: Date, alwaysPrevious?: boolean): Date;
 }
 
 @injectable()
 export class DateTimeService implements IDateTimeService {
-    getPreviousMondayForDate(input: Date): Date {
+    getPreviousMondayForDate(input: Date, alwaysPrevious = true): Date {
         // Taken from
         // https://stackoverflow.com/questions/35088088/javascript-for-getting-the-previous-monday
-        const day = input.getDay();
-        const prevMonday = new Date();
-        if(input.getDay() == 0){
-            prevMonday.setDate(input.getDate() - 7);
-        } else if (input.getDay() == 1) {
-            prevMonday.setDate(input.getDate() - 7);
+        let output;
+        if(!isMonday(input)) {
+            output = add(nextMonday(input), {days: -7});
+        } else if (isMonday(input) && alwaysPrevious) {
+            output = add(input, {days: -7});
+        } else {
+            output = input;
         }
-        else{
-            prevMonday.setDate(input.getDate() - (day-1));
-        }
-        return prevMonday;
+        return add(endOfDay(output), {days: -1, seconds: 1});
     }
 
 }
