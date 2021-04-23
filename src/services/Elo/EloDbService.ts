@@ -1,12 +1,13 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {EntityData, MikroORM, Populate, QueryOrder, wrap} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate, QueryOrder, RequestContext, wrap} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
 import {BatchEloData} from "./EloService";
 import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
+import { Player } from "../../models/db/Player/Player.type";
 
 
 export interface IEloDbService {
@@ -14,7 +15,9 @@ export interface IEloDbService {
 
     getPlayerChain(playerId: number): Promise<number>;
 
-    getPlayerElo(playerId: number): Promise<EloData>;
+    getPreviousEloDatas(participants: Player[], replayId?: number): Promise<Map<number, EloData>>;
+
+    getPlayerElo(playerId: number, replayId?: number): Promise<EloData>;
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
 
@@ -54,12 +57,33 @@ export class EloDbService implements IEloDbService {
         });
     }
 
-    async getPlayerElo(playerId: number): Promise<EloData> {
+    async getPreviousEloDatas(participants: Player[], replayId?: number): Promise<Map<number, EloData>> {
+        // const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
+        //     const c = await _c;
+        //     c.set(v.id, await this.getPlayerElo(v.id));
+        //     return c;
+        // }, Promise.resolve(new Map<number, EloData>()));
+
+        return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
+            const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
+                const c = await _c;
+                c.set(v.id, await this.getPlayerElo(v.id, replayId));
+                return c;
+            }, Promise.resolve(new Map<number, EloData>()));
+            resolve(prevEloDatas);
+        }));
+    }
+
+    async getPlayerElo(playerId: number, replayId?: number): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
+        let nextNode: EntityData<EloData> | null = {};
+        if (replayId) nextNode.replay = replayId;
+        else nextNode = null;
+
         return this.orm.em.findOneOrFail(EloData, {
             player: playerId,
-            nextNode: null,
-            chain: maxChain
+            chain: maxChain,
+            nextNode
         }, {populate: true});
     }
 
@@ -96,7 +120,14 @@ export class EloDbService implements IEloDbService {
 
     async updateEloData(data: EntityData<EloData>, id: number): Promise<EloData> {
         await this.orm.em.nativeUpdate(EloData, {id}, {...data, updated_at: new Date()});
-        return await this.orm.em.findOneOrFail(EloData, {id});
+        console.log(`Updated eloDataId=${id} to elo=${data.elo}`);
+
+        return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
+            const found = await this.orm.em.findOneOrFail(EloData, {id});
+            console.log(`Found updated eloDataId=${found.id} to elo=${found.elo}`);
+            
+            resolve(found);
+        }));
     }
 
     async getRankOutEligiblePlayerIds(): Promise<number[]> {

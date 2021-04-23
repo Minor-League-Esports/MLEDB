@@ -14,6 +14,7 @@ import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
+import { RequestContext } from "@mikro-orm/core";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -31,8 +32,6 @@ export interface IEloService {
     initializePlayer(playerId: number, initialElo: number): Promise<EloData>;
 
     getSalaryByEloAndLeague(elo: number, league: League): number;
-
-    getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>>;
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number>;
 
@@ -142,7 +141,9 @@ export class EloService implements IEloService {
     async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
         const replay = await this.srs.getSeriesReplayById(replayId, true);
         const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
-        const prevEloDatas = await this.getPreviousEloDatas(participants);
+        const prevEloDatas = await this.eloDbService.getPreviousEloDatas(participants, replayId);
+        console.log(`calculatePlayerElos replayId=${replayId}`);
+        console.log(`prevEloDatas:\n${Array.from(prevEloDatas.entries()).map(e => `  ${e[0]}\t${e[1].elo}`).join("\n")}`);
         const coreStats = replay.playerCoreStats.getItems();
         const teamStats = replay.teamStats.getItems();
 
@@ -188,16 +189,8 @@ export class EloService implements IEloService {
             if (!prevNode) throw new Error("This is impossible!");
             prevNode.nextNode = newEloData;
         }
+        console.log(`calculatedEloDatas:\n${Array.from(output.entries()).map(e => `  ${e[0]}\t${e[1].elo}`).join("\n")}`);
         return output;
-    }
-
-    async getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>> {
-        const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
-            const c = await _c;
-            c.set(v.id, await this.eloDbService.getPlayerElo(v.id));
-            return c;
-        }, Promise.resolve(new Map<number, EloData>()));
-        return prevEloDatas;
     }
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number> {
@@ -276,38 +269,49 @@ export class EloService implements IEloService {
     }
 
     async markReplayNcp(replayId: number, isNcp: boolean): Promise<void> {
+        console.log(`================================`);
+        console.log(`================================`);
+        console.log(`================================`);
+        console.log(`Setting replayId=${replayId} ncp=${isNcp} and recalcualting affected replays...`);
         const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
         console.log(`Found ${replayIds.length} replays affected by replay ${replayId}`);
         const seriesReplay = await this.srs.getSeriesReplayById(replayId, false);
+        console.log(`current=${seriesReplay.ncp}, new=${isNcp}`);
         if((seriesReplay.ncp && isNcp) || (!seriesReplay.ncp && !isNcp)) {
             // Skip, nothing to do here.
+            console.log(`replayId=${replayId} already has ncp=${seriesReplay.ncp}, no action needed`);
             return;
         }
 
         // Set series replay to NCP
-        console.log("0");
         await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        console.log(`Set replayId=${replayId} ncp=${isNcp}`);
 
         if (isNcp) { // If we are NCPing a replay
             // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
 
-            for(const ed of batchEloData.values()) {
+            for (const ed of batchEloData.values()) {
                 if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
                 ed.elo = ed.previousNode.elo;
                 await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
             }
         } else { // If we are un-NCPing a replay, include for recalculation
-            replayIds.push(replayId);
+            console.log("Including top replayId");
+            replayIds.unshift(replayId);
         }
+
+        console.log(`Recalculating elo for replayIds=[${replayIds.join(", ")}]`);
 
         // For each replayId
         for (const rId of replayIds) {
-            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId, ["previousNode"]);
+            console.log(`Recalculating elo for replayId=${rId}`);
+
+            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
             const newBatchEloData = await this.calculatePlayerElos(rId);
 
             // Reassign the elo on each EloData to the new calculated Elo
-            for(const ed of batchEloData.values()) {
+            for (const ed of batchEloData.values()) {
                 const newElo = newBatchEloData.get(ed.player.id);
                 if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayId=${replayId} as ncp=${isNcp}.`);
                 await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
