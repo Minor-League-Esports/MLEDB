@@ -25,11 +25,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Mark a given replay as NCP",
         documentation: {
-            verboseDescription: "",
+            verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by \`!unNcpReplay\`.",
             args: {
-
+                replayId: "The replay to mark as NCP."
             }
         }
     })
@@ -77,11 +77,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Un-mark a given replay as NCP",
         documentation: {
-            verboseDescription: "",
+            verboseDescription: "Un-mark a given replay as NCP. This replays Elo nodes will be recalculated from their previous nodes, just like if this replay was submitted for the first time. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.",
             args: {
-
+                replayId: "The replay to un-mark as NCP."
             }
         }
     })
@@ -129,11 +129,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Mark a given series as a Full NCP.",
         documentation: {
-            verboseDescription: "",
+            verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See \`!help ncpReplay\` for more info.",
             args: {
-
+                seriesId: "The series to mark as a Full NCP."
             }
         }
     })
@@ -180,11 +180,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Un-mark a given series as a Full NCP.",
         documentation: {
-            verboseDescription: "",
+            verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See \`!help unNcpReplay\` for more info.",
             args: {
-
+                seriesId: "The series to un-mark as a Full NCP."
             }
         }
     })
@@ -199,10 +199,10 @@ export abstract class NcpCommands {
 
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to **un-mark** \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. **Un-marking** \`seriesId=${seriesId}\` as Full NCP, processing...`,
+                message: `Confirmed. *Un-marking* \`seriesId=${seriesId}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesId}\` as Full NCP, processing...`);
                     const response = await this.eloService.markSeriesNcp(seriesId, false);
@@ -231,11 +231,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "",
+        description: "Shows a list of replays connected to a given replay by the players that play in them.",
         documentation: {
-            verboseDescription: "",
+            verboseDescription: "Given a starting replayId, this command finds all elo nodes connected to said replay, then for the replays associated to those elo nodes, recursively finds more elo nodes and replays until we have visited all elo nodes. A list along the way is creating keeping track of connected replays in chronological order.",
             args: {
-
+                replayId: "The replayId for which to find connected replays."
             }
         }
     })
