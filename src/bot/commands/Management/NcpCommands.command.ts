@@ -122,7 +122,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("ncpSeries :replayId")
+    @Command("ncpSeries :seriesId")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -139,8 +139,89 @@ export abstract class NcpCommands {
     })
     @MLECommand()
     async ncpSeries(command: CommandMessage): Promise<void> {
-        // Set series ncp = true
-        // Mark each replay as ncp
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply("Series ID is missing. Please use format \`ncpSeries [seriesId]\`.");
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to mark \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. Marking \`seriesId=${seriesId}\` as Full NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. Marking \`seriesId=${seriesId}\` as Full NCP, processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesId, true);
+                    await command.reply(response);
+                }
+            },
+            onCancel: {
+                message: "Cancelled. Please use \`!ncpSeries [seriesId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+            onTimeOut: {
+                message: "Timed out. Please use \`!ncpSeries [seriesId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+        });
+    }
+
+    @Command("unNcpSeries :seriesId")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "",
+        documentation: {
+            verboseDescription: "",
+            args: {
+
+            }
+        }
+    })
+    @MLECommand()
+    async unNcpSeries(command: CommandMessage): Promise<void> {
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply("Series ID is missing. Please use format \`unNcpSeries [seriesId]\`.");
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to **un-mark** \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. **Un-marking** \`seriesId=${seriesId}\` as Full NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesId}\` as Full NCP, processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesId, false);
+                    await command.reply(response);
+                }
+            },
+            onCancel: {
+                message: "Cancelled. Please use \`!unNcpSeries [seriesId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+            onTimeOut: {
+                message: "Timed out. Please use \`!unNcpSeries [seriesId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+        });
     }
 
     @Command("getAffectedReplays :replayId")

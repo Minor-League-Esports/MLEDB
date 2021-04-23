@@ -15,6 +15,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import { RequestContext } from "@mikro-orm/core";
+import { ISeriesService } from "../Series/SeriesService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -44,6 +45,8 @@ export interface IEloService {
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
     markReplayNcp(replayId: number, isNcp: boolean): Promise<string>;
+
+    markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string>;
 }
 
 type TeamAggregate<T> = {
@@ -53,6 +56,7 @@ type TeamAggregate<T> = {
 
 @injectable()
 export class EloService implements IEloService {
+    @inject(TYPES.SeriesService) ss: ISeriesService;
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -311,5 +315,25 @@ export class EloService implements IEloService {
         }
 
         return `\`replayId=${replayId}\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? replayIds.length : replayIds.length - 1}** connected replays had their elo updated.`;
+    }
+
+    async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
+        const series = await this.ss.getSeriesById(seriesId);
+        if((series.fullNcp && isNcp) || (!series.fullNcp && !isNcp)) {
+            // Skip, nothing to do here.
+            return `\`replayId=${seriesId}\` is already marked as \`ncp=${series.fullNcp}\`, no action to take.`;
+        }
+
+        // Set series replay to NCP
+        await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
+
+        // Update each series replay to NCP
+        const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
+        const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
+        for (const replayId of replayIds) {
+            await this.markReplayNcp(replayId, isNcp);
+        }
+
+        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
     }
 }
