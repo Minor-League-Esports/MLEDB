@@ -3,6 +3,7 @@ import { MessageAttachment } from "discord.js";
 import { injectable } from "inversify";
 import moment from "moment";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IEloDbService } from "../../../services/Elo/EloDbService";
 import { IEloService } from "../../../services/Elo/EloService";
 import { lazyInject } from "../../../services/inversify.config";
@@ -15,6 +16,7 @@ import { MLECommand } from "../../helpers/MLECommand";
 export abstract class NcpCommands {
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
     @Command("ncpReplay :replayId")
     @Guard(
@@ -34,7 +36,38 @@ export abstract class NcpCommands {
     @MLECommand()
     async ncpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
-        await this.eloService.markReplayNcp(replayId, true);
+        if (!replayId) {
+            await command.reply(`Missing \`replayId\`. Please use format \`!ncpReplay [replayId]\`.`);
+            return;
+        }
+
+        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+        
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to mark \`replayId=${replayId}\` as an NCP, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. Marking \`replayId=${replayId}\` as NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. Marking \`replayId=${replayId}\` as NCP, processing...`);
+                    const response = await this.eloService.markReplayNcp(replayId, true);
+                    await command.reply(response);            
+                }
+            },
+            onCancel: {
+                message: "Cancelled. Please use \`!ncpReplay [replayId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+            onTimeOut: {
+                message: "Timed out. Please use \`!ncpReplay [replayId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+        });
     }
 
     @Command("unNcpReplay :replayId")
@@ -55,7 +88,38 @@ export abstract class NcpCommands {
     @MLECommand()
     async unNcpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
-        await this.eloService.markReplayNcp(replayId, false);
+        if (!replayId) {
+            await command.reply(`Missing \`replayId\`. Please use format \`!unNcpReplay [replayId]\`.`);
+            return;
+        }
+        
+        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to *un-mark* \`replayId=${replayId}\` as an NCP, recalculating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. *Un-marking* \`replayId=${replayId}\` as NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayId}\` as NCP, processing...`);
+                    const response = await this.eloService.markReplayNcp(replayId, false);
+                    await command.reply(response);            
+                }
+            },
+            onCancel: {
+                message: "Cancelled. Please use \`!ncpReplay [replayId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+            onTimeOut: {
+                message: "Timed out. Please use \`!ncpReplay [replayId]\` again.",
+                callback: async () => {
+                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                }
+            },
+        });
     }
 
     @Command("ncpSeries :replayId")

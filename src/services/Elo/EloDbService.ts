@@ -17,7 +17,7 @@ export interface IEloDbService {
 
     getPreviousEloDatas(participants: Player[], replayId?: number): Promise<Map<number, EloData>>;
 
-    getPlayerElo(playerId: number, replayId?: number): Promise<EloData>;
+    getLastPlayerElo(playerId: number, replayId?: number): Promise<EloData>;
 
     getNewElo(playerId: number, initialElo: number, maxChain: number): EloData;
 
@@ -57,24 +57,31 @@ export class EloDbService implements IEloDbService {
         });
     }
 
+    /**
+     * Gets previous Elos either with or without a replayId given. If no replayId is given, each player's leaf EloData will be returned (nextNode=null).
+     * @param participants The player's for which to find previous Elo values.
+     * @param replayId When given, the returned values will be the player's Elos prior to this replay.
+     * @returns The player's elos.
+     */
     async getPreviousEloDatas(participants: Player[], replayId?: number): Promise<Map<number, EloData>> {
-        // const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
-        //     const c = await _c;
-        //     c.set(v.id, await this.getPlayerElo(v.id));
-        //     return c;
-        // }, Promise.resolve(new Map<number, EloData>()));
-
         return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
             const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
                 const c = await _c;
-                c.set(v.id, await this.getPlayerElo(v.id, replayId));
+                c.set(v.id, await this.getLastPlayerElo(v.id, replayId));
                 return c;
             }, Promise.resolve(new Map<number, EloData>()));
             resolve(prevEloDatas);
         }));
     }
 
-    async getPlayerElo(playerId: number, replayId?: number): Promise<EloData> {
+    /**
+     * Gets last Elo for a player. If no replayId is given, it gets the players most up to date EloData node (leaf node, nextNode=null).
+     * If replayId is given, it returns that player's last EloData object before the given replayId (nextNode.replay=replayId)
+     * @param playerId The player to get Elo for.
+     * @param replayId A replayId can be used to get a specific Elo in the player's history, rather than their most recent Elo.
+     * @returns The player's EloData.
+     */
+    async getLastPlayerElo(playerId: number, replayId?: number): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
         let nextNode: EntityData<EloData> | null = {};
         if (replayId) nextNode.replay = replayId;
