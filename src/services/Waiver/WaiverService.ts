@@ -149,7 +149,7 @@ export class WaiverService implements IWaiverService {
 
     private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
         let lastMonday = add(nextMonday(date), {days: -7});
-        lastMonday = setHours(lastMonday, 18); // set to 12pm Eastern // TODO: This is 2pm Eastern because of a Waivers hotfix
+        lastMonday = setHours(lastMonday, 20); // set to 12pm Eastern // TODO: This is 4pm Eastern because of a Waivers hotfix
         lastMonday = setMinutes(lastMonday, 0);
         lastMonday = setSeconds(lastMonday, 0);
 
