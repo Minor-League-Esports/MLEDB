@@ -34,10 +34,8 @@ export class SeriesReplayService implements ISeriesReplayService {
     }
 
     async updateSeriesReplay(data: EntityData<SeriesReplay>, id: number): Promise<SeriesReplay> {
-        let seriesReplay = await this.orm.em.findOneOrFail(SeriesReplay, {id});
-        seriesReplay = Object.assign(seriesReplay, data);
-        await this.orm.em.persistAndFlush([seriesReplay]);
-        return seriesReplay;
+        await this.orm.em.nativeUpdate(SeriesReplay, {id}, {...data, updated_at: new Date()});
+        return await this.orm.em.findOneOrFail(SeriesReplay, {id});
     }
 
     async createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay> {

@@ -37,6 +37,27 @@ export abstract class NcpCommands {
         await this.eloService.markReplayNcp(replayId, true);
     }
 
+    @Command("unNcpReplay :replayId")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "",
+        documentation: {
+            verboseDescription: "",
+            args: {
+
+            }
+        }
+    })
+    @MLECommand()
+    async unNcpReplay(command: CommandMessage): Promise<void> {
+        const {replayId} = command.args;
+        await this.eloService.markReplayNcp(replayId, false);
+    }
+
     @Command("ncpSeries :replayId")
     @Guard(
         RequestContextGuard,
