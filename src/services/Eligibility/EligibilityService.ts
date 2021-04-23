@@ -11,7 +11,6 @@ import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
 
 export interface IEligibilityService {
-
     requiredScrimPoints: number;
 
     draftLockCutoffTimestamp: number;
@@ -95,7 +94,7 @@ export class EligibilityService implements IEligibilityService {
      * This function is pretty dumb but I'm leaving it for now so I can revisit later.
      */
     async getCutoffDate(date: Date = new Date()): Promise<Date> {
-        const cutoffDate = await this.dts.getPreviousMondayForDate(date);
+        const cutoffDate = await this.dts.getPreviousMondayForDate(date, false);
         cutoffDate.setDate(cutoffDate.getDate() - 30);
         return cutoffDate;
     }
@@ -118,25 +117,8 @@ export class EligibilityService implements IEligibilityService {
         if (currentlyIneligible){
             return "*Currently Ineligible*";
         }
-        const cutoff = await this.getCutoffDate();
 
-        const eds = (await this.eds.getEligibilityDatas({
-            player: player.id,
-            created_at : {$gt:cutoff}
-        })).filter(e => e.created_at > cutoff).sort((a, b) => {
-            return b.created_at.getTime() - a.created_at.getTime();
-        });
-
-        let sp = 0;
-        let lastScrimIndex = -1;
-
-        while (sp < 30){
-            sp += eds[++lastScrimIndex].scrimPoints;
-        }
-
-        const lastEligibleScrimDate = eds[lastScrimIndex].created_at;
-
-        const lapseDate = new Date(lastEligibleScrimDate.setDate(lastEligibleScrimDate.getDate() + 30));
+        const [lapseDate] = await this.eds.getCutoffDateForPlayer(player.id, await this.getCutoffDate());
 
         return lapseDate.toLocaleDateString("en-US", {month:"2-digit", day: "2-digit", year: "2-digit"});
     }

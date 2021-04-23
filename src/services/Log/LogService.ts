@@ -40,7 +40,7 @@ export class LogService implements ILogService {
             title,
             message,
             level: type
-        }, null, 2));
+        }));
     }
 
     async log(msg: string | any, title = "", url?: string, forceDiscord = false): Promise<void> {

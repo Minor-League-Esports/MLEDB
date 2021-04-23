@@ -11,7 +11,7 @@ import {ITransactionService} from "../Transaction/TransactionService";
 import {ILogService} from "../Log/LogService";
 import {IContextService} from "../Context/ContextService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
-import {add, isWithinInterval, nextMonday, setHours} from "date-fns";
+import {add, isWithinInterval, nextMonday, setHours, setMinutes, setSeconds} from "date-fns";
 import {IPlayerHistoryService} from "../PlayerHistory/PlayerHistoryService";
 import {IDraftOrderService} from "../DraftOrder/DraftOrderService";
 import {ISeasonService} from "../Season/SeasonService";
@@ -26,6 +26,8 @@ export interface IWaiverService {
     deleteAllClaims(): Promise<void>;
 
     saveClaim(claim: IClaim): Promise<boolean>;
+
+    getClaimPeriod(date?: Date): Promise<Interval>;
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
 
@@ -113,6 +115,20 @@ export class WaiverService implements IWaiverService {
         }))).join("\n");
     }
 
+    async getClaimPeriod(date: Date = new Date()): Promise<Interval> {
+        let lastMonday = add(nextMonday(date), {days: -7});
+        // make it midnight becase we add hours later
+        lastMonday = setHours(lastMonday, 0);
+        lastMonday = setMinutes(lastMonday, 0);
+        lastMonday = setSeconds(lastMonday, 0);
+
+        console.log(date, add(lastMonday, {days: 1, hours: 16}), add(lastMonday, {days: 4, hours: 18}));
+        return {
+            start: add(lastMonday, {days: 1, hours: 16}), // this Tuesday
+            end: add(lastMonday, {days: 4, hours: 18}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
+        };
+    }
+
     private async isClaimable(player: Player): Promise<string | undefined> {
         return player.team.name !== "Waivers"
             ? `${player.name} is not on Waivers.`
@@ -133,19 +149,19 @@ export class WaiverService implements IWaiverService {
 
     private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
         let lastMonday = add(nextMonday(date), {days: -7});
-        lastMonday = setHours(lastMonday, 16); // set to 12pm Eastern
-        console.log(lastMonday);
+        lastMonday = setHours(lastMonday, 20); // set to 12pm Eastern // TODO: This is 4pm Eastern because of a Waivers hotfix
+        lastMonday = setMinutes(lastMonday, 0);
+        lastMonday = setSeconds(lastMonday, 0);
 
         if (!isWithinInterval(date, {
             start: add(lastMonday, {days: 1}), // this Tuesday
-            end: add(lastMonday, {days: 3}) // this Thursday
+            end: add(lastMonday, {days: 4}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
         })) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
         }
     }
 
     private async isPlayerOnCurrentWaiverPeriod(player: Player, date: Date = new Date()): Promise<string | undefined> {
-        const lastMonday = add(nextMonday(date), {days: -7, hours: 16});
         const pHistory = (await this.phs.getPlayerHistories({
             mleid: player.mleid,
             team: "Waivers"
@@ -161,16 +177,7 @@ export class WaiverService implements IWaiverService {
         // was created within the waiver period,
         // they are on the current waiver period.
         const timeToCheck = pHistory ? pHistory.timestamp : player.created_at;
-        if (!isWithinInterval(timeToCheck, {
-            start: add(lastMonday, {
-                days: -6, // last Tuesday
-                hours: 16 // 1600 UTC === 1200 Eastern
-            }),
-            end: add(lastMonday, {
-                days: 1, // this Tuesday
-                hours: 16
-            })
-        })) {
+        if (!isWithinInterval(timeToCheck, await this.getClaimPeriod(date))) {
             return `${player.name} is not on the current Waiver period.`;
         }
     }
@@ -362,14 +369,14 @@ export class WaiverService implements IWaiverService {
     }
 
     /**
-     * First by number of claims, then by win percentage.
+     * First by number of claims, then by inverse lottery order (draft pick original owner)
      */
     sortWaiverTeamsByDraftOrder(a: IWaiverTeam, b: IWaiverTeam): number {
         if (a.claims !== b.claims) {
             return a.claims - b.claims;
         }
         else if (a.draftOrder !== b.draftOrder) {
-            return Number(a.draftOrder) - Number(b.draftOrder);
+            return Number(b.draftOrder) - Number(a.draftOrder);
         }
         else {
             return 0;

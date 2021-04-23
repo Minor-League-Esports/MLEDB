@@ -1,4 +1,5 @@
 import {Command, Guard, Infos, CommandMessage} from "@typeit/discord";
+import {add, differenceInDays, differenceInHours, differenceInMinutes, isWithinInterval} from "date-fns";
 import {WaiverQueue} from "../../../jobs/Queues";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
@@ -110,7 +111,7 @@ export abstract class WaiversCommands {
             command.author,
             await this.des.getGenericEmbed(
                 `Here is a list of all players on Waivers in ${await this.bs.toProperCase(league)} League.`,
-                `${players.map(p => `\`(${p.salary.toFixed(1).padStart(4, "0")})\` ${p.name} | <@${p.discordId}>`).join("\n")}`,
+                `${players.map(p => `\`${p.salary.toFixed(1).padStart(4, "0")}\` | \`${p.mleid}\` | ${p.name} | <@${p.discordId}>`).join("\n")}`,
                 league
             )
         );
@@ -211,6 +212,22 @@ export abstract class WaiversCommands {
                 .sort((a, b) => b.priority - a.priority)
         ];
 
+        const now = new Date();
+        const claimPeriod = await this.ws.getClaimPeriod(now);
+        const diffDays = differenceInDays(claimPeriod.end, now);
+        const diffHours = differenceInHours(claimPeriod.end, add(now, {days: diffDays}));
+        const diffMinutes = differenceInMinutes(claimPeriod.end, add(now, {days: diffDays, hours: diffHours}));
+
+        const strArr = [];
+        for (const diff of [[diffDays, `${diffDays} days`], [diffHours, `${diffHours} hours`], [diffMinutes, `${diffMinutes} minutes`]]) {
+            if (diff[0] > 0) {
+                strArr.push(diff[1]);
+            }
+        }
+        const claimString = isWithinInterval(now, claimPeriod)
+            ? `**Claims are currently open.**\nClaims will close in ${strArr.join(", ")}.`
+            : "**Claims are currently closed.**";
+
         const embedOpts: IEmbedOpts = {
             title: `${team.name} Waiver Claims`,
             desc: `
@@ -223,7 +240,9 @@ Higher priority values are processed first.
 
 In order to change the priority of an already-submitted claim,
 use \`${BotPrefixes.EMILIO}unclaim [mention]\` to cancel the claim, 
-then use \`${BotPrefixes.EMILIO}claim [priority] [mention]\` to resubmit.`,
+then use \`${BotPrefixes.EMILIO}claim [priority] [mention]\` to resubmit.
+
+${claimString}`,
             fields: []
         };
         if (pl.length) {
