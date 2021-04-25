@@ -489,7 +489,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
 
     async getOptsQueuePoppedCancel(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "You have cancelled playing in this scrim.";
-        const desc = "You will be unable to requeue for 24 hours.";
+        const desc = "You will be unable to requeue for 12 hours.";
 
         const fields: Array<IFieldOpts> = [];
         fields.push(await this.getFieldCurrentOptions(scrim, false));
@@ -504,7 +504,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
 
     async getOptsQueuePoppedTimeOut(scrim: ScrimInternal): Promise<IEmbedOpts> {
         const title = "You failed to check in to this scrim.";
-        const desc = "You will be unable to requeue for 24 hours.";
+        const desc = "You will be unable to requeue for 12 hours.";
 
         const fields: Array<IFieldOpts> = [];
         fields.push(await this.getFieldCurrentOptions(scrim, false));
