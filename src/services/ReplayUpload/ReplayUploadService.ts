@@ -14,10 +14,14 @@ import {
 import {Message} from "discord.js";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {IDiscordEmbedService} from "../DiscordEmbedService/DiscordEmbedService";
+import {Redis} from "ioredis";
 
 
 export interface IReplayUploadService {
     upload(command: CommandMessage, isLeagueMatch?: boolean): Promise<SeriesReplay[]>;
+    setIsUploading(seriesId:number) : Promise<boolean>;
+    deleteKey(seriesId:number) : Promise<boolean>;
+    isUploading(seriesId:number) : Promise<boolean>;
 }
 
 @injectable()
@@ -28,6 +32,8 @@ export class ReplayUploadService implements IReplayUploadService {
     @inject(TYPES.StreamService) streamService: IStreamService;
     @inject(TYPES.FixtureService) fixtureService: IFixtureService;
     @inject(TYPES.DiscordEmbedService) des:IDiscordEmbedService;
+    @inject(TYPES.Redis) redis: Redis;
+
 
     upload(command: CommandMessage, isLeagueMatch = false): Promise<SeriesReplay[]> {
         return new Promise<SeriesReplay[]>(async (resolve) => {
@@ -75,12 +81,33 @@ export class ReplayUploadService implements IReplayUploadService {
                     return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
                 }
             });
+            collector.onFail(async() =>{
+                if(isLeagueMatch){
+                    throw new Error("The replay submission was cancelled");
+                }
+            });
             collector.finally(async () => {
                 resolve(seriesReplays);
             });
             await collector.start();
         });
 
+    }
+
+    private getKey(seriesId:number): string{
+        return `seriesReplayUpload${seriesId}`;
+    }
+
+    async setIsUploading(seriesId:number):Promise<boolean>{
+        return Boolean(await this.redis.set(this.getKey(seriesId),1));
+    }
+
+    async deleteKey(seriesId:number):Promise<boolean>{
+        return Boolean(await this.redis.del(this.getKey(seriesId)));
+    }
+
+    async isUploading(seriesId:number) : Promise<boolean>{
+        return Boolean(await this.redis.get(this.getKey(seriesId)));
     }
 
 

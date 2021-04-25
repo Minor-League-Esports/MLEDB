@@ -30,6 +30,7 @@ import {IEloDbService} from "../../../services/Elo/EloDbService";
 import {ITeamRoleUsageService} from "../../../services/TeamRoleUsage/TeamRoleUsageService";
 import {Player} from "../../../models/db/Player/Player.type";
 import {Color} from "../../../models/db/Enums/Color";
+import {Unicode} from "../../../models/db/Enums/Unicode";
 
 interface ParsedCommand {
     league: League;
@@ -120,7 +121,6 @@ export abstract class ReplayUploadCommand {
 
         const leagueAndMode = await this.parseCommandAndValidate(command);
 
-
         if (!leagueAndMode) {
             return;
         }
@@ -131,14 +131,26 @@ export abstract class ReplayUploadCommand {
 
         if (!series) {
             await this.ls.error("Series does not exist on fixture", "Issue with getting series on fixture");
+            const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
+            await command.reply(embed);
             return;
         }
+
+        if (await this.replayUploadService.isUploading(series.id)) {
+            const isSubmitting = await this.des.getGenericEmbed("Someone is currently submitting replays for this series. Please wait until they are done to submit your replays.");
+            command.reply(isSubmitting);
+            return;
+        } else {
+            await this.replayUploadService.setIsUploading(series.id);
+        }
+
 
         const scheduledTime = await this.seriesService.getScheduledTime(series);
 
         if (!scheduledTime) {
             await command.reply(await this.des.getGenericEmbed("This series has not been scheduled yet, therefore you may not submit replays for this.",
                 "Please note that your series must have been played at some point after the scheduled time."));
+            await this.replayUploadService.deleteKey(series.id);
             return;
         }
 
@@ -154,8 +166,16 @@ export abstract class ReplayUploadCommand {
         let embed = await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(leagueAndMode.league.toString())} League ${await this.brandingService.toProperCase(leagueAndMode.mode.toString())}`);
         const botMessage = await command.reply(embed);
 
+        let replays:SeriesReplay[];
 
-        const replays: SeriesReplay[] = await this.replayUploadService.upload(command, true);
+        try {
+            replays = await this.replayUploadService.upload(command, true);
+        }catch(e){
+            await this.replayUploadService.deleteKey(series.id);
+            await this.ls.log(e,"Error with uploading replays.");
+            return;
+        }
+
 
         let pingFlag = true;
         const ineligiblePlayers: string[] = [];
@@ -172,7 +192,7 @@ export abstract class ReplayUploadCommand {
                 if (!await this.es.isEligible(pcs.player)) {
                     if (pingFlag) {
                         pingFlag = false;
-                        await command.reply("<@649249134326579210>, there were ineligible players in this series.");
+                        await command.channel.send("<@&649249134326579210>, there were ineligible players in this series.");
                     }
                     if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
@@ -182,84 +202,84 @@ export abstract class ReplayUploadCommand {
         }
         if (ineligiblePlayers.length) {
             //reply with all ineligible players.
-            await command.reply("'" + ineligiblePlayers.join("//") + "'");
+            await command.channel.send(ineligiblePlayers.join("//"));
         }
 
         embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
 
         if (replays.length == 0) {
             await command.reply(embed);
+            await this.replayUploadService.deleteKey(series.id);
             return;
         } else {
             try {
-                if (series) {
-                    const embed = await this.des.getGenericEmbed("Generating Report Card. Please check your DMs to verify the results");
-                    const confirmEmbed = await command.reply(embed);
-                    const seriesId = series.id;
-                    await series.replays.loadItems();
-                    //call confirmation.
-                    const reportCard = await this.reportCardsService.getConfirmationSummary(replays);
-                    await this.dhs.safeDm(command.author, reportCard);
-                    await this.dhs.getQuickConfirmation(command.author, {
-                        init: {message: await this.des.getGenericEmbed("Confirm the above report card for your submitted series.")},
-                        onConfirm: {
-                            message: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
-                            callback: async () => {
-                                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                // @ts-ignore
-                                replays.forEach(r => r.series = series.id);
-                                try {
-                                    if (series.replays.getItems().length) {
-                                        await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
-                                        return;
-                                    }
-                                    await this.orm.em.persistAndFlush(replays);
-                                    for (const replay of series.replays.getItems()) {
-                                        const elos = await this.eloService.calculatePlayerElos(replay.id);
-                                        await this.eloDbService.saveEloData(elos);
-                                    }
-
-                                    const players = new Set<Player>();
-
-                                    replays.forEach(replay => {
-                                        const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
-                                        const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
-                                        allPlayers.forEach(p => players.add(p));
-                                    });
-
-                                    for (const p of players){
-                                        await this.trus.createTeamRoleUsage({
-                                            team: p.team,
-                                            league: series.league,
-                                            series: series,
-                                            role: p.role
-                                        });
-                                    }
-
-                                    await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
-                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Report Card Posted Successfully."));
-
-                                } catch (e) {
-                                    await this.ls.error(`Error Saving Series ID = ${seriesId}`, "ERROR SAVING LEAGUE REPLAY MATCH.");
-                                    await confirmEmbed.edit(await this.des.getGenericEmbed("There was an error saving replays. Please notify a developer ASAP"));
+                const embed = await this.des.getGenericEmbed("Generating Report Card. Please check your DMs to verify the results");
+                const confirmEmbed = await command.reply(embed);
+                const seriesId = series.id;
+                await series.replays.loadItems();
+                //call confirmation.
+                const reportCard = await this.reportCardsService.getConfirmationSummary(replays);
+                await this.dhs.safeDm(command.author, reportCard);
+                await this.dhs.getQuickConfirmation(command.author, {
+                    init: {message: await this.des.getGenericEmbed("Confirm the above report card for your submitted series.")},
+                    onConfirm: {
+                        message: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
+                        callback: async () => {
+                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                            // @ts-ignore
+                            replays.forEach(r => r.series = series.id);
+                            try {
+                                if (series.replays.getItems().length) {
+                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
+                                    await this.replayUploadService.deleteKey(series.id);
                                     return;
                                 }
+                                await this.orm.em.persistAndFlush(replays);
+                                for (const replay of series.replays.getItems()) {
+                                    const elos = await this.eloService.calculatePlayerElos(replay.id);
+                                    await this.eloDbService.saveEloData(elos);
+                                }
+
+                                const players = new Set<Player>();
+
+                                replays.forEach(replay => {
+                                    const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
+                                    const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
+                                    allPlayers.forEach(p => players.add(p));
+                                });
+
+                                for (const p of players) {
+                                    await this.trus.createTeamRoleUsage({
+                                        team: p.team,
+                                        league: series.league,
+                                        series: series,
+                                        role: p.role
+                                    });
+                                }
+
+                                await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
+                                await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Report Card Posted Successfully."));
+                                await this.replayUploadService.deleteKey(series.id);
+
+                            } catch (e) {
+                                await this.ls.error(`Error Saving Series ID = ${seriesId}`, "ERROR SAVING LEAGUE REPLAY MATCH.");
+                                await confirmEmbed.edit(await this.des.getGenericEmbed("There was an error saving replays. Please notify a developer ASAP"));
+                                await this.replayUploadService.deleteKey(series.id);
+                                return;
                             }
-                        },
-                        onCancel: {message: await this.des.getGenericEmbed("Replay submission cancelled. Please Resubmit in the correct channel.")},
-                        onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel.")},
-                        timeout: 1000 * 60 * 5
-                    });
-                    return;
-                } else {
-                    const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
-                    await botMessage.edit(embed);
-                    return;
-                }
+                        }
+                    },
+                    onCancel: {message: await this.des.getGenericEmbed("Replay submission cancelled. Please Resubmit in the correct channel.")},
+                    onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel.")},
+                    timeout: 1000 * 60 * 5
+                });
+                await this.replayUploadService.deleteKey(series.id);
+                return;
             } catch (e) {
                 await this.ls.error(`${e}`, "Error while attempting to submit replays.");
                 const embed = await this.des.getGenericEmbed("There was an issue with replay submission saving. Please notify a developer.");
                 await botMessage.edit(embed);
+                await this.replayUploadService.deleteKey(series.id);
                 return;
             }
         }
@@ -283,6 +303,25 @@ export abstract class ReplayUploadCommand {
         } catch (e) {
             await this.ls.reportException(e, "Error retriving report card by command.");
             await command.reply(`Series by id ${command.args["seriesId"]} not found.`);
+        }
+    }
+
+    @Command("clearSubmissionState :seriesId")
+    @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "reset redis submission for a series by internal series Id",
+        documentation: {
+            verboseDescription: "reset redis state for replay submission in the event we are stuck somewhere because adi missed something"
+        }
+    })
+    @MLECommand()
+    async clearSubmissionState(command: CommandMessage):Promise<void> {
+        const seriesId = command.args["seriesId"];
+        if(await this.replayUploadService.deleteKey(Number.parseInt(seriesId))){
+            command.react(Unicode.CHECKMARK_GREEN);
+        }else{
+            command.reply("This key does not exist in a submission state");
         }
     }
 }
