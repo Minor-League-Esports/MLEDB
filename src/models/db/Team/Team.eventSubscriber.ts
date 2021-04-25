@@ -108,5 +108,8 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         if (args.changeSet.payload.hasOwnProperty("standardAssistantGeneralManager")) {
             await staffCheck("standardAssistantGeneralManager", "Assistant General Manager");
         }
+        if (args.changeSet.payload.hasOwnProperty("prSupport")){
+            await staffCheck("prSupport", "PR Support");
+        }
     }
 }
