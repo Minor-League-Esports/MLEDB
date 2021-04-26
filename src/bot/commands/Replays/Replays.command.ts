@@ -4,14 +4,14 @@ import {IFileStorageService} from "../../../services/FileStorage/FileStorageServ
 import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
 import {IStreamService} from "../../../services/Stream/StreamService";
 import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {IReplayUploadService} from "../../../services/ReplayUpload/ReplayUploadService";
 import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
-import {MikroORM} from "@mikro-orm/core";
+import {MikroORM, NotFoundError} from "@mikro-orm/core";
 import {ILeagueService} from "../../../services/League/LeagueService";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
@@ -31,6 +31,9 @@ import {ITeamRoleUsageService} from "../../../services/TeamRoleUsage/TeamRoleUsa
 import {Player} from "../../../models/db/Player/Player.type";
 import {Color} from "../../../models/db/Enums/Color";
 import {Unicode} from "../../../models/db/Enums/Unicode";
+import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService";
+import {ChannelType} from "../../../models/db/Enums/ChannelType";
+import {TextChannel} from "discord.js";
 
 interface ParsedCommand {
     league: League;
@@ -58,6 +61,8 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.TeamRoleUsageService) trus: ITeamRoleUsageService;
+    @lazyInject(TYPES.DiscordClient) client:Client;// rm
+    @lazyInject(TYPES.ChannelMapService) channelMapService : IChannelMapService;
 
 
     parseCommandAndValidate = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
@@ -110,6 +115,9 @@ export abstract class ReplayUploadCommand {
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
         //all validation steps
+
+        const loChannelId = await this.channelMapService.getChannelIdByType(ChannelType.LO_NOTIFS);
+        const loChannel = await this.client.channels.fetch(loChannelId) as TextChannel;
 
         const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
 
@@ -171,8 +179,11 @@ export abstract class ReplayUploadCommand {
         try {
             replays = await this.replayUploadService.upload(command, true);
         }catch(e){
+            if(e instanceof NotFoundError){
+                await command.channel.send(await this.des.getGenericEmbed("Player account not reported. Shutting down process. Please have the player report their account using `lo.addaccount`", e.message));
+            }
             await this.replayUploadService.deleteKey(series.id);
-            await this.ls.log(e,"Error with uploading replays.");
+            await this.ls.reportException(e,"Error with uploading replays.");
             return;
         }
 
@@ -192,7 +203,8 @@ export abstract class ReplayUploadCommand {
                 if (!await this.es.isEligible(pcs.player)) {
                     if (pingFlag) {
                         pingFlag = false;
-                        await command.channel.send("<@&649249134326579210>, there were ineligible players in this series.");
+                        await loChannel.send(`<@&649249134326579210>, there were ineligible players in the ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}>`);
+                        await command.channel.send("There were ineligible players in this series.");
                     }
                     if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
@@ -202,6 +214,7 @@ export abstract class ReplayUploadCommand {
         }
         if (ineligiblePlayers.length) {
             //reply with all ineligible players.
+            await loChannel.send(ineligiblePlayers.join("//"));
             await command.channel.send(ineligiblePlayers.join("//"));
         }
 
@@ -246,7 +259,7 @@ export abstract class ReplayUploadCommand {
                                     const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
                                     const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
                                     allPlayers.forEach(p => players.add(p));
-                                });
+                                }); //todo: run this outside of here, so that we can access it later, but we need to make sure each player's team is on the fixture itself.
 
                                 for (const p of players) {
                                     await this.trus.createTeamRoleUsage({

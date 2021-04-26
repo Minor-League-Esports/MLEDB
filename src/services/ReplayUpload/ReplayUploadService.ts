@@ -36,17 +36,21 @@ export class ReplayUploadService implements IReplayUploadService {
 
 
     upload(command: CommandMessage, isLeagueMatch = false): Promise<SeriesReplay[]> {
-        return new Promise<SeriesReplay[]>(async (resolve) => {
+        return new Promise<SeriesReplay[]>(async (resolve,reject) => {
             const botEmbed = await this.des.getGenericEmbed("Please upload your files now... you have 5 minutes. Type `continue` when done.");
             const botMessage = await command.reply(botEmbed);
             const collector = new MultiMessageCollectorHelper(command);
             const messages: Message[] = [];
             const uploadDataPromises: Promise<ReplayFileUploadDatas>[] = [];
             let seriesReplays: SeriesReplay[] = [];
+            let stopCollectingMessages = false;
 
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
-
+                if(stopCollectingMessages){
+                    return [CollectorHelperExitStatus.WAIT];
+                }
                 if (message.content === "continue") {
+                    stopCollectingMessages = true;
                     if(message.deletable){
                         await message.delete();
                     }
@@ -81,9 +85,9 @@ export class ReplayUploadService implements IReplayUploadService {
                     return [CollectorHelperExitStatus.FAIL, "Please attach a file, or say `continue` to move on"];
                 }
             });
-            collector.onFail(async() =>{
+            collector.onFail(async () =>{
                 if(isLeagueMatch){
-                    throw new Error("The replay submission was cancelled");
+                    reject("The replay submission has been cancelled");
                 }
             });
             collector.finally(async () => {
