@@ -117,7 +117,6 @@ describe("EloService", () => {
             let changeSum = 0;
             
             for (const eloData of [...eloDatas.values()]) {
-                if(!eloData.previousNode) fail();
                 changeSum += (eloData.elo - eloData.previousNode.elo);
             }
 
