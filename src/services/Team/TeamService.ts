@@ -130,7 +130,7 @@ export class TeamService implements ITeamService {
     }
 
     getMetaTeams() : Promise<Array<Team>>{
-        return this.orm.em.find(Team, { name: ["FA", "RFA", "Waivers", "FP"] });
+        return this.orm.em.find(Team, { division: { name: "Meta" } });
     }
     
     getTeams(q: TeamQuery, populate = false): Promise<Array<Team>> {
