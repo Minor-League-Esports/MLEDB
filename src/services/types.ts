@@ -58,6 +58,7 @@ export const TYPES = {
     EligibilityDataService: Symbol.for("EligibilityDataService"),
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
+    WhiteHatService: Symbol.for("WhiteHatService"),
     StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
     SchedulingChannelService: Symbol.for("SchedulingChannelService"),
     ContextService: Symbol.for("ContextService"),

@@ -125,7 +125,7 @@ export class WaiverService implements IWaiverService {
         console.log(date, add(lastMonday, {days: 1, hours: 16}), add(lastMonday, {days: 4, hours: 18}));
         return {
             start: add(lastMonday, {days: 1, hours: 16}), // this Tuesday
-            end: add(lastMonday, {days: 4, hours: 18}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
+            end: add(lastMonday, {days: 3, hours: 18}) // this Thursday
         };
     }
 
@@ -149,13 +149,13 @@ export class WaiverService implements IWaiverService {
 
     private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
         let lastMonday = add(nextMonday(date), {days: -7});
-        lastMonday = setHours(lastMonday, 20); // set to 12pm Eastern // TODO: This is 4pm Eastern because of a Waivers hotfix
+        lastMonday = setHours(lastMonday, 16); // set to 12pm Eastern
         lastMonday = setMinutes(lastMonday, 0);
         lastMonday = setSeconds(lastMonday, 0);
 
         if (!isWithinInterval(date, {
             start: add(lastMonday, {days: 1}), // this Tuesday
-            end: add(lastMonday, {days: 4}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
+            end: add(lastMonday, {days: 3}) // this Thursday
         })) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
         }
