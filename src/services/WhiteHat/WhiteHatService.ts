@@ -14,7 +14,7 @@ export interface IWhiteHatService{
 export class WhiteHatService implements IWhiteHatService{
     //hardcoding discord ids of white hat users
     whiteHats: string[] = [];
-    async isWhiteHat(player: Player): Promise<boolean>{ //Retrieve white hat status from database
+    async isWhiteHat(player: Player): Promise<boolean>{
         return this.whiteHats.includes(player.discordId);
     }
 }
