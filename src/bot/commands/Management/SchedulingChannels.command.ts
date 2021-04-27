@@ -73,7 +73,7 @@ export abstract class SchedulingCommand {
         }
 
         const seasonNumber = Number(command.args["season"]);
-        const seasonMatches = (await this.matchService.getAllMatches(true))
+        const seasonMatches = (await this.matchService.getAllMatches(["season", "fixtures.home", "fixtures.away"]))
             .filter(match => match.season.seasonNumber === seasonNumber);
         seasonMatches.sort((a, b) => {return a.matchNumber - b.matchNumber;});
 
@@ -135,7 +135,7 @@ export abstract class SchedulingCommand {
         }
 
         const seasonNumber = Number(command.args["season"]);
-        const seasonMatches = (await this.matchService.getAllMatches(true))
+        const seasonMatches = (await this.matchService.getAllMatches(false))
             .filter(match => match.season.seasonNumber === seasonNumber);
 
         for (const match of seasonMatches) {

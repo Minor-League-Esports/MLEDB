@@ -61,6 +61,9 @@ export const TYPES = {
     StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
     SchedulingChannelService: Symbol.for("SchedulingChannelService"),
     ContextService: Symbol.for("ContextService"),
+    WaiverService: Symbol.for("WaiverService"),
+    DraftOrderService: Symbol.for("DraftOrderService"),
+    TeamRoleUsageService: Symbol.for("TeamRoleUsageService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

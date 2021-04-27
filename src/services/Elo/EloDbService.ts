@@ -9,7 +9,6 @@ import {ILogService} from "../Log/LogService";
 import {IDateTimeService} from "../DateTime/DateTimeService";
 import { Player } from "../../models/db/Player/Player.type";
 
-
 export interface IEloDbService {
     getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData>;
 
@@ -49,10 +48,10 @@ export class EloDbService implements IEloDbService {
 
     async getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData> {
         return this.orm.em.create(EloData, {
-            player: coreStat.player,
-            replay: coreStat.replay,
+            player: coreStat.player.id,
+            replay: coreStat.replay.id,
             elo: newElo,
-            previousNode: prevEloDatas.get(coreStat.player.id),
+            previousNode: prevEloDatas.get(coreStat.player.id)?.id,
             chain
         });
     }

@@ -2,7 +2,6 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
 import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
@@ -21,6 +20,8 @@ import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHe
 import { IStreamEventEmbedService, StreamEventEmbedDestination } from "../../../services/StreamEvent/StreamEventEmbedService";
 import { Series } from "../../../models/db/Series/Series.type";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
+import {OrgTeam} from "../../../models/db/Enums/OrgTeam";
+import {OrgTeamGuard} from "../../guards/OrgTeamGuard";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -38,7 +39,8 @@ export abstract class StreamCommand {
 
     @Command("stream :id :url")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
+        orgTeams: [OrgTeam.AFFILIATE_BROADCASTER],
         description: "Claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Claim a scheduled MLE match for your stream. Claiming a match immediately notifies the teams in the match that you are streaming it.",
@@ -50,7 +52,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
@@ -149,7 +151,8 @@ export abstract class StreamCommand {
 
     @Command("unstream :id")
     @Infos({
-        authTier: AuthenticationTier.COMMUNITY_MEMBER,
+        authTier: AuthenticationTier.ADMIN,
+        orgTeams: [OrgTeam.AFFILIATE_BROADCASTER],
         description: "Un-claim a scheduled MLE match for your stream",
         documentation: {
             verboseDescription: "Un-claim a scheduled MLE match for your stream. Un-claiming a match will allow somebody else to claim it, and immediately notifies the teams in the match that you are no longer streaming it.",
@@ -160,7 +163,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
     )
     @MLECommand()
     async unstream(command: CommandMessage): Promise<void> {

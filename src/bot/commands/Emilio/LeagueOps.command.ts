@@ -203,7 +203,7 @@ export abstract class LeagueOpsCommand {
         RateLimitGuard("lo:sov", 5)
     )
     @Infos({
-        authTier:AuthenticationTier.ADMIN
+        authTier:AuthenticationTier.COMMUNITY_MEMBER
     })
     async sov(command: CommandMessage): Promise<void> {
         command.channel.send("***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* \nhttps://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png");

@@ -32,7 +32,7 @@ export class EloData extends BaseEntity {
     player: Player;
 
     //Should only be null on initial node
-    @ManyToOne(() => SeriesReplay, {nullable: true})
+    @ManyToOne(() => SeriesReplay, {nullable: true, cascade: []})
     @Field(() => SeriesReplay, {nullable: true})
     replay: SeriesReplay;
 

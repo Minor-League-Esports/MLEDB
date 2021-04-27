@@ -1,4 +1,4 @@
-import {EntityName, EventArgs, EventSubscriber, Subscriber} from "@mikro-orm/core";
+import {EntityName, EventSubscriber, Subscriber} from "@mikro-orm/core";
 import {SeriesReplay} from "./SeriesReplay.type";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
@@ -14,10 +14,7 @@ export class SeriesReplayEventSubscriber implements EventSubscriber<SeriesReplay
         return [SeriesReplay];
     }
 
-    async beforeCreate(args: EventArgs<SeriesReplay>): Promise<void> {
-        await this.ls.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
-        await this.ls.log(args.entity);
-        await this.ls.log(this.contextService.get("scrim-state"));
-        await this.ls.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+    async beforeCreate(): Promise<void> {
+        await this.ls.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
     }
 }

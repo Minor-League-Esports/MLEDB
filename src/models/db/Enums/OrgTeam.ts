@@ -12,6 +12,7 @@ export enum OrgTeam {
     MARKETING,
     STATISTICS,
     SPONSORSHIP,
+    AFFILIATE_BROADCASTER
 }
 
 @InputType()

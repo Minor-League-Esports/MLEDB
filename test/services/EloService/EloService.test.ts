@@ -18,7 +18,7 @@ mockedContainer.bind<IEloService>(TYPES.EloService).to(EloService);
 mockedContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayMockService);
 mockedContainer.bind<ILogService>(TYPES.LogService).to(DiscordLogMockService);
 mockedContainer.bind<IEloDbService>(TYPES.EloDbService).to(EloDbMockService);
-mockedContainer.bind<IPlayerService>(TYPES.PlayerService).to(MockPlayerService)
+mockedContainer.bind<IPlayerService>(TYPES.PlayerService).to(MockPlayerService);
 
 const eloService: IEloService = mockedContainer.get<IEloService>(TYPES.EloService);
 
@@ -50,7 +50,7 @@ describe("EloService", () => {
                 [Color.ORANGE]: b
             }, 2);
 
-            const probabilitySum = probabilities[Color.BLUE] + probabilities[Color.ORANGE]
+            const probabilitySum = probabilities[Color.BLUE] + probabilities[Color.ORANGE];
             expect(probabilitySum).toEqual(1);
         });
 
