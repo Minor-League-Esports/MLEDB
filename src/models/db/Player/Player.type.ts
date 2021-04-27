@@ -63,6 +63,9 @@ export abstract class PlayerCore extends BaseEntity {
 
     @Field(() => Number)
     elo: number;
+
+    @Field(() => Boolean)
+    suspended: boolean;
 }
 
 @Entity()
