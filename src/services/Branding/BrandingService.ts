@@ -169,8 +169,7 @@ export class BrandingService implements IBrandingService {
         "One shark.",
         "Two shark.",
         "Red shark.",
-        "Blue shark.",
-        "We are creatures of vibration."
+        "Blue shark."
     ]
 
     async getColorByLeague(leagueName: League): Promise<string> {

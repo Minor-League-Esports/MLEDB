@@ -2,7 +2,7 @@ import {inject, injectable} from "inversify";
 import {Series} from "../../models/db/Series/Series.type";
 import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
 import {TYPES} from "../types";
-import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
+import {MikroORM, Populate} from "@mikro-orm/core";
 
 
 export interface ISeriesService {
@@ -14,7 +14,7 @@ export interface ISeriesService {
 
     createSeries(data: SeriesInput): Promise<Series>;
 
-    updateSeries(data: EntityData<Series>, id: number): Promise<Series>;
+    updateSeries(data: SeriesInput, id: number): Promise<Series>;
 
     getScheduledTime(data: Series): Date | undefined
 }
@@ -41,7 +41,7 @@ export class SeriesService implements ISeriesService {
         return playerStats;
     }
 
-    async updateSeries(data: EntityData<Series>, id: number): Promise<Series> {
+    async updateSeries(data: SeriesInput, id: number): Promise<Series> {
         let playerStats = await this.orm.em.findOneOrFail(Series, {id});
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
