@@ -191,6 +191,8 @@ export abstract class ReplayUploadCommand {
         let pingFlag = true;
         const ineligiblePlayers: string[] = [];
 
+        const players = new Set<Player>();
+
         for (const replay of replays) {
             // if (replay.played.getTime() < (scheduledTime.getTime() - 1000 * 60 * 60 * 3)) { //3hr leeway given.
             //     await command.reply(await this.des.getGenericEmbed("You cannot submit replays that were played before your scheduled series time.",
@@ -198,6 +200,9 @@ export abstract class ReplayUploadCommand {
             //         "Your series must have been played at some point after the scheduled time."));
             //     return;
             // }
+            const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
+            const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
+            allPlayers.forEach(p => players.add(p));
 
             for (const pcs of replay.playerCoreStats) {
                 if (!await this.es.isEligible(pcs.player)) {
@@ -212,11 +217,27 @@ export abstract class ReplayUploadCommand {
                 }
             }
         }
+
         if (ineligiblePlayers.length) {
             //reply with all ineligible players.
             await loChannel.send(ineligiblePlayers.join("//"));
             await command.channel.send(ineligiblePlayers.join("//"));
         }
+
+        for (const p of players){
+            if (p.team.name !== fixtureChannel.home.name && p.team.name !== fixtureChannel.away.name){
+                console.log(`home: ${fixtureChannel.home.name}`);
+                console.log(`away: ${fixtureChannel.away.name}`);
+                console.log("the shitter in question");
+                console.log(p.name, p.team.name);
+                command.channel.send(await this.des.getGenericEmbed("One or more of these replays involves players that are not on either the home or away team.","Shutting down replay submission. Please try again or notify League Operations."));
+                await this.replayUploadService.deleteKey(series.id);
+                return;
+            }
+        }
+
+
+
 
         embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
 
@@ -253,14 +274,6 @@ export abstract class ReplayUploadCommand {
                                     await this.eloDbService.saveEloData(elos);
                                 }
 
-                                const players = new Set<Player>();
-
-                                replays.forEach(replay => {
-                                    const playersByTeam = this.reportCardsService.getPlayersByTeamFromReplay(replay);
-                                    const allPlayers = [...playersByTeam[Color.BLUE], ...playersByTeam[Color.ORANGE]];
-                                    allPlayers.forEach(p => players.add(p));
-                                }); //todo: run this outside of here, so that we can access it later, but we need to make sure each player's team is on the fixture itself.
-
                                 for (const p of players) {
                                     await this.trus.createTeamRoleUsage({
                                         team: p.team,
@@ -282,9 +295,10 @@ export abstract class ReplayUploadCommand {
                             }
                         }
                     },
-                    onCancel: {message: await this.des.getGenericEmbed("Replay submission cancelled. Please Resubmit in the correct channel.")},
+                    onCancel: {message: await this.des.getGenericEmbed("Replay submission cancelled. Please retry submission in the correct channel.")},
                     onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel.")},
-                    timeout: 1000 * 60 * 5
+                    timeout: 1000 * 60 * 5,
+                    reactOnConfirm:true
                 });
                 await this.replayUploadService.deleteKey(series.id);
                 return;

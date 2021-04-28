@@ -1,5 +1,14 @@
 import {Client, CommandMessage} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
+import {
+    User,
+    Message,
+    TextChannel,
+    MessageEmbed,
+    MessageOptions,
+    MessageReaction,
+    Guild,
+    Role
+} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
@@ -14,6 +23,7 @@ import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
 import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
 import { IContextService } from "../Context/ContextService";
+import {Emojis} from "../../models/db/Enums/Emojis";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -244,6 +254,9 @@ export class DiscordHelperService implements IDiscordHelperService {
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
+                    if(opts.reactOnConfirm){
+                        reaction.message.react(Emojis.LOADING);
+                    }
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
@@ -375,4 +388,6 @@ export interface QuickConfirmationOpts {
      * If timed out, update the init message to this.
      */
     onTimeOut: QuickConfirmationStep;
+
+    reactOnConfirm?: boolean;
 }
