@@ -119,7 +119,7 @@ export abstract class ReplayUploadCommand {
         const loChannelId = await this.channelMapService.getChannelIdByType(ChannelType.LO_NOTIFS);
         const loChannel = await this.client.channels.fetch(loChannelId) as TextChannel;
 
-        const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id, true);
+        const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id, ["series"]);
 
         if (!fixtureChannel) { //check this is a valid fixture
             const embed = await this.des.getGenericEmbed("You cannot upload replays here as this is not a scheduling channel.");
@@ -224,12 +224,10 @@ export abstract class ReplayUploadCommand {
             await command.channel.send(ineligiblePlayers.join("//"));
         }
 
+
+
         for (const p of players){
             if (p.team.name !== fixtureChannel.home.name && p.team.name !== fixtureChannel.away.name){
-                console.log(`home: ${fixtureChannel.home.name}`);
-                console.log(`away: ${fixtureChannel.away.name}`);
-                console.log("the shitter in question");
-                console.log(p.name, p.team.name);
                 command.channel.send(await this.des.getGenericEmbed("One or more of these replays involves players that are not on either the home or away team.","Shutting down replay submission. Please try again or notify League Operations."));
                 await this.replayUploadService.deleteKey(series.id);
                 return;
@@ -257,7 +255,8 @@ export abstract class ReplayUploadCommand {
                 await this.dhs.getQuickConfirmation(command.author, {
                     init: {message: await this.des.getGenericEmbed("Confirm the above report card for your submitted series.")},
                     onConfirm: {
-                        message: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
+                        message: await this.des.getGenericEmbed("Replays Submitted Successfully."),
+                        loadingMessage: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
                         callback: async () => {
                             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                             // @ts-ignore
@@ -284,7 +283,7 @@ export abstract class ReplayUploadCommand {
                                 }
 
                                 await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
-                                await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted and Report Card Posted Successfully."));
+                                await confirmEmbed.edit(await this.des.getGenericEmbed("Replays submitted and your report card will be posted shortly."));
                                 await this.replayUploadService.deleteKey(series.id);
 
                             } catch (e) {
@@ -300,14 +299,12 @@ export abstract class ReplayUploadCommand {
                     timeout: 1000 * 60 * 5,
                     reactOnConfirm:true
                 });
-                await this.replayUploadService.deleteKey(series.id);
-                return;
             } catch (e) {
                 await this.ls.error(`${e}`, "Error while attempting to submit replays.");
                 const embed = await this.des.getGenericEmbed("There was an issue with replay submission saving. Please notify a developer.");
                 await botMessage.edit(embed);
+            }finally {
                 await this.replayUploadService.deleteKey(series.id);
-                return;
             }
         }
     }

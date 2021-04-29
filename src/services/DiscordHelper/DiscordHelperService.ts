@@ -252,15 +252,18 @@ export class DiscordHelperService implements IDiscordHelperService {
         let isConfirmed = false;
         const confirmationCollector = new MultiMessageCollectorHelper(confirmationMessage);
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            if ([Unicode.CHECKMARK_GREEN.toString(),Unicode.CANCEL.toString()].includes(reaction.emoji.name)){
+                reaction.message.react(Emojis.LOADING);
+            }
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
-                    if(opts.reactOnConfirm){
-                        reaction.message.react(Emojis.LOADING);
-                    }
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
                     if (opts.onCancel.callback) {
+                        if(opts.onCancel.loadingMessage){
+                            await confirmationMessage.edit(opts.onCancel.loadingMessage);
+                        }
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
@@ -287,6 +290,9 @@ export class DiscordHelperService implements IDiscordHelperService {
         confirmationCollector.finally(async () => {
             if (isConfirmed) {
                 if (opts.onConfirm.callback) {
+                    if(opts.onConfirm.loadingMessage){
+                        await confirmationMessage.edit(opts.onConfirm.loadingMessage);
+                    }
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
@@ -298,6 +304,9 @@ export class DiscordHelperService implements IDiscordHelperService {
                 confirmationMessage.edit(opts.onConfirm.message);
             } else {
                 if (opts.onTimeOut.callback) {
+                    if(opts.onTimeOut.loadingMessage){
+                        await confirmationMessage.edit(opts.onTimeOut.loadingMessage);
+                    }
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
@@ -355,6 +364,8 @@ export interface SafeDmResponse {
 
 export interface QuickConfirmationStep {
     message: SafeDmResolvable;
+
+    loadingMessage?: SafeDmResolvable;
 
     /**
      * Await this function in a try...catch.
