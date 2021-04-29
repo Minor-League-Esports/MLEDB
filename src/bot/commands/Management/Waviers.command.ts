@@ -62,6 +62,31 @@ export abstract class WaiversCommands {
         await this.ws.deleteAllClaims();
     }
 
+    @Command("getAllClaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get a list of all open claims from Redis.",
+        documentation: {
+            verboseDescription: "Get a list of all open claims from redis."
+        }
+    })
+    @MLECommand()
+    async getAllClaims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        const claims = await this.ws.getAllClaims();
+        const embedOpts = await this.ws.getClaimEmbedOpts(claims);
+        for (const opts of embedOpts) {
+            await this.dhs.safeDm(command.author, await this.des.getEmbed(opts));
+        }
+    }
+
     @Command("getWaivers :league")
     @Guard(
         RequestContextGuard,

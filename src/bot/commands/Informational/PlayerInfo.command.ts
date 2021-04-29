@@ -112,7 +112,7 @@ export abstract class PlayerInfoCommand {
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
-            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ''}`)
+            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
