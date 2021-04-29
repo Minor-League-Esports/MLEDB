@@ -22,21 +22,23 @@ class RFAWorker extends BaseWorker {
     readonly handler = async (job: Job): Promise<void> => {
         const player = await this.playerService.getPlayerByMLEID(job.data.mleid);
         const isFranchiseStaff = await this.franchiseStaffService.isFranchiseStaff(player);
-        if(!isFranchiseStaff){
-            await this.playerService.updatePlayer({team: "FA", role: Role.NONE}, player.id);
-            await this.logService.log(`<@${player.discordId}> (${player.name}) is no longer an RFA!`, "RFA Expiration");
-        }
-        else{
-            const server = await this.dhs.getMainServer();
-            const serverRoles = server.roles.cache;
-            if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
-            const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
-            if (!role) throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
+        if (player.suspended){
+            if(!isFranchiseStaff){
+                await this.playerService.updatePlayer({team: "FA", suspended: false, role: Role.NONE}, player.id);
+                await this.logService.log(`<@${player.discordId}> (${player.name}) is no longer an RFA!`, "RFA Expiration");
+            }
+            else{
+                const server = await this.dhs.getMainServer();
+                const serverRoles = server.roles.cache;
+                if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+                const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
+                if (!role) throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
 
-            await this.playerService.updatePlayer({suspended: false, role: Role.NONE}, player.id);
-            await this.logService.log(`<@${player.discordId}> (${player.name}) is no longer suspended!`, "Suspended Expiration");
-            const member = await server.members.fetch(player.discordId);
-            member.roles.remove(role);
+                await this.playerService.updatePlayer({suspended: false, role: Role.NONE}, player.id);
+                await this.logService.log(`<@${player.discordId}> (${player.name}) is no longer suspended!`, "Suspended Expiration");
+                const member = await server.members.fetch(player.discordId);
+                member.roles.remove(role);
+            }
         }
     }
 

@@ -26,7 +26,7 @@ export abstract class SuspendPlayerCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
 
-    @Command("suspend :mleid :datetime")
+    @Command("suspend :mleid")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
@@ -61,12 +61,13 @@ export abstract class SuspendPlayerCommand {
             await command.reply("Could not find a player with that mleid!");
             return;
         }
-        if(player.team.name === "RFA") {
-            await command.reply("You can't suspend a player that is already an RFA!");
+
+        if(player.suspended) {
+            await command.reply("You can't suspend a player that is already suspended!");
             return;
         }
 
-        await command.reply(`Are you sure you would like to suspend ${player.name} of the ${player.team.name}?`);
+        await command.reply(`Are you sure you would like to suspend ${player.name} of the ${player.team.name}? (yes/no)`);
 
         const timeEntryFunction = async (m: Message): Promise<CollectorHelperFunctionOutput> => {
             try {
@@ -104,7 +105,7 @@ export abstract class SuspendPlayerCommand {
         if (!isFranchiseStaff){
             collector.finally(async () => {
                 const msDiff = suspensionEndTime.getTime() - new Date().getTime();
-                await this.playerService.updatePlayer({team: "RFA", role: Role.NONE}, player.id);
+                await this.playerService.updatePlayer({team: "RFA", suspended: true, role: Role.NONE}, player.id);
                 await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
                 await command.reply("Suspension applied...");
             });
@@ -119,10 +120,11 @@ export abstract class SuspendPlayerCommand {
 
                 const msDiff = suspensionEndTime.getTime() - new Date().getTime();
                 await this.playerService.updatePlayer({suspended: true, role: Role.NONE}, player.id);
-                const member = await server.members.fetch(player.discordId);
-                member.roles.add(role);
                 await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
                 await command.reply("Suspension applied...");
+
+                const member = await server.members.fetch(player.discordId);
+                member.roles.add(role);
             });
         }
         collector.start();
