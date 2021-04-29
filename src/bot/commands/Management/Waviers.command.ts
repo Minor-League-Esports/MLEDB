@@ -62,6 +62,47 @@ export abstract class WaiversCommands {
         await this.ws.deleteAllClaims();
     }
 
+    @Command("getAllClaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get a list of all open claims from Redis.",
+        documentation: {
+            verboseDescription: "Get a list of all open claims from redis."
+        }
+    })
+    @MLECommand()
+    async getAllClaims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        const claims = await this.ws.getAllClaims();
+
+        for (const league of [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER]) {
+            const leagueClaims = claims
+                .filter(e => e.league === league)
+                .sort((a, b) => {
+                    if (a.teamName !== b.teamName) {
+                        return a.teamName < b.teamName ? -1 : 1;
+                    }
+                    return b.priority - a.priority;
+                });
+
+            const embedOpts: IEmbedOpts = {
+                title: `${await this.bs.toProperCase(league)} Waiver Claims`,
+                desc: leagueClaims.length ? await this.ws.getClaimsAuthorString(leagueClaims) : "*No claims*",
+                league: league,
+                includeFooter: false
+            };
+
+            await this.dhs.safeDm(command.author, await this.des.getEmbed(embedOpts));
+        }
+    }
+
     @Command("getWaivers :league")
     @Guard(
         RequestContextGuard,

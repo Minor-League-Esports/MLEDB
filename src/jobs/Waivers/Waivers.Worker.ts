@@ -14,6 +14,11 @@ class WaiversWorker extends BaseWorker {
     }
 
     readonly handler = async (): Promise<void> => {
+        await this.ls.log("Posting claims...");
+
+        await this.ls.log("Claims posted.");
+
+
         await this.ls.log("Evaluating waivers...");
         await this.ws.processWaivers();
         await this.ls.log("Waivers complete.");

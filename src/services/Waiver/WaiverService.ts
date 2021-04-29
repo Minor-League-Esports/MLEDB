@@ -31,6 +31,8 @@ export interface IWaiverService {
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
 
+    getClaimsAuthorString(claims: Array<IClaim>): Promise<string>;
+
     validateClaim(player: Player, team: Team, priority: number, date?: Date): Promise<Array<string> | undefined>;
 
     getWaiverTeams(league: League): Promise<Array<IWaiverTeam>>;
@@ -112,6 +114,13 @@ export class WaiverService implements IWaiverService {
         return (await Promise.all(claims.map(async e => {
             const p = await this.ps.getPlayerById(e.playerId);
             return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${includeTeam ? ` [${e.teamName}] ` : " "}${p.name} | <@${p.discordId}>`;
+        }))).join("\n");
+    }
+
+    async getClaimsAuthorString(claims: Array<IClaim>): Promise<string> {
+        return (await Promise.all(claims.map(async e => {
+            const p = await this.ps.getPlayerById(e.playerId);
+            return `\`[${p.salary.toFixed(1).padStart(4, "0")}]\` ${p.name} | <@${p.discordId}> -> **${e.teamName}**`;
         }))).join("\n");
     }
 
