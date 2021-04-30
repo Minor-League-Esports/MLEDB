@@ -16,7 +16,7 @@ export interface IFixtureService {
 
     updateFixture(data: FixtureInput, id: number): Promise<Fixture>;
 
-    getFixtureByChannelID(channelId: string, populate?: boolean): Promise<Fixture>;
+    getFixtureByChannelID(channelId: string, populate?: Populate<Fixture>): Promise<Fixture>;
 
 }
 
