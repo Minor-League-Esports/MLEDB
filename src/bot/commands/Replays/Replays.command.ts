@@ -11,7 +11,7 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {IFixtureService} from "../../../services/Fixture/FixtureService";
 import {IReplayUploadService} from "../../../services/ReplayUpload/ReplayUploadService";
 import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
-import {MikroORM, NotFoundError} from "@mikro-orm/core";
+import {MikroORM} from "@mikro-orm/core";
 import {ILeagueService} from "../../../services/League/LeagueService";
 import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
@@ -61,7 +61,7 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.TeamRoleUsageService) trus: ITeamRoleUsageService;
-    @lazyInject(TYPES.DiscordClient) client:Client;// rm
+    @lazyInject(TYPES.DiscordClient) client:Client;
     @lazyInject(TYPES.ChannelMapService) channelMapService : IChannelMapService;
 
 
@@ -179,8 +179,13 @@ export abstract class ReplayUploadCommand {
         try {
             replays = await this.replayUploadService.upload(command, true);
         }catch(e){
-            if(e instanceof NotFoundError){
-                await command.channel.send(await this.des.getGenericEmbed("Player account not reported. Shutting down process. Please have the player report their account using `lo.addaccount`", e.message));
+            if(!e.message){
+                await this.replayUploadService.deleteKey(series.id);
+                return;
+            }
+            const m = e.message.match(/(?:.|\n)+"name": "(.+)"(?:.|\n)+/);
+            if(e.message.toString().includes("This player does not exist in our database") && m && m[1]){
+                await command.channel.send(await this.des.getGenericEmbed("Player account not reported. Shutting down process. Please have the player report their account using `lo.addaccount`", `Platform ID: \`${m[1]}\``));
             }
             await this.replayUploadService.deleteKey(series.id);
             await this.ls.reportException(e,"Error with uploading replays.");
@@ -188,7 +193,6 @@ export abstract class ReplayUploadCommand {
         }
 
 
-        let pingFlag = true;
         const ineligiblePlayers: string[] = [];
 
         const players = new Set<Player>();
@@ -206,11 +210,6 @@ export abstract class ReplayUploadCommand {
 
             for (const pcs of replay.playerCoreStats) {
                 if (!await this.es.isEligible(pcs.player)) {
-                    if (pingFlag) {
-                        pingFlag = false;
-                        await loChannel.send(`<@&649249134326579210>, there were ineligible players in the ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}>`);
-                        await command.channel.send("There were ineligible players in this series.");
-                    }
                     if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
                     }
@@ -220,8 +219,8 @@ export abstract class ReplayUploadCommand {
 
         if (ineligiblePlayers.length) {
             //reply with all ineligible players.
-            await loChannel.send(ineligiblePlayers.join("//"));
-            await command.channel.send(ineligiblePlayers.join("//"));
+            await loChannel.send(`<@&649249134326579210>, there were ineligible players in the ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}>\n`+ineligiblePlayers.join(", "));
+            await command.channel.send("There were ineligible players in this series.\n"+ineligiblePlayers.join(", "));
         }
 
 
@@ -231,6 +230,9 @@ export abstract class ReplayUploadCommand {
                 command.channel.send(await this.des.getGenericEmbed("One or more of these replays involves players that are not on either the home or away team.","Shutting down replay submission. Please try again or notify League Operations."));
                 await this.replayUploadService.deleteKey(series.id);
                 return;
+            }
+            if (p.league.toString() != series.league.toString() ){
+                await loChannel.send(`<@&649249134326579210>, ${p.name} in ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}> played in ${leagueAndMode.league} while their current league is ${p.league}`);
             }
         }
 

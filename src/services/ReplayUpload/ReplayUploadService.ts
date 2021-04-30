@@ -51,6 +51,7 @@ export class ReplayUploadService implements IReplayUploadService {
             let seriesReplays: SeriesReplay[] = [];
             let stopCollectingMessages = false;
             let stopSubmittingReplays = false;
+            let reasonIsPNF = false;
 
             collector.add(async (message: Message): Promise<CollectorHelperFunctionOutput> => {
                 if (stopCollectingMessages) {
@@ -79,7 +80,7 @@ export class ReplayUploadService implements IReplayUploadService {
                                 }
                             },
                             onTimeOut: {
-                                message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel."),
+                                message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the scheduling channel."),
                                 callback: async () => {
                                     stopSubmittingReplays = true;
                                 }
@@ -92,12 +93,19 @@ export class ReplayUploadService implements IReplayUploadService {
                         return [CollectorHelperExitStatus.DIE, "Replay Submission Cancelled"];
                     }
 
-                    for (const m of uploadDatas) {
-                        const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
-                        replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats, isLeagueMatch));
+                    try {
+                        for (const m of uploadDatas) {
+                            const rawStats = await this.ballchasingService.getReplayStats(m.ballchasing.id);
+                            replayPromises.push(await this.ballchasingService.mapReplayStats(rawStats, isLeagueMatch));
+                        }
+                        seriesReplays = seriesReplays.concat(replayPromises);
+                        return [CollectorHelperExitStatus.SUCCESS];
+                    }catch(e){
+                        reject(e);
+                        reasonIsPNF = true;
+                        return [CollectorHelperExitStatus.DIE];
                     }
-                    seriesReplays = seriesReplays.concat(replayPromises);
-                    return [CollectorHelperExitStatus.SUCCESS];
+
                 }
 
                 if (message.attachments.size) {
@@ -121,7 +129,7 @@ export class ReplayUploadService implements IReplayUploadService {
             }
             );
             collector.onFail(async () => {
-                if (isLeagueMatch) {
+                if (isLeagueMatch && !reasonIsPNF) {
                     reject("The replay submission has been cancelled");
                 }
             });
@@ -138,7 +146,7 @@ export class ReplayUploadService implements IReplayUploadService {
     }
 
     async setIsUploading(seriesId: number): Promise<boolean> {
-        return Boolean(await this.redis.set(this.getKey(seriesId), 1));
+        return Boolean(await this.redis.set(this.getKey(seriesId), "true"));
     }
 
     async deleteKey(seriesId: number): Promise<boolean> {
