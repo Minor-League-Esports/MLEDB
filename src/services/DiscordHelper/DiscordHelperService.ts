@@ -1,5 +1,14 @@
 import {Client, CommandMessage} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
+import {
+    User,
+    Message,
+    TextChannel,
+    MessageEmbed,
+    MessageOptions,
+    MessageReaction,
+    Guild,
+    Role
+} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
@@ -14,6 +23,7 @@ import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
 import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
 import { IContextService } from "../Context/ContextService";
+import {Emojis} from "../../models/db/Enums/Emojis";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -242,12 +252,18 @@ export class DiscordHelperService implements IDiscordHelperService {
         let isConfirmed = false;
         const confirmationCollector = new MultiMessageCollectorHelper(confirmationMessage);
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            if ([Unicode.CHECKMARK_GREEN.toString(),Unicode.CANCEL.toString()].includes(reaction.emoji.name)){
+                reaction.message.react(Emojis.LOADING);
+            }
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
                     if (opts.onCancel.callback) {
+                        if(opts.onCancel.loadingMessage){
+                            await confirmationMessage.edit(opts.onCancel.loadingMessage);
+                        }
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
@@ -274,6 +290,9 @@ export class DiscordHelperService implements IDiscordHelperService {
         confirmationCollector.finally(async () => {
             if (isConfirmed) {
                 if (opts.onConfirm.callback) {
+                    if(opts.onConfirm.loadingMessage){
+                        await confirmationMessage.edit(opts.onConfirm.loadingMessage);
+                    }
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
@@ -285,6 +304,9 @@ export class DiscordHelperService implements IDiscordHelperService {
                 confirmationMessage.edit(opts.onConfirm.message);
             } else {
                 if (opts.onTimeOut.callback) {
+                    if(opts.onTimeOut.loadingMessage){
+                        await confirmationMessage.edit(opts.onTimeOut.loadingMessage);
+                    }
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
@@ -343,6 +365,8 @@ export interface SafeDmResponse {
 export interface QuickConfirmationStep {
     message: SafeDmResolvable;
 
+    loadingMessage?: SafeDmResolvable;
+
     /**
      * Await this function in a try...catch.
      * If it throws an error, edit the message to onCancel and return false.
@@ -375,4 +399,6 @@ export interface QuickConfirmationOpts {
      * If timed out, update the init message to this.
      */
     onTimeOut: QuickConfirmationStep;
+
+    reactOnConfirm?: boolean;
 }
