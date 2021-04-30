@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {EntityData, MikroORM, Populate, QueryOrder, RequestContext, wrap} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate, QueryOrder, RequestContext} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
@@ -82,15 +82,24 @@ export class EloDbService implements IEloDbService {
      */
     async getLastPlayerElo(playerId: number, replayId?: number): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
-        let nextNode: EntityData<EloData> | null = {};
-        if (replayId) nextNode.replay = replayId;
-        else nextNode = null;
+        
+        let filterQuery;
+        if (replayId) { // If replayId is given, query by nextNode.replay=replayId
+            filterQuery = {
+                player: playerId,
+                nextNode: {
+                    replay: replayId
+                }
+            };
+        } else { // If replayId is not given, query by maxChain and nextNode=null
+            filterQuery = {
+                player: playerId,
+                chain: maxChain,
+                nextNode: null
+            };
+        }
 
-        return this.orm.em.findOneOrFail(EloData, {
-            player: playerId,
-            chain: maxChain,
-            nextNode
-        }, {populate: true});
+        return this.orm.em.findOneOrFail(EloData, filterQuery, {populate: true});
     }
 
     async getPlayerChain(playerId: number): Promise<number> {
@@ -215,7 +224,7 @@ export class EloDbService implements IEloDbService {
                 // Find successive replayIds and add the to accumulator set
                 await recurse(eloData.nextNode.replay.id);
             }
-        }
+        };
 
         await recurse(replayId);
                 

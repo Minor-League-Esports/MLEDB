@@ -154,10 +154,10 @@ export class EloService implements IEloService {
         }
     }
 
-    async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
+    async calculatePlayerElos(replayId: number, forceReplayElo = false): Promise<BatchEloData> {
         const replay = await this.srs.getSeriesReplayById(replayId, ["playerCoreStats", "teamStats", "series.scrim", "series.fixture"]);
         const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
-        const prevEloDatas = await this.eloDbService.getPreviousEloDatas(participants, replayId);
+        const prevEloDatas = await this.eloDbService.getPreviousEloDatas(participants, forceReplayElo ? replayId : undefined);
         const coreStats = replay.playerCoreStats.getItems(false);
         const teamStats = replay.teamStats.getItems(false);
 
@@ -315,7 +315,7 @@ export class EloService implements IEloService {
         // For each replayId
         for (const rId of replayIds) {
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
-            const newBatchEloData = await this.calculatePlayerElos(rId);
+            const newBatchEloData = await this.calculatePlayerElos(rId, true);
 
             // Reassign the elo on each EloData to the new calculated Elo
             for (const ed of batchEloData.values()) {
