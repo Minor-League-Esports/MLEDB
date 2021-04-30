@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
-import {EntityData, FilterQuery, MikroORM, Populate, QueryOrder, RequestContext, wrap} from "@mikro-orm/core";
+import {EntityData, MikroORM, Populate, QueryOrder, RequestContext} from "@mikro-orm/core";
 import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {EloData} from "../../models/db/EloData/EloData.type";
 import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
@@ -90,13 +90,13 @@ export class EloDbService implements IEloDbService {
                 nextNode: {
                     replay: replayId
                 }
-            }
+            };
         } else { // If replayId is not given, query by maxChain and nextNode=null
             filterQuery = {
                 player: playerId,
                 chain: maxChain,
                 nextNode: null
-            }
+            };
         }
 
         return this.orm.em.findOneOrFail(EloData, filterQuery, {populate: true});
@@ -224,7 +224,7 @@ export class EloDbService implements IEloDbService {
                 // Find successive replayIds and add the to accumulator set
                 await recurse(eloData.nextNode.replay.id);
             }
-        }
+        };
 
         await recurse(replayId);
                 

@@ -27,7 +27,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given replay as NCP",
         documentation: {
-            verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by \`!unNcpReplay\`.",
+            verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.",
             args: {
                 replayId: "The replay to mark as NCP."
             }
@@ -37,7 +37,7 @@ export abstract class NcpCommands {
     async ncpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
-            await command.reply(`Missing \`replayId\`. Please use format \`!ncpReplay [replayId]\`.`);
+            await command.reply("Missing `replayId`. Please use format `!ncpReplay [replayId]`.");
             return;
         }
 
@@ -56,15 +56,15 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use \`!ncpReplay [replayId]\` again.",
+                message: "Cancelled. Please use `!ncpReplay [replayId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use \`!ncpReplay [replayId]\` again.",
+                message: "Timed out. Please use `!ncpReplay [replayId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
         });
@@ -89,7 +89,7 @@ export abstract class NcpCommands {
     async unNcpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
-            await command.reply(`Missing \`replayId\`. Please use format \`!unNcpReplay [replayId]\`.`);
+            await command.reply("Missing `replayId`. Please use format `!unNcpReplay [replayId]`.");
             return;
         }
         
@@ -108,15 +108,15 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use \`!ncpReplay [replayId]\` again.",
+                message: "Cancelled. Please use `!ncpReplay [replayId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use \`!ncpReplay [replayId]\` again.",
+                message: "Timed out. Please use `!ncpReplay [replayId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
         });
@@ -131,7 +131,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given series as a Full NCP.",
         documentation: {
-            verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See \`!help ncpReplay\` for more info.",
+            verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.",
             args: {
                 seriesId: "The series to mark as a Full NCP."
             }
@@ -142,7 +142,7 @@ export abstract class NcpCommands {
         const {seriesId} = command.args;
 
         if (!seriesId) {
-            await command.reply("Series ID is missing. Please use format \`ncpSeries [seriesId]\`.");
+            await command.reply("Series ID is missing. Please use format `ncpSeries [seriesId]`.");
             return;
         }
 
@@ -159,15 +159,15 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use \`!ncpSeries [seriesId]\` again.",
+                message: "Cancelled. Please use `!ncpSeries [seriesId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use \`!ncpSeries [seriesId]\` again.",
+                message: "Timed out. Please use `!ncpSeries [seriesId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
         });
@@ -182,7 +182,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given series as a Full NCP.",
         documentation: {
-            verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See \`!help unNcpReplay\` for more info.",
+            verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.",
             args: {
                 seriesId: "The series to un-mark as a Full NCP."
             }
@@ -193,7 +193,7 @@ export abstract class NcpCommands {
         const {seriesId} = command.args;
 
         if (!seriesId) {
-            await command.reply("Series ID is missing. Please use format \`unNcpSeries [seriesId]\`.");
+            await command.reply("Series ID is missing. Please use format `unNcpSeries [seriesId]`.");
             return;
         }
 
@@ -210,15 +210,15 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use \`!unNcpSeries [seriesId]\` again.",
+                message: "Cancelled. Please use `!unNcpSeries [seriesId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use \`!unNcpSeries [seriesId]\` again.",
+                message: "Timed out. Please use `!unNcpSeries [seriesId]` again.",
                 callback: async () => {
-                    await command.reply(`Confirmation cancelled or timed out, no action taken.`)
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
         });
@@ -244,7 +244,7 @@ export abstract class NcpCommands {
         const {replayId} = command.args;
 
         if (!replayId) {
-            await command.reply("Replay ID is missing. Please use format \`getAffectedReplays [replayId]\`");
+            await command.reply("Replay ID is missing. Please use format `getAffectedReplays [replayId]`");
             return;
         }
 
@@ -253,7 +253,7 @@ export abstract class NcpCommands {
 
         const now = moment(Date.now());
         const nowStr = now.format("YYYYMMDD-HH:mm:ss");
-        const attachment = new MessageAttachment(Buffer.from(replayIds.join("\n"), 'utf-8'), `affectedReplays_${replayId}_${nowStr}.txt`);
+        const attachment = new MessageAttachment(Buffer.from(replayIds.join("\n"), "utf-8"), `affectedReplays_${replayId}_${nowStr}.txt`);
         await command.reply(`Found ${replayIds.length} replays affected by replay ${replayId}`, attachment);
     }
 }

@@ -1,6 +1,6 @@
 import {inject, injectable} from "inversify";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {SeriesReplayInput, SeriesReplayQuery} from "../../models/db/SeriesReplay/SeriesReplay.inputs";
+import {SeriesReplayInput} from "../../models/db/SeriesReplay/SeriesReplay.inputs";
 import {TYPES} from "../types";
 import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 

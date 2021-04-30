@@ -62,7 +62,7 @@ export class EligibilityDataService implements IEligibilityDataService {
             AND SUM_POINTS >= 30
         ORDER BY ED.created_at DESC LIMIT 1;
         `);
-        console.log(result)
+        console.log(result);
         const output: [Date, number] = [result[0]["Cutoff Date"] as Date, result[0]["Total Points"] as number];
         console.log(output);
         return output;
