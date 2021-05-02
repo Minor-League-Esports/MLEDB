@@ -115,7 +115,7 @@ export abstract class PlayerInfoCommand {
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
             .addField("Scrim Points", await this.es.getScrimPoints(player), true)
-            .addField("Eligible Until", await this.es.getLapseDate(player), true)
+            .addField("30 Points Until", await this.es.getLapseDate(player), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
             //TODO: See if Player MMR is required and if so include here
             //TODO: Add Scrim points and Eligibility Information when done with issues.
