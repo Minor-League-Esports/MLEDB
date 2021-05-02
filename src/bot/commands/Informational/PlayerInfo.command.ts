@@ -16,10 +16,14 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { IWhiteHatService } from "../../../services/WhiteHat/WhiteHatService";
+import { WhiteHatEmoji } from "../../../models/internal/Emojis";
 import {ILogService} from "../../../services/Log/LogService";
+import {Chrono} from "chrono-node";
 
 @injectable()
 export abstract class PlayerInfoCommand {
+    @lazyInject(TYPES.Chrono) chrono: Chrono;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
@@ -27,6 +31,7 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.ScrimService) ss: IScrimService;
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.WhiteHatService) whs: IWhiteHatService;
     @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("salary")
@@ -107,13 +112,13 @@ export abstract class PlayerInfoCommand {
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
-            .setTitle(`${player.name}'s Salary Card`)
+            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
             .addField("Scrim Points", await this.es.getScrimPoints(player), true)
-            .addField("Eligible Until", await this.es.getLapseDate(player), true)
+            .addField("30 Points Until", await this.es.getLapseDate(player), true)
             //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
             //TODO: See if Player MMR is required and if so include here
             //TODO: Add Scrim points and Eligibility Information when done with issues.
@@ -121,7 +126,7 @@ export abstract class PlayerInfoCommand {
         return salaryEmbed;
     }
 
-    @Command("scrimpoints")
+    @Command("scrimpoints :date")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.PLAYER)
@@ -130,14 +135,21 @@ export abstract class PlayerInfoCommand {
         authTier: AuthenticationTier.PLAYER,
         description: "Get your current Scrim Points total.",
         documentation: {
-            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims."
+            verboseDescription: "Get your total number of Scrim Points earned, counting only the last 30 days of scrims as of `date`.",
+            args: {
+                date: "The date at which to consider your scrim points total. Can be a natural language date (e.g. \"next friday\", or \"two weeks ago\"). Defaults to the time of the command being used."
+            }
         }
     })
     @MLECommand()
     async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const commaArgs = await this.discordHelperService.getCommaArgs(command);
+        const rawDate = new Date();
+        const dateArg = commaArgs.shift() ?? rawDate.toString();
+        const date = this.chrono.parseDate(dateArg, rawDate) ?? rawDate;
         await command.reply(await this.des.getGenericEmbed(
-            `You have ${await this.es.getScrimPoints(player)} Scrim Points.`,
+            `You have ${await this.es.getScrimPoints(player, date)} Scrim Points as of ${date.toLocaleString()} UTC.`,
             undefined,
             player.league
         ));

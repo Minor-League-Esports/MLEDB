@@ -8,3 +8,8 @@ export enum LeagueEmoji{
     PREMIER = "<:pl:809925633186070599>",
     UNKNOWN = ":person_shrugging:"
 }
+
+export enum WhiteHatEmoji{
+    //just a white hat emoji
+    WHITEHAT = "<:whitehat:833439274934075412>"
+}

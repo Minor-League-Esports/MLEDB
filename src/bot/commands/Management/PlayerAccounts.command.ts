@@ -638,23 +638,29 @@ export abstract class PlayerAccountsCommand {
                                         playerAccount.platform = platform;
                                         playerAccount.player = author.id;
 
+                                        let content = "";
+
                                         switch (platform) {
                                             case Platform.EPIC: {
+                                                content = baseTrackerLink + "epic/" + player.name;
                                                 playerAccount.tracker = `[${baseTrackerLink}epic/${player.name}](${baseTrackerLink}epic/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.STEAM: {
-                                                playerAccount.tracker = `[${baseTrackerLink}steam/${player.name}](${baseTrackerLink}steam/${player.name})`;
+                                                content = baseTrackerLink + "steam/" + player.id.id;
+                                                playerAccount.tracker = `[${baseTrackerLink}steam/${player.id.id}](${baseTrackerLink}steam/${player.id.id})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.PS4: {
+                                                content = baseTrackerLink + "psn/" + player.name;
                                                 playerAccount.tracker = `[${baseTrackerLink}psn/${player.name}](${baseTrackerLink}psn/${player.name})`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.XBOX: {
+                                                content = baseTrackerLink + "xbl/" + player.name;
                                                 playerAccount.tracker = `[${baseTrackerLink}xbl/${player.name}](${baseTrackerLink}xbl/${player.name})`;
                                                 playerAccount.platformId = player.name;
                                                 break;
@@ -664,6 +670,19 @@ export abstract class PlayerAccountsCommand {
                                                 await embedMessage.edit(embed.setDescription("I have encountered an error. Please try again, if this issue persists, please ping SovietShark or Riz"));
                                                 return [CollectorHelperExitStatus.DIE];
                                             }
+                                        }
+
+                                        const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
+                                        if (trackerExists) {
+                                            embed.fields = [];
+                                            if (command.member?.id && (await this.playerAccountService.getPlayerAccountsByDiscordId(command.member?.id)).find(a => a.tracker.toLowerCase() === content.toLowerCase())){
+                                                await embedMessage.edit(embed.setDescription("You have already claimed this account!"));
+                                            }
+                                            else{
+                                                await embedMessage.edit(embed.setDescription("That account has already been claimed!"));
+                                            }
+                                            
+                                            return [CollectorHelperExitStatus.DIE];
                                         }
                                         resolve(playerAccount);
                                         return [CollectorHelperExitStatus.SUCCESS];
@@ -703,6 +722,20 @@ export abstract class PlayerAccountsCommand {
                     return [CollectorHelperExitStatus.DIE];
                 }
 
+                // Validate Link Uniqueness
+                const trackerExists = await this.playerAccountService.getPlayerAccountByTrackerLink(content);
+                if (trackerExists) {
+                    if (command.member?.id && (await this.playerAccountService.getPlayerAccountsByDiscordId(command.member?.id)).find(a => a.tracker.toLowerCase() === content.toLowerCase())){
+                        await embedMessage.edit(embed.setDescription("You have already claimed this tracker link!"));
+                        await message.delete();
+                    }
+                    else{
+                        await embedMessage.edit(embed.setDescription("That tracker link has already been claimed!"));
+                        await message.delete();
+                    }
+                    return [CollectorHelperExitStatus.DIE];
+                }
+
                 if (uploadResult.ballchasing.location) {
                     await embedMessage.edit(
                         embed.setDescription(
@@ -718,6 +751,7 @@ export abstract class PlayerAccountsCommand {
                     );
                     return [CollectorHelperExitStatus.DIE];
                 }
+
             }
 
 

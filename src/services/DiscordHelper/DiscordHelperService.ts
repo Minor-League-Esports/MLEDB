@@ -1,5 +1,14 @@
-import {Client} from "@typeit/discord";
-import {User, Message, TextChannel, MessageEmbed, MessageOptions, MessageReaction, Guild, Role} from "discord.js";
+import {Client, CommandMessage} from "@typeit/discord";
+import {
+    User,
+    Message,
+    TextChannel,
+    MessageEmbed,
+    MessageOptions,
+    MessageReaction,
+    Guild,
+    Role
+} from "discord.js";
 import {inject, injectable} from "inversify";
 import {MultiMessageCollectorHelper, CollectorHelperFunctionOutput, CollectorHelperExitStatus, CollectorType} from "../../bot/helpers/CollectorHelpers";
 import {Role as Slot} from "../../models/db/Enums/Role";
@@ -12,6 +21,9 @@ import {ITeamService} from "../Team/TeamService";
 import {TYPES} from "../types";
 import {KnownServers} from "../../models/internal/KnownServers";
 import { Team } from "../../models/db/Team/Team.type";
+import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
+import { IContextService } from "../Context/ContextService";
+import {Emojis} from "../../models/db/Enums/Emojis";
 
 export type SafeDmResolvable = string | MessageEmbed | MessageOptions;
 
@@ -23,6 +35,8 @@ export interface IDiscordHelperService {
     resolveSlot(data: SlotResolvable): Promise<Slot | undefined>;
 
     getTeamRole(team: Team): Promise<Role>;
+
+    getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -42,6 +56,11 @@ export interface IDiscordHelperService {
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
     getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
+
+    /**
+     * Get args from a command split by commas instead of spaces.
+     */
+    getCommaArgs(command: CommandMessage): Promise<Array<string>>;
 }
 
 @injectable()
@@ -51,6 +70,7 @@ export class DiscordHelperService implements IDiscordHelperService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @inject(TYPES.ContextService) contextService: IContextService;
 
     async resolvePlayerId(playerIdentifier: string): Promise<Player>{
         if(playerIdentifier.length === 5) {
@@ -128,11 +148,23 @@ export class DiscordHelperService implements IDiscordHelperService {
     }
 
     async getTeamRole(team: Team): Promise<Role> {
-        const server = await this.getMainServer();
+        let server: Guild = await this.contextService.get("discord:CommandGuild");
+        if (!server || !(server instanceof Guild)) server = await this.getMainServer();
+
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name === team.name);
         if (!role) throw new Error(`Couldn't find role for team with name=${team.name} role in server with id=${server.id}`);
+
+        return role;
+    }
+
+    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>{
+        const server = await this.getMainServer();
+        const serverRoles = server.roles.cache;
+        if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+        const role = serverRoles.find(role => role.name.toLowerCase() === positionToString(franchiseStaff).toLowerCase());
+        if (!role) throw new Error(`Couldn't find role for team with name=${positionToString(franchiseStaff)} role in server with id=${server.id}`);
 
         return role;
     }
@@ -220,12 +252,18 @@ export class DiscordHelperService implements IDiscordHelperService {
         let isConfirmed = false;
         const confirmationCollector = new MultiMessageCollectorHelper(confirmationMessage);
         const confirmationFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
+            if ([Unicode.CHECKMARK_GREEN.toString(),Unicode.CANCEL.toString()].includes(reaction.emoji.name)){
+                reaction.message.react(Emojis.LOADING);
+            }
             switch (reaction.emoji.name) {
                 case Unicode.CHECKMARK_GREEN:
                     isConfirmed = true;
                     return [CollectorHelperExitStatus.SUCCESS];
                 case Unicode.CANCEL:
                     if (opts.onCancel.callback) {
+                        if(opts.onCancel.loadingMessage){
+                            await confirmationMessage.edit(opts.onCancel.loadingMessage);
+                        }
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
@@ -252,6 +290,9 @@ export class DiscordHelperService implements IDiscordHelperService {
         confirmationCollector.finally(async () => {
             if (isConfirmed) {
                 if (opts.onConfirm.callback) {
+                    if(opts.onConfirm.loadingMessage){
+                        await confirmationMessage.edit(opts.onConfirm.loadingMessage);
+                    }
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
@@ -263,6 +304,9 @@ export class DiscordHelperService implements IDiscordHelperService {
                 confirmationMessage.edit(opts.onConfirm.message);
             } else {
                 if (opts.onTimeOut.callback) {
+                    if(opts.onTimeOut.loadingMessage){
+                        await confirmationMessage.edit(opts.onTimeOut.loadingMessage);
+                    }
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
@@ -291,6 +335,20 @@ export class DiscordHelperService implements IDiscordHelperService {
         }
         throw new Error("Did not find any expected servers!");
     }
+
+    getCommaArgs(command: CommandMessage): Promise<Array<string>> {
+        let arr = command.content.split(" ");
+        // remove the command itself
+        arr.shift();
+        // reform the content and split it again by commas instead
+        arr = arr
+            .join(" ")
+            .split(",")
+            .map(e => e.trim())
+            .filter(e => e.length);
+        console.log(arr);
+        return Promise.resolve(arr);
+    }
 }
 
 export interface SafeDmFallbackOpts {
@@ -306,6 +364,8 @@ export interface SafeDmResponse {
 
 export interface QuickConfirmationStep {
     message: SafeDmResolvable;
+
+    loadingMessage?: SafeDmResolvable;
 
     /**
      * Await this function in a try...catch.
@@ -339,4 +399,6 @@ export interface QuickConfirmationOpts {
      * If timed out, update the init message to this.
      */
     onTimeOut: QuickConfirmationStep;
+
+    reactOnConfirm?: boolean;
 }

@@ -30,7 +30,7 @@ export interface IPlayerAccountService {
 
     getPlayerAccounts(q: PlayerAccountQuery, populate?: Populate<PlayerAccount>): Promise<Array<PlayerAccount>>;
 
-    getPlayerAccountByPlatformId(platformId: string, populate?: boolean): Promise<PlayerAccount>;
+    getPlayerAccountByPlatformId(platformId: string, populate?: Populate<PlayerAccount>): Promise<PlayerAccount>;
 }
 
 @injectable()

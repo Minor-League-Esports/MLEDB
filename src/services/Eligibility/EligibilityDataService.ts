@@ -1,11 +1,12 @@
 import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
+import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
 import {EligibilityDataInput} from "../../models/db/EligibilityData/EligibilityData.inputs";
 import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
 import {TYPES} from "../types";
 
 export interface IEligibilityDataService {
-    getAllEligibilityData(popultate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
+    getAllEligibilityData(populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
 
     getEligibilityDataById(id: number, populate?: Populate<EligibilityData>): Promise<EligibilityData>;
 
@@ -14,6 +15,8 @@ export interface IEligibilityDataService {
     updateEligibilityData(data: EligibilityDataInput, id: number): Promise<EligibilityData>;
 
     getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
+
+    getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number]>;
 }
 
 @injectable()
@@ -23,7 +26,7 @@ export class EligibilityDataService implements IEligibilityDataService {
     async getAllEligibilityData(populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>> {
         return this.orm.em.find(EligibilityData, {}, {populate});
     }
-    
+
     async getEligibilityDataById(id: number, populate?: Populate<EligibilityData>): Promise<EligibilityData> {
         return this.orm.em.findOneOrFail(EligibilityData, {id}, {populate});
     }
@@ -43,5 +46,23 @@ export class EligibilityDataService implements IEligibilityDataService {
 
     async getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>> {
         return this.orm.em.find(EligibilityData, q, {populate});
+    }
+
+    async getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number]> {
+        const em: EntityManager = (this.orm.em as EntityManager);
+        const result = await em.execute(`
+        SELECT created_at + interval '30 days' as "Cutoff Date", sum_points as "Total Points"
+        FROM (
+                 SELECT eligibility_data.*, SUM(SCRIM_POINTS) OVER (order by created_at desc) as sum_points
+                 FROM eligibility_data
+                 WHERE eligibility_data.player_id = ${playerId} AND CREATED_AT >= '${asOf.toISOString()}'
+                ORDER BY CREATED_AT DESC
+             ) ED
+        WHERE PLAYER_ID = ${playerId}
+            AND SUM_POINTS >= 30
+        ORDER BY ED.created_at DESC LIMIT 1;
+        `);
+        const output: [Date, number] = [result[0]["Cutoff Date"] as Date, result[0]["Total Points"] as number];
+        return output;
     }
 }

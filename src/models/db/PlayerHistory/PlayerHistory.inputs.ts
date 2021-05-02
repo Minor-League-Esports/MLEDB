@@ -12,5 +12,5 @@ export class PlayerHistoryInput extends PlayerInput {
 @InputType()
 export class PlayerHistoryQuery extends PlayerHistoryInput {
     @Field(() => Number, {nullable: true})
-    historyId: number
+    historyId?: number
 }
