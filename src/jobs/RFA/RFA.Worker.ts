@@ -20,7 +20,7 @@ class RFAWorker extends BaseWorker {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
     readonly handler = async (job: Job): Promise<void> => {
-        const player = await this.playerService.getPlayerByMLEID(job.data.mleid);
+        const player = await this.playerService.getPlayerByMLEID(job.data.mleid, ["team"]);
         const isFranchiseStaff = await this.franchiseStaffService.isFranchiseStaff(player);
         if (player.suspended){
             if(!isFranchiseStaff){
