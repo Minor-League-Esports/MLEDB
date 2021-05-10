@@ -65,19 +65,12 @@ export class EloService implements IEloService {
         [Mode.DOUBLES]: 2,
         [Mode.STANDARD]: 3
     };
-    scrimKFactors = {
+    kFactors = {
         [League.PREMIER]: 6,
         [League.MASTER]: 6,
         [League.CHAMPION]: 6,
         [League.ACADEMY]: 6,
         [League.FOUNDATION]: 6
-    };
-    leagueKFactors = {
-        [League.PREMIER]: 12,
-        [League.MASTER]: 12,
-        [League.CHAMPION]: 12,
-        [League.ACADEMY]: 12,
-        [League.FOUNDATION]: 12
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
@@ -340,9 +333,9 @@ export class EloService implements IEloService {
     
     getKFactors(league: League, isLeagueMatch: boolean): number {
         if (isLeagueMatch && league !== League.UNKNOWN) {
-            return (this.leagueKFactors[league] as number);
-        } else if (this.scrimKFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
-            return (this.scrimKFactors[league] as number);
+            return (this.kFactors[league] as number) * 2;
+        } else if (this.kFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
+            return (this.kFactors[league] as number);
         } else {
             throw new Error(`Invalid league "${league}" given. K Factor not available`);
         }
