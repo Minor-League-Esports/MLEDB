@@ -63,28 +63,18 @@ export class EloService implements IEloService {
         [Mode.STANDARD]: 3
     };
     scrimKFactors = {
-        [League.PREMIER]: 12,
-        // [League.PREMIER]: 19,
-        // [League.PREMIER]: 14,
-        [League.MASTER]: 12,
-        // [League.MASTER]: 14.5,
-        // [League.MASTER]: 14,
-        [League.CHAMPION]: 12,
-        // [League.CHAMPION]: 13.5,
-        // [League.CHAMPION]: 14,
-        [League.ACADEMY]: 12,
-        // [League.ACADEMY]: 22,
-        // [League.ACADEMY]:14,
-        [League.FOUNDATION]: 12
-        // [League.FOUNDATION]: 24.5,
-        // [League.FOUNDATION]: 14,
-    };
-    leagueKFactors = {
         [League.PREMIER]: 6,
         [League.MASTER]: 6,
         [League.CHAMPION]: 6,
         [League.ACADEMY]: 6,
         [League.FOUNDATION]: 6
+    };
+    leagueKFactors = {
+        [League.PREMIER]: 12,
+        [League.MASTER]: 12,
+        [League.CHAMPION]: 12,
+        [League.ACADEMY]: 12,
+        [League.FOUNDATION]: 12
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([

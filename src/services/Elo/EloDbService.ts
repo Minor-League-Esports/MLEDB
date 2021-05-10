@@ -23,7 +23,7 @@ export interface IEloDbService {
 
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
-    getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]>;
+    getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(period?: Date): Promise<[number, number][]>;
 }
 
 @injectable()
@@ -102,8 +102,8 @@ export class EloDbService implements IEloDbService {
         return result.map(p => p.player);
     }
 
-    async getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]> {
-        const targetDate = this.dts.getPreviousMondayForDate(new Date());
+    async getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(period: Date = new Date()): Promise<[number, number][]> {
+        const targetDate = this.dts.getPreviousMondayForDate(period);
         const qb = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "a");
         const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
         const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
