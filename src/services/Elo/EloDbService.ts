@@ -51,7 +51,7 @@ export class EloDbService implements IEloDbService {
             player: coreStat.player.id,
             replay: coreStat.replay.id,
             elo: newElo,
-            previousNode: prevEloDatas.get(coreStat.player.id)?.id,
+            previousNode: prevEloDatas.get(coreStat.player.id),
             chain
         });
     }
