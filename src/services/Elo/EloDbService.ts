@@ -30,7 +30,7 @@ export interface IEloDbService {
 
     getBatchEloDataByReplayId(replayId: number, populate?: Populate<EloData>): Promise<BatchEloData>;
 
-    getConnectedReplayIds(replayId: number): Promise<number[]>;
+    getConnectedReplayIds(replayIds: number[]): Promise<number[]>;
 }
 
 @injectable()
@@ -205,16 +205,17 @@ export class EloDbService implements IEloDbService {
         return output;
     }
 
-    async getConnectedReplayIds(replayId: number): Promise<number[]> {
+    async getConnectedReplayIds(replayIds: number[]): Promise<number[]> {
         
-        const replayIdsSet = new Set<number>();
+        const initialSet = new Set<number>(replayIds);
+        const connectedSet = new Set<number>();
         
         const recurse = async (rId: number) => {
             // If replay has already been processed, no need to pursue this path any more
-            if (replayIdsSet.has(rId)) return;
-            else if (rId !== replayId) replayIdsSet.add(rId);
+            if (connectedSet.has(rId)) return;
+            else if (!initialSet.has(rId)) connectedSet.add(rId);
 
-            console.log(`recurse: replayId=${rId}, size=${replayIdsSet.size}`);
+            console.log(`recurse: replayId=${rId}, size=${connectedSet.size}`);
     
             const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
             for (const eloData of batchEloData.values()) {
@@ -226,10 +227,11 @@ export class EloDbService implements IEloDbService {
             }
         };
 
-        await recurse(replayId);
+        for (const replayId of replayIds) {
+            await recurse(replayId);
+        }
                 
-        const replayIds = Array.from(replayIdsSet);
-        return replayIds.sort((r1, r2) => r1-r2);
+        return Array.from(connectedSet).sort((r1, r2) => r1 - r2);
     }
 
 }
