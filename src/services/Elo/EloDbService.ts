@@ -207,15 +207,12 @@ export class EloDbService implements IEloDbService {
 
     async getConnectedReplayIds(replayIds: number[]): Promise<number[]> {
         
-        const initialSet = new Set<number>(replayIds);
         const connectedSet = new Set<number>();
         
         const recurse = async (rId: number) => {
             // If replay has already been processed, no need to pursue this path any more
             if (connectedSet.has(rId)) return;
-            else if (!initialSet.has(rId)) connectedSet.add(rId);
-
-            console.log(`recurse: replayId=${rId}, size=${connectedSet.size}`);
+            else connectedSet.add(rId);
     
             const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
             for (const eloData of batchEloData.values()) {
@@ -227,10 +224,16 @@ export class EloDbService implements IEloDbService {
             }
         };
 
+        // Find all replays connected to the given replayIds
         for (const replayId of replayIds) {
             await recurse(replayId);
         }
-                
+        
+        // Don't include given replayIds in connected set
+        for (const replayId of replayIds) {
+            connectedSet.delete(replayId);
+        }
+
         return Array.from(connectedSet).sort((r1, r2) => r1 - r2);
     }
 
