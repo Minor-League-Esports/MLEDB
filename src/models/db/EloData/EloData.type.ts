@@ -43,12 +43,12 @@ export class EloData extends BaseEntity {
     //Should only be null on initial node creation
     @OneToOne({entity: () => EloData, nullable: true})
     @Field(()=> EloData, {nullable: true})
-    previousNode?: EloData;
+    previousNode: EloData;
 
     //Will be null until next node is generated
     @OneToOne({entity: () => EloData, nullable: true})
     @Field(()=> EloData, {nullable: true})
-    nextNode?: EloData;
+    nextNode: EloData;
 
     //Chain is for when a player changes leagues and starts a new initial node. Everytime a new initial node is created for a player this should +1 from the previous chain number
     @Property({default: 0})

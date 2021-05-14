@@ -32,6 +32,7 @@ export enum Unicode {
     WARNING = "⚠",
     FIRE = "🔥",
     HEART = "❤️",
+    STAR = "🌟",
     BRICK = "🧱",
     VIDEO_CAMERA = "📹",
     MICROPHONE = "🎙️",

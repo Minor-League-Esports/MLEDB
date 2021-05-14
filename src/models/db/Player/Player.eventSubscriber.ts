@@ -36,14 +36,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
-        await this.ls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
-        const special_teams = [
-            "FA",
-            "RFA",
-            "Waivers",
-            "FP"
-        ];
-        if (special_teams.includes(args.entity.team.name)) {
+        const special_teams = await this.teamService.getMetaTeams();
+        if (special_teams.some(t => t.name === args.entity.team.name)) {
             args.entity.role = Role.NONE;
         }
         const deprecated_roles = [Role.ReserveA, Role.ReserveB, Role.ReserveC];
@@ -79,7 +73,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             if (originalTeamName !== newTeamName) {
                 await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team});
 
-                if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
+                if (await this.rosterLockService.isRosterLocked() && !special_teams.some(t => t.name === newTeamName)) {
                     throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
                 }
             }

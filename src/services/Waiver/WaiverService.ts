@@ -15,6 +15,12 @@ import {add, isWithinInterval, nextMonday, setHours, setMinutes, setSeconds} fro
 import {IPlayerHistoryService} from "../PlayerHistory/PlayerHistoryService";
 import {IDraftOrderService} from "../DraftOrder/DraftOrderService";
 import {ISeasonService} from "../Season/SeasonService";
+import {IDiscordEmbedService, IEmbedOpts} from "../DiscordEmbedService/DiscordEmbedService";
+import {IBrandingService} from "../Branding/BrandingService";
+import {IChannelMapService} from "../ChannelMap/ChannelMapService";
+import {ChannelType} from "../../models/db/Enums/ChannelType";
+import {Client} from "@typeit/discord";
+import {TextChannel} from "discord.js";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -30,6 +36,10 @@ export interface IWaiverService {
     getClaimPeriod(date?: Date): Promise<Interval>;
 
     getClaimsString(claims: Array<IClaim>, includeTeam?: boolean): Promise<string>;
+
+    getClaimsAuthorString(claims: Array<IClaim>): Promise<string>;
+
+    getClaimEmbedOpts(claims: Array<IClaim>): Promise<Array<IEmbedOpts>>;
 
     validateClaim(player: Player, team: Team, priority: number, date?: Date): Promise<Array<string> | undefined>;
 
@@ -48,7 +58,11 @@ export interface IWaiverService {
 @injectable()
 export class WaiverService implements IWaiverService {
     @inject(TYPES.Redis) redis: Redis;
+    @inject(TYPES.DiscordClient) discordClient: Client;
+    @inject(TYPES.BrandingService) bs: IBrandingService;
     @inject(TYPES.ContextService) cs: IContextService;
+    @inject(TYPES.ChannelMapService) cms: IChannelMapService;
+    @inject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @inject(TYPES.DateTimeService) dts: IDateTimeService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) ps: IPlayerService;
@@ -115,6 +129,36 @@ export class WaiverService implements IWaiverService {
         }))).join("\n");
     }
 
+    async getClaimsAuthorString(claims: Array<IClaim>): Promise<string> {
+        return (await Promise.all(claims.map(async e => {
+            const p = await this.ps.getPlayerById(e.playerId);
+            return `\`[${p.salary.toFixed(1).padStart(4, "0")}]\` ${p.name} | <@${p.discordId}> -> **${e.teamName}**`;
+        }))).join("\n");
+    }
+
+    async getClaimEmbedOpts(claims: Array<IClaim>): Promise<Array<IEmbedOpts>> {
+        const optsArr: Array<IEmbedOpts> = [];
+        for (const league of [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER]) {
+            const leagueClaims = claims
+                .filter(e => e.league === league)
+                .sort((a, b) => {
+                    if (a.teamName !== b.teamName) {
+                        return a.teamName < b.teamName ? -1 : 1;
+                    }
+                    return b.priority - a.priority;
+                });
+
+            optsArr.push({
+                title: `${await this.bs.toProperCase(league)} Waiver Claims`,
+                desc: leagueClaims.length ? await this.getClaimsAuthorString(leagueClaims) : "*No claims*",
+                league: league,
+                includeFooter: false
+            });
+        }
+
+        return optsArr;
+    }
+
     async getClaimPeriod(date: Date = new Date()): Promise<Interval> {
         let lastMonday = add(nextMonday(date), {days: -7});
         // make it midnight becase we add hours later
@@ -125,7 +169,7 @@ export class WaiverService implements IWaiverService {
         console.log(date, add(lastMonday, {days: 1, hours: 16}), add(lastMonday, {days: 4, hours: 18}));
         return {
             start: add(lastMonday, {days: 1, hours: 16}), // this Tuesday
-            end: add(lastMonday, {days: 4, hours: 18}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
+            end: add(lastMonday, {days: 3, hours: 18}) // this Thursday
         };
     }
 
@@ -149,13 +193,13 @@ export class WaiverService implements IWaiverService {
 
     private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
         let lastMonday = add(nextMonday(date), {days: -7});
-        lastMonday = setHours(lastMonday, 20); // set to 12pm Eastern // TODO: This is 4pm Eastern because of a Waivers hotfix
+        lastMonday = setHours(lastMonday, 16); // set to 12pm Eastern
         lastMonday = setMinutes(lastMonday, 0);
         lastMonday = setSeconds(lastMonday, 0);
 
         if (!isWithinInterval(date, {
             start: add(lastMonday, {days: 1}), // this Tuesday
-            end: add(lastMonday, {days: 4}) // this Thursday // TODO: this is Friday because of a Waivers hotfix
+            end: add(lastMonday, {days: 3}) // this Thursday
         })) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
         }
@@ -247,6 +291,17 @@ export class WaiverService implements IWaiverService {
             League.MASTER,
             League.PREMIER
         ];
+
+        // post a list of all the claims for record keeping purposes
+        const embedOpts = await this.getClaimEmbedOpts(allClaims);
+        // TODO: this needs to be Adi's LO channel type, not on this branch
+        const claimsChannelId = await this.cms.getChannelIdByType(ChannelType.FALLBACK);
+        const claimsChannel = await this.discordClient.channels.fetch(claimsChannelId);
+        if (claimsChannel && claimsChannel instanceof TextChannel) {
+            for (const opts of embedOpts) {
+                await claimsChannel.send(await this.des.getEmbed(opts));
+            }
+        }
 
         // for each league
         for (const league of leagues) {

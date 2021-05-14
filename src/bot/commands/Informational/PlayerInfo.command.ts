@@ -16,6 +16,8 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
 import {IScrimService} from "../../../services/Scrim/ScrimService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { IWhiteHatService } from "../../../services/WhiteHat/WhiteHatService";
+import { WhiteHatEmoji } from "../../../models/internal/Emojis";
 import {ILogService} from "../../../services/Log/LogService";
 import {Chrono} from "chrono-node";
 
@@ -29,6 +31,7 @@ export abstract class PlayerInfoCommand {
     @lazyInject(TYPES.ScrimService) ss: IScrimService;
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.WhiteHatService) whs: IWhiteHatService;
     @lazyInject(TYPES.LogService) ls: ILogService;
 
     @Command("salary")
@@ -109,7 +112,7 @@ export abstract class PlayerInfoCommand {
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
-            .setTitle(`${player.name}'s Salary Card`)
+            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
