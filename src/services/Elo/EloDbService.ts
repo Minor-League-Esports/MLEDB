@@ -24,6 +24,10 @@ export interface IEloDbService {
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
     getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]>;
+
+    getBatchEloDataByReplayId(replayId: number, populate?: Populate<EloData>): Promise<BatchEloData>;
+
+    getConnectedReplayIds(replayIds: number[]): Promise<number[]>;
 }
 
 @injectable()
@@ -44,7 +48,7 @@ export class EloDbService implements IEloDbService {
             player: coreStat.player.id,
             replay: coreStat.replay.id,
             elo: newElo,
-            previousNode: prevEloDatas.get(coreStat.player.id)?.id,
+            previousNode: prevEloDatas.get(coreStat.player.id),
             chain
         });
     }
@@ -138,5 +142,37 @@ export class EloDbService implements IEloDbService {
 
     }
 
+
+    async getConnectedReplayIds(replayIds: number[]): Promise<number[]> {
+        
+        const connectedSet = new Set<number>();
+        
+        const recurse = async (rId: number) => {
+            // If replay has already been processed, no need to pursue this path any more
+            if (connectedSet.has(rId)) return;
+            else connectedSet.add(rId);
+    
+            const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
+            for (const eloData of batchEloData.values()) {
+                // If no next node, we are at a leaf node, no successive replays to process
+                if (!eloData.nextNode) continue;
+    
+                // Find successive replayIds and add the to accumulator set
+                await recurse(eloData.nextNode.replay.id);
+            }
+        };
+
+        // Find all replays connected to the given replayIds
+        for (const replayId of replayIds) {
+            await recurse(replayId);
+        }
+        
+        // Don't include given replayIds in connected set
+        for (const replayId of replayIds) {
+            connectedSet.delete(replayId);
+        }
+
+        return Array.from(connectedSet).sort((r1, r2) => r1 - r2);
+    }
 
 }
