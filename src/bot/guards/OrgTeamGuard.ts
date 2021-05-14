@@ -11,7 +11,7 @@ class _OrgTeamGuard {
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
     @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
 
-    Init(orgTeams: OrgTeam[]): GuardFunction<"message"> {
+    Init(orgTeams: OrgTeam[], admin = false): GuardFunction<"message"> {
         return async (
             [message],
             client,
@@ -20,8 +20,14 @@ class _OrgTeamGuard {
             try {
                 const player = await this.ps.getPlayerByDiscordId(message.author.id);
                 const teams = await this.ps.getOrgTeams(player);
+                const teamAdmins = await this.ps.getPlayerOrgTeamAdmins(player);
                 if (teams.some(t => orgTeams.includes(t))) {
-                    await next();
+                    if (admin && teamAdmins.some(t => orgTeams.includes(t))){
+                        await next();
+                    }
+                    else{
+                        await next();
+                    }
                 } else {
                     // Admin override
                     const authorAuthTier = await this.authService.getPermissionLevelByDiscordId(message.author.id);
@@ -37,4 +43,4 @@ class _OrgTeamGuard {
 }
 
 const guard = new _OrgTeamGuard();
-export const OrgTeamGuard: (orgTeams: OrgTeam[]) => GuardFunction<"message"> = guard.Init.bind(guard);
+export const OrgTeamGuard: (orgTeams: OrgTeam[], admin: boolean) => GuardFunction<"message"> = guard.Init.bind(guard);

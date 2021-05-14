@@ -52,7 +52,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER], false)
     )
     @MLECommand()
     async stream(command: CommandMessage): Promise<void> {
@@ -163,7 +163,7 @@ export abstract class StreamCommand {
     })
     @Guard(
         RequestContextGuard,
-        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER])
+        OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER], false)
     )
     @MLECommand()
     async unstream(command: CommandMessage): Promise<void> {

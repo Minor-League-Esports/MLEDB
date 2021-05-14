@@ -32,6 +32,8 @@ export interface IPlayerService {
 
     getOrgTeams(player: Player): Promise<Array<OrgTeam>>;
 
+    getPlayerOrgTeamAdmins(player: Player): Promise<Array<OrgTeam>>;
+
     getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
@@ -103,6 +105,14 @@ export class PlayerService implements IPlayerService {
             return player.orgTeams.getItems().map(otp => otp.orgTeam);
         } else {
             return (await player.orgTeams.loadItems()).map(otp => otp.orgTeam);
+        }
+    }
+
+    async getPlayerOrgTeamAdmins(player: Player): Promise<Array<OrgTeam>>{
+        if (player.orgTeams.isInitialized(true)) {
+            return player.orgTeams.getItems().filter(otp => otp.admin).map(otp => otp.orgTeam);
+        } else {
+            return (await player.orgTeams.loadItems()).filter(otp => otp.admin).map(otp => otp.orgTeam);
         }
     }
 

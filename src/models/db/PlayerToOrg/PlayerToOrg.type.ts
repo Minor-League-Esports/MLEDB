@@ -30,4 +30,8 @@ export class PlayerToOrg extends BaseEntity{
     @Field(() => OrgTeam)
     @Property()
     orgTeam: OrgTeam;
+
+    @Field(() => Boolean, {defaultValue: false})
+    @Property({default: false})
+    admin: boolean;
 }
