@@ -42,7 +42,7 @@ export interface IEloService {
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
-    markReplayNcp(replayId: number, isNcp: boolean): Promise<string>;
+    markReplaysNcp(replayId: number[], isNcp: boolean): Promise<string>;
 
     markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string>;
 }
@@ -281,51 +281,61 @@ export class EloService implements IEloService {
     }
 
     /**
-     * Marks a replay as NCP=true/false, and the associated Elo of that replay and all connected replays accordingly.
+     * Marks replays as NCP=true/false, and updates the associated Elo of those replays and all connected replays accordingly.
      * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
      * all subsequent replays where those player's played need to be recalculated.
      * @param replayId The replay to mark NCP=true/false.
      * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
      * @returns A string containing status of what was updated.
      */
-    async markReplayNcp(replayId: number, isNcp: boolean): Promise<string> {
-        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
-        const seriesReplay = await this.srs.getSeriesReplayById(replayId, false);
-        if((seriesReplay.ncp && isNcp) || (!seriesReplay.ncp && !isNcp)) {
-            // Skip, nothing to do here.
-            return `\`replayId=${replayId}\` is already marked as \`ncp=${seriesReplay.ncp}\`, no action to take.`;
+    async markReplaysNcp(replayIds: number[], isNcp: boolean): Promise<string> {
+        // Make sure we are considering replayIds in chronological order
+        replayIds.sort();
+
+        const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
+
+        // Set replays to NCP true/false
+
+        for (const replayId of replayIds) {
+            await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
         }
 
-        // Set series replay to NCP
-        await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        // If we are NCPing the replays
+        if (isNcp) {
+            // Set each series replay to NCP true/false
+            for (const replayId of replayIds) {
 
-        if (isNcp) { // If we are NCPing a replay
-            // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
-            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
+                // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
+                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
 
-            for (const ed of batchEloData.values()) {
-                if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
-                ed.elo = ed.previousNode.elo;
-                await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
+                for (const ed of batchEloData.values()) {
+                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
+                    ed.elo = ed.previousNode.elo;
+                    await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
+                }
             }
-        } else { // If we are un-NCPing a replay, include for recalculation
-            replayIds.unshift(replayId);
+        } else { // If we are un-NCPing the replays, include them for recalculation
+            connectedReplayIds.unshift(...replayIds);
         }
 
-        // For each replayId
-        for (const rId of replayIds) {
+        // For each connected replayId
+        for (const rId of connectedReplayIds) {
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
             const newBatchEloData = await this.calculatePlayerElos(rId, true);
 
             // Reassign the elo on each EloData to the new calculated Elo
             for (const ed of batchEloData.values()) {
                 const newElo = newBatchEloData.get(ed.player.id);
-                if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayId=${replayId} as ncp=${isNcp}.`);
+                if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayIds=[${replayIds.join(", ")}] as ncp=${isNcp}.`);
                 await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
             }
         }
 
-        return `\`replayId=${replayId}\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? replayIds.length : replayIds.length - 1}** connected replays had their elo updated.`;
+        return `\`${
+            replayIds.length === 1
+                ? `replayId=${replayIds[0]}`
+                : `replayIds=[${replayIds.join(", ")}]`
+            }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
     }
 
     async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
@@ -341,9 +351,7 @@ export class EloService implements IEloService {
         // Update each series replay to NCP
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
         const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
-        for (const replayId of replayIds) {
-            await this.markReplayNcp(replayId, isNcp);
-        }
+        await this.markReplaysNcp(replayIds, isNcp);
 
         return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
     }

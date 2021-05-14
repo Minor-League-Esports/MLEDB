@@ -41,17 +41,23 @@ export abstract class NcpCommands {
             return;
         }
 
-        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+        const replayIdNum = Number.parseInt(replayId);
+        if (!replayIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+
+        const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
         
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`replayId=${replayId}\` as an NCP, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. Marking \`replayId=${replayId}\` as NCP, processing...`,
+                message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. Marking \`replayId=${replayId}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplayNcp(replayId, true);
+                    await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`);
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], true);
                     await command.reply(response);            
                 }
             },
@@ -92,18 +98,24 @@ export abstract class NcpCommands {
             await command.reply("Missing `replayId`. Please use format `!unNcpReplay [replayId]`.");
             return;
         }
+
+        const replayIdNum = Number.parseInt(replayId);
+        if (!replayIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
         
-        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+        const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
 
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`replayId=${replayId}\` as an NCP, recalculating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP, recalculating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. *Un-marking* \`replayId=${replayId}\` as NCP, processing...`,
+                message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayId}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplayNcp(replayId, false);
+                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`);
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], false);
                     await command.reply(response);            
                 }
             },
@@ -146,15 +158,21 @@ export abstract class NcpCommands {
             return;
         }
 
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to mark \`seriesId=${seriesIdNum}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. Marking \`seriesId=${seriesId}\` as Full NCP, processing...`,
+                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. Marking \`seriesId=${seriesId}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesId, true);
+                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true);
                     await command.reply(response);
                 }
             },
@@ -197,15 +215,21 @@ export abstract class NcpCommands {
             return;
         }
 
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`seriesId=${seriesId}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. *Un-marking* \`seriesId=${seriesId}\` as Full NCP, processing...`,
+                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesId}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesId, false);
+                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false);
                     await command.reply(response);
                 }
             },
@@ -224,7 +248,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("getAffectedReplays :replayId")
+    @Command("getConnectedReplays :replayId")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -240,20 +264,28 @@ export abstract class NcpCommands {
         }
     })
     @MLECommand()
-    async getAffectedReplays(command: CommandMessage): Promise<void> {
+    async getConnectedReplays(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
 
         if (!replayId) {
-            await command.reply("Replay ID is missing. Please use format `getAffectedReplays [replayId]`");
+            await command.reply(`Replay ID is missing. Please use format \`${command.prefix}getConnectedReplays [replayId]\``);
             return;
         }
 
-        await command.reply(`Finding replays affected by replay ${replayId}...`);
-        const replayIds = await this.eloDbService.getConnectedReplayIds(replayId);
+        const replayIdNum = Number.parseInt(replayId);
+        if (!replayIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+
+        await command.reply(`Finding replays affected by replay ${replayIdNum}...`);
+        const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
 
         const now = moment(Date.now());
         const nowStr = now.format("YYYYMMDD-HH:mm:ss");
-        const attachment = new MessageAttachment(Buffer.from(replayIds.join("\n"), "utf-8"), `affectedReplays_${replayId}_${nowStr}.txt`);
-        await command.reply(`Found ${replayIds.length} replays affected by replay ${replayId}`, attachment);
+        const attachment = new MessageAttachment(Buffer.from(replayIds.join("\n"), "utf-8"), `connectedReplays_${replayId}_${nowStr}.txt`);
+        
+        if (replayIds.length) await command.reply(`Found ${replayIds.length} replays connected to replay ${replayId}`, attachment);
+        else await command.reply(`Found ${replayIds.length} replays connected to replay ${replayId}`);
     }
 }

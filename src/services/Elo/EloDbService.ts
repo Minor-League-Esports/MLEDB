@@ -30,7 +30,7 @@ export interface IEloDbService {
 
     getBatchEloDataByReplayId(replayId: number, populate?: Populate<EloData>): Promise<BatchEloData>;
 
-    getConnectedReplayIds(replayId: number): Promise<number[]>;
+    getConnectedReplayIds(replayIds: number[]): Promise<number[]>;
 }
 
 @injectable()
@@ -51,7 +51,7 @@ export class EloDbService implements IEloDbService {
             player: coreStat.player.id,
             replay: coreStat.replay.id,
             elo: newElo,
-            previousNode: prevEloDatas.get(coreStat.player.id)?.id,
+            previousNode: prevEloDatas.get(coreStat.player.id),
             chain
         });
     }
@@ -205,16 +205,14 @@ export class EloDbService implements IEloDbService {
         return output;
     }
 
-    async getConnectedReplayIds(replayId: number): Promise<number[]> {
+    async getConnectedReplayIds(replayIds: number[]): Promise<number[]> {
         
-        const replayIdsSet = new Set<number>();
+        const connectedSet = new Set<number>();
         
         const recurse = async (rId: number) => {
             // If replay has already been processed, no need to pursue this path any more
-            if (replayIdsSet.has(rId)) return;
-            else if (rId !== replayId) replayIdsSet.add(rId);
-
-            console.log(`recurse: replayId=${rId}, size=${replayIdsSet.size}`);
+            if (connectedSet.has(rId)) return;
+            else connectedSet.add(rId);
     
             const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
             for (const eloData of batchEloData.values()) {
@@ -226,10 +224,17 @@ export class EloDbService implements IEloDbService {
             }
         };
 
-        await recurse(replayId);
-                
-        const replayIds = Array.from(replayIdsSet);
-        return replayIds.sort((r1, r2) => r1-r2);
+        // Find all replays connected to the given replayIds
+        for (const replayId of replayIds) {
+            await recurse(replayId);
+        }
+        
+        // Don't include given replayIds in connected set
+        for (const replayId of replayIds) {
+            connectedSet.delete(replayId);
+        }
+
+        return Array.from(connectedSet).sort((r1, r2) => r1 - r2);
     }
 
 }
