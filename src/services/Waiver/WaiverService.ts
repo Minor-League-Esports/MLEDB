@@ -21,6 +21,8 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {Client} from "@typeit/discord";
 import {TextChannel} from "discord.js";
+import {IStandingsService} from "../Standings/StandingsService";
+import {Mode} from "../../models/db/Enums/Mode";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -69,6 +71,7 @@ export class WaiverService implements IWaiverService {
     @inject(TYPES.PlayerHistoryService) phs: IPlayerHistoryService;
     @inject(TYPES.SeriesService) ss: ISeriesService;
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
+    @inject(TYPES.StandingsService) standingsService: IStandingsService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.TransactionService) transactionService: ITransactionService;
     @inject(TYPES.DraftOrderService) dos: IDraftOrderService;
@@ -256,12 +259,20 @@ export class WaiverService implements IWaiverService {
             league: league,
             round: 1
         });
+        const season = await this.seasonService.getCurrentSeason();
+        if (!season) {
+            throw new Error("Missing season error: season not found");
+        }
+
+        const doublesStandings = await this.standingsService.getTeamRecords(season.seasonNumber, Mode.DOUBLES, league);
+        const standardStandings = await this.standingsService.getTeamRecords(season.seasonNumber, Mode.STANDARD, league);
+
         for (const claim of claims) {
             if (!teams.find(e => e.teamName === claim.teamName)) {
                 teams.push({
                     teamName: claim.teamName,
                     claims: 0,
-                    winPercent: 0, // TODO: get actual win%
+                    winPercent: Math.max(doublesStandings.winPercent.get(claim.teamName) ?? 0, standardStandings.winPercent.get(claim.teamName) ?? 0), 
                     draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === claim.teamName)?.pick || 0
                 });
             }

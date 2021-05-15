@@ -65,6 +65,7 @@ export const TYPES = {
     WaiverService: Symbol.for("WaiverService"),
     DraftOrderService: Symbol.for("DraftOrderService"),
     TeamRoleUsageService: Symbol.for("TeamRoleUsageService"),
+    StandingsService: Symbol.for("StandingsService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),
