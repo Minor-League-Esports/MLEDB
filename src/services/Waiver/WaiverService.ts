@@ -253,7 +253,7 @@ export class WaiverService implements IWaiverService {
 
     async getWaiverTeams(league: League): Promise<IWaiverTeam[]> {
         const teams: Array<IWaiverTeam> = [];
-        const claims = (await this.getAllClaims()).filter(e => e.league === league);
+        // const claims = (await this.getAllClaims()).filter(e => e.league === league);
         const draftOrders = await this.dos.getDraftOrders({
             season: await this.seasonService.getCurrentSeason(),
             league: league,
@@ -264,19 +264,28 @@ export class WaiverService implements IWaiverService {
             throw new Error("Missing season error: season not found");
         }
 
-        const doublesStandings = await this.standingsService.getTeamRecords(season.seasonNumber, Mode.DOUBLES, league);
-        const standardStandings = await this.standingsService.getTeamRecords(season.seasonNumber, Mode.STANDARD, league);
+        const doublesStandings = await this.standingsService.getStandings(season.seasonNumber, Mode.DOUBLES, league);
+        const standardStandings = await this.standingsService.getStandings(season.seasonNumber, Mode.STANDARD, league);
 
-        for (const claim of claims) {
-            if (!teams.find(e => e.teamName === claim.teamName)) {
-                teams.push({
-                    teamName: claim.teamName,
-                    claims: 0,
-                    winPercent: Math.max(doublesStandings.winPercent.get(claim.teamName) ?? 0, standardStandings.winPercent.get(claim.teamName) ?? 0), 
-                    draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === claim.teamName)?.pick || 0
-                });
+        const nonMetaTeams = await this.teamService.getTeams({
+            division: {
+                name: {
+                    $ne: "Meta"
+                }
             }
+        });
+
+        for (const team of nonMetaTeams) {
+            const doublesStanding = doublesStandings.find(e => e.team === team.name);
+            const standardStanding = standardStandings.find(e => e.team === team.name);
+            teams.push({
+                teamName: team.name,
+                claims: 0,
+                winPercent: Math.max(doublesStanding?.winPercent || 0, standardStanding?.winPercent ?? 0),
+                draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === team.name)?.pick || 0
+            });
         }
+
         return teams;
     }
 
