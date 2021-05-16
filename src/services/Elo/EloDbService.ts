@@ -131,11 +131,11 @@ export class EloDbService implements IEloDbService {
 
     async updateEloData(data: EntityData<EloData>, id: number): Promise<EloData> {
         await this.orm.em.nativeUpdate(EloData, {id}, {...data, updated_at: new Date()});
-        console.log(`Updated eloDataId=${id} to elo=${data.elo}`);
+        this.ls.log(`Updated eloDataId=${id} to elo=${data.elo}`);
 
         return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
             const found = await this.orm.em.findOneOrFail(EloData, {id});
-            console.log(`Found updated eloDataId=${found.id} to elo=${found.elo}`);
+            this.ls.log(`Found updated eloDataId=${found.id} to elo=${found.elo}`);
             
             resolve(found);
         }));
