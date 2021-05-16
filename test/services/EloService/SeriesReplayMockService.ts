@@ -62,8 +62,4 @@ export class SeriesReplayMockService implements ISeriesReplayService {
         throw new Error("Function Not Implemented");
     }
 
-    updateSeriesReplay(): Promise<SeriesReplay> {
-        throw new Error("Function Not Implemented");
-    }
-
 }
