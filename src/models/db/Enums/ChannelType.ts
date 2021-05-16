@@ -34,7 +34,8 @@ export enum ChannelType {
     LEAGUE_REPORT_CARD_PREMIER= 25,
     TRANSACTIONS = 6,
 
-    MATCH_TIMES = 99
+    MATCH_TIMES = 99,
+    LO_NOTIFS = 100
 }
 
 @InputType()
