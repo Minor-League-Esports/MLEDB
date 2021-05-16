@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {SeriesReplayInput, SeriesReplayQuery} from "../../models/db/SeriesReplay/SeriesReplay.inputs";
+import {SeriesReplayInput} from "../../models/db/SeriesReplay/SeriesReplay.inputs";
 import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 
 
 export interface ISeriesReplayService {
@@ -10,7 +10,9 @@ export interface ISeriesReplayService {
 
     getSeriesReplayById(id: number, populate?: Populate<SeriesReplay>): Promise<SeriesReplay>;
 
-    getSeriesReplays(q: SeriesReplayQuery, populate?: Populate<SeriesReplay>): Promise<Array<SeriesReplay>>;
+    getSeriesReplays(q: FilterQuery<SeriesReplay>, populate?: Populate<SeriesReplay>): Promise<Array<SeriesReplay>>;
+
+    updateSeriesReplay(data: EntityData<SeriesReplay>, id: number): Promise<SeriesReplay>;
 
     createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay>;
 }
@@ -27,8 +29,13 @@ export class SeriesReplayService implements ISeriesReplayService {
         return this.orm.em.findOneOrFail(SeriesReplay, {id}, {populate});
     }
 
-    async getSeriesReplays(query: SeriesReplayQuery, populate = false): Promise<Array<SeriesReplay>> {
+    async getSeriesReplays(query: FilterQuery<SeriesReplay>, populate = false): Promise<Array<SeriesReplay>> {
         return this.orm.em.find(SeriesReplay, <any>query, {populate});
+    }
+
+    async updateSeriesReplay(data: EntityData<SeriesReplay>, id: number): Promise<SeriesReplay> {
+        await this.orm.em.nativeUpdate(SeriesReplay, {id}, {...data, updated_at: new Date()});
+        return await this.orm.em.findOneOrFail(SeriesReplay, {id});
     }
 
     async createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay> {

@@ -3,9 +3,20 @@ import {EloData} from "../../../src/models/db/EloData/EloData.type";
 import {PlayerStatsCore} from "../../../src/models/db/PlayerStatsCore/PlayerStatsCore.type";
 import {BatchEloData} from "../../../src/services/Elo/EloService";
 import {injectable} from "inversify";
+import { EntityData, Populate } from "@mikro-orm/core";
 
 @injectable()
 export class EloDbMockService implements IEloDbService {
+    updateEloData(): Promise<EloData> {
+        throw new Error("Method not implemented.");
+    }
+    getBatchEloDataByReplayId(): Promise<BatchEloData> {
+        throw new Error("Method not implemented.");
+    }
+    getConnectedReplayIds(): Promise<number[]> {
+        throw new Error("Method not implemented.");
+    }
+
     getMinMaxEloDataForPlayer(playerId: number): Promise<{min: EloData; max: EloData;}> {
         console.log("ELO DB MOCK SERVICE" + [playerId]);
         throw new Error("Method not implemented.");
