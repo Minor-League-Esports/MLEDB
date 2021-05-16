@@ -48,7 +48,7 @@ export class EloDbMockService implements IEloDbService {
         throw new Error("Not Defined yet!");
     }
 
-    getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek(): Promise<[number,number][]> {
+    getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(period: Date = new Date().getTime() - 604800000): Promise<[number, number][]> {
         throw new Error("Function not implemented");
     }
 
