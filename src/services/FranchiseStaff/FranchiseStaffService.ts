@@ -31,7 +31,7 @@ export interface IFranchiseStaffService {
 
     getTeamToCaptains(team: Team): Promise<Array<TeamToCaptain>>;
 
-    getModeByAgm(player: Player): Promise<Mode | undefined>;
+    getModeByAgm(player: Player, team?: Team): Promise<Mode | undefined>;
 
     getLeagueByCaptain(team: Team, player: Player): Promise<League | undefined>;
 
@@ -171,11 +171,12 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         return await this.teamToCaptainService.getTeamToCaptains({team: {name: team.name} }, false);
     }
 
-    async getModeByAgm(player: Player): Promise<Mode | undefined> {
-        if (player.id === player.team.doublesAssistantGeneralManager?.id) {
+    async getModeByAgm(player: Player, team?: Team): Promise<Mode | undefined> {
+        const _team = team ?? player.team;
+        if (player.id === _team.doublesAssistantGeneralManager?.id) {
             return Mode.DOUBLES;
         }
-        if (player.id === player.team.standardAssistantGeneralManager?.id) {
+        if (player.id === _team.standardAssistantGeneralManager?.id) {
             return Mode.STANDARD;
         }
     }
@@ -264,7 +265,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 break;
             }
             case FranchiseStaff.ASSISTANT_GENERAL_MANAGER: {
-                const mode = await this.getModeByAgm(player);
+                const mode = await this.getModeByAgm(player, team);
                 switch (mode) {
                     case Mode.DOUBLES: {
                         team.doublesAssistantGeneralManager = null;
@@ -274,7 +275,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                         team.standardAssistantGeneralManager = null;
                         break;
                     }
-                    default: throw new Error(`Could not unassign assistant general manager from team=${team} and mode=${mode}`);
+                    default: throw new Error(`Could not unassign assistant general manager from team=${team.name} and mode=${mode}`);
                 }
                 break;
             }
