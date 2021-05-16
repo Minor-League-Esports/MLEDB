@@ -123,12 +123,8 @@ export class EloDbService implements IEloDbService {
             await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush(data);
         } else {
-            console.log("==============================");
-            console.log(`Saving elo_data [${Array.from(data.values()).map(ed => ed.id).join(", ")}]`);
-            // console.log(data);
             await this.ls.debug(data.toString(), "Saving Elo...");
             await realEm.persistAndFlush([...data.values()]);
-            console.log("==============================");
         }
         return data;
     }
