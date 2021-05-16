@@ -130,7 +130,7 @@ export class EligibilityService implements IEligibilityService {
             return true;
         }
         // in all other leagues, if the player has 30 or more scrim points then they are elligible
-        return await this.getScrimPoints(player) >= 30;
+        return await this.getScrimPoints(player) >= 30 && !player.suspended;
     }
 
     // TODO: this function re-uses some code from getScrimPoints
