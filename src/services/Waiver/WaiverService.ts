@@ -21,6 +21,8 @@ import {IChannelMapService} from "../ChannelMap/ChannelMapService";
 import {ChannelType} from "../../models/db/Enums/ChannelType";
 import {Client} from "@typeit/discord";
 import {TextChannel} from "discord.js";
+import {IStandingsService} from "../Standings/StandingsService";
+import {Mode} from "../../models/db/Enums/Mode";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -69,6 +71,7 @@ export class WaiverService implements IWaiverService {
     @inject(TYPES.PlayerHistoryService) phs: IPlayerHistoryService;
     @inject(TYPES.SeriesService) ss: ISeriesService;
     @inject(TYPES.SeasonService) seasonService: ISeasonService;
+    @inject(TYPES.StandingsService) standingsService: IStandingsService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.TransactionService) transactionService: ITransactionService;
     @inject(TYPES.DraftOrderService) dos: IDraftOrderService;
@@ -250,22 +253,39 @@ export class WaiverService implements IWaiverService {
 
     async getWaiverTeams(league: League): Promise<IWaiverTeam[]> {
         const teams: Array<IWaiverTeam> = [];
-        const claims = (await this.getAllClaims()).filter(e => e.league === league);
+        // const claims = (await this.getAllClaims()).filter(e => e.league === league);
         const draftOrders = await this.dos.getDraftOrders({
             season: await this.seasonService.getCurrentSeason(),
             league: league,
             round: 1
         });
-        for (const claim of claims) {
-            if (!teams.find(e => e.teamName === claim.teamName)) {
-                teams.push({
-                    teamName: claim.teamName,
-                    claims: 0,
-                    winPercent: 0, // TODO: get actual win%
-                    draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === claim.teamName)?.pick || 0
-                });
-            }
+        const season = await this.seasonService.getCurrentSeason();
+        if (!season) {
+            throw new Error("Missing season error: season not found");
         }
+
+        const doublesStandings = await this.standingsService.getStandings(season.seasonNumber, Mode.DOUBLES, league);
+        const standardStandings = await this.standingsService.getStandings(season.seasonNumber, Mode.STANDARD, league);
+
+        const nonMetaTeams = await this.teamService.getTeams({
+            division: {
+                name: {
+                    $ne: "Meta"
+                }
+            }
+        });
+
+        for (const team of nonMetaTeams) {
+            const doublesStanding = doublesStandings.find(e => e.team === team.name);
+            const standardStanding = standardStandings.find(e => e.team === team.name);
+            teams.push({
+                teamName: team.name,
+                claims: 0,
+                winPercent: Math.max(doublesStanding?.winPercent || 0, standardStanding?.winPercent ?? 0),
+                draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === team.name)?.pick || 0
+            });
+        }
+
         return teams;
     }
 

@@ -73,6 +73,7 @@ import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent
 import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
 import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
 import {getChrono} from "../factories/ChronoFactory";
+import {IStandingsService, StandingsService} from "./Standings/StandingsService";
 
 let initialized = false;
 
@@ -148,6 +149,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
     myContainer.bind<IWaiverService>(TYPES.WaiverService).to(WaiverService);
     myContainer.bind<IDraftOrderService>(TYPES.DraftOrderService).to(DraftOrderService);
+    myContainer.bind<IStandingsService>(TYPES.StandingsService).to(StandingsService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());

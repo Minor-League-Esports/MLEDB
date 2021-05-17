@@ -188,8 +188,6 @@ export abstract class WaiversCommands {
         await this.seasonService.getWeek(new Date()) >= 3
             ? leagueTeams.sort(this.ws.sortWaiverTeamsByStandings)
             : leagueTeams.sort(this.ws.sortWaiverTeamsByDraftOrder);
-        
-        console.log(JSON.stringify(leagueTeams, null, 2));
 
         await this.dhs.safeDm(
             command.author,
