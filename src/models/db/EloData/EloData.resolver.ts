@@ -81,7 +81,7 @@ export class EloDataResolver {
 
     @Query(()=>[[String,String]])
     async getRankoutData(): Promise<[number, number][]> {
-        const x = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+        const x = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod();
         return x;
     }
 }

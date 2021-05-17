@@ -45,7 +45,7 @@ export class TeamResolver {
 
     @Query(() => [Team])
     async teams(@Arg("q") q: TeamQuery): Promise<Array<Team>> {
-        return this.teamService.getTeams(q, true);
+        return this.teamService.getTeams(q as any, true);
     }
 
 

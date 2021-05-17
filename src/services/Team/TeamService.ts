@@ -1,11 +1,11 @@
-import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {Player} from "../../models/db/Player/Player.type";
 import {League} from "../../models/db/Enums/League";
-import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
+import {TeamInput} from "../../models/db/Team/Team.inputs";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 import {GuildChannel, Role} from "discord.js";
@@ -26,7 +26,7 @@ export interface ITeamService {
 
     getPlayers(team: Team, league?: League, includeNonPlaying?: boolean): Promise<Array<Player>>;
 
-    getTeams(q: TeamQuery, populate?: Populate<Team>): Promise<Array<Team>>;
+    getTeams(q: FilterQuery<Team>, populate?: Populate<Team>): Promise<Array<Team>>;
 
     getTeamByName(teamName: string, populate?: Populate<Team>): Promise<Team>;
 
@@ -133,7 +133,7 @@ export class TeamService implements ITeamService {
         return this.orm.em.find(Team, { division: { name: "Meta" } });
     }
     
-    getTeams(q: TeamQuery, populate = false): Promise<Array<Team>> {
+    getTeams(q: FilterQuery<Team>, populate = false): Promise<Array<Team>> {
         return this.orm.em.find(Team, Object.assign(q), {populate});
     }
 

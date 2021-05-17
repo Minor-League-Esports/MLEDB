@@ -61,6 +61,9 @@ export class TransactionUpdateService implements ITransactionUpdateService {
             if (newTeam.callsign) {
                 await member.setNickname(`${newTeam.callsign} | ${player.name}`, "Automated transaction update");
             }
+            else if (newTeam.callsign == ""){
+                await member.setNickname(`${player.name}`, "Automated transaction update");
+            }
             else {
                 await member.setNickname(`${player.name}`, "Automated transaction update");
                 await this.ls.warn("Missing Callsign Error", `Cannot set player name for new ${newTeam.name} player ${player}`);

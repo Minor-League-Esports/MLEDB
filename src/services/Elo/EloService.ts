@@ -8,12 +8,12 @@ import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
 import {Mode} from "../../models/db/Enums/Mode";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {League} from "../../models/db/Enums/League";
-import {Player} from "../../models/db/Player/Player.type";
 import {ILogService} from "../Log/LogService";
 import {IEloDbService} from "./EloDbService";
 import {IPlayerService} from "../Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
+import { ISeriesService } from "../Series/SeriesService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -32,8 +32,6 @@ export interface IEloService {
 
     getSalaryByEloAndLeague(elo: number, league: League): number;
 
-    getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>>;
-
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number>;
 
     getGoalDiffByTeam(teamStats: TeamCoreStats[]): TeamAggregate<number>;
@@ -43,6 +41,10 @@ export interface IEloService {
     getProbabilitiesByTeam(eloSumByTeam: TeamAggregate<number>, numPlayers: number): TeamAggregate<number>;
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
+
+    markReplaysNcp(replayId: number[], isNcp: boolean): Promise<string>;
+
+    markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string>;
 }
 
 type TeamAggregate<T> = {
@@ -52,6 +54,7 @@ type TeamAggregate<T> = {
 
 @injectable()
 export class EloService implements IEloService {
+    @inject(TYPES.SeriesService) ss: ISeriesService;
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -62,24 +65,7 @@ export class EloService implements IEloService {
         [Mode.DOUBLES]: 2,
         [Mode.STANDARD]: 3
     };
-    scrimKFactors = {
-        [League.PREMIER]: 12,
-        // [League.PREMIER]: 19,
-        // [League.PREMIER]: 14,
-        [League.MASTER]: 12,
-        // [League.MASTER]: 14.5,
-        // [League.MASTER]: 14,
-        [League.CHAMPION]: 12,
-        // [League.CHAMPION]: 13.5,
-        // [League.CHAMPION]: 14,
-        [League.ACADEMY]: 12,
-        // [League.ACADEMY]: 22,
-        // [League.ACADEMY]:14,
-        [League.FOUNDATION]: 12
-        // [League.FOUNDATION]: 24.5,
-        // [League.FOUNDATION]: 14,
-    };
-    leagueKFactors = {
+    kFactors = {
         [League.PREMIER]: 6,
         [League.MASTER]: 6,
         [League.CHAMPION]: 6,
@@ -151,13 +137,12 @@ export class EloService implements IEloService {
         }
     }
 
-    async calculatePlayerElos(replayId: number): Promise<BatchEloData> {
+    async calculatePlayerElos(replayId: number, forceReplayElo = false): Promise<BatchEloData> {
         const replay = await this.srs.getSeriesReplayById(replayId, ["playerCoreStats", "teamStats", "series.scrim", "series.fixture"]);
-        const participants = replay.playerCoreStats.getItems(false).map(pcs => pcs.player);
-        const prevEloDatas = await this.getPreviousEloDatas(participants);
+        const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
+        const prevEloDatas = await this.eloDbService.getPreviousEloDatas(participants, forceReplayElo ? replayId : undefined);
         const coreStats = replay.playerCoreStats.getItems(false);
         const teamStats = replay.teamStats.getItems(false);
-
 
         if (replay.series.league === League.UNKNOWN) throw new Error("Cannot calculate ELO for series with unknown league");
         const kFactor = this.getKFactors(replay.series.league, replay.series.fixture !== undefined);
@@ -167,7 +152,6 @@ export class EloService implements IEloService {
         const mvprSumByTeam = this.getMvprSumsByTeam(coreStats);
 
         const winner = replay.winningColor;
-
 
         const playersPerTeam = this.modeNumberLookup[this.getMode(replay)];
         const probabilityPerTeam = this.getProbabilitiesByTeam(eloSumByTeam, playersPerTeam);
@@ -201,16 +185,6 @@ export class EloService implements IEloService {
             prevNode.nextNode = newEloData;
         }
         return output;
-
-    }
-
-    async getPreviousEloDatas(participants: Player[]): Promise<Map<number, EloData>> {
-        const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
-            const c = await _c;
-            c.set(v.id, await this.eloDbService.getPlayerElo(v.id, false));
-            return c;
-        }, Promise.resolve(new Map<number, EloData>()));
-        return prevEloDatas;
     }
 
     getEloSumByTeam(coreStats: PlayerStatsCore[], prevEloDatas: Map<number, EloData>): TeamAggregate<number> {
@@ -289,11 +263,87 @@ export class EloService implements IEloService {
         return await this.initializePlayer(playerId, newElo);
     }
 
+    /**
+     * Marks replays as NCP=true/false, and updates the associated Elo of those replays and all connected replays accordingly.
+     * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
+     * all subsequent replays where those player's played need to be recalculated.
+     * @param replayId The replay to mark NCP=true/false.
+     * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
+     * @returns A string containing status of what was updated.
+     */
+    async markReplaysNcp(replayIds: number[], isNcp: boolean): Promise<string> {
+        // Make sure we are considering replayIds in chronological order
+        replayIds.sort();
+
+        const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
+
+        // Set replays to NCP true/false
+
+        for (const replayId of replayIds) {
+            await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        }
+
+        // If we are NCPing the replays
+        if (isNcp) {
+            // Set each series replay to NCP true/false
+            for (const replayId of replayIds) {
+
+                // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
+                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
+
+                for (const ed of batchEloData.values()) {
+                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
+                    ed.elo = ed.previousNode.elo;
+                    await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
+                }
+            }
+        } else { // If we are un-NCPing the replays, include them for recalculation
+            connectedReplayIds.unshift(...replayIds);
+        }
+
+        // For each connected replayId
+        for (const rId of connectedReplayIds) {
+            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
+            const newBatchEloData = await this.calculatePlayerElos(rId, true);
+
+            // Reassign the elo on each EloData to the new calculated Elo
+            for (const ed of batchEloData.values()) {
+                const newElo = newBatchEloData.get(ed.player.id);
+                if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayIds=[${replayIds.join(", ")}] as ncp=${isNcp}.`);
+                await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
+            }
+        }
+
+        return `\`${
+            replayIds.length === 1
+                ? `replayId=${replayIds[0]}`
+                : `replayIds=[${replayIds.join(", ")}]`
+            }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
+    }
+
+    async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
+        const series = await this.ss.getSeriesById(seriesId);
+        if((series.fullNcp && isNcp) || (!series.fullNcp && !isNcp)) {
+            // Skip, nothing to do here.
+            return `\`replayId=${seriesId}\` is already marked as \`ncp=${series.fullNcp}\`, no action to take.`;
+        }
+
+        // Set series replay to NCP
+        await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
+
+        // Update each series replay to NCP
+        const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
+        const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
+        await this.markReplaysNcp(replayIds, isNcp);
+
+        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
+    }
+    
     getKFactors(league: League, isLeagueMatch: boolean): number {
         if (isLeagueMatch && league !== League.UNKNOWN) {
-            return (this.leagueKFactors[league] as number);
-        } else if (this.scrimKFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
-            return (this.scrimKFactors[league] as number);
+            return (this.kFactors[league] as number) * 2;
+        } else if (this.kFactors.hasOwnProperty(league) && league !== League.UNKNOWN) {
+            return (this.kFactors[league] as number);
         } else {
             throw new Error(`Invalid league "${league}" given. K Factor not available`);
         }
