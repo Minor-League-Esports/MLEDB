@@ -1,6 +1,5 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
-import {Collection} from "discord.js";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Mode} from "../../models/db/Enums/Mode";
@@ -72,14 +71,4 @@ export interface ITeamStandings {
     losses: number;
     gamesPlayed: number;
     winPercent: number;
-}
-
-export interface IStandings {
-    league: League;
-    mode: Mode;
-
-    wins: Collection<string, number>;
-    losses: Collection<string, number>;
-    gamesPlayed: Collection<string, number>;
-    winPercent: Collection<string, number>;
 }
