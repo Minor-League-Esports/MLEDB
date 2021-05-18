@@ -43,7 +43,7 @@ class PullReplaysScrimState {
                 responses.push(await this.ballchasingService.downloadReplay(upload.id));
             }
             if (responses.some(e => e.body?.status === "pending")) {
-                throw new Error("Some replays are still pending.");
+                await this.sss.queueJob(scrim, ScrimState.PULL_REPLAYS);
             }
         }
         catch (e) {
