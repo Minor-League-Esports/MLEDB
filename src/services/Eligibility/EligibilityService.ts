@@ -134,8 +134,8 @@ export class EligibilityService implements IEligibilityService {
         if(player.league === League.PREMIER){
             return true;
         }
-        // in all other leagues, if the player has 30 or more scrim points then they are eligible
-        return await this.getScrimPoints(player, date) >= 30;
+        return await this.getScrimPoints(player) >= 30 && !player.suspended;
+        // in all other leagues, if the player has 30 or more scrim points then they are elligible
     }
 
     // I did this because I only wanted to need to query the database one time,
