@@ -1,6 +1,6 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
-import {isWithinInterval} from "date-fns";
+import { addDays } from "date-fns";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
@@ -9,11 +9,12 @@ import {ILogService} from "../Log/LogService";
 import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
+import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
 
 export interface IEligibilityService {
     requiredScrimPoints: number;
 
-    draftLockCutoffTimestamp: number;
+    draftLockCutoffTimestamp: Date;
 
     getPlayedWithCounts(playerId: number): Promise<Array<IPlayedWithCounts>>;
 
@@ -27,7 +28,11 @@ export interface IEligibilityService {
     
     isEligible(player: Player, date?: Date): Promise<boolean>;
 
-    isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate?: Date): Promise<boolean>;
+    /**
+     *
+     * @param addPoints Additional points to be added to the player's total, used in the EligibilityData event subscriber because mikroorm won't include the result that is being operated on when selecting.
+     */
+    isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate?: Date, addPoints?: EligibilityData[]): Promise<boolean>;
 }
 
 @injectable()
@@ -43,7 +48,7 @@ export class EligibilityService implements IEligibilityService {
 
     // TODO: this shouldn't be hard-coded
     // this date is April 8th, 12pm Eastern, the draft lock for Season 12
-    draftLockCutoffTimestamp = 1617897600;
+    draftLockCutoffTimestamp = new Date(1617897600000);
     
     /**
      * Return the number of players from a scrim a player has already seen.
@@ -124,46 +129,48 @@ export class EligibilityService implements IEligibilityService {
     }
     
     // TODO: implement this
-    async isEligible(player: Player): Promise<boolean> {
+    async isEligible(player: Player, date?: Date): Promise<boolean> {
         // PL eligibility doesn't matter, if the player is PL just return true
         if(player.league === League.PREMIER){
             return true;
         }
-        // in all other leagues, if the player has 30 or more scrim points then they are elligible
-        return await this.getScrimPoints(player) >= 30;
+        // in all other leagues, if the player has 30 or more scrim points then they are eligible
+        return await this.getScrimPoints(player, date) >= 30;
     }
 
-    // TODO: this function re-uses some code from getScrimPoints
     // I did this because I only wanted to need to query the database one time,
     // rather than once per eds
-    async isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate: Date = new Date()): Promise<boolean> {
-        // we get all eds because we need the ones prior to the date provided,
-        // since we're checking eligibility as of that date, which will count dates prior to it
+    async isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate: Date = new Date(), addPoints?: EligibilityData[]): Promise<boolean> {
+        // get eligibility data within the given period (inclusive)
+        // We need to check if they were eligible at any point during this period, which means we must include datas starting at the cutoff date for this player
+        // i.e. If I am eligible right now, and I run this function with a start date of yesterday and today, but haven't scrimmed since last week, we must use the cutoff date to properly include those values.
+        const adjustedStartDate = await this.getCutoffDate(startDate);
         const eds = (await this.eds.getEligibilityDatas({
-            player: player.id
-        })).sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
-        
-        for (let i = 0; i < eds.length; i++) {
-            // ignore starting points outside our interval
-            if (!isWithinInterval(eds[i].created_at, {
-                start: startDate,
-                end: endDate
-            })) {
-                continue;
+            player: player.id,
+            created_at: {
+                $gte: adjustedStartDate,
+                $lte: endDate
             }
+        })).sort((a,b) => a.created_at.getTime() - b.created_at.getTime());
 
-            // filter our eds down to only those between our index's created_at, and the cutoff of that date
-            // then reduce it down to scrim points
-            // if eligible, return true, otherwise keep trying until we run out of datas
-            const cutoff = await this.getCutoffDate(eds[i].created_at);
-            const isEligible = this.requiredScrimPoints <= eds
-                .filter(e => isWithinInterval(e.created_at, {
-                    start: cutoff,
-                    end: eds[i].created_at
-                }))
-                .reduce((c, v) => c + v.scrimPoints, 0);
-            if (isEligible) {
-                return true;
+        if(addPoints) {
+            eds.push(...addPoints);
+        }
+        for(let i=0; i<eds.length; i++){
+            const ed = eds[i];
+            // If there are no more elements after current, then ed must be at least 30 scrim points or the player was not eligible
+            if(i+1 >= eds.length) return ed.scrimPoints >= 30;
+
+            // Iterate through all remaining elements of eds that are within 30 days of ed
+            const stopTime = addDays(ed.created_at, 30);
+            // Running total
+            let sum = ed.scrimPoints;
+            for(let j=i+1; j<eds.length && eds[j].created_at.getTime() <= stopTime.getTime(); j++) {
+                const ed2 = eds[j];
+                sum += ed2.scrimPoints;
+                if (sum >= 30) {
+                    return true;
+                }
             }
         }
         return false;
