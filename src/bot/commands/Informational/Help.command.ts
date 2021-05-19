@@ -1,7 +1,7 @@
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
+import {AuthenticationTier, authenticationTierToString} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
@@ -15,6 +15,7 @@ import { League } from "../../../models/db/Enums/League";
 import { Unicode } from "../../../models/db/Enums/Unicode";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IPlayerService} from "../../../services/Player/PlayerService";
+import { Enum } from "@mikro-orm/core";
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -50,30 +51,78 @@ export abstract class HelpCommand {
             return;
         }
 
-        // Split help commands into groups of PAGE_SIZE
         const PAGE_SIZE = 10;
-        const paginated: HelpCommandInfo[][] = [];
-        for (let i = 0; i < availableCommands.length; i += PAGE_SIZE) {
-            paginated.push(availableCommands.slice(i, i+PAGE_SIZE));
-        }
+
+        const numAuthTiers = Object.keys(AuthenticationTier).filter(at => !isNaN(Number.parseInt(at))).length;
+        const commandsByAuthTier: HelpCommandInfo[][][] = Array.apply(null, Array(numAuthTiers)).map(() => [[]]);
+        console.log(commandsByAuthTier);
+
+        // Filter commands by auth tier
+        availableCommands.forEach(c => {
+            let pages = commandsByAuthTier[c.authTier];
+            for (let p = 0; p < pages.length; p++) {
+
+                // If page has space, add command to page
+                if (pages[p].length < PAGE_SIZE) {
+                    console.log(`Adding command ${c.command} to authTier=${c.authTier}, pag${p}`);
+                    pages[p].push(c);
+                }
+
+                // Otherwise, if page is full
+                else {
+                    // If we're at the last page, add a new page and continue
+                    if (p === pages.length - 1) pages.push([]);
+                    // Continue to next page
+                    continue;
+                }
+
+            }
+        });
+
+        commandsByAuthTier.forEach((pages, p) => {
+            console.log(p, pages.map(page => page.length));
+        });
+
+        
+        console.log("=================================");
+        console.log("=================================");
+        console.log("=================================");
+
+        // const commandsByAuthTier: { [key in AuthenticationTier]?: HelpCommandInfo[] } = {};
+        // for (const helpCommandInfo of availableCommands) {
+        //     const authTier = helpCommandInfo.authTier;
+        //     if (commandsByAuthTier[authTier]) commandsByAuthTier[authTier]?.push(helpCommandInfo);
+        //     else commandsByAuthTier[authTier] = [];
+        // }
+
+        // // Split help commands into groups of PAGE_SIZE
+        // const PAGE_SIZE = 10;
+        // for (let i = 0; i < availableCommands.length; i += PAGE_SIZE) {
+        //     paginated.push(availableCommands.slice(i, i+PAGE_SIZE));
+        // }
 
         // If in a DM, using pagination emojis won't work. So we just send all pages, each in a different embed.
-        if (command.channel.type === "dm") {
-            paginated.forEach(async (commands, page) => {
-                command.reply(await this.createHelpEmbed(command.author, paginated, page));
-            });
-            return;
-        }
+        // if (command.channel.type === "dm") {
+        //     for (let i = 0; i < Object.keys(commandsByAuthTier).length; i++) {
+        //         const authTier = Number.parseInt(commandsByAuthTier[i]) as AuthenticationTier;
+        //         const commands = commandsByAuthTier[authTier]
+        //         if (commands.length)
+        //             await command.reply(await this.createHelpEmbed(command.author, commandsByAuthTier[authTier], authTier, Object.keys(commandsByAuthTier).length))
+        //     }
+        //     return;
+        // }
+
 
         // Show first page of commands
         let currentPage = 0;
-        const helpEmbed = await this.createHelpEmbed(command.author, paginated, currentPage);
+
+        const helpEmbed = await this.createHelpEmbed(command.author, AuthenticationTier.ADMIN, [], currentPage, 0);
         const helpMessage = await command.reply(helpEmbed);
 
         // If less than one page, don't show reactions or create collector
-        if (paginated.length === 1) {
-            return;
-        }
+        // if (commandsByAuthTier.length === 1) {
+        //     return;
+        // }
 
         // Set up reaction collector
         const collector = new MultiMessageCollectorHelper(command);
@@ -86,7 +135,7 @@ export abstract class HelpCommand {
                     break;
                 }
                 case "➡️": {
-                    if (currentPage < paginated.length - 1) currentPage += 1;
+                    if (currentPage < 0 - 1) currentPage += 1;
                     else showNewPage = false;
                     break;
                 }
@@ -96,7 +145,7 @@ export abstract class HelpCommand {
 
             // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
             if (showNewPage) {
-                helpMessage.edit(await this.createHelpEmbed(command.author, paginated, currentPage));    
+                helpMessage.edit(await this.createHelpEmbed(command.author, AuthenticationTier.ADMIN, [], currentPage, 0));    
             }
             
             reaction.users.remove(command.author.id);
@@ -133,18 +182,21 @@ export abstract class HelpCommand {
      * @param page The current page of commands to show in the embed
      * @returns A help embed.
      */
-    createHelpEmbed = async (user: User, paginatedCommands: HelpCommandInfo[][], page: number): Promise<MessageEmbed> => {
+    createHelpEmbed = async (user: User, authTier: AuthenticationTier, commands: HelpCommandInfo[], page: number, totalPages: number): Promise<MessageEmbed> => {
         const d = new Date();
         const helpEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
             .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
-            .setTitle("Command List")
+            .setTitle(`${authenticationTierToString(authTier)} Command List`)
             .setDescription(`All available commands for <@${user.id}>`)
             .setFooter(
-                `Page ${page + 1}/${paginatedCommands.length}\n${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`
+                `Page ${page}/${totalPages}\n${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`
             );
 
-        paginatedCommands[page].forEach(c =>
+        // Sort commands alphabetically
+        commands.sort((c1, c2) => Number(c1.command < c2.command));
+        
+        commands.forEach(c =>
             helpEmbed.addField(
                 `${c.prefix}${c.command} ${c.arguments.map(a => `[${a}]`).join(" ")}`,
                 c.description
