@@ -1,6 +1,6 @@
 import {MikroORM} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
-import { addDays } from "date-fns";
+import {addDays, isWithinInterval} from "date-fns";
 import {inject, injectable} from "inversify";
 import {League} from "../../models/db/Enums/League";
 import {Player} from "../../models/db/Player/Player.type";
@@ -10,6 +10,7 @@ import {IScrimService} from "../Scrim/ScrimService";
 import {TYPES} from "../types";
 import {IEligibilityDataService} from "./EligibilityDataService";
 import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
+import {IPlayerService} from "../Player/PlayerService";
 
 export interface IEligibilityService {
     requiredScrimPoints: number;
@@ -42,6 +43,7 @@ export class EligibilityService implements IEligibilityService {
     @inject(TYPES.ScrimService) ss: IScrimService;
     @inject(TYPES.EligibilityDataService) eds: IEligibilityDataService;
     @inject(TYPES.LogService) ls: ILogService;
+    @inject(TYPES.PlayerService) ps: IPlayerService;
 
     // config table? 
     requiredScrimPoints = 30;
@@ -156,6 +158,11 @@ export class EligibilityService implements IEligibilityService {
         if(addPoints) {
             eds.push(...addPoints);
         }
+
+        const playerSuspensions = await this.ps.getSuspensionsForPlayerInInterval(player, startDate, endDate);
+        const suspendedEdIds: number[] = [];
+        const playerSuspended = (d: Date) => playerSuspensions.some(ps => isWithinInterval(d, {start: ps.from, end: ps.to}));
+
         for(let i=0; i<eds.length; i++){
             const ed = eds[i];
             // If there are no more elements after current, then ed must be at least 30 scrim points or the player was not eligible
@@ -165,8 +172,24 @@ export class EligibilityService implements IEligibilityService {
             const stopTime = addDays(ed.created_at, 30);
             // Running total
             let sum = ed.scrimPoints;
+
+            // Use memo to reduce time cost
+            if(suspendedEdIds.includes(ed.id) || playerSuspended(ed.created_at)) {
+                if(!suspendedEdIds.includes(ed.id)) {
+                    suspendedEdIds.push(ed.id);
+                }
+                // Player cannot be eligible here, which gets fucky
+
+            }
+
             for(let j=i+1; j<eds.length && eds[j].created_at.getTime() <= stopTime.getTime(); j++) {
                 const ed2 = eds[j];
+                if(suspendedEdIds.includes(ed2.id) || playerSuspended(ed2.created_at)) {
+                    if(!suspendedEdIds.includes(ed2.id)) {
+                        suspendedEdIds.push(ed2.id);
+                    }
+                    // Player cannot be eligible here, which gets fucky
+                }
                 sum += ed2.scrimPoints;
                 if (sum >= 30) {
                     return true;

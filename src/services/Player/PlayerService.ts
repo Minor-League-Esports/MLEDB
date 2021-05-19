@@ -10,6 +10,7 @@ import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import {Populate} from "@mikro-orm/core/typings";
 import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
 import {GuildMember, User} from "discord.js";
+import {EntityManager} from "@mikro-orm/postgresql";
 
 export type PlayerResolvable = Player | string | number | GuildMember | User;
 
@@ -34,13 +35,15 @@ export interface IPlayerService {
 
     getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
-    getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
+    getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>>
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
     isPcPlayer(player: Player): Promise<boolean>;
 
     resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined>;
+
+    getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<{ from: Date, to: Date }[]>
 }
 
 @injectable()
@@ -111,10 +114,10 @@ export class PlayerService implements IPlayerService {
         return playerToOrgs.map(pto => pto.player);
     }
 
-    async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{
-        if(platform){
+    async getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>> {
+        if (platform) {
             return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase());
-        } else{
+        } else {
             return player.accounts.getItems();
         }
     }
@@ -162,5 +165,27 @@ export class PlayerService implements IPlayerService {
                 // don't care about this error
             }
         }
+    }
+
+    async getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end: Date = new Date()): Promise<{ from: Date, to: Date }[]> {
+        const player = await this.resolvePlayer(p);
+        if (!player) throw new Error("Could not identify player!");
+        const query = `
+SELECT PH.timestamp AS "from", COALESCE(PH2.timestamp, CURRENT_TIMESTAMP) AS "to"
+FROM PLAYER_HISTORY PH
+         LEFT JOIN PLAYER_HISTORY PH2 ON PH2.HISTORY_ID IN (SELECT HISTORY_ID
+                                                             FROM PLAYER_HISTORY PH3
+                                                             WHERE PH3.mleid = PH.mleid
+                                                               AND ph3.timestamp > ph.timestamp
+                                                               AND ph3.suspended != true
+                                                             ORDER BY PH3.CREATED_AT
+                                                             LIMIT 1)
+WHERE ph.SUSPENDED = TRUE AND ph.MLEID = ${player.mleid} AND ph.created_at > ${begin} AND ph.created_at < ${end}
+ORDER BY PH2.CREATED_AT`;
+        const result: EntityData<{ from: Date, to: Date }> = await (this.orm.em as EntityManager).execute(query);
+        return result.reduce((c: { from: Date, to: Date }[], v: any) => [...c, {
+            from: v["from"],
+            to: v["to"]
+        }], [] as { from: Date, to: Date }[]) ;
     }
 }
