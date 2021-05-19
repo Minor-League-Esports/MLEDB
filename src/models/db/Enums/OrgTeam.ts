@@ -51,7 +51,7 @@ export function stringToOrgTeam(name: string): OrgTeam {
 
 export function orgTeamtoStrings(team: OrgTeam): string[]{
     if(orgTeamStrings.has(team)){
-        return orgTeamStrings.get(team);
+        return orgTeamStrings.get(team)!;
     }
     else{
         throw new NotFoundError("Invalid OrgTeam name");
