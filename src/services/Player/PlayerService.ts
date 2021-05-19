@@ -36,6 +36,8 @@ export interface IPlayerService {
 
     getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
+    getAdminsByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>
+
     getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
@@ -119,6 +121,11 @@ export class PlayerService implements IPlayerService {
     async getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>> {
         const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, {orgTeam}, {populate: ["player"]});
         return playerToOrgs.map(pto => pto.player);
+    }
+
+    async getAdminsByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>> {
+        const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, {orgTeam}, {populate: ["player"]});
+        return playerToOrgs.filter(pto => pto.admin).map(pto => pto.player);
     }
 
     async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{

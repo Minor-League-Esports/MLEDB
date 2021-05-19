@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
+import {Entity, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {PlayerToOrgInput} from "./PlayerToOrg.inputs";
 import {Player} from "../Player/Player.type";
 import {OrgTeam} from "../Enums/OrgTeam";
@@ -7,6 +7,7 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
+@Unique({properties: ["player", "orgTeam"]})
 export class PlayerToOrg extends BaseEntity{
     constructor(input: PlayerToOrgInput) {
         super();

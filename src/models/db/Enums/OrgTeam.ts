@@ -16,39 +16,45 @@ export enum OrgTeam {
     AFFILIATE_BROADCASTER
 }
 
+export const orgTeamStrings = new Map<OrgTeam, string[]>([
+    [OrgTeam.MLEDB_ADMIN, ["mledb admin", "mledb", "dev", "developer", "bot", "bot team"]],
+    [OrgTeam.LEADERSHIP, ["leadership"]],
+    [OrgTeam.COUNCIL, ["council"]],
+    [OrgTeam.COORDINATOR, ["coordinator", "coord"]],
+    [OrgTeam.LEAGUE_OPERATIONS, ["league operations", "league ops", "lo"]],
+    [OrgTeam.PRODUCTION, ["production", "prod"]],
+    [OrgTeam.MODERATORS, ["moderators", "mods"]],
+    [OrgTeam.COMMUNITY, ["community", "experience"]],
+    [OrgTeam.MARKETING, ["marketing"]],
+    [OrgTeam.STATISTICS, ["statistics", "stats", "stonts", "stonks"]],
+    [OrgTeam.SPONSORSHIP, ["sponsorship"]],
+    [OrgTeam.AFFILIATE_BROADCASTER, ["affiliate broadcaster", "affiliate"]]
+]);
+
 export function stringToOrgTeam(name: string): OrgTeam {
-    switch (name.toLowerCase()) {
-        case "mledb admin":
-        case "mledb":
-            return OrgTeam.MLEDB_ADMIN;
-        case "leadership":
-            return OrgTeam.LEADERSHIP;
-        case "council":
-            return OrgTeam.COUNCIL;
-        case "coordinator":
-            return OrgTeam.COORDINATOR;
-        case "league ops":
-        case "lo":
-            return OrgTeam.LEAGUE_OPERATIONS;
-        case "production":
-            return OrgTeam.PRODUCTION;
-        case "moderators":
-        case "mods":
-            return OrgTeam.MODERATORS;
-        case "community":
-            return OrgTeam.COMMUNITY;
-        case "marketing":
-            return OrgTeam.MARKETING;
-        case "statistics":
-        case "stats":
-            return OrgTeam.STATISTICS;
-        case "sponsorship":
-            return OrgTeam.SPONSORSHIP;
-        case "affiliate broadcaster":
-        case "affiliate":
-            return OrgTeam.AFFILIATE_BROADCASTER;
-        default:
-            throw new NotFoundError("Invalid OrgTeam name");
+    let found = false;
+    let retVal = OrgTeam.MLEDB_ADMIN;
+    orgTeamStrings.forEach(function(strings, team){
+        if(strings.includes(name)){
+            found = true;
+            retVal = team;
+        }
+    });
+
+    if(found){
+        return retVal;
+    }
+    else{
+        throw new NotFoundError("Invalid OrgTeam name");
+    }
+}
+
+export function orgTeamtoStrings(team: OrgTeam): string[]{
+    if(orgTeamStrings.has(team)){
+        return orgTeamStrings.get(team);
+    }
+    else{
+        throw new NotFoundError("Invalid OrgTeam name");
     }
 }
 
