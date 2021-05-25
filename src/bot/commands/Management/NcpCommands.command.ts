@@ -71,7 +71,8 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], true, winningTeamObj);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], true, progressMessage, winningTeamObj);
                     await command.reply(response);
                 }
             },
@@ -140,7 +141,8 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], false, winningTeamObj);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], false, progressMessage, winningTeamObj);
                     await command.reply(response);            
                 }
             },
@@ -208,7 +210,8 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, winningTeamObj);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj);
                     await command.reply(response);
                 }
             },
@@ -276,7 +279,8 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, winningTeamObj);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, winningTeamObj);
                     await command.reply(response);
                 }
             },
