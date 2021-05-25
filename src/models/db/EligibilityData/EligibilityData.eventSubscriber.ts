@@ -26,7 +26,7 @@ export class EligibilityDataEventSubscriber implements EventSubscriber<Eligibili
         }
         const cutoffDate = await this.es.getCutoffDate();
         const now = addMinutes(new Date(), 1);
-        const playerIsEligible = await this.es.isEligibleAtLeastOnceWithinInterval(player, cutoffDate, now, [args.entity]);
+        const playerIsEligible = await this.es.isEligibleAtLeastOnceWithinInterval(player, cutoffDate, now, {addPoints: [args.entity]});
         if (!playerIsEligible) {
             return;
         }
