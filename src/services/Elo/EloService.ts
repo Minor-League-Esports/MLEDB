@@ -14,6 +14,7 @@ import {IPlayerService} from "../Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import { ISeriesService } from "../Series/SeriesService";
+import { Team } from "../../models/db/Team/Team.type";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -42,9 +43,9 @@ export interface IEloService {
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
-    markReplaysNcp(replayId: number[], isNcp: boolean): Promise<string>;
+    markReplaysNcp(replayId: number[], isNcp: boolean, winningTeam?: Team): Promise<string>;
 
-    markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string>;
+    markSeriesNcp(seriesId: number, isNcp: boolean, winningTeam?: Team): Promise<string>;
 }
 
 type TeamAggregate<T> = {
@@ -271,7 +272,7 @@ export class EloService implements IEloService {
      * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
      * @returns A string containing status of what was updated.
      */
-    async markReplaysNcp(replayIds: number[], isNcp: boolean): Promise<string> {
+    async markReplaysNcp(replayIds: number[], isNcp: boolean, winningTeam?: Team): Promise<string> {
         // Make sure we are considering replayIds in chronological order
         replayIds.sort();
 
@@ -321,7 +322,7 @@ export class EloService implements IEloService {
             }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
+    async markSeriesNcp(seriesId: number, isNcp: boolean, winningTeam?: Team): Promise<string> {
         const series = await this.ss.getSeriesById(seriesId);
         if((series.fullNcp && isNcp) || (!series.fullNcp && !isNcp)) {
             // Skip, nothing to do here.

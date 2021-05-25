@@ -3,6 +3,7 @@ import { MessageAttachment } from "discord.js";
 import { injectable } from "inversify";
 import moment from "moment";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { Team } from "../../../models/db/Team/Team.type";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IEloDbService } from "../../../services/Elo/EloDbService";
 import { IEloService } from "../../../services/Elo/EloService";
@@ -51,7 +52,7 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj = null;
+        let winningTeamObj: Team | undefined;
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
@@ -70,8 +71,8 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], true);
-                    await command.reply(response);            
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], true, winningTeamObj);
+                    await command.reply(response);
                 }
             },
             onCancel: {
@@ -120,7 +121,7 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj = null;
+        let winningTeamObj: Team | undefined;
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
@@ -139,7 +140,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`);
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], false);
+                    const response = await this.eloService.markReplaysNcp([replayIdNum], false, winningTeamObj);
                     await command.reply(response);            
                 }
             },
@@ -190,7 +191,7 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj = null;
+        let winningTeamObj: Team | undefined;
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
@@ -207,7 +208,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, winningTeamObj);
                     await command.reply(response);
                 }
             },
@@ -258,7 +259,7 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj = null;
+        let winningTeamObj: Team | undefined;
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
@@ -275,7 +276,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, winningTeamObj);
                     await command.reply(response);
                 }
             },
