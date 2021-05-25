@@ -7,6 +7,7 @@ import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHe
 import { IEloDbService } from "../../../services/Elo/EloDbService";
 import { IEloService } from "../../../services/Elo/EloService";
 import { lazyInject } from "../../../services/inversify.config";
+import { ITeamService } from "../../../services/Team/TeamService";
 import { TYPES } from "../../../services/types";
 import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
 import { RequestContextGuard } from "../../guards/RequestContextGuard";
@@ -17,8 +18,9 @@ export abstract class NcpCommands {
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.TeamService) ts: ITeamService;
 
-    @Command("ncpReplay :replayId")
+    @Command("ncpReplay :replayId :winningTeam")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -29,7 +31,8 @@ export abstract class NcpCommands {
         documentation: {
             verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.",
             args: {
-                replayId: "The replay to mark as NCP."
+                replayId: "The replay to mark as NCP",
+                winningTeam: "The team that \"won\" the NCP (optional)"
             }
         }
     })
@@ -47,11 +50,21 @@ export abstract class NcpCommands {
             return;
         }
 
+        const {winningTeam} = command.args;
+        let winningTeamObj = null;
+        if (winningTeam) {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        }
+
         const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
         
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP ${
+                    winningTeamObj
+                        ? `with ${winningTeamObj.name} as the winner`
+                        : "with no winner"
+                    }, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
@@ -76,7 +89,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("unNcpReplay :replayId")
+    @Command("unNcpReplay :replayId :winningTeam")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -87,7 +100,8 @@ export abstract class NcpCommands {
         documentation: {
             verboseDescription: "Un-mark a given replay as NCP. This replays Elo nodes will be recalculated from their previous nodes, just like if this replay was submitted for the first time. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.",
             args: {
-                replayId: "The replay to un-mark as NCP."
+                replayId: "The replay to un-mark as NCP",
+                winningTeam: "The team that \"won\" the NCP (optional)"
             }
         }
     })
@@ -104,12 +118,22 @@ export abstract class NcpCommands {
             await command.reply("Replay ID must be an integer");
             return;
         }
-        
+
+        const {winningTeam} = command.args;
+        let winningTeamObj = null;
+        if (winningTeam) {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        }
+
         const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
 
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP, recalculating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP ${
+                    winningTeamObj
+                        ? `with ${winningTeamObj.name} as the winner`
+                        : "with no winner"
+                    }, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
@@ -134,18 +158,19 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("ncpSeries :seriesId")
+    @Command("ncpSeries :seriesId :winningTeam")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Mark a given series as a Full NCP.",
+        description: "Mark a given series as a Full NCP",
         documentation: {
             verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.",
             args: {
-                seriesId: "The series to mark as a Full NCP."
+                seriesId: "The series to mark as a Full NCP",
+                winningTeam: "The team that \"won\" the NCP (optional)"
             }
         }
     })
@@ -164,9 +189,19 @@ export abstract class NcpCommands {
             return;
         }
 
+        const {winningTeam} = command.args;
+        let winningTeamObj = null;
+        if (winningTeam) {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        }
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`seriesId=${seriesIdNum}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${
+                    winningTeamObj
+                        ? `with ${winningTeamObj.name} as the winner`
+                        : "with no winner"
+                    }, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
@@ -191,18 +226,19 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("unNcpSeries :seriesId")
+    @Command("unNcpSeries :seriesId :winningTeam")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Un-mark a given series as a Full NCP.",
+        description: "Un-mark a given series as a Full NCP",
         documentation: {
             verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.",
             args: {
-                seriesId: "The series to un-mark as a Full NCP."
+                seriesId: "The series to un-mark as a Full NCP",
+                winningTeam: "The team that \"won\" the NCP (optional)"
             }
         }
     })
@@ -221,9 +257,19 @@ export abstract class NcpCommands {
             return;
         }
 
+        const {winningTeam} = command.args;
+        let winningTeamObj = null;
+        if (winningTeam) {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        }
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as an Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as a Full NCP ${
+                    winningTeamObj
+                        ? `with ${winningTeamObj.name} as the winner`
+                        : "with no winner"
+                    }, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
