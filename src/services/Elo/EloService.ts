@@ -285,8 +285,7 @@ export class EloService implements IEloService {
         for (const replayId of replayIds) {
             await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
         }
-
-        await progressMessage.edit(`Set replay(s) to NCP=${isNcp}...`);
+        await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
 
         const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
         await progressMessage.edit(`Found ${connectedReplayIds.length} connected replays...`);
@@ -345,10 +344,12 @@ export class EloService implements IEloService {
 
         // Set series replay to NCP
         await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
-
+        await progressMessage.edit(`Set series to \`fullNcp=${isNcp}\`...`);
+        
         // Update each series replay to NCP
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
         const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
+        await progressMessage.edit(`Marking series replays as \`ncp=${isNcp}\`...`);
         await this.markReplaysNcp(replayIds, isNcp, progressMessage, winningTeam);
 
         return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;

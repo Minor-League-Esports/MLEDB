@@ -51,9 +51,7 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
         const mStr = h || m 
             ? `${m.toFixed(0)}m `
             : "";
-        const sStr = h || m || s 
-            ? `${s.toFixed(0)}s`
-            : "";
+        const sStr = `${s.toFixed(0)}s`;
 
         return hStr + mStr + sStr;
     }
