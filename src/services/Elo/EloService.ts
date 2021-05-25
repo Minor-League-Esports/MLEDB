@@ -16,6 +16,7 @@ import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import { ISeriesService } from "../Series/SeriesService";
 import { Team } from "../../models/db/Team/Team.type";
 import { Message } from "discord.js";
+import { IProgressBarServiceService } from "../ProgressBarService/ProgressBarServiceService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -63,6 +64,7 @@ export class EloService implements IEloService {
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.ProgressBarServiceService) pbs: IProgressBarServiceService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -267,26 +269,6 @@ export class EloService implements IEloService {
         return await this.initializePlayer(playerId, newElo);
     }
 
-    progressBar = (i: number, length: number, barLength: number, startTime: Date) => {
-        try {
-            const fullRatio = (i + 1) / length;
-    
-            const numFull = Math.floor(fullRatio * barLength);
-            const numEmpty = barLength - numFull;
-    
-            const percent = fullRatio * 100;
-            const secondsElapsed = Math.floor((Date.now() - startTime.getTime()) / 1000);
-
-            const itemsPerSecond = (i + 1) / secondsElapsed;
-            const estSecRemaining = (length - (i + 1)) / itemsPerSecond;
-            
-            return `\`\`\`${i + 1}/${length} ${percent.toFixed(0)}% [${"=".repeat(numFull)}${" ".repeat(numEmpty)}]\nElapsed   : ${secondsElapsed}s\nRemaining : ${estSecRemaining.toFixed(0)}s\`\`\``;
-        } catch (e) {
-            this.ls.error(e, `Couldn't display progress bar when processing NCP (${i}/${length}, ${barLength})`)
-            return "Error, couldn't get progress bar";
-        }
-    };
-
     /**
      * Marks replays as NCP=true/false, and updates the associated Elo of those replays and all connected replays accordingly.
      * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
@@ -328,7 +310,7 @@ export class EloService implements IEloService {
         }
 
         const startTime = new Date(Date.now());
-        await progressMessage.edit(`Processing connected replays...\n${this.progressBar(0, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
+        await progressMessage.edit(`Processing connected replays...\n${this.pbs.progressBar(0, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
 
         // For each connected replayId
         for (let i = 0; i < connectedReplayIds.length; i++) {
@@ -344,7 +326,7 @@ export class EloService implements IEloService {
                 await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
             }
 
-            await progressMessage.edit(`Processing connected replays...\n${this.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
+            await progressMessage.edit(`Processing connected replays...\n${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
         }
 
         return `\`${
