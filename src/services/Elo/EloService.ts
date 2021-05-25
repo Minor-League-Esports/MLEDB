@@ -276,7 +276,11 @@ export class EloService implements IEloService {
     
             const percent = fullRatio * 100;
             const secondsElapsed = Math.floor((Date.now() - startTime.getTime()) / 1000);
-            return `\`${i + 1}/${length} ${percent.toFixed(0)}% [${"=".repeat(numFull)}${" ".repeat(numEmpty)}] ${secondsElapsed}s\``;
+
+            const itemsPerSecond = (i + 1) / secondsElapsed;
+            const estSecRemaining = (length - (i + 1)) / itemsPerSecond;
+            
+            return `\`\`\`${i + 1}/${length} ${percent.toFixed(0)}% [${"=".repeat(numFull)}${" ".repeat(numEmpty)}]\nElapsed   : ${secondsElapsed}s\nRemaining : ${estSecRemaining.toFixed(0)}s\`\`\``;
         } catch (e) {
             this.ls.error(e, `Couldn't display progress bar when processing NCP (${i}/${length}, ${barLength})`)
             return "Error, couldn't get progress bar";
