@@ -38,6 +38,9 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         else if (team.name === "WW") {
             roleName = "Waivers";
         }
+        else if (team.name =="Pend"){
+            roleName = "Pending FA";
+        }
         else {
             roleName = team.name;
         }
