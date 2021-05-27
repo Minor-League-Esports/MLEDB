@@ -1,5 +1,6 @@
 export const TYPES = {
     // Services
+    ColorService: Symbol.for("ColorServiceService"),
     ProgressBarServiceService: Symbol.for("ProgressBarServiceService"),
     ConfigService: Symbol.for("ConfigService"),
     LeagueBrandingService: Symbol.for("LeagueBrandingService"),

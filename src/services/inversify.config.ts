@@ -1,3 +1,4 @@
+import {ColorService, IColorService} from "./ColorService/ColorServiceService";
 import {ProgressBarServiceService, IProgressBarServiceService} from "./ProgressBarService/ProgressBarServiceService";
 import {TeamRoleUsageService, ITeamRoleUsageService} from "./TeamRoleUsage/TeamRoleUsageService";
 import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
@@ -86,6 +87,7 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     if (initialized) return myContainer;
 
     // Service bindings
+    myContainer.bind<IColorService>(TYPES.ColorService).to(ColorService);
     myContainer.bind<IProgressBarServiceService>(TYPES.ProgressBarServiceService).to(ProgressBarServiceService);
     myContainer.bind<IConfigService>(TYPES.ConfigService).to(ConfigService);
     myContainer.bind<ILeagueBrandingService>(TYPES.LeagueBrandingService).to(LeagueBrandingService);

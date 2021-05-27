@@ -56,22 +56,22 @@ export abstract class NcpCommands {
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
+
+        const winningTeamStr = winningTeamObj
+            ? `with ${winningTeamObj.name} as the winner`
+            : "with no winner";
         
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP ${
-                    winningTeamObj
-                        ? `with ${winningTeamObj.name} as the winner`
-                        : "with no winner"
-                    }, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
+                message: `Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`);
+                    await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
                     const response = await this.eloService.markReplaysNcp([replayIdNum], true, progressMessage, winningTeamObj);
-                    await command.reply(response);
+                    if (response) await command.reply(response);
                 }
             },
             onCancel: {
@@ -89,6 +89,7 @@ export abstract class NcpCommands {
         });
     }
 
+    // TODO how to un-set winning team/color
     @Command("unNcpReplay :replayId :winningTeam")
     @Guard(
         RequestContextGuard,
@@ -125,21 +126,21 @@ export abstract class NcpCommands {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
 
+        const winningTeamStr = winningTeamObj
+            ? `with ${winningTeamObj.name} as the winner`
+            : "with no winner";
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP ${
-                    winningTeamObj
-                        ? `with ${winningTeamObj.name} as the winner`
-                        : "with no winner"
-                    }, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
+                message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`);
+                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
                     const response = await this.eloService.markReplaysNcp([replayIdNum], false, progressMessage, winningTeamObj);
-                    await command.reply(response);            
+                    if (response) await command.reply(response);            
                 }
             },
             onCancel: {
@@ -194,21 +195,21 @@ export abstract class NcpCommands {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
 
+        const winningTeamStr = winningTeamObj
+            ? `with ${winningTeamObj.name} as the winner`
+            : "with no winner";
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${
-                    winningTeamObj
-                        ? `with ${winningTeamObj.name} as the winner`
-                        : "with no winner"
-                    }, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
+                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
+                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj);
-                    await command.reply(response);
+                    if (response) await command.reply(response);
                 }
             },
             onCancel: {
@@ -226,6 +227,7 @@ export abstract class NcpCommands {
         });
     }
 
+    // TODO how to un-set winning team/color
     @Command("unNcpSeries :seriesId :winningTeam")
     @Guard(
         RequestContextGuard,
@@ -263,21 +265,21 @@ export abstract class NcpCommands {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
 
+        const winningTeamStr = winningTeamObj
+            ? `with ${winningTeamObj.name} as the winner`
+            : "with no winner"; 
+
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
-                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as a Full NCP ${
-                    winningTeamObj
-                        ? `with ${winningTeamObj.name} as the winner`
-                        : "with no winner"
-                    }, updating its elo and the elo of all connected replays. Please confirm.`
+                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as a Full NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
-                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
+                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
-                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
+                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, winningTeamObj);
-                    await command.reply(response);
+                    if (response) await command.reply(response);
                 }
             },
             onCancel: {

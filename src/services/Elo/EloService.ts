@@ -17,6 +17,7 @@ import { ISeriesService } from "../Series/SeriesService";
 import { Team } from "../../models/db/Team/Team.type";
 import { Message } from "discord.js";
 import { IProgressBarServiceService } from "../ProgressBarService/ProgressBarServiceService";
+import { IColorService as IColorService } from "../ColorService/ColorServiceService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -47,9 +48,9 @@ export interface IEloService {
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
-    markReplaysNcp(replayId: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string>;
+    markReplaysNcp(replayId: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined>;
 
-    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string>;
+    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined>;
 }
 
 type TeamAggregate<T> = {
@@ -65,6 +66,7 @@ export class EloService implements IEloService {
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ProgressBarServiceService) pbs: IProgressBarServiceService;
+    @inject(TYPES.ColorService) cs: IColorService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -277,13 +279,39 @@ export class EloService implements IEloService {
      * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
      * @returns A string containing status of what was updated.
      */
-    async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string> {
+    async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
         // Make sure we are considering replayIds in chronological order
         replayIds.sort();
 
-        // Set replays to NCP true/false
-        for (const replayId of replayIds) {
-            await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        // Gather replays
+        const replayPromises = replayIds.map(rId => this.srs.getSeriesReplayById(rId, ["teamStats"]));
+        const replays = await Promise.all(replayPromises);
+
+        // Check to make sure the winning team played in each replay
+        if (winningTeam) {
+            for (const replay of replays) {
+                const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
+                if (!teamsInReplay.includes(winningTeam)) {
+                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                    await this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                    throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                }
+            }
+        }
+
+        // Set replays to NCP true/false and update winning team/color
+        for (const replay of replays) {
+            replay.ncp = true;
+
+            // TODO what to do if winning team isn't given
+            if (winningTeam) {
+                replay.winningColor = winningTeam === replay.winningTeam
+                    ? replay.winningColor
+                    : this.cs.getOtherColor(replay.winningColor);
+                replay.winningTeam = winningTeam;
+            }
+
+            await this.srs.updateSeriesReplay(replay, replay.id);
         }
         await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
 
@@ -329,20 +357,31 @@ export class EloService implements IEloService {
         }
 
         return `\`${
-            replayIds.length === 1
-                ? `replayId=${replayIds[0]}`
-                : `replayIds=[${replayIds.join(", ")}]`
-            }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
+                replayIds.length === 1
+                    ? `replayId=${replayIds[0]}`
+                    : `replayIds=[${replayIds.join(", ")}]`
+            }\` successfully marked \`ncp=${isNcp}\`, ${
+                winningTeam
+                    ? `\`winningTeam=${winningTeam.name}\``
+                    : ""
+            } with updated elo, and all connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string> {
+    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
         const series = await this.ss.getSeriesById(seriesId);
-        if((series.fullNcp && isNcp) || (!series.fullNcp && !isNcp)) {
-            // Skip, nothing to do here.
-            return `\`replayId=${seriesId}\` is already marked as \`ncp=${series.fullNcp}\`, no action to take.`;
+
+        // Check to make sure the winning team played in the series
+        if (winningTeam) {
+            if (series.fixture?.home !== winningTeam && series.fixture?.away === winningTeam) {
+                await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in series with id \`${series.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                return;
+            } else if (series.scrim) { // Don't set winning team's on scrims
+                await progressMessage.edit("You can't set a winning team for a scrim.");
+                return;
+            }
         }
 
-        // Set series replay to NCP
+        // Set series replay to NCP and set winning team
         await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
         await progressMessage.edit(`Set series to \`fullNcp=${isNcp}\`...`);
         
