@@ -41,7 +41,7 @@ export abstract class NcpCommands {
     async ncpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
-            await command.reply("Missing `replayId`. Please use format `!ncpReplay [replayId]`.");
+            await command.reply("Missing `replayId`. Please use format `!ncpReplay [replayId] [winningTeam]`.");
             return;
         }
 
@@ -52,10 +52,11 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj: Team | undefined;
-        if (winningTeam) {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        if (!winningTeam) {
+            await command.reply("Missing `winningTeam`. Please use format `!ncpReplay [replayId] [winningTeam]`.");
+            return;
         }
+        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
@@ -75,13 +76,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!ncpReplay [replayId]` again.",
+                message: "Cancelled. Please use `!ncpReplay [replayId] [winningTeam]` again.",
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!ncpReplay [replayId]` again.",
+                message: "Timed out. Please use `!ncpReplay [replayId] [winningTeam]` again.",
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -110,7 +111,7 @@ export abstract class NcpCommands {
     async unNcpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
-            await command.reply("Missing `replayId`. Please use format `!unNcpReplay [replayId]`.");
+            await command.reply("Missing `replayId`. Please use format `!unNcpReplay [replayId] [winningTeam]`.");
             return;
         }
 
@@ -121,10 +122,11 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj: Team | undefined;
-        if (winningTeam) {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        if (!winningTeam) {
+            await command.reply("Missing `winningTeam`. Please use format `!unNcpReplay [replayId] [winningTeam]`.");
+            return;
         }
+        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
@@ -144,13 +146,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!ncpReplay [replayId]` again.",
+                message: "Cancelled. Please use `!ncpReplay [replayId] [winningTeam]` again.",
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!ncpReplay [replayId]` again.",
+                message: "Timed out. Please use `!ncpReplay [replayId] [winningTeam]` again.",
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -190,10 +192,11 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj: Team | undefined;
-        if (winningTeam) {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        if (!winningTeam) {
+            await command.reply("Missing `winningTeam`. Please use format `!ncpSeries [replayId] [winningTeam]`.");
+            return;
         }
+        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
@@ -260,10 +263,11 @@ export abstract class NcpCommands {
         }
 
         const {winningTeam} = command.args;
-        let winningTeamObj: Team | undefined;
-        if (winningTeam) {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        if (!winningTeam) {
+            await command.reply("Missing `winningTeam`. Please use format `!unNcpSeries [replayId] [winningTeam]`.");
+            return;
         }
+        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
