@@ -18,6 +18,7 @@ import { Team } from "../../models/db/Team/Team.type";
 import { Message } from "discord.js";
 import { IProgressBarServiceService } from "../ProgressBarService/ProgressBarServiceService";
 import { IColorService as IColorService } from "../ColorService/ColorServiceService";
+import { ITeamService } from "../Team/TeamService";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -67,6 +68,7 @@ export class EloService implements IEloService {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.ProgressBarServiceService) pbs: IProgressBarServiceService;
     @inject(TYPES.ColorService) cs: IColorService;
+    @inject(TYPES.TeamService) ts: ITeamService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -279,7 +281,10 @@ export class EloService implements IEloService {
      * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
      * @returns A string containing status of what was updated.
      */
-    async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam: Team): Promise<string | undefined> {
+    async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
+        // Winning team must be specified if NCPing replays
+        if (isNcp && !winningTeam) return;
+
         // Make sure we are considering replayIds in chronological order
         replayIds.sort();
 
@@ -288,25 +293,38 @@ export class EloService implements IEloService {
         const replays = await Promise.all(replayPromises);
 
         // Check to make sure the winning team played in each replay
-        for (const replay of replays) {
-            const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
-            if (!teamsInReplay.includes(winningTeam)) {
-                await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
-                await this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
-                throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+        if (winningTeam) {
+            for (const replay of replays) {
+                const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
+                if (!teamsInReplay.includes(winningTeam)) {
+                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                    await this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                    throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                }
             }
         }
 
         // Set replays to NCP true/false and update winning team/color
         for (const replay of replays) {
-            let ncp: boolean = isNcp;
-            let winningColor: Color;
+            let newWinningTeam: Team = winningTeam ?? await this.ts.getTeamByName("FA");
+            
+            // If un-NCPing replays, determine winning team/color based on the score of the teams in the replay
+            if (!isNcp) {
+                const winningTeam = (await replay.teamStats.loadItems()).find(tcs => tcs.goals > tcs.goals_against)?.team;
+                if (!winningTeam) throw new Error(`Could not find winning team when un-NCPing replay with id=${replay.id}`);
+                newWinningTeam = winningTeam;
+            }
 
-            winningColor = winningTeam === replay.winningTeam
+            // Flip winningColor if new winningTeam is different from existing winningTeam
+            const newWinningColor = winningTeam === replay.winningTeam
                 ? replay.winningColor
                 : this.cs.getOtherColor(replay.winningColor);
-
-            await this.srs.updateSeriesReplay({ncp, winningTeam, winningColor}, replay.id);
+        
+            await this.srs.updateSeriesReplay({
+                ncp: isNcp,
+                winningTeam: newWinningTeam,
+                winningColor: newWinningColor
+            }, replay.id);
         }
         await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
 
@@ -362,15 +380,15 @@ export class EloService implements IEloService {
             } with updated elo, and all connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam: Team): Promise<string | undefined> {
+    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
+        // Winning team must be specified if NCPing replays
+        if (isNcp && !winningTeam) return;
+
         const series = await this.ss.getSeriesById(seriesId);
 
         // Check to make sure the winning team played in the series
         if (series.fixture?.home !== winningTeam && series.fixture?.away === winningTeam) {
-            await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in series with id \`${series.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
-            return;
-        } else if (series.scrim) { // Don't set winning team's on scrims
-            await progressMessage.edit("You can't set a winning team for a scrim.");
+            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
             return;
         }
 
