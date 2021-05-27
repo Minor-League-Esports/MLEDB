@@ -32,7 +32,7 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
             const elapsed = this.secondsToHoursMinutesSeconds(secondsElapsed);
             const remaining = this.secondsToHoursMinutesSeconds(estSecRemaining);
             
-            return `\`\`\`${progress} ${percent} ${progressBar}\nElapsed   : ${elapsed}\nRemaining : ${remaining}\`\`\``;
+            return `\`\`\`${progressBar} ${progress} ${percent}\nElapsed   : ${elapsed}\nRemaining : ${remaining}\`\`\``;
         } catch (e) {
             this.ls.error(e, `Couldn't display progress bar (${i}/${length}, ${barLength})`)
             return "";

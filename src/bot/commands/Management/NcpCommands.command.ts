@@ -56,8 +56,6 @@ export abstract class NcpCommands {
         if (winningTeam) {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
-
-        const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
         
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
@@ -65,7 +63,7 @@ export abstract class NcpCommands {
                     winningTeamObj
                         ? `with ${winningTeamObj.name} as the winner`
                         : "with no winner"
-                    }, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                    }, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. Marking \`replayId=${replayIdNum}\` as NCP, processing...`,
@@ -127,15 +125,13 @@ export abstract class NcpCommands {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         }
 
-        const replayIds = await this.eloDbService.getConnectedReplayIds([replayIdNum]);
-
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
                 message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP ${
                     winningTeamObj
                         ? `with ${winningTeamObj.name} as the winner`
                         : "with no winner"
-                    }, updating its elo and the elo of **${replayIds.length}** connected replays. Please confirm.`
+                    }, updating its elo and the elo of all connected replays. Please confirm.`
             },
             onConfirm: {
                 message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as NCP, processing...`,
