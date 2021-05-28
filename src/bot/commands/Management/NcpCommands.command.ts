@@ -32,17 +32,21 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Mark a given replay as NCP",
-        // TODO finalize documentation
+        description: "Mark a given replay as an NCP",
         documentation: {
-            verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.",
+            verboseDescription: "Mark a given replay as an NCP. Sets the winning team accordingly. Will remove any affect from this replay on player's elos and recursively recalculates the elo of all subsequent replays that had players from this replay or any of their opponents. Can be reversed using \`!unNcpReplay\`. Check the number of connected replays using \`!getConnectedReplays\`.",
             args: {
                 replayId: "The replay to mark as NCP",
-                winningTeam: "The team that \"won\" the NCP (optional)"
+                winningTeam: "The team that \"won\" the NCPed replay"
             }
         }
     })
     @MLECommand()
+    /**
+     * Mark a given replay as an NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo.
+     * Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players
+     * have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.
+     */
     async ncpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
@@ -102,13 +106,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Un-mark a given replay as NCP",
-        // TODO finalize documentation
+        description: "Un-mark a given replay as an NCP",
         documentation: {
-            verboseDescription: "Un-mark a given replay as NCP. This replays Elo nodes will be recalculated from their previous nodes, just like if this replay was submitted for the first time. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.",
+            verboseDescription: "Un-mark a given replay as an NCP. Resets the winning team according to the score of the replay. Will recursively recalculate the elo of all subsequent replays that had players from this replay or any of their opponents. Check the number of connected replays using \`!getConnectedReplays\`.",
             args: {
-                replayId: "The replay to un-mark as NCP",
-                winningTeam: "The team that \"won\" the NCP (optional)"
+                replayId: "The replay to un-mark as an NCP"
             }
         }
     })
@@ -162,16 +164,18 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given series as a Full NCP",
-        // TODO finalize documentation
         documentation: {
-            verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.",
+            verboseDescription: "Mark a given series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
             args: {
                 seriesId: "The series to mark as a Full NCP",
-                winningTeam: "The team that \"won\" the NCP (optional)"
+                winningTeam: "The team that \"won\" the NCPed series"
             }
         }
     })
     @MLECommand()
+    /**
+     * Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.
+     */
     async ncpSeries(command: CommandMessage): Promise<void> {
         const {seriesId} = command.args;
 
@@ -235,14 +239,16 @@ export abstract class NcpCommands {
         description: "Un-mark a given series as a Full NCP",
         // TODO finalize documentation
         documentation: {
-            verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.",
+            verboseDescription: "Un-mark a given series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See \`!help unNcpReplay\` for more info.",
             args: {
-                seriesId: "The series to un-mark as a Full NCP",
-                winningTeam: "The team that \"won\" the NCP (optional)"
+                seriesId: "The series to un-mark as a Full NCP"
             }
         }
     })
     @MLECommand()
+    /**
+     * Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.
+     */
     async unNcpSeries(command: CommandMessage): Promise<void> {
         const {seriesId} = command.args;
 
