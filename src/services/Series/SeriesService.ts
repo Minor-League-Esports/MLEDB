@@ -59,11 +59,13 @@ export class SeriesService implements ISeriesService {
     }
 
     async getGamesWon(seriesId: number, team: Team): Promise<number> {
-        const series = await this.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
         const replays = await this.srs.getSeriesReplays({series: seriesId});
-            
+        
         return replays.reduce((gamesWon, replay) => {
-            if (replay.winningTeam === team) return gamesWon++;
+            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+            console.log(winningTeamName, team.name);
+
+            if (winningTeamName === team.name) return gamesWon + 1;
             else return gamesWon;
         }, 0);
 

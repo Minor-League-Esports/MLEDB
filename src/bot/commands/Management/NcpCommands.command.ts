@@ -406,13 +406,14 @@ export abstract class NcpCommands {
         const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
 
         let outcomeStr: string | undefined;
-        if (series.fullNcp && series.fixture) {
+        if (series.fixture) {
             const homeRole = await this.dhs.getTeamRole(series.fixture.home);
             const awayRole = await this.dhs.getTeamRole(series.fixture.away);
             const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
             const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
-            outcomeStr = `${homeRole} ${awayTeamGamesWon} - ${homeTeamGamesWon} ${awayRole}`
+            outcomeStr = ` ${awayRole} ${awayTeamGamesWon} - ${homeTeamGamesWon} ${homeRole}`
         }
+
         await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
 
     }
