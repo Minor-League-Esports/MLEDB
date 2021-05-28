@@ -301,7 +301,7 @@ export class EloService implements IEloService {
             for (const replay of replays) {
                 const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
                 if (!teamsInReplay.includes(winningTeam)) {
-                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\` (${teamsInReplay.map(t => t?.name).join(" v. ")}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
                     this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
                     throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
                 }

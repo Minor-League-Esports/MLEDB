@@ -65,7 +65,13 @@ export abstract class NcpCommands {
             await command.reply("Missing `winningTeam`. Please use format `!ncpReplay [replayId] [winningTeam]`.");
             return;
         }
-        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
+        let winningTeamObj: Team;
+        try {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        } catch (e) {
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpReplay [replayId] [winningTeam]`);
+            return;
+        }
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
@@ -195,7 +201,13 @@ export abstract class NcpCommands {
             await command.reply("Missing `winningTeam`. Please use format `!ncpSeries [replayId] [winningTeam]`.");
             return;
         }
-        let winningTeamObj: Team = await this.ts.getTeamByName(winningTeam);
+        let winningTeamObj: Team;
+        try {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        } catch (e) {
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpSeries [replayId] [winningTeam]`);
+            return;
+        }
 
         const winningTeamStr = winningTeamObj
             ? `with ${winningTeamObj.name} as the winner`
