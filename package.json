@@ -55,6 +55,7 @@
     "inversify-inject-decorators": "^3.1.0",
     "js-base64": "^3.6.0",
     "jsonwebtoken": "^8.5.1",
+    "lodash": "^4.17.21",
     "moment-timezone": "^0.5.32",
     "node-dev": "^6.6.0",
     "per-env": "^1.0.2",
@@ -67,6 +68,7 @@
   "devDependencies": {
     "@types/date-fns": "^2.6.0",
     "@types/jest": "^26.0.22",
+    "@types/lodash": "^4.14.170",
     "@typescript-eslint/eslint-plugin": "^4.10.0",
     "@typescript-eslint/parser": "^4.10.0",
     "eslint": "^7.16.0",
