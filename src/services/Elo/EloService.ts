@@ -15,11 +15,12 @@ import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import { ISeriesService } from "../Series/SeriesService";
 import { Team } from "../../models/db/Team/Team.type";
-import { Message } from "discord.js";
 import { IProgressBarServiceService } from "../ProgressBarService/ProgressBarServiceService";
 import { IColorService as IColorService } from "../ColorService/ColorServiceService";
 import { ITeamService } from "../Team/TeamService";
-import * as _ from "lodash";
+import {throttle} from "lodash";
+import { Emojis } from "../../models/db/Enums/Emojis";
+import { Message } from "discord.js";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -356,13 +357,14 @@ export class EloService implements IEloService {
         
         // Only edit progressMessage every 5 seconds
         const startTime = new Date(Date.now());
-        const updateProgressBar = _.throttle(
+        const updateProgressBar = throttle(
             (i: number) => progressMessage.edit(`Processing connected replays...${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`),
             5000,
             { leading: true }
         );
 
         updateProgressBar(0);
+        await progressMessage.react(Emojis.LOADING);
         this.ls.debug(`(${r}) Processing connected replays...`);
 
         // For each connected replayId
@@ -383,7 +385,11 @@ export class EloService implements IEloService {
             updateProgressBar(i);
         }
 
+        // Cancel remaining progressBar updates
+        updateProgressBar.cancel();
+
         // Show full progress bar with "Done"
+        await progressMessage.reactions.removeAll();
         progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`)
 
         this.ls.debug(`(${r}) end markReplaysNcp`);
@@ -411,7 +417,9 @@ export class EloService implements IEloService {
         if (!series.fixture) throw new Error(`Missing fixture associated to series with id=${seriesId}`);
 
         // Check to make sure the winning team played in the series
-        if (series.fixture.home !== winningTeam && series.fixture.away !== winningTeam) {
+        if (winningTeam
+            && series.fixture.home !== winningTeam 
+            && series.fixture.away !== winningTeam) {
             await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
             return;
         }

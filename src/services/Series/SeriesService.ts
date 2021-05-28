@@ -63,7 +63,6 @@ export class SeriesService implements ISeriesService {
         
         return replays.reduce((gamesWon, replay) => {
             const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
-            console.log(winningTeamName, team.name);
 
             if (winningTeamName === team.name) return gamesWon + 1;
             else return gamesWon;

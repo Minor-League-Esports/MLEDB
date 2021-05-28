@@ -1,5 +1,5 @@
 import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
-import { MessageAttachment, Role } from "discord.js";
+import { MessageAttachment } from "discord.js";
 import { injectable } from "inversify";
 import moment from "moment";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
@@ -69,7 +69,7 @@ export abstract class NcpCommands {
         try {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpReplay [replayId] [winningTeam]`);
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpReplay [replayId] [winningTeam]\`.`);
             return;
         }
 
@@ -91,13 +91,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!ncpReplay [replayId] [winningTeam]` again.",
+                message: `Cancelled. Please use \`${command.prefix}ncpReplay\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!ncpReplay [replayId] [winningTeam]` again.",
+                message: `Timed out. Please use \`${command.prefix}ncpReplay\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -124,7 +124,7 @@ export abstract class NcpCommands {
     async unNcpReplay(command: CommandMessage): Promise<void> {
         const {replayId} = command.args;
         if (!replayId) {
-            await command.reply("Missing `replayId`. Please use format `!unNcpReplay [replayId] [winningTeam]`.");
+            await command.reply(`Missing \`replayId\`. Please use format \`${command.prefix}unNcpReplay\`.`);
             return;
         }
 
@@ -148,13 +148,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!ncpReplay [replayId] [winningTeam]` again.",
+                message: `Cancelled. Please use \`${command.prefix}ncpReplay\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!ncpReplay [replayId] [winningTeam]` again.",
+                message: `Timed out. Please use \`${command.prefix}ncpReplay\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -186,7 +186,7 @@ export abstract class NcpCommands {
         const {seriesId} = command.args;
 
         if (!seriesId) {
-            await command.reply("Series ID is missing. Please use format `ncpSeries [seriesId]`.");
+            await command.reply(`Series ID is missing. Please use format \`${command.prefix}ncpSeries [seriesId] [winningTeam]\`.`);
             return;
         }
 
@@ -198,14 +198,14 @@ export abstract class NcpCommands {
 
         const {winningTeam} = command.args;
         if (!winningTeam) {
-            await command.reply("Missing `winningTeam`. Please use format `!ncpSeries [replayId] [winningTeam]`.");
+            await command.reply(`Missing \`winningTeam\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
             return;
         }
         let winningTeamObj: Team;
         try {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpSeries [replayId] [winningTeam]`);
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
             return;
         }
 
@@ -227,13 +227,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!ncpSeries [seriesId]` again.",
+                message: `Cancelled. Please use \`${command.prefix}ncpSeries\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!ncpSeries [seriesId]` again.",
+                message: `Timed out. Please use \`${command.prefix}ncpSeries\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -249,7 +249,6 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given series as a Full NCP",
-        // TODO finalize documentation
         documentation: {
             verboseDescription: "Un-mark a given series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See \`!help unNcpReplay\` for more info.",
             args: {
@@ -265,7 +264,7 @@ export abstract class NcpCommands {
         const {seriesId} = command.args;
 
         if (!seriesId) {
-            await command.reply("Series ID is missing. Please use format `unNcpSeries [seriesId]`.");
+            await command.reply(`Series ID is missing. Please use format \`${command.prefix}unNcpSeries [seriesId]\`.`);
             return;
         }
 
@@ -289,13 +288,13 @@ export abstract class NcpCommands {
                 }
             },
             onCancel: {
-                message: "Cancelled. Please use `!unNcpSeries [seriesId]` again.",
+                message: `Cancelled. Please use \`${command.prefix}unNcpSeries\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
             },
             onTimeOut: {
-                message: "Timed out. Please use `!unNcpSeries [seriesId]` again.",
+                message: `Timed out. Please use \`${command.prefix}unNcpSeries\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
@@ -311,7 +310,6 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Shows a list of replays connected to a given replay by the players that play in them.",
-        // TODO finalize documentation
         documentation: {
             verboseDescription: "Given a starting replayId, this command finds all elo nodes connected to said replay, then for the replays associated to those elo nodes, recursively finds more elo nodes and replays until we have visited all elo nodes. A list along the way is creating keeping track of connected replays in chronological order.",
             args: {
@@ -353,11 +351,10 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Checks if a given replay is marked as an NCP",
-        // TODO finalize documentation
         documentation: {
-            verboseDescription: "Checks if a given replay (by id) is marked as an NCP, and tells you the winning team",
+            verboseDescription: "Checks if a given replay is marked as an NCP, and tells you the winning team",
             args: {
-                replayId: "The replayId to check"
+                replayId: "The replay to check"
             }
         }
     })
@@ -379,15 +376,7 @@ export abstract class NcpCommands {
         const replay = await this.srs.getSeriesReplayById(replayId);
         const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
 
-        let winningTeamRole: Role | undefined;
-        const winningTeam = await this.ts.resolveTeam(winningTeamName);
-        if (winningTeam) {
-            try {
-                winningTeamRole = await this.dhs.getTeamRole(winningTeam);
-            } catch { }
-        }
-
-        await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamRole ?? winningTeamName}.`);
+        await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
     }
 
     @Command("isSeriesNcp :seriesId")
@@ -397,12 +386,11 @@ export abstract class NcpCommands {
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Checks if a given replay is marked as an NCP",
-        // TODO finalize documentation
+        description: "Checks if a given series is marked as a Full NCP",
         documentation: {
-            verboseDescription: "Checks if a given replay (by id) is marked as an NCP, and tells you the winning team",
+            verboseDescription: "Checks if a given series is marked as a Full NCP, and tells you the result of the series",
             args: {
-                seriesId: "The seriesId to check"
+                seriesId: "The series to check"
             }
         }
     })
@@ -425,11 +413,9 @@ export abstract class NcpCommands {
 
         let outcomeStr: string | undefined;
         if (series.fixture) {
-            const homeRole = await this.dhs.getTeamRole(series.fixture.home);
-            const awayRole = await this.dhs.getTeamRole(series.fixture.away);
             const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
             const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
-            outcomeStr = ` ${awayRole} ${awayTeamGamesWon} - ${homeTeamGamesWon} ${homeRole}`
+            outcomeStr = `, ${series.fixture.away.name} ${awayTeamGamesWon}-${homeTeamGamesWon} ${series.fixture.home.name}`
         }
 
         await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
