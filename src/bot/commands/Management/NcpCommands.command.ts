@@ -1,5 +1,5 @@
 import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
-import { MessageAttachment } from "discord.js";
+import { MessageAttachment, Role } from "discord.js";
 import { injectable } from "inversify";
 import moment from "moment";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
@@ -8,6 +8,8 @@ import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHe
 import { IEloDbService } from "../../../services/Elo/EloDbService";
 import { IEloService } from "../../../services/Elo/EloService";
 import { lazyInject } from "../../../services/inversify.config";
+import { ISeriesService } from "../../../services/Series/SeriesService";
+import { ISeriesReplayService } from "../../../services/SeriesReplay/SeriesReplayService";
 import { ITeamService } from "../../../services/Team/TeamService";
 import { TYPES } from "../../../services/types";
 import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
@@ -20,6 +22,8 @@ export abstract class NcpCommands {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.TeamService) ts: ITeamService;
+    @lazyInject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
+    @lazyInject(TYPES.SeriesService) ss: ISeriesService;
 
     @Command("ncpReplay :replayId :winningTeam")
     @Guard(
@@ -29,6 +33,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given replay as NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Mark a given replay as NCP. This replays Elo nodes will be set to their previous node values, removing the effect that this replay had on any player's elo. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.",
             args: {
@@ -90,7 +95,6 @@ export abstract class NcpCommands {
         });
     }
 
-    // TODO how to un-set winning team/color
     @Command("unNcpReplay :replayId")
     @Guard(
         RequestContextGuard,
@@ -99,6 +103,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given replay as NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Un-mark a given replay as NCP. This replays Elo nodes will be recalculated from their previous nodes, just like if this replay was submitted for the first time. Then, a list of affected replays is gathered by tracing connections between the players, replays they have played in, and then replays that those players have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.",
             args: {
@@ -157,6 +162,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given series as a Full NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.",
             args: {
@@ -219,7 +225,6 @@ export abstract class NcpCommands {
         });
     }
 
-    // TODO how to un-set winning team/color
     @Command("unNcpSeries :seriesId")
     @Guard(
         RequestContextGuard,
@@ -228,6 +233,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given series as a Full NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.",
             args: {
@@ -287,6 +293,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Shows a list of replays connected to a given replay by the players that play in them.",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Given a starting replayId, this command finds all elo nodes connected to said replay, then for the replays associated to those elo nodes, recursively finds more elo nodes and replays until we have visited all elo nodes. A list along the way is creating keeping track of connected replays in chronological order.",
             args: {
@@ -328,6 +335,7 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Checks if a given replay is marked as an NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Checks if a given replay (by id) is marked as an NCP, and tells you the winning team",
             args: {
@@ -337,10 +345,34 @@ export abstract class NcpCommands {
     })
     @MLECommand()
     async isReplayNcp(command: CommandMessage): Promise<void> {
+        const {replayId} = command.args;
 
+        if (!replayId) {
+            await command.reply(`Replay ID is missing. Please use format \`${command.prefix}isReplayNcp [replayId]\``);
+            return;
+        }
+
+        const replayIdNum = Number.parseInt(replayId);
+        if (!replayIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+        
+        const replay = await this.srs.getSeriesReplayById(replayId);
+        const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+
+        let winningTeamRole: Role | undefined;
+        const winningTeam = await this.ts.resolveTeam(winningTeamName);
+        if (winningTeam) {
+            try {
+                winningTeamRole = await this.dhs.getTeamRole(winningTeam);
+            } catch { }
+        }
+
+        await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamRole ?? winningTeamName}.`);
     }
 
-    @Command("isSeriesNcp :replayId")
+    @Command("isSeriesNcp :seriesId")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -348,15 +380,40 @@ export abstract class NcpCommands {
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Checks if a given replay is marked as an NCP",
+        // TODO finalize documentation
         documentation: {
             verboseDescription: "Checks if a given replay (by id) is marked as an NCP, and tells you the winning team",
             args: {
-                replayId: "The replayId to check"
+                seriesId: "The seriesId to check"
             }
         }
     })
     @MLECommand()
     async isSeriesNcp(command: CommandMessage): Promise<void> {
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply(`Series ID is missing. Please use format \`${command.prefix}isSeriesNcp [seriesId]\``);
+            return;
+        }
+
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("Series ID must be an integer");
+            return;
+        }
+
+        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+
+        let outcomeStr: string | undefined;
+        if (series.fullNcp && series.fixture) {
+            const homeRole = await this.dhs.getTeamRole(series.fixture.home);
+            const awayRole = await this.dhs.getTeamRole(series.fixture.away);
+            const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
+            const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
+            outcomeStr = `${homeRole} ${awayTeamGamesWon} - ${homeTeamGamesWon} ${awayRole}`
+        }
+        await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
 
     }
 }
