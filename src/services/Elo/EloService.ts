@@ -406,11 +406,13 @@ export class EloService implements IEloService {
         // Winning team must be specified if NCPing replays
         if (isNcp && !winningTeam) return;
 
-        const series = await this.ss.getSeriesById(seriesId);
+        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+
+        if (!series.fixture) throw new Error(`Missing fixture associated to series with id=${seriesId}`);
 
         // Check to make sure the winning team played in the series
-        if (series.fixture?.home !== winningTeam && series.fixture?.away === winningTeam) {
-            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\`, and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+        if (series.fixture.home !== winningTeam && series.fixture.away !== winningTeam) {
+            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
             return;
         }
 
