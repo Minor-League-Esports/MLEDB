@@ -282,6 +282,9 @@ export class EloService implements IEloService {
      * @returns A string containing status of what was updated.
      */
     async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
+        const r = Math.floor(Math.random() * 10000);
+        await this.ls.debug(`(${r}) begin markReplaysNcp: replayIds=${replayIds}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+
         // Winning team must be specified if NCPing replays
         if (isNcp && !winningTeam) return;
 
@@ -330,6 +333,7 @@ export class EloService implements IEloService {
 
         const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
         await progressMessage.edit(`Found ${connectedReplayIds.length} connected replays...`);
+        await this.ls.debug(`(${r}) Found ${connectedReplayIds.length} connected replays...`)
 
         // If we are NCPing the replays
         if (isNcp) {
@@ -351,10 +355,12 @@ export class EloService implements IEloService {
 
         const startTime = new Date(Date.now());
         await progressMessage.edit(`Processing connected replays...\n${this.pbs.progressBar(0, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
+        await this.ls.debug(`(${r}) Processing connected replays...`);
 
         // For each connected replayId
         for (let i = 0; i < connectedReplayIds.length; i++) {
             const rId = connectedReplayIds[i];
+            await this.ls.debug(`(${r}) Processing replayId=${rId}...`);
 
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
             const newBatchEloData = await this.calculatePlayerElos(rId, true);
@@ -366,8 +372,13 @@ export class EloService implements IEloService {
                 await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
             }
 
-            await progressMessage.edit(`Processing connected replays...\n${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
+            await progressMessage.edit(`Processing connected replays...${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`)
         }
+
+        // Show full progress bar
+        await progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`)
+
+        await this.ls.debug(`(${r}) end markReplaysNcp`);
 
         return `\`${
                 replayIds.length === 1
@@ -381,6 +392,9 @@ export class EloService implements IEloService {
     }
 
     async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
+        const r = Math.floor(Math.random() * 10000);
+        await this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+
         // Winning team must be specified if NCPing replays
         if (isNcp && !winningTeam) return;
 
@@ -401,6 +415,8 @@ export class EloService implements IEloService {
         const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
         await progressMessage.edit(`Marking series replays as \`ncp=${isNcp}\`...`);
         await this.markReplaysNcp(replayIds, isNcp, progressMessage, winningTeam);
+
+        await this.ls.debug(`(${r}) end markSeriesNcp`);
 
         return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
     }
