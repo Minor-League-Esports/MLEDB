@@ -21,6 +21,12 @@ import { ITeamService } from "../Team/TeamService";
 import {throttle} from "lodash";
 import { Emojis } from "../../models/db/Enums/Emojis";
 import { Message } from "discord.js";
+import { IFranchiseStaffService } from "../FranchiseStaff/FranchiseStaffService";
+import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
+import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
+import { IDateTimeService } from "../DateTime/DateTimeService";
+import { add } from "date-fns";
+import { Jobs } from "../../jobs/helpers/Jobs";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -71,6 +77,9 @@ export class EloService implements IEloService {
     @inject(TYPES.ProgressBarServiceService) pbs: IProgressBarServiceService;
     @inject(TYPES.ColorService) cs: IColorService;
     @inject(TYPES.TeamService) ts: ITeamService;
+    @inject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -260,6 +269,8 @@ export class EloService implements IEloService {
     }
 
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
+        const player = await this.playerService.getPlayerById(playerId, ["team"]);
+        const highestStaffPosition = await this.franchiseStaffService.getHighestStaffPosition(player.team, player);
         const newElo = up ? 1399 : 1600;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
         const playerInput: PlayerInput = {
@@ -267,8 +278,27 @@ export class EloService implements IEloService {
             salary: newSalary,
             role: Role.NONE
         };
-        if (!up) {
-            playerInput.team = "Waivers";
+
+        if (!up){ 
+            if ([FranchiseStaff.FRANCHISE_MANAGER, FranchiseStaff.GENERAL_MANAGER, FranchiseStaff.ASSISTANT_GENERAL_MANAGER].includes(highestStaffPosition)) {
+                const server = await this.dhs.getMainServer();
+                const serverRoles = server.roles.cache;
+                if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+                const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
+                if (!role) throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
+
+                const endDate: Date = add(this.dts.getPreviousMondayForDate(new Date(), true), {days: +35});
+                const msDiff =  endDate.getTime() - new Date().getTime();
+                await this.playerService.updatePlayer({suspended: true, role: Role.NONE}, player.id);
+                const {RFAQueue} = await import("../../jobs/Queues");
+                await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
+
+                const member = await server.members.fetch(player.discordId);
+                member.roles.add(role);
+            }
+            else{
+                playerInput.team = "Waivers";
+            }
         }
 
         await this.playerService.updatePlayer(playerInput, playerId);
