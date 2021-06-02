@@ -379,13 +379,13 @@ export class BallchasingService implements IBallchasingService {
 
 
             const [winningTeam, losingTeam] = await Promise.all([
-                this.teamService.getTeamByDiscordId(winningPlayers[0].player.discordId),
-                this.teamService.getTeamByDiscordId(losingPlayers[0].player.discordId)
+                this.teamService.getTeamByPlayerDiscordId(winningPlayers[0].player.discordId),
+                this.teamService.getTeamByPlayerDiscordId(losingPlayers[0].player.discordId)
             ]);
             //make sure all winners are on the same team, and all losers on the same team
             const [allWinners, allLosers] = await Promise.all([
-                Promise.all(winningPlayers.map(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === winningTeam)),
-                Promise.all(losingPlayers.map(async p => await this.teamService.getTeamByDiscordId(p.player.discordId) === losingTeam))
+                Promise.all(winningPlayers.map(async p => await this.teamService.getTeamByPlayerDiscordId(p.player.discordId) === winningTeam)),
+                Promise.all(losingPlayers.map(async p => await this.teamService.getTeamByPlayerDiscordId(p.player.discordId) === losingTeam))
             ]);
 
             //throw error if this is false.
