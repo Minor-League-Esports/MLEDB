@@ -1,6 +1,7 @@
 import {injectable} from "inversify";
 import {ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3} from "@aws-sdk/client-s3";
 import fetch, {Response} from "node-fetch";
+import * as config from "config";
 
 export interface IFileStorageService {
     uploadFile(input: Buffer, filename: string, size: number): Promise<boolean>;
@@ -26,8 +27,8 @@ export class FileStorageService implements IFileStorageService {
                 path: ""
             },
             credentials: {
-                secretAccessKey: process.env.file_token_secret ?? "",
-                accessKeyId: process.env.file_token ?? ""
+                secretAccessKey: config.get("file.secret") ?? "",
+                accessKeyId: config.get("file.token") ?? ""
             }
         });
     }
@@ -36,7 +37,7 @@ export class FileStorageService implements IFileStorageService {
     async uploadFile(input: Buffer, filename: string, size: number): Promise<boolean> {
         try {
             await this.s3.send(new PutObjectCommand({
-                Body: input, Bucket: process.env.file_bucket, Key: filename, ContentLength: size
+                Body: input, Bucket: config.get("file.bucket"), Key: filename, ContentLength: size
             }));
             return true;
         } catch (e) {
@@ -46,7 +47,7 @@ export class FileStorageService implements IFileStorageService {
     }
 
     async listAllFiles(): Promise<string> {
-        const files = await this.s3.send(new ListObjectsCommand({Bucket: process.env.file_bucket}));
+        const files = await this.s3.send(new ListObjectsCommand({Bucket: config.get("file.bucket")}));
         return files.Contents?.map(f => f.Key).join("\n") ?? "";
     }
 
