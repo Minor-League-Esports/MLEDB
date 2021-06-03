@@ -1,0 +1,26 @@
+{
+  "bot":{
+    "name": "ProofOfConcept",
+    "token": ""
+  },
+
+  "file": {
+    "bucket":"cdn-mlesports",
+    "token":"",
+    "secret":""
+  },
+
+  "postgres": {
+    "connstring": ""
+  },
+
+  "psyonix":{
+    "token": ""
+  },
+
+  "redis": {
+    "host": "",
+    "port": "",
+    "password": ""
+  }
+}
