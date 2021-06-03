@@ -17,6 +17,8 @@ import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import { Enum } from "@mikro-orm/core";
 
+const MAX_PAGE_SIZE = 10;
+
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
@@ -51,8 +53,6 @@ export abstract class HelpCommand {
             return;
         }
 
-        const PAGE_SIZE = 10;
-
         // Set up empty array to paginate commands in
         const numAuthTiers = Object.keys(AuthenticationTier).filter(at => !isNaN(Number.parseInt(at))).length;
         const paginatedCommandsByAuthTier: HelpCommandInfo[][][] = Array.apply(null, Array(numAuthTiers)).map(() => []);
@@ -66,7 +66,7 @@ export abstract class HelpCommand {
             for (let p = 0; p < pages.length; p++) {
 
                 // If page has space, add command to page
-                if (pages[p].length < PAGE_SIZE) {
+                if (pages[p].length < MAX_PAGE_SIZE) {
                     console.log(`Adding command ${c.command} to authTier=${c.authTier}, page=${p}`);
                     pages[p].push(c);
                 }
@@ -146,86 +146,24 @@ export abstract class HelpCommand {
         // Set up reaction collector
         const collector = new MultiMessageCollectorHelper(command);
         const paginateFunc = async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            const pagesInCurrentAuthTier = paginatedCommandsByAuthTier[currentAuthTier].length;
 
-            let showNewPage = true;
-            switch (reaction.emoji.name) {
-                case Unicode.ARROW_LEFT: {
-                    // If we aren't at the very first page, check how to go down a page
-                    if (currentPage > 0) {
-                        // If not at the very first page for this auth tier, just go down a page
-                        if (currentAuthTierPage > 0) {
-                            currentAuthTierPage--;
-                        }
-                        // Otherwise, if we aren't at the user's very first auth tier, go to the last page of the next auth tier down that contains commands
-                        else if (currentAuthTier > 0) {
-                            currentAuthTier--;
-                            while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
-                            currentAuthTierPage = paginatedCommandsByAuthTier[currentAuthTier].length - 1;
-                        }
-                        // Keep track of overall currentPage
-                        currentPage--;
-                    }
-                    // Else we are at the very first page, don't show a new page
-                    else showNewPage = false;
-                    break;
-                }
-                case Unicode.ARROW_RIGHT: {
-                    // If we aren't at the very last page, check how to go up a page
-                    if (currentPage < numPages - 1) {
-                        // If not at the end of the pages for this auth tier, just go up a page
-                        if (currentAuthTierPage < pagesInCurrentAuthTier - 1) {
-                            currentAuthTierPage++;
-                        }
-                        // Otherwise, if we aren't at the end of all auth tiers, go to the first page in the next auth tier that contains commands
-                        else if (currentAuthTier < numAuthTiers - 1) {
-                            currentAuthTier++;
-                            while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
-                            currentAuthTierPage = 0;
-                        }
-                        // Keep track of overall currentPage
-                        currentPage++;
-                    }
-                    // Else we are at the very end, don't go to a new page
-                    else showNewPage = false;
-                    break;
-                }
-                case Unicode.REWIND: {
-                    // If we aren't at the first auth tier page, find next earlier auth tier page and set page to 0
-                    if (currentAuthTier > 0) {
-                        currentAuthTier--;
-                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
-                        currentAuthTierPage = 0;
+            const pageInfo = this.changePage(
+                reaction.emoji.name,
+                paginatedCommandsByAuthTier,
+                currentAuthTier,
+                numAuthTiers,
+                currentAuthTierPage,
+                currentPage,
+                numPages
+            );
 
-                        // Keep track of overall currentPage
-                        // TODO how to do this?
-                    }
-                    else showNewPage = false;
-                    break;
-                }
-                case Unicode.FAST_FORWARD: {
-                    if (currentAuthTier < numAuthTiers - 1) {
-                        currentAuthTier++;
-                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
-                        currentAuthTierPage = 0;
 
-                        // Keep track of overall currentPage
-                        // TODO how to do this?
-                    }
-                    else showNewPage = false;
-                    break;
-                }
-                default:
-                    return [CollectorHelperExitStatus.WAIT];
-            }
-
-            console.log(`NEXT: 
-  currentPage: ${currentPage}/${numPages}
-  currentAuthTier: ${currentAuthTier}/${numAuthTiers}
-  currentAuthTierPage: ${currentAuthTierPage}/${pagesInCurrentAuthTier}`);        
 
             // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
-            if (showNewPage) {
+            if (pageInfo) {
+                
+                ({ currentAuthTier, currentAuthTierPage, currentPage } = pageInfo);
+                
                 const helpEmbed = await this.createHelpEmbed(
                     command.author,
                     currentAuthTier,
@@ -329,4 +267,95 @@ export abstract class HelpCommand {
 
         await command.reply(helpEmbed);
     }
+
+    changePage = (reaction: string, paginatedCommandsByAuthTier: HelpCommandInfo[][][], currentAuthTier: AuthenticationTier, numAuthTiers: number, currentAuthTierPage: number, currentPage: number, numPages: number): PageInfo | null => {
+        const pagesInCurrentAuthTier = paginatedCommandsByAuthTier[currentAuthTier].length;
+
+        switch (reaction) {
+            case Unicode.ARROW_LEFT: {
+                // If we aren't at the very first page, check how to go down a page
+                if (currentPage > 0) {
+                    // If not at the very first page for this auth tier, just go down a page
+                    if (currentAuthTierPage > 0) {
+                        currentAuthTierPage--;
+                    }
+                    // Otherwise, if we aren't at the user's very first auth tier, go to the last page of the next auth tier down that contains commands
+                    else if (currentAuthTier > 0) {
+                        currentAuthTier--;
+                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
+                        currentAuthTierPage = paginatedCommandsByAuthTier[currentAuthTier].length - 1;
+                    }
+                    // Keep track of overall currentPage
+                    currentPage--;
+                }
+                // Else we are at the very first page, don't show a new page
+                else return null;
+                break;
+            }
+            case Unicode.ARROW_RIGHT: {
+                // If we aren't at the very last page, check how to go up a page
+                if (currentPage < numPages - 1) {
+                    // If not at the end of the pages for this auth tier, just go up a page
+                    if (currentAuthTierPage < pagesInCurrentAuthTier - 1) {
+                        currentAuthTierPage++;
+                    }
+                    // Otherwise, if we aren't at the end of all auth tiers, go to the first page in the next auth tier that contains commands
+                    else if (currentAuthTier < numAuthTiers - 1) {
+                        currentAuthTier++;
+                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
+                        currentAuthTierPage = 0;
+                    }
+                    // Keep track of overall currentPage
+                    currentPage++;
+                }
+                // Else we are at the very end, don't go to a new page
+                else return null;
+                break;
+            }
+            case Unicode.REWIND: {
+                // If we aren't at the first auth tier page, find next earlier auth tier page and set page to 0
+                if (currentAuthTier > 0) {
+                    currentAuthTier--;
+                    while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
+                    currentAuthTierPage = 0;
+
+                    // Keep track of overall currentPage
+                    // TODO how to do this?
+                }
+                else return null;
+                break;
+            }
+            case Unicode.FAST_FORWARD: {
+                if (currentAuthTier < numAuthTiers - 1) {
+                    currentAuthTier++;
+                    while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
+                    currentAuthTierPage = 0;
+
+                    // Keep track of overall currentPage
+                    // TODO how to do this?
+                }
+                else null;
+                break;
+            }
+            default:
+                return null;
+        }
+
+        console.log(`NEXT: 
+    currentPage: ${currentPage}/${numPages}
+    currentAuthTier: ${currentAuthTier}/${numAuthTiers}
+    currentAuthTierPage: ${currentAuthTierPage}/${pagesInCurrentAuthTier}`);              
+
+        return {
+            currentAuthTier,
+            currentAuthTierPage,
+            currentPage
+        };
+    }
+}
+
+type PageInfo = {
+    currentAuthTier: AuthenticationTier,
+    currentAuthTierPage: number,
+    currentPage: number
 }
