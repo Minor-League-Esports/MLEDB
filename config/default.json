@@ -7,14 +7,14 @@
     "ballchasing":{
         "api_key": "4p21oz8kMP8wKFRvHL6oWI3AS5trqRGslthk0f0V"
     },
-    "Redis": {
+    "redis": {
         "host": "",
-        "port": "",
+        "port": 6379,
         "password": ""
     },
     "bot": {
         "name": "ProofOfConcept",
-        "token": "Nzc2MzAzNjEyODQyMDgyMzQ0.X6y7FA.iN8I78SV_o6TqWMjDerzZljfsGc"
+        "token": ""
       },
       "postgres": {
         "connstring": "postgresql://dev:2o3fZR1s8ecEe@mlesports.dev:56497/MLEDB_DEV"

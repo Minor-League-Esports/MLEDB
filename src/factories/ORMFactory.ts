@@ -1,5 +1,5 @@
 import {MikroORM} from "@mikro-orm/core";
-import * as config from "config";
+import config from "config";
 
 let orm: MikroORM;
 

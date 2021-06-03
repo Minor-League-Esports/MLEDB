@@ -1,6 +1,6 @@
 import {Client} from "@typeit/discord";
 import {fileExtension} from "../constants";
-import * as config from "config";
+import config from "config";
 
 export async function getDiscordClient(): Promise<Client> {
 

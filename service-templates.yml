@@ -8,6 +8,7 @@ services:
       - NODE_ENV
     volumes:
       - "./src:/app/src"
+      - "./config:/app/config"
 
   node_template:
     build:
@@ -17,6 +18,7 @@ services:
       - NODE_ENV
     volumes:
     - "./src:/app/src"
+    - "./config:/app/config"
 
   bot_template:
     build:
@@ -28,3 +30,4 @@ services:
       - bot_template
     volumes:
       - "./src:/app/src"
+      - "./config:/app/config"
