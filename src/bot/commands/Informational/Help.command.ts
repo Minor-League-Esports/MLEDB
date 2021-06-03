@@ -152,18 +152,20 @@ export abstract class HelpCommand {
                 paginatedCommandsByAuthTier,
                 currentAuthTier,
                 numAuthTiers,
-                currentAuthTierPage,
-                currentPage,
-                numPages
+                currentAuthTierPage
             );
-
-
 
             // Only show a new page if we aren't at the beginning or end, prevents unnecessary mesage editing
             if (pageInfo) {
                 
-                ({ currentAuthTier, currentAuthTierPage, currentPage } = pageInfo);
+                ({ currentAuthTier, currentAuthTierPage } = pageInfo);
                 
+                currentPage = this.calculateCurrentPage(
+                    paginatedCommandsByAuthTier,
+                    currentAuthTier,
+                    currentAuthTierPage
+                );
+
                 const helpEmbed = await this.createHelpEmbed(
                     command.author,
                     currentAuthTier,
@@ -172,8 +174,8 @@ export abstract class HelpCommand {
                     numPages,
                     currentAuthTierPage + 1,
                     paginatedCommandsByAuthTier[currentAuthTier].length
-                );        
-                helpMessage.edit(helpEmbed);    
+                );
+                helpMessage.edit(helpEmbed);
             }
             
             reaction.users.remove(command.author.id);
@@ -268,13 +270,13 @@ export abstract class HelpCommand {
         await command.reply(helpEmbed);
     }
 
-    changePage = (reaction: string, paginatedCommandsByAuthTier: HelpCommandInfo[][][], currentAuthTier: AuthenticationTier, numAuthTiers: number, currentAuthTierPage: number, currentPage: number, numPages: number): PageInfo | null => {
+    changePage = (reaction: string, paginatedCommandsByAuthTier: HelpCommandInfo[][][], currentAuthTier: AuthenticationTier, numAuthTiers: number, currentAuthTierPage: number): PageInfo | false => {
         const pagesInCurrentAuthTier = paginatedCommandsByAuthTier[currentAuthTier].length;
 
         switch (reaction) {
             case Unicode.ARROW_LEFT: {
                 // If we aren't at the very first page, check how to go down a page
-                if (currentPage > 0) {
+                if (currentAuthTier > 0 && currentAuthTierPage > 0) {
                     // If not at the very first page for this auth tier, just go down a page
                     if (currentAuthTierPage > 0) {
                         currentAuthTierPage--;
@@ -285,16 +287,14 @@ export abstract class HelpCommand {
                         while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
                         currentAuthTierPage = paginatedCommandsByAuthTier[currentAuthTier].length - 1;
                     }
-                    // Keep track of overall currentPage
-                    currentPage--;
                 }
                 // Else we are at the very first page, don't show a new page
-                else return null;
+                else return false;
                 break;
             }
             case Unicode.ARROW_RIGHT: {
                 // If we aren't at the very last page, check how to go up a page
-                if (currentPage < numPages - 1) {
+                if (currentAuthTier < numAuthTiers - 1 && currentAuthTierPage < pagesInCurrentAuthTier - 1) {
                     // If not at the end of the pages for this auth tier, just go up a page
                     if (currentAuthTierPage < pagesInCurrentAuthTier - 1) {
                         currentAuthTierPage++;
@@ -305,11 +305,9 @@ export abstract class HelpCommand {
                         while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
                         currentAuthTierPage = 0;
                     }
-                    // Keep track of overall currentPage
-                    currentPage++;
                 }
                 // Else we are at the very end, don't go to a new page
-                else return null;
+                else return false;
                 break;
             }
             case Unicode.REWIND: {
@@ -318,11 +316,8 @@ export abstract class HelpCommand {
                     currentAuthTier--;
                     while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
                     currentAuthTierPage = 0;
-
-                    // Keep track of overall currentPage
-                    // TODO how to do this?
                 }
-                else return null;
+                else return false;
                 break;
             }
             case Unicode.FAST_FORWARD: {
@@ -330,32 +325,37 @@ export abstract class HelpCommand {
                     currentAuthTier++;
                     while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
                     currentAuthTierPage = 0;
-
-                    // Keep track of overall currentPage
-                    // TODO how to do this?
                 }
-                else null;
+                else false;
                 break;
             }
             default:
-                return null;
+                return false;
         }
 
         console.log(`NEXT: 
-    currentPage: ${currentPage}/${numPages}
     currentAuthTier: ${currentAuthTier}/${numAuthTiers}
     currentAuthTierPage: ${currentAuthTierPage}/${pagesInCurrentAuthTier}`);              
 
         return {
             currentAuthTier,
-            currentAuthTierPage,
-            currentPage
+            currentAuthTierPage
         };
-    }
+    };
+
+    calculateCurrentPage = (paginatedCommandsByAuthTier: HelpCommandInfo[][][], currentAuthTier: AuthenticationTier, currentAuthTierPage: number): number => {
+        let numPages = 0;
+        for (let authTier = 0; authTier < currentAuthTier && paginatedCommandsByAuthTier.length; authTier++) {
+            const authTierCommands = paginatedCommandsByAuthTier[authTier];
+            numPages += authTierCommands.length;
+        }
+        numPages += currentAuthTierPage;
+
+        return numPages;
+    };
 }
 
 type PageInfo = {
     currentAuthTier: AuthenticationTier,
-    currentAuthTierPage: number,
-    currentPage: number
+    currentAuthTierPage: number
 }
