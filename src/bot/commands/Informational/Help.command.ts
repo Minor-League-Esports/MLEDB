@@ -69,7 +69,6 @@ export abstract class HelpCommand {
 
                 // If page has space, add command to page
                 if (pages[p].length < MAX_PAGE_SIZE) {
-                    console.log(`Adding command ${c.command} to authTier=${c.authTier}, page=${p}`);
                     pages[p].push(c);
                 }
 
@@ -218,16 +217,8 @@ export abstract class HelpCommand {
      * @returns A help embed.
      */
     createHelpEmbed = async (user: User, authTier: AuthenticationTier, commands: HelpCommandInfo[], overallPageNum: number, overallNumPages: number, authTierPageNum: number, authTierNumPages: number): Promise<MessageEmbed> => {
-        const d = new Date();
         const authTierStr = authenticationTierToString(authTier);
-        const helpEmbed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
-            .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
-            .setTitle(`${authTierStr} Command List${authTierNumPages > 1 ? ` (${authTierPageNum}/${authTierNumPages})` : ""}`)
-            .setDescription(`Available ${authTierStr} commands for <@${user.id}>`)
-            .setFooter(
-                `Page ${overallPageNum}/${overallNumPages}\n${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US",{timeZone:"America/New_York"})}`
-            );
+        const helpEmbed = await this.des.getGenericEmbed(`${authTierStr} Command List${authTierNumPages > 1 ? ` (${authTierPageNum}/${authTierNumPages})` : ""}`, `Available ${authTierStr} commands for <@${user.id}>`);
 
         // Sort commands alphabetically
         commands.sort((c1, c2) => Number(c1.command < c2.command));
@@ -283,7 +274,7 @@ export abstract class HelpCommand {
         switch (reaction) {
             case Unicode.ARROW_LEFT: {
                 // If we aren't at the very first page, check how to go down a page
-                if (currentAuthTier > 0 && currentAuthTierPage > 0) {
+                if (currentAuthTier > 0 || currentAuthTierPage > 0) {
                     // If not at the very first page for this auth tier, just go down a page
                     if (currentAuthTierPage > 0) {
                         currentAuthTierPage--;
@@ -301,7 +292,7 @@ export abstract class HelpCommand {
             }
             case Unicode.ARROW_RIGHT: {
                 // If we aren't at the very last page, check how to go up a page
-                if (currentAuthTier < numAuthTiers - 1 && currentAuthTierPage < pagesInCurrentAuthTier - 1) {
+                if (currentAuthTier < numAuthTiers - 1 || currentAuthTierPage < pagesInCurrentAuthTier - 1) {
                     // If not at the end of the pages for this auth tier, just go up a page
                     if (currentAuthTierPage < pagesInCurrentAuthTier - 1) {
                         currentAuthTierPage++;
