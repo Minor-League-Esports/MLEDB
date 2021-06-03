@@ -113,9 +113,8 @@ export abstract class HelpCommand {
             for (let authTier = 0; authTier < paginatedCommandsByAuthTier.length; authTier++) {
                 const pages = paginatedCommandsByAuthTier[authTier];
                 for (let p = 0; p < pages.length; p++) {
-                    const page = pages[p];
-                    const helpEmbed = await this.createHelpEmbed(command.author, authTier, page, pageNum, numPages, p + 1, pages.length);
-                    await command.reply(helpEmbed);            
+                    const helpEmbed = await this.createHelpEmbed(command.author, paginatedCommandsByAuthTier, authTier, p);
+                    await command.reply(helpEmbed);
 
                     pageNum++;
                 }
@@ -130,12 +129,9 @@ export abstract class HelpCommand {
 
         const helpEmbed = await this.createHelpEmbed(
             command.author,
+            paginatedCommandsByAuthTier,
             currentAuthTier,
-            paginatedCommandsByAuthTier[currentAuthTier][currentAuthTierPage],
-            currentPage + 1,
-            numPages,
-            currentAuthTierPage + 1,
-            paginatedCommandsByAuthTier[currentAuthTier].length
+            currentAuthTierPage,
         );
         const helpMessage = await command.reply(helpEmbed);
 
@@ -169,12 +165,9 @@ export abstract class HelpCommand {
 
                 const helpEmbed = await this.createHelpEmbed(
                     command.author,
+                    paginatedCommandsByAuthTier,
                     currentAuthTier,
-                    paginatedCommandsByAuthTier[currentAuthTier][currentAuthTierPage],
-                    currentPage + 1,
-                    numPages,
-                    currentAuthTierPage + 1,
-                    paginatedCommandsByAuthTier[currentAuthTier].length
+                    currentAuthTierPage
                 );
                 helpMessage.edit(helpEmbed);
             }
@@ -189,7 +182,7 @@ export abstract class HelpCommand {
             collectorType: CollectorType.REACTION,
             collectorTarget: helpMessage,
             filter: filterFunc,
-            timeout: 5 * 1000 // 30 seconds
+            timeout: 30 * 1000 // 30 seconds
         }, {
             resetTimerOnWait: true
         });
@@ -216,9 +209,15 @@ export abstract class HelpCommand {
      * @param overallPageNum The current page of commands to show in the embed
      * @returns A help embed.
      */
-    createHelpEmbed = async (user: User, authTier: AuthenticationTier, commands: HelpCommandInfo[], overallPageNum: number, overallNumPages: number, authTierPageNum: number, authTierNumPages: number): Promise<MessageEmbed> => {
+    createHelpEmbed = async (user: User, paginatedCommandsByAuthTier: HelpCommandInfo[][][], authTier: AuthenticationTier, authTierPageNum: number): Promise<MessageEmbed> => {
+        const commands = paginatedCommandsByAuthTier[authTier][authTierPageNum];
+        const authTierNumPages = paginatedCommandsByAuthTier[authTier].length;
+
         const authTierStr = authenticationTierToString(authTier);
-        const helpEmbed = await this.des.getGenericEmbed(`${authTierStr} Command List${authTierNumPages > 1 ? ` (${authTierPageNum}/${authTierNumPages})` : ""}`, `Available ${authTierStr} commands for <@${user.id}>`);
+        const helpEmbed = await this.des.getGenericEmbed(
+            `${authTierStr} Command List${authTierNumPages > 1 ? ` (${authTierPageNum}/${authTierNumPages})` : ""}`,
+            `Available ${authTierStr} commands for <@${user.id}>`
+        );
 
         // Sort commands alphabetically
         commands.sort((c1, c2) => Number(c1.command < c2.command));
@@ -227,7 +226,8 @@ export abstract class HelpCommand {
             helpEmbed.addField(
                 `\`${c.prefix}${c.command}${c.arguments.length ? " " : ""}${c.arguments.map(a => `[${a}]`).join(" ")}\``,
                 c.description
-            ));
+            )
+        );
 
         return helpEmbed;
     }
@@ -330,10 +330,6 @@ export abstract class HelpCommand {
             default:
                 return false;
         }
-
-        console.log(`NEXT: 
-    currentAuthTier: ${currentAuthTier}/${numAuthTiers}
-    currentAuthTierPage: ${currentAuthTierPage}/${pagesInCurrentAuthTier}`);              
 
         return {
             currentAuthTier,
