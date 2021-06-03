@@ -314,7 +314,7 @@ MVPR:    ${pss.mvpr.toFixed(2)}
 
         const reportCard = await this.discordEmbedService.getTeamEmbed(results.winningTeam.name);
         reportCard.setTitle(`${results.winningTeam.name} (${results.winningGameScore})-(${results.losingTeamScore}) ${results.losingTeam.name}`)
-            .setDescription(`**${await this.brandingService.toProperCase(replays[0].series.league.toString())} League ${await this.brandingService.toProperCase(replays[0].series.mode.toString())}**`);;
+            .setDescription(`**${await this.brandingService.toProperCase(replays[0].series.league.toString())} League ${await this.brandingService.toProperCase(replays[0].series.mode.toString())}**`);
 
         const allPlayerStats = this.createPlayerSeriesStats(replays);
 
