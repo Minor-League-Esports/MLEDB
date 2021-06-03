@@ -150,7 +150,7 @@ export abstract class HelpCommand {
 
             let showNewPage = true;
             switch (reaction.emoji.name) {
-                case "⬅️": {
+                case Unicode.ARROW_LEFT: {
                     // If we aren't at the very first page, check how to go down a page
                     if (currentPage > 0) {
                         // If not at the very first page for this auth tier, just go down a page
@@ -170,7 +170,7 @@ export abstract class HelpCommand {
                     else showNewPage = false;
                     break;
                 }
-                case "➡️": {
+                case Unicode.ARROW_RIGHT: {
                     // If we aren't at the very last page, check how to go up a page
                     if (currentPage < numPages - 1) {
                         // If not at the end of the pages for this auth tier, just go up a page
@@ -187,6 +187,31 @@ export abstract class HelpCommand {
                         currentPage++;
                     }
                     // Else we are at the very end, don't go to a new page
+                    else showNewPage = false;
+                    break;
+                }
+                case Unicode.REWIND: {
+                    // If we aren't at the first auth tier page, find next earlier auth tier page and set page to 0
+                    if (currentAuthTier > 0) {
+                        currentAuthTier--;
+                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier--;
+                        currentAuthTierPage = 0;
+
+                        // Keep track of overall currentPage
+                        // TODO how to do this?
+                    }
+                    else showNewPage = false;
+                    break;
+                }
+                case Unicode.FAST_FORWARD: {
+                    if (currentAuthTier < numAuthTiers - 1) {
+                        currentAuthTier++;
+                        while (paginatedCommandsByAuthTier[currentAuthTier].length === 0) currentAuthTier++;
+                        currentAuthTierPage = 0;
+
+                        // Keep track of overall currentPage
+                        // TODO how to do this?
+                    }
                     else showNewPage = false;
                     break;
                 }
@@ -234,8 +259,10 @@ export abstract class HelpCommand {
         });
 
         // Add Left/Right reactions
-        await helpMessage.react("⬅️");
-        await helpMessage.react("➡️");       
+        await helpMessage.react(Unicode.REWIND);
+        await helpMessage.react(Unicode.ARROW_LEFT);
+        await helpMessage.react(Unicode.ARROW_RIGHT);
+        await helpMessage.react(Unicode.FAST_FORWARD);
 
         collector.start();
     }
