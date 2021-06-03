@@ -26,18 +26,7 @@ services:
     environment:
       - NODE_ENV
       - bot=ProofOfConcept
-    links:
-      - redis
-
-
-  for_realsies_bot:
-    extends:
-      file: service-templates.yml
-      service: bot_template
-    command: "npm run docker:bot"
-    environment:
-      - NODE_ENV
-      - bot=ForRealsies
+      - enable_bot=true
     links:
       - redis
 

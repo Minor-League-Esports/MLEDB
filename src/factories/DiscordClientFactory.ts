@@ -5,7 +5,7 @@ import config from "config";
 export async function getDiscordClient(): Promise<Client> {
 
     const botName = config.get("bot.name");
-    if (config.get("bot.token")) {
+    if (config.get("bot.token") && process.env["enable_bot"]) {
         let client: Client;
         if (botName) {
             client = new Client({
@@ -28,7 +28,7 @@ export async function getDiscordClient(): Promise<Client> {
             process.once("SIGHUP", clearStatus);
             process.once("SIGINT", clearStatus);
             process.once("SIGTERM", clearStatus);
-        } else {
+        } else{
             client = new Client({
                 classes: [],
                 silent: false,
