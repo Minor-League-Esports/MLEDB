@@ -1,26 +1,25 @@
 {
-  "bot":{
-    "name": "ProofOfConcept",
-    "token": ""
-  },
-
-  "file": {
-    "bucket":"cdn-mlesports",
-    "token":"",
-    "secret":""
-  },
-
-  "postgres": {
-    "connstring": ""
-  },
-
-  "psyonix":{
-    "token": ""
-  },
-
-  "redis": {
-    "host": "",
-    "port": "",
-    "password": ""
-  }
+    "file":{
+        "token": "DZ5KDUAAHM64NITPUP6P",
+        "token_secret": "tY8zc38KLAKmJYWR/44HzhCz5A0ZScJQkhoH5a7VsF4",
+        "bucket": "cdn-mlesports"
+    },
+    "ballchasing":{
+        "api_key": "4p21oz8kMP8wKFRvHL6oWI3AS5trqRGslthk0f0V"
+    },
+    "Redis": {
+        "host": "",
+        "port": "",
+        "password": ""
+    },
+    "bot": {
+        "name": "ProofOfConcept",
+        "token": "Nzc2MzAzNjEyODQyMDgyMzQ0.X6y7FA.iN8I78SV_o6TqWMjDerzZljfsGc"
+      },
+      "postgres": {
+        "connstring": "postgresql://dev:2o3fZR1s8ecEe@mlesports.dev:56497/MLEDB_DEV"
+      },
+      "psyonix":{
+          "key": ""
+      }
 }

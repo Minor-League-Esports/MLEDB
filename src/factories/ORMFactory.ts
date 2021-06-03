@@ -1,4 +1,5 @@
 import {MikroORM} from "@mikro-orm/core";
+import * as config from "config";
 
 let orm: MikroORM;
 
@@ -9,7 +10,7 @@ export async function getORM(): Promise<MikroORM> {
             ? ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"]
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "postgresql",
-        clientUrl: process.env["connstring"],
+        clientUrl: config.get("postgres.connstring"),
         subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
         debug: true, // Boolean(process.env.NODE_ENV === "development")
         resultCache: {

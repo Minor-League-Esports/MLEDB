@@ -1,15 +1,16 @@
 import IORedis, {Redis} from "ioredis";
+import * as config from "config";
 
 let redis: Redis;
 
 export function getRedis(): Redis {
     if (redis) return redis;
-    const host = process.env["REDIS_HOST"] ? process.env["REDIS_HOST"] : "redis";
-    const port = process.env["REDIS_PORT"] ? parseInt(process.env["REDIS_PORT"]) : 6379;
+    const host = config.get("redis.host") ? config.get("redis.host") : "redis";
+    const port = config.get("redis.port") ? parseInt(config.get("redis.port")) : 6379;
     redis = new IORedis({
         port,
         host,
-        password: process.env["REDIS_PASSWORD"] ?? "",
+        password: config.get("redis.password") ?? "",
         keepAlive: 300,
         connectTimeout: 0
 

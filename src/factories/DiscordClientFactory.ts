@@ -1,9 +1,11 @@
 import {Client} from "@typeit/discord";
 import {fileExtension} from "../constants";
+import * as config from "config";
 
 export async function getDiscordClient(): Promise<Client> {
-    const botName = process.env["bot"];
-    if (process.env["bot_token"]) {
+
+    const botName = config.get("bot.name");
+    if (config.get("bot.token")) {
         let client: Client;
         if (botName) {
             client = new Client({
@@ -13,7 +15,7 @@ export async function getDiscordClient(): Promise<Client> {
                 silent: false,
                 variablesChar: ":"
             });
-            await client.login(process.env["bot_token"]);
+            await client.login(config.get("bot.token"));
 
             const clearStatus = async () => {
                 await client?.user?.setPresence({status: "invisible"});
@@ -32,7 +34,7 @@ export async function getDiscordClient(): Promise<Client> {
                 silent: false,
                 variablesChar: ":"
             });
-            await client.login(process.env["bot_token"]);
+            await client.login(config.get("bot.token"));
         }
         return client;
     }

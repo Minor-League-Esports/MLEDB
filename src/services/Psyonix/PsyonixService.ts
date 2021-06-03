@@ -5,6 +5,7 @@ import { TYPES } from "../types";
 import { PsyonixApiResponse, PsyonixApiResponseFactory, PsyonixApiUserFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
+import * as config from "config";
 
 export interface IPsyonixService {
     getPlatformCode(platform: Platform): Promise<string>;
@@ -72,7 +73,7 @@ export class PsyonixService implements IPsyonixService {
             // superagent threw an error
             .ok(res => res.status === 200 || res.status === 400)
             .set("content-type", "application/json")
-            .set("Authorization", process.env["psyonix_token"] ?? "")
+            .set("Authorization", config.get("psyonix.key") ?? "")
             .send({ player_ids: platformIds });
 
         // PsyonixApiResponseFactory expects an array for the body, 
