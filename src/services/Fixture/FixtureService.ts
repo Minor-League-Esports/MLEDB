@@ -10,7 +10,7 @@ export interface IFixtureService {
 
     getFixtureById(id: number, populate?: Populate<Fixture>): Promise<Fixture>;
 
-    getFixtures(query: FixtureQuery, populate?: Populate<Fixture>): Promise<Array<Fixture>>;
+    getFixtures(query: FixtureQuery, populate?: Populate<Fixturree>): Promise<Array<Fixture>>;
 
     createFixture(data: FixtureInput): Promise<Fixture>;
 

@@ -209,12 +209,22 @@ export abstract class ReplayUploadCommand {
             allPlayers.forEach(p => players.add(p));
 
             for (const pcs of replay.playerCoreStats) {
-                if (!await this.es.isEligible(pcs.player)) {
+                if (!await this.es.isEligibleAtLeastOnceWithinInterval(pcs.player,await this.es.getCutoffDate())) {
                     if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
                     }
                 }
             }
+        }
+        if (series.mode === Mode.STANDARD && players.size < 6){
+            command.channel.send(await this.des.getGenericEmbed("There were less than 6 players for a Standard Series. Replay Submission Cancelled."));
+            await this.replayUploadService.deleteKey(series.id);
+            return;
+        }
+        if (series.mode === Mode.DOUBLES && players.size < 4){
+            command.channel.send(await this.des.getGenericEmbed("There were less than 4 players for a Doubles Series. Replay Submission Cancelled."));
+            await this.replayUploadService.deleteKey(series.id);
+            return;
         }
 
         if (ineligiblePlayers.length) {
