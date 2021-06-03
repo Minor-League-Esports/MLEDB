@@ -16,6 +16,7 @@ import { Unicode } from "../../../models/db/Enums/Unicode";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import { Enum } from "@mikro-orm/core";
+import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
 
 const MAX_PAGE_SIZE = 10;
 
@@ -24,6 +25,7 @@ export abstract class HelpCommand {
     @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
     @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     @Command("help :commandName")
     @Infos({
@@ -188,14 +190,15 @@ export abstract class HelpCommand {
             collectorType: CollectorType.REACTION,
             collectorTarget: helpMessage,
             filter: filterFunc,
-            timeout: 30 * 1000 // 30 seconds
+            timeout: 5 * 1000 // 30 seconds
         }, {
             resetTimerOnWait: true
         });
 
-        // When collector times out, remove all reactions
+        // When collector times out, remove all reactions and edit embed to not show commands
         collector.finally(async () => {
             helpMessage.reactions.removeAll();
+            helpMessage.edit(await this.createBlankHelpEmbed(command.author));
         });
 
         // Add Left/Right reactions
@@ -236,6 +239,10 @@ export abstract class HelpCommand {
             ));
 
         return helpEmbed;
+    }
+
+    createBlankHelpEmbed = async (user: User): Promise<MessageEmbed> => {
+        return await this.des.getGenericEmbed("Command List", `Available commands for <@${user.id}>`);
     }
 
     async helpVerbose(command: CommandMessage, availableCommands: HelpCommandInfo[]): Promise<void> {
