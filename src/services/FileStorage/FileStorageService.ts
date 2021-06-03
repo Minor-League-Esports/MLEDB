@@ -1,7 +1,7 @@
 import {injectable} from "inversify";
 import {ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3} from "@aws-sdk/client-s3";
 import fetch, {Response} from "node-fetch";
-import * as config from "config";
+import config from "config";
 
 export interface IFileStorageService {
     uploadFile(input: Buffer, filename: string, size: number): Promise<boolean>;
