@@ -76,6 +76,7 @@ export abstract class HelpCommand {
             console.log(hcc.pages.map(page => page.map(c => c.command).join(", ")).join("\n"));
         }
         
+        // TODO update the below for new data structure
         // Now, commandsByAuthTier looks like this
         /**
          *  [
@@ -167,7 +168,7 @@ export abstract class HelpCommand {
         // When collector times out, remove all reactions and edit embed to not show commands
         collector.finally(async () => {
             helpMessage.reactions.removeAll();
-            helpMessage.edit(await this.des.getGenericEmbed("Command List", `Command timed out`));
+            helpMessage.edit(await this.des.getGenericEmbed("Command List", `Command timed out.`));
         });
 
         // Add Left/Right reactions
