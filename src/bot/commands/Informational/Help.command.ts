@@ -58,40 +58,20 @@ export abstract class HelpCommand {
 
         // Set up empty array to paginate commands in
         const numAuthTiers = Object.keys(AuthenticationTier).filter(at => !isNaN(Number.parseInt(at))).length;
-        // const paginatedCommandsByAuthTier: HelpCommandInfo[][][] = Array.apply(null, Array(numAuthTiers)).map(() => []);
-        // const paginatedCommandsByCategory: HelpCommandCategory[] = new Array(numAuthTiers).fill(Object.create(null));
-        const paginatedCommandsByCategory: HelpCommandCategory[] = Array.from({ length: numAuthTiers }, (x, i) => ({ category: i, commands: []}));
+        const commandsByAuthTier: HelpCommandCategory[] = Array.from({ length: numAuthTiers }, (x, i) => ({ category: i, paginatedCommands: [] }));
+        const commandsByOrgTeam: HelpCommandCategory[] = Array.from({ length: numAuthTiers }, (x, i) => ({ category: i, paginatedCommands: [] }));
 
         // Filter commands by auth tier
         availableCommands.forEach(c => {
-            let pages = paginatedCommandsByCategory[c.authTier].commands;
-
-            if (!pages.length) pages.push([]);
-
-            for (let p = 0; p < pages.length; p++) {
-
-                // If page has space, add command to page
-                if (pages[p].length < MAX_PAGE_SIZE) {
-                    pages[p].push(c);
-                }
-
-                // Otherwise, if page is full
-                else {
-                    // If we're at the last page, add a new page and continue
-                    if (p === pages.length - 1) pages.push([]);
-                    // Continue to next page
-                    continue;
-                }
-
-            }
+            this.placeCommand(c, commandsByAuthTier, commandsByOrgTeam);
         });
 
 
 
         // Print for debugging
-        for (const hcc of paginatedCommandsByCategory) {
+        for (const hcc of commandsByAuthTier) {
             console.log(AuthenticationTier[hcc.category]);
-            console.log(hcc.commands.map(page => page.map(c => c.command).join(", ")).join("\n"));
+            console.log(hcc.paginatedCommands.map(page => page.map(c => c.command).join(", ")).join("\n"));
         }
         
 
@@ -117,10 +97,10 @@ export abstract class HelpCommand {
 
         // If in a DM, using pagination emojis won't work. So we just send all pages, each in a different embed.
         if (command.channel.type === "dm") {
-            for (let authTier = 0; authTier < paginatedCommandsByCategory.length; authTier++) {
-                const pages = paginatedCommandsByCategory[authTier].commands;
+            for (let authTier = 0; authTier < commandsByAuthTier.length; authTier++) {
+                const pages = commandsByAuthTier[authTier].paginatedCommands;
                 for (let p = 0; p < pages.length; p++) {
-                    const helpEmbed = await this.createHelpEmbed(command.author, paginatedCommandsByCategory, authTier, p, true);
+                    const helpEmbed = await this.createHelpEmbed(command.author, commandsByAuthTier, authTier, p, true);
                     await command.reply(helpEmbed);
                 }
             }
@@ -129,7 +109,7 @@ export abstract class HelpCommand {
 
         // If less than one page, don't show reactions or create collector
         let showControls = true;
-        if (paginatedCommandsByCategory.length === 1 && paginatedCommandsByCategory[0].commands.length === 1) {
+        if (commandsByAuthTier.length === 1 && commandsByAuthTier[0].paginatedCommands.length === 1) {
             showControls = false;
         }
 
@@ -139,7 +119,7 @@ export abstract class HelpCommand {
 
         const helpEmbed = await this.createHelpEmbed(
             command.author,
-            paginatedCommandsByCategory,
+            commandsByAuthTier,
             currentAuthTier,
             currentAuthTierPage,
             showControls
@@ -152,7 +132,7 @@ export abstract class HelpCommand {
 
             const pageInfo = this.changePage(
                 reaction.emoji.name,
-                paginatedCommandsByCategory,
+                commandsByAuthTier,
                 currentAuthTier,
                 currentAuthTierPage,
             );
@@ -164,7 +144,7 @@ export abstract class HelpCommand {
                 
                 const helpEmbed = await this.createHelpEmbed(
                     command.author,
-                    paginatedCommandsByCategory,
+                    commandsByAuthTier,
                     currentAuthTier,
                     currentAuthTierPage,
                     true
@@ -211,9 +191,9 @@ export abstract class HelpCommand {
      */
     createHelpEmbed = async (user: User, paginatedCommandsByCategory: HelpCommandCategory[], authTier: AuthenticationTier, authTierPageNum: number, showControls?: boolean): Promise<MessageEmbed> => {
         console.log(authTier, authTierPageNum);
-        const commands = paginatedCommandsByCategory[authTier].commands[authTierPageNum];
+        const commands = paginatedCommandsByCategory[authTier].paginatedCommands[authTierPageNum];
         console.log(commands?.length);
-        const authTierNumPages = paginatedCommandsByCategory[authTier].commands.length;
+        const authTierNumPages = paginatedCommandsByCategory[authTier].paginatedCommands.length;
         const authTierStr = authenticationTierToString(authTier);
 
         const helpEmbed = await this.des.getGenericEmbed(
@@ -282,7 +262,7 @@ export abstract class HelpCommand {
      * @returns The new authentication tier and page within that authentication tier to show to the user, or false if we should not show a new page.
      */
     changePage = (reaction: string, paginatedCommandsByCategory: HelpCommandCategory[], currentAuthTier: AuthenticationTier, currentAuthTierPage: number): PageInfo | false => {
-        const pagesInCurrentAuthTier = paginatedCommandsByCategory[currentAuthTier].commands.length;
+        const pagesInCurrentAuthTier = paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length;
 
         console.log(`reaction: ${reaction}
     currentAuthTier: ${currentAuthTier}
@@ -299,8 +279,8 @@ export abstract class HelpCommand {
                     // Otherwise, if we aren't at the user's very first auth tier, go to the last page of the next auth tier down that contains commands
                     else if (currentAuthTier > 0) {
                         currentAuthTier--;
-                        while (paginatedCommandsByCategory[currentAuthTier].commands.length === 0) currentAuthTier--;
-                        currentAuthTierPage = paginatedCommandsByCategory[currentAuthTier].commands.length - 1;
+                        while (paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length === 0) currentAuthTier--;
+                        currentAuthTierPage = paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length - 1;
                     }
                 }
                 // Else we are at the very first page, don't show a new page
@@ -317,7 +297,7 @@ export abstract class HelpCommand {
                     // Otherwise, if we aren't at the end of all auth tiers, go to the first page in the next auth tier that contains commands
                     else if (currentAuthTier < paginatedCommandsByCategory.length - 1) {
                         currentAuthTier++;
-                        while (paginatedCommandsByCategory[currentAuthTier].commands.length === 0) currentAuthTier++;
+                        while (paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length === 0) currentAuthTier++;
                         currentAuthTierPage = 0;
                     }
                 }
@@ -329,7 +309,7 @@ export abstract class HelpCommand {
                 // If we aren't at the first auth tier page, find next earlier auth tier page and set page to 0
                 if (currentAuthTier > 0) {
                     currentAuthTier--;
-                    while (paginatedCommandsByCategory[currentAuthTier].commands.length === 0) currentAuthTier--;
+                    while (paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length === 0) currentAuthTier--;
                     currentAuthTierPage = 0;
                 }
                 else return false;
@@ -338,7 +318,7 @@ export abstract class HelpCommand {
             case Unicode.FAST_FORWARD: {
                 if (currentAuthTier < paginatedCommandsByCategory.length - 1) {
                     currentAuthTier++;
-                    while (paginatedCommandsByCategory[currentAuthTier].commands.length === 0) currentAuthTier++;
+                    while (paginatedCommandsByCategory[currentAuthTier].paginatedCommands.length === 0) currentAuthTier++;
                     currentAuthTierPage = 0;
                 }
                 else false;
@@ -357,6 +337,29 @@ export abstract class HelpCommand {
             currentAuthTierPage
         };
     };
+
+    placeCommand = (command: HelpCommandInfo, paginatedCommandsByAuthTier: HelpCommandCategory[], paginatedCommandsByCategory: HelpCommandCategory[]): void => {
+        let pages = paginatedCommandsByAuthTier[command.authTier].paginatedCommands;
+
+        if (!pages.length) pages.push([]);
+
+        for (let p = 0; p < pages.length; p++) {
+
+            // If page has space, add command to page
+            if (pages[p].length < MAX_PAGE_SIZE) {
+                pages[p].push(command);
+            }
+
+            // Otherwise, if page is full
+            else {
+                // If we're at the last page, add a new page and continue
+                if (p === pages.length - 1) pages.push([]);
+                // Continue to next page
+                continue;
+            }
+
+        }
+    }
 }
 
 type PageInfo = {
@@ -366,5 +369,5 @@ type PageInfo = {
 
 type HelpCommandCategory = {
     category: AuthenticationTier | OrgTeam,
-    commands: HelpCommandInfo[][]
+    paginatedCommands: HelpCommandInfo[][]
 }
