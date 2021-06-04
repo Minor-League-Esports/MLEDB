@@ -209,27 +209,34 @@ export abstract class HelpCommand {
      * @param overallPageNum The current page of commands to show in the embed
      * @returns A help embed.
      */
-    createHelpEmbed = async (user: User, paginatedCommandsByAuthTier: HelpCommandInfo[][][], authTier: AuthenticationTier, authTierPageNum: number): Promise<MessageEmbed> => {
+    createHelpEmbed = async (user: User, paginatedCommandsByAuthTier: HelpCommandInfo[][][], authTier: AuthenticationTier, authTierPageNum: number, showControls?: boolean): Promise<MessageEmbed> => {
         const commands = paginatedCommandsByAuthTier[authTier][authTierPageNum];
         const authTierNumPages = paginatedCommandsByAuthTier[authTier].length;
         const authTierStr = authenticationTierToString(authTier);
 
         const helpEmbed = await this.des.getGenericEmbed(
             "Command List",
-            `Available commands for <@${user.id}>
-             **Category**: ${authTierStr}
-             **Category Page**: ${authTierPageNum + 1}/${authTierNumPages}`
+            `Available commands for <@${user.id}>\n
+            **Category**: ${authTierStr}
+            **Category Page**: ${authTierPageNum + 1}/${authTierNumPages}`
         );
 
         // Sort commands alphabetically
         commands.sort((c1, c2) => Number(c1.command < c2.command));
         
-        commands.forEach(c =>
+        for (const c of commands) {
             helpEmbed.addField(
                 `\`${c.prefix}${c.command}${c.arguments.length ? " " : ""}${c.arguments.map(a => `[${a}]`).join(" ")}\``,
                 c.description
-            )
-        );
+            );
+        }
+
+        // Show control descriptions
+        if (showControls) {
+            helpEmbed.addField(Unicode.ZERO_WIDTH_SPACE,
+                `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
+                ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`);
+        }
 
         return helpEmbed;
     }
@@ -250,13 +257,11 @@ export abstract class HelpCommand {
             return;
         }
 
-        const helpEmbed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
-            .setThumbnail(await this.brandingService.getLeagueBadge(League.UNKNOWN))
-            .setTitle(`\`!${commandInfo.command}\` Help`)
-            .setDescription(commandInfo.documentation.verboseDescription ?? commandInfo.description)
-            .addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``)
-            .setFooter(`${await this.brandingService.getRandomFooter()} · ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})}`);
+        const helpEmbed = await this.des.getGenericEmbed(
+            `\`!${commandInfo.command}\` Help`,
+            commandInfo.documentation.verboseDescription ?? commandInfo.description
+        );
+        helpEmbed.addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``)
         
         if (commandInfo.documentation.args) {
             if (Object.keys(commandInfo.documentation.args).length) {
