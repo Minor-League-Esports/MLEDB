@@ -212,11 +212,13 @@ export abstract class HelpCommand {
     createHelpEmbed = async (user: User, paginatedCommandsByAuthTier: HelpCommandInfo[][][], authTier: AuthenticationTier, authTierPageNum: number): Promise<MessageEmbed> => {
         const commands = paginatedCommandsByAuthTier[authTier][authTierPageNum];
         const authTierNumPages = paginatedCommandsByAuthTier[authTier].length;
-
         const authTierStr = authenticationTierToString(authTier);
+
         const helpEmbed = await this.des.getGenericEmbed(
-            `${authTierStr} Command List${authTierNumPages > 1 ? ` (${authTierPageNum}/${authTierNumPages})` : ""}`,
-            `Available ${authTierStr} commands for <@${user.id}>`
+            "Command List",
+            `Available commands for <@${user.id}>
+             **Category**: ${authTierStr}
+             **Category Page**: ${authTierPageNum + 1}/${authTierNumPages}`
         );
 
         // Sort commands alphabetically
