@@ -93,7 +93,7 @@ export class EligibilityService implements IEligibilityService {
         // -10% for each player you've already played with
         const modValue = scrim.baseScrimPoints * (1 - (count / 10));
         // Scrims are always worth at least 1 point
-        if(Math.floor(modValue) < 1) {
+        if (Math.floor(modValue) < 1) {
             return 1;
         }
         return Math.floor(modValue);
@@ -119,7 +119,7 @@ export class EligibilityService implements IEligibilityService {
 
     async getLapseDate(player: Player): Promise<string> {
         const cutoffDateTuple = await this.eds.getCutoffDateForPlayer(player.id, await this.getCutoffDate());
-        if(!cutoffDateTuple.length) {
+        if (!cutoffDateTuple.length) {
             return "Ineligible";
         }
         const [lapseDate] = cutoffDateTuple;
@@ -168,7 +168,12 @@ export class EligibilityService implements IEligibilityService {
         const playerSuspended = (ed: EligibilityData) => {
             // Use memo to reduce time cost
             if (suspendedEdIds.includes(ed.id)) return true;
-            return playerSuspensions.some(ps => isWithinInterval(ed.created_at, {start: ps.from, end: ps.to}));
+            const isSuspended = playerSuspensions.some(ps => isWithinInterval(ed.created_at, {
+                start: ps.from,
+                end: ps.to
+            }));
+            if (isSuspended) suspendedEdIds.push(ed.id);
+            return isSuspended;
         };
 
         for (let i = 0; i < eds.length; i++) {
