@@ -30,9 +30,9 @@ export abstract class HelpCommand {
     @Command("help :commandName")
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
-        description: "Show command help",
+        description: "List commands you have access to or get more detailed information about a command",
         documentation: {
-            verboseDescription: "Shows a help menu containing your available commands.\nYou may optionally provide a command name as an argument to get more detailed help for that command.",
+            verboseDescription: "Shows a help menu containing your available commands. Results are split into pages based on the category that the commands belong to.\nYou may optionally provide a command name as an argument to get more detailed help for that command.",
             args: {
                 commandName: "The command you want to see help for"
             }
