@@ -24,12 +24,12 @@ jobs:
           target: APP_IMAGE
           push: false
           tags: mledb/core:${{ steps.extract_branch.outputs.branch }}
-          args:
+          build-args:
             - BASE_IMAGE=""
       - name: Build Bot Docker Image
         uses: docker/build-push-action@v2
         with:
-          args:
+          build-args:
             - BASE_IMAGE=mledb/core:${{ steps.extract_branch.outputs.branch }}
           context: .
           file: travis/travis.Dockerfile
