@@ -295,7 +295,7 @@ class PaginationHelper {
         const helpEmbed = await this.des.getGenericEmbed(
             "Command List",
             `Available commands for <@${this._author.id}>\n
-            **Category**: ${categoryStr}
+            **Category**: ${categoryStr} (${category + 1}/${this._paginatedCommands.length})
             **Category Page**: ${categoryPage + 1}/${authTierNumPages}`
         );
 
