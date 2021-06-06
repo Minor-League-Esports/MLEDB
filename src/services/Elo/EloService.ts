@@ -369,11 +369,20 @@ export class EloService implements IEloService {
                     newWinningColor = winningTeam === replay.winningTeam
                         ? replay.winningColor
                         : this.cs.getOtherColor(replay.winningColor);
-                } else {
-                    // Delete replay
-                    await this.srs.deleteSeriesReplay(replay.id);
                 }
             }
+
+            // If Un-NCPing a dummy replay, just delete it
+            if (!isNcp && replay.isDummy) {
+                await this.srs.deleteSeriesReplay(replay.id);
+            } else {
+                await this.srs.updateSeriesReplay({
+                    ncp: isNcp,
+                    winningTeam: newWinningTeam,
+                    winningColor: newWinningColor
+                }, replay.id);
+            }
+
         }
         await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
 

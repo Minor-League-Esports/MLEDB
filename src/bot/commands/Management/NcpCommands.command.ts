@@ -387,8 +387,9 @@ export abstract class NcpCommands {
         
         const replay = await this.srs.getSeriesReplayById(replayId);
         const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
+        const dummyStr = replay.isDummy ? " is a **dummy replay** and is" : "";
 
-        await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
+        await command.reply(`Replay \`${replayId}\`${dummyStr} is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
     }
 
     @Command("isSeriesNcp :seriesId")
@@ -427,7 +428,21 @@ export abstract class NcpCommands {
         if (series.fixture) {
             const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
             const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
-            outcomeStr = `, ${series.fixture.away.name} ${awayTeamGamesWon}-${homeTeamGamesWon} ${series.fixture.home.name}`
+            const homeTeamDummies = homeTeamGamesWon.dummy;
+            const homeTeamNonDummies = homeTeamGamesWon.nonDummy;
+            const awayTeamDummies = awayTeamGamesWon.dummy;
+            const awayTeamNonDummies = awayTeamGamesWon.nonDummy;
+            const showDummies = homeTeamGamesWon.dummy || awayTeamGamesWon.dummy;
+
+            const homeTeamScoreStr = `${showDummies
+                ? `${homeTeamNonDummies} (${homeTeamDummies})`
+                : homeTeamNonDummies}`
+
+            const awayTeamScoreStr = `${showDummies
+                ? `(${awayTeamDummies}) ${awayTeamNonDummies}`
+                : awayTeamNonDummies}`
+
+            outcomeStr = `, ${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`
         }
 
         await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
