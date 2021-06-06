@@ -17,6 +17,8 @@ import {StreamEvent} from "./StreamEvent/StreamEvent.type";
 import {StreamEventEventSubscriber} from "./StreamEvent/StreamEvent.eventSubscriber";
 import {SeriesReplayEventSubscriber} from "./SeriesReplay/SeriesReplay.eventSubscriber";
 import {SeriesReplay} from "./SeriesReplay/SeriesReplay.type";
+import { EligibilityDataEventSubscriber } from "./EligibilityData/EligibilityData.eventSubscriber";
+import { EligibilityData } from "./EligibilityData/EligibilityData.type";
 
 export const Subscribers: EventSubscriber[] = [
     PlayerSubscriber as EventSubscriber<Player>,
@@ -27,5 +29,6 @@ export const Subscribers: EventSubscriber[] = [
     EloDataEventSubscriber as EventSubscriber<EloData>,
     TeamSubscriber as EventSubscriber<Team>,
     TeamToCaptainEventSubscriber as EventSubscriber<TeamToCaptain>,
-    SeriesReplayEventSubscriber as EventSubscriber<SeriesReplay>
+    SeriesReplayEventSubscriber as EventSubscriber<SeriesReplay>,
+    EligibilityDataEventSubscriber as EventSubscriber<EligibilityData>
 ];
