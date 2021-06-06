@@ -92,4 +92,8 @@ export class SeriesReplay extends BaseEntity{
     playerExtraStats = new Collection<PlayerStats>(this);
 
     playerExtraStatsArray?: Array<PlayerStats>;
+
+    @Property({default: false})
+    @Field(() => Boolean)
+    isDummy: boolean;
 }

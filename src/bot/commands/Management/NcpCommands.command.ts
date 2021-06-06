@@ -134,7 +134,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("ncpSeries :seriesId")
+    @Command("ncpSeries :seriesId :numReplays")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -145,22 +145,34 @@ export abstract class NcpCommands {
         documentation: {
             verboseDescription: "Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.",
             args: {
-                seriesId: "The series to mark as a Full NCP."
+                seriesId: "The series to mark as a Full NCP.",
+                numReplays: "The intended number of replays in this scrim. If the scrim has less than this number of replays (because of unplayed games, if the entire series wasn't played), then dummy replays will fill the missing spots. This is to make sure that stats are still calculated correctly. The dummy replays do not affect stats because they are NCPs."
             }
         }
     })
     @MLECommand()
     async ncpSeries(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
+        const {seriesId, numReplays} = command.args;
 
         if (!seriesId) {
-            await command.reply("Series ID is missing. Please use format `ncpSeries [seriesId]`.");
+            await command.reply("`seriesId` is missing. Please use format `ncpSeries [seriesId] [numReplays]`.");
+            return;
+        }
+
+        if (!numReplays) {
+            await command.reply("`numReplays` is missing. Please use format `ncpSeries [seriesId] [numReplays]`.");
             return;
         }
 
         const seriesIdNum = Number.parseInt(seriesId);
         if (!seriesIdNum) {
-            await command.reply("Replay ID must be an integer");
+            await command.reply("`seriesId` must be an integer");
+            return;
+        }
+
+        const numReplaysNum = Number.parseInt(numReplays);
+        if (!numReplaysNum) {
+            await command.reply("`numReplays` must be an integer");
             return;
         }
 
