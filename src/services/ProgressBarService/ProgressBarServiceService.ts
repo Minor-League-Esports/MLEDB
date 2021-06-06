@@ -1,6 +1,5 @@
 import {inject, injectable} from "inversify";
 import { ILogService } from "../Log/LogService";
-import { full } from "../Scrim/ScrimStates/Full.ScrimState";
 import {TYPES} from "../types";
 
 export interface IProgressBarServiceService {
@@ -16,7 +15,7 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
     progressBar(i: number, length: number, barLength: number, startTime: Date): string {
         try {
             const fullRatio = length === 0
-                ? 0
+                ? 1
                 : (i + 1) / length;
     
             const numFull = Math.floor(fullRatio * barLength);
@@ -30,7 +29,7 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
                 : (length - (i + 1)) / itemsPerSecond;
 
             // Format various pieces
-            const progress = `${i + 1}/${length}`;
+            const progress = length === 0 ? "0/0" : `${i + 1}/${length}`;
             const percent = `${(fullRatio * 100).toFixed(0)}%`;
             const progressBar = `[${"=".repeat(numFull)}${" ".repeat(numEmpty)}]`;
             const elapsed = this.secondsToHoursMinutesSeconds(secondsElapsed);
