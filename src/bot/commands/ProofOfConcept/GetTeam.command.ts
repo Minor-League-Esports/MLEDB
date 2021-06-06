@@ -40,7 +40,7 @@ export abstract class GetTeam {
         try {
             let team: Team;
             if (mleid === "me") {
-                team = await this.teamService.getTeamByDiscordId(command.author.id);
+                team = await this.teamService.getTeamByPlayerDiscordId(command.author.id);
             } else {
                 team = await this.teamService.getTeamByMLEID(mleid);
             }
