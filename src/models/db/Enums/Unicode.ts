@@ -23,6 +23,8 @@ export enum Unicode {
     HANDS_MUSCLE = "💪",
     ARROW_LEFT = "⬅️",
     ARROW_RIGHT = "➡️",
+    REWIND = "⏪",
+    FAST_FORWARD = "⏩",
     QUESTION = "❔",
     REJECT = "❌",
     ELEVATOR = "🛗",
