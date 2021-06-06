@@ -482,8 +482,9 @@ export class EloService implements IEloService {
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
         
         // Add dummy replays
+        let dummiesNeeded;
         if (numReplays) {
-            const dummiesNeeded = numReplays - seriesReplays.length;
+            dummiesNeeded = numReplays - seriesReplays.length;
             for (let i = 0; i < dummiesNeeded; i++) {
                 await this.srs.createDummySeriesReplay(seriesId);
             }
@@ -501,7 +502,7 @@ export class EloService implements IEloService {
 
         this.ls.debug(`(${r}) end markSeriesNcp`);
 
-        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
+        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
     }
     
     getKFactors(league: League, isLeagueMatch: boolean): number {

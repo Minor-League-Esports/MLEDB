@@ -220,8 +220,8 @@ export abstract class NcpCommands {
         }
 
         const numReplaysNum = Number.parseInt(numReplays);
-        if (!numReplaysNum) {
-            await command.reply("`numReplays` must be an integer");
+        if (!numReplaysNum || numReplaysNum <= 0) {
+            await command.reply("`numReplays` must be a positive integer");
             return;
         }
     
