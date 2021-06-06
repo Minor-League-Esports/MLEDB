@@ -20,8 +20,13 @@ export interface ISeriesService {
 
     getScheduledTime(data: Series): Date | undefined;
 
-    getGamesWon(seriesId: number, team: Team): Promise<number>;
+    getGamesWon(seriesId: number, team: Team): Promise<GamesWon>;
 }
+
+export type GamesWon = {
+    nonDummy: number,
+    dummy: number
+};
 
 @injectable()
 export class SeriesService implements ISeriesService {
@@ -58,15 +63,26 @@ export class SeriesService implements ISeriesService {
         return series.scheduled_time;
     }
 
-    async getGamesWon(seriesId: number, team: Team): Promise<number> {
+    async getGamesWon(seriesId: number, team: Team): Promise<GamesWon> {
         const replays = await this.srs.getSeriesReplays({series: seriesId});
         
         return replays.reduce((gamesWon, replay) => {
-            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
 
-            if (winningTeamName === team.name) return gamesWon + 1;
+            if (winningTeamName === team.name) {
+                if (replay.isDummy) {
+                    return {
+                        dummy: gamesWon.dummy + 1,
+                        nonDummy: gamesWon.nonDummy
+                    }
+                } else {
+                    return {
+                        dummy: gamesWon.dummy,
+                        nonDummy: gamesWon.nonDummy + 1
+                    }
+                }
+            }
             else return gamesWon;
-        }, 0);
-
+        }, { nonDummy: 0, dummy: 0});
     }
 }

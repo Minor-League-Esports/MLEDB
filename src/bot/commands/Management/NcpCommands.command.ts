@@ -162,7 +162,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("ncpSeries :seriesId :winningTeam")
+    @Command("ncpSeries :seriesId :winningTeam :numReplays")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -173,8 +173,9 @@ export abstract class NcpCommands {
         documentation: {
             verboseDescription: "Mark a given series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
             args: {
-                seriesId: "The series to mark as a Full NCP",
-                winningTeam: "The team that \"won\" the NCPed series"
+                seriesId: "The series to mark as a Full NCP.",
+                winningTeam: "The team that \"won\" the NCPed series.",
+                numReplays: "The intended number of replays in this series. If the series has less than this number of replays (because of unplayed games, or if the entire series wasn't played), then dummy replays will fill the missing spots. This is to make sure that team records/standings are still calculated correctly. The dummy replays do not affect player's stats because they are NCPs."
             }
         }
     })
@@ -183,29 +184,29 @@ export abstract class NcpCommands {
      * Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.
      */
     async ncpSeries(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
+        const {seriesId, numReplays} = command.args;
 
         if (!seriesId) {
-            await command.reply(`Series ID is missing. Please use format \`${command.prefix}ncpSeries [seriesId] [winningTeam]\`.`);
+            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
 
         const seriesIdNum = Number.parseInt(seriesId);
         if (!seriesIdNum) {
-            await command.reply("Replay ID must be an integer");
+            await command.reply("`seriesId` must be an integer");
             return;
         }
 
         const {winningTeam} = command.args;
         if (!winningTeam) {
-            await command.reply(`Missing \`winningTeam\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
+            await command.reply(`\`winningTeam\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
         let winningTeamObj: Team;
         try {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
 
@@ -213,6 +214,17 @@ export abstract class NcpCommands {
             ? `with ${winningTeamObj.name} as the winner`
             : "with no winner";
 
+        if (!numReplays) {
+            await command.reply(`\`numReplays\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+
+        const numReplaysNum = Number.parseInt(numReplays);
+        if (!numReplaysNum || numReplaysNum <= 0) {
+            await command.reply("`numReplays` must be a positive integer");
+            return;
+        }
+    
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
                 message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
@@ -222,7 +234,7 @@ export abstract class NcpCommands {
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj, numReplaysNum);
                     if (response) await command.reply(response);
                 }
             },
@@ -374,9 +386,10 @@ export abstract class NcpCommands {
         }
         
         const replay = await this.srs.getSeriesReplayById(replayId);
-        const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+        const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
+        const dummyStr = replay.isDummy ? " is a **dummy replay** and is" : "";
 
-        await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
+        await command.reply(`Replay \`${replayId}\`${dummyStr} is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
     }
 
     @Command("isSeriesNcp :seriesId")
@@ -388,7 +401,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Checks if a given series is marked as a Full NCP",
         documentation: {
-            verboseDescription: "Checks if a given series is marked as a Full NCP, and tells you the result of the series",
+            verboseDescription: "Checks if a given series is marked as a Full NCP, and tells you the result of the series, including any dummy replays in parentheses.",
             args: {
                 seriesId: "The series to check"
             }
@@ -415,7 +428,21 @@ export abstract class NcpCommands {
         if (series.fixture) {
             const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
             const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
-            outcomeStr = `, ${series.fixture.away.name} ${awayTeamGamesWon}-${homeTeamGamesWon} ${series.fixture.home.name}`
+            const homeTeamDummies = homeTeamGamesWon.dummy;
+            const homeTeamNonDummies = homeTeamGamesWon.nonDummy;
+            const awayTeamDummies = awayTeamGamesWon.dummy;
+            const awayTeamNonDummies = awayTeamGamesWon.nonDummy;
+            const showDummies = homeTeamGamesWon.dummy || awayTeamGamesWon.dummy;
+
+            const homeTeamScoreStr = `${showDummies
+                ? `${homeTeamNonDummies} (${homeTeamDummies})`
+                : homeTeamNonDummies}`
+
+            const awayTeamScoreStr = `${showDummies
+                ? `(${awayTeamDummies}) ${awayTeamNonDummies}`
+                : awayTeamNonDummies}`
+
+            outcomeStr = `, ${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`
         }
 
         await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
