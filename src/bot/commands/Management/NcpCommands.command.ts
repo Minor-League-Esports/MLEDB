@@ -401,7 +401,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Checks if a given series is marked as a Full NCP",
         documentation: {
-            verboseDescription: "Checks if a given series is marked as a Full NCP, and tells you the result of the series",
+            verboseDescription: "Checks if a given series is marked as a Full NCP, and tells you the result of the series, including any dummy replays in parentheses.",
             args: {
                 seriesId: "The series to check"
             }
