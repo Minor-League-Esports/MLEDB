@@ -162,7 +162,7 @@ export abstract class NcpCommands {
         });
     }
 
-    @Command("ncpSeries :seriesId :winningTeam: numReplays")
+    @Command("ncpSeries :seriesId :winningTeam :numReplays")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.ADMIN)
@@ -187,12 +187,7 @@ export abstract class NcpCommands {
         const {seriesId, numReplays} = command.args;
 
         if (!seriesId) {
-            await command.reply("`seriesId` is missing. Please use format `ncpSeries [seriesId] [numReplays]`.");
-            return;
-        }
-
-        if (!numReplays) {
-            await command.reply("`numReplays` is missing. Please use format `ncpSeries [seriesId] [numReplays]`.");
+            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
 
@@ -202,22 +197,16 @@ export abstract class NcpCommands {
             return;
         }
 
-        const numReplaysNum = Number.parseInt(numReplays);
-        if (!numReplaysNum) {
-            await command.reply("`numReplays` must be an integer");
-            return;
-        }
-
         const {winningTeam} = command.args;
         if (!winningTeam) {
-            await command.reply(`Missing \`winningTeam\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
+            await command.reply(`\`winningTeam\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
         let winningTeamObj: Team;
         try {
             winningTeamObj = await this.ts.getTeamByName(winningTeam);
         } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam]\`.`);
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
             return;
         }
 
@@ -225,6 +214,17 @@ export abstract class NcpCommands {
             ? `with ${winningTeamObj.name} as the winner`
             : "with no winner";
 
+        if (!numReplays) {
+            await command.reply(`\`numReplays\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+
+        const numReplaysNum = Number.parseInt(numReplays);
+        if (!numReplaysNum) {
+            await command.reply("`numReplays` must be an integer");
+            return;
+        }
+    
         await this.dhs.getQuickConfirmation(command.author, {
             init: {
                 message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
@@ -234,7 +234,7 @@ export abstract class NcpCommands {
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj, numReplaysNum);
                     if (response) await command.reply(response);
                 }
             },
@@ -386,7 +386,7 @@ export abstract class NcpCommands {
         }
         
         const replay = await this.srs.getSeriesReplayById(replayId);
-        const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+        const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
 
         await command.reply(`Replay \`${replayId}\` is marked as \`ncp=${replay.ncp}\` with winning team ${winningTeamName}.`);
     }

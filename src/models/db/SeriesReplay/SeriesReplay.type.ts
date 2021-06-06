@@ -1,5 +1,5 @@
 import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, Enum, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
+import {Collection, Entity, EntityData, Enum, ManyToOne, OneToMany, PrimaryKey, Property, Unique} from "@mikro-orm/core";
 import {SeriesReplayInput} from "./SeriesReplay.inputs";
 import {Map} from "../Enums/Map";
 import {Series} from "../Series/Series.type";
@@ -14,7 +14,7 @@ import {BaseEntity} from "../BaseEntity/BaseEntity.type";
 @ObjectType()
 @Unique({properties: ["matchGuid"]})
 export class SeriesReplay extends BaseEntity{
-    constructor(input?: SeriesReplayInput) {
+    constructor(input?: EntityData<SeriesReplay>) {
         super();
         /*
             Assign all values from your CreateSeriesReplayInput here
@@ -65,11 +65,11 @@ export class SeriesReplay extends BaseEntity{
 
     @ManyToOne(() => Team, {nullable: true})
     @Field(() => Team, {nullable: true})
-    winningTeam: Team | string;
+    winningTeam?: Team | string;
 
-    @Enum(()=> Color)
+    @Enum({ items: () => Color, nullable: true})
     @Field(() => Color)
-    winningColor: Color;
+    winningColor?: Color;
 
     @Property({nullable: true})
     @Field(() => Date)

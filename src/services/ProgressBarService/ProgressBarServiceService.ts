@@ -15,7 +15,9 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
 
     progressBar(i: number, length: number, barLength: number, startTime: Date): string {
         try {
-            const fullRatio = (i + 1) / length;
+            const fullRatio = length === 0
+                ? 0
+                : (i + 1) / length;
     
             const numFull = Math.floor(fullRatio * barLength);
             const numEmpty = barLength - numFull;
@@ -23,7 +25,9 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
             const secondsElapsed = Math.floor((Date.now() - startTime.getTime()) / 1000);
 
             const itemsPerSecond = (i + 1) / secondsElapsed;
-            const estSecRemaining = (length - (i + 1)) / itemsPerSecond;
+            const estSecRemaining = length === 0
+                ? 0
+                : (length - (i + 1)) / itemsPerSecond;
 
             // Format various pieces
             const progress = `${i + 1}/${length}`;

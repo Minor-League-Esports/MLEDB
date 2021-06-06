@@ -62,7 +62,7 @@ export class SeriesService implements ISeriesService {
         const replays = await this.srs.getSeriesReplays({series: seriesId});
         
         return replays.reduce((gamesWon, replay) => {
-            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam.name;
+            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
 
             if (winningTeamName === team.name) return gamesWon + 1;
             else return gamesWon;

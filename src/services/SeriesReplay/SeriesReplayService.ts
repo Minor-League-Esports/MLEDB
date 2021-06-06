@@ -1,8 +1,8 @@
 import {inject, injectable} from "inversify";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {SeriesReplayInput} from "../../models/db/SeriesReplay/SeriesReplay.inputs";
 import {TYPES} from "../types";
 import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
+import { Color } from "../../models/db/Enums/Color";
 
 
 export interface ISeriesReplayService {
@@ -14,7 +14,9 @@ export interface ISeriesReplayService {
 
     updateSeriesReplay(data: EntityData<SeriesReplay>, id: number): Promise<SeriesReplay>;
 
-    createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay>;
+    createSeriesReplay(data: EntityData<SeriesReplay>): Promise<SeriesReplay>;
+
+    createDummySeriesReplay(seriesId: number): Promise<SeriesReplay>;
 }
 
 @injectable()
@@ -38,9 +40,20 @@ export class SeriesReplayService implements ISeriesReplayService {
         return await this.orm.em.findOneOrFail(SeriesReplay, {id});
     }
 
-    async createSeriesReplay(data: SeriesReplayInput): Promise<SeriesReplay> {
-        const playerStats = new SeriesReplay(data);
-        await this.orm.em.persistAndFlush([playerStats]);
-        return playerStats;
+    async createSeriesReplay(data: EntityData<SeriesReplay>): Promise<SeriesReplay> {
+        const seriesReplay = new SeriesReplay(data);
+        await this.orm.em.persistAndFlush([seriesReplay]);
+        return seriesReplay;
+    }
+
+    async createDummySeriesReplay(seriesId: number): Promise<SeriesReplay> {
+        const seriesReplay = new SeriesReplay({
+            duration: -1,
+            overtime: false,
+            series: seriesId,
+            isDummy: true
+        });
+        await this.createSeriesReplay(seriesReplay);
+        return seriesReplay;
     }
 }
