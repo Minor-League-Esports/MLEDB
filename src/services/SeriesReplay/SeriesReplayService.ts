@@ -16,6 +16,8 @@ export interface ISeriesReplayService {
 
     createSeriesReplay(data: EntityData<SeriesReplay>): Promise<SeriesReplay>;
 
+    deleteSeriesReplay(id: number): Promise<SeriesReplay | null>;
+
     createDummySeriesReplay(seriesId: number): Promise<SeriesReplay>;
 }
 
@@ -43,6 +45,12 @@ export class SeriesReplayService implements ISeriesReplayService {
     async createSeriesReplay(data: EntityData<SeriesReplay>): Promise<SeriesReplay> {
         const seriesReplay = new SeriesReplay(data);
         await this.orm.em.persistAndFlush([seriesReplay]);
+        return seriesReplay;
+    }
+
+    async deleteSeriesReplay(id: number): Promise<SeriesReplay | null> {
+        const seriesReplay = await this.getSeriesReplayById(id);
+        if (seriesReplay) await this.orm.em.removeAndFlush(seriesReplay);
         return seriesReplay;
     }
 

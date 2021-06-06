@@ -342,33 +342,37 @@ export class EloService implements IEloService {
 
         // Set replays to NCP true/false and update winning team/color
         for (const replay of replays) {
-            let newWinningTeam: Team = winningTeam ?? await this.ts.getTeamByName("FA");
+            let newWinningTeam: Team            | undefined;
+            let newWinningColor: (Color | null) | undefined;
             
-            // If dummy replay, set winning team/color to null
-            if (replay.isDummy) {
-                await this.srs.updateSeriesReplay({
-                    ncp: isNcp,
-                    winningTeam: newWinningTeam,
-                    winningColor: null
-                }, replay.id);
+            // Handle NCPing/Un-NCPing with non-dummy/dummy replays
+            if (isNcp) {
+                // Set winningTeam to newWinningTeam
+                newWinningTeam = winningTeam ?? await this.ts.getTeamByName("FA");
+                if (!replay.isDummy) {
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                } else {
+                    // Set winningColor to null
+                    newWinningColor = null;
+                }
             } else {
-                // Otherwise, If un-NCPing replays, determine winning team/color based on the score of the teams in the replay
-                if (!isNcp) {
+                if (!replay.isDummy) {
+                    // Set winningTeam based on goals scored
                     const winningTeam = (await replay.teamStats.loadItems()).find(tcs => tcs.goals > tcs.goals_against)?.team;
                     if (!winningTeam) throw new Error(`Could not find winning team when un-NCPing replay with id=${replay.id}`);
                     newWinningTeam = winningTeam;
-                }
 
-                // Flip winningColor if new winningTeam is different from existing winningTeam
-                const newWinningColor = winningTeam === replay.winningTeam
-                    ? replay.winningColor
-                    : this.cs.getOtherColor(replay.winningColor);
-            
-                await this.srs.updateSeriesReplay({
-                    ncp: isNcp,
-                    winningTeam: newWinningTeam,
-                    winningColor: newWinningColor
-                }, replay.id);
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                } else {
+                    // Delete replay
+                    await this.srs.deleteSeriesReplay(replay.id);
+                }
             }
         }
         await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
@@ -380,19 +384,21 @@ export class EloService implements IEloService {
         // If we are NCPing the replays
         if (isNcp) {
             // Set each series replay to NCP true/false
-            for (const replayId of replayIds) {
+            for (const replay of replays) {
+                if (replay.isDummy) continue;
 
                 // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
-                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
+                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replay.id, ["previousNode"]);
 
                 for (const ed of batchEloData.values()) {
-                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
+                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replay.id} to NCP because related EloData with id=${ed.id} has no previous node.`);
                     ed.elo = ed.previousNode.elo;
                     await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
                 }
             }
         } else { // If we are un-NCPing the replays, include them for recalculation
-            connectedReplayIds.unshift(...replayIds);
+            const nonDummyIds = replays.filter(r => !r.isDummy).map(r => r.id);
+            connectedReplayIds.unshift(...nonDummyIds);
         }
         
         // Only edit progressMessage every 5 seconds
