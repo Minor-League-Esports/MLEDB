@@ -174,8 +174,8 @@ export abstract class NcpCommands {
             verboseDescription: "Mark a given series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
             args: {
                 seriesId: "The series to mark as a Full NCP.",
-                winningTeam: "The team that \"won\" the NCPed series",
-                numReplays: "The intended number of replays in this scrim. If the scrim has less than this number of replays (because of unplayed games, if the entire series wasn't played), then dummy replays will fill the missing spots. This is to make sure that stats are still calculated correctly. The dummy replays do not affect stats because they are NCPs."
+                winningTeam: "The team that \"won\" the NCPed series.",
+                numReplays: "The intended number of replays in this series. If the series has less than this number of replays (because of unplayed games, or if the entire series wasn't played), then dummy replays will fill the missing spots. This is to make sure that team records/standings are still calculated correctly. The dummy replays do not affect player's stats because they are NCPs."
             }
         }
     })
