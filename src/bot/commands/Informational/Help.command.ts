@@ -300,7 +300,11 @@ class PaginationHelper {
         );
 
         // Sort commands alphabetically
-        commands.sort((c1, c2) => Number(c1.command < c2.command));
+        commands.sort((c1, c2) => {
+            if (c1.command < c2.command) return -1;
+            else if (c1.command > c2.command) return 1;
+            else return 0;
+        });
         
         for (const c of commands) {
             helpEmbed.addField(
