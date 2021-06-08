@@ -406,7 +406,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, team, appointee, position] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByPlayerDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]),
             this.fss.resolvePosition(command.args["position"])
         ]);
@@ -506,7 +506,7 @@ export abstract class TransactionsCommand {
         const [author, position, team, dismissee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
             this.fss.resolvePosition(command.args["position"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByPlayerDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
@@ -589,7 +589,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, team, signee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByPlayerDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
@@ -669,7 +669,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, team, releasee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByPlayerDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 
@@ -744,7 +744,7 @@ export abstract class TransactionsCommand {
         // Parse all the needed args using helper functions
         const [author, team, revokee] = await Promise.all([
             this.ps.resolvePlayer(command.author.id, ["team"]),
-            this.ts.getTeamByDiscordId(command.author.id, ["players", "captains"]),
+            this.ts.getTeamByPlayerDiscordId(command.author.id, ["players", "captains"]),
             this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"])
         ]);
 

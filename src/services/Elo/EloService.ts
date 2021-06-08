@@ -14,8 +14,23 @@ import {IPlayerService} from "../Player/PlayerService";
 import {Role} from "../../models/db/Enums/Role";
 import {PlayerInput} from "../../models/db/Player/Player.inputs";
 import { ISeriesService } from "../Series/SeriesService";
+import { Team } from "../../models/db/Team/Team.type";
+import { IProgressBarServiceService } from "../ProgressBarService/ProgressBarServiceService";
+import { IColorService as IColorService } from "../ColorService/ColorServiceService";
+import { ITeamService } from "../Team/TeamService";
+import {throttle} from "lodash";
+import { Emojis } from "../../models/db/Enums/Emojis";
+import { Message } from "discord.js";
+import { IFranchiseStaffService } from "../FranchiseStaff/FranchiseStaffService";
+import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
+import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
+import { IDateTimeService } from "../DateTime/DateTimeService";
+import { add } from "date-fns";
+import { Jobs } from "../../jobs/helpers/Jobs";
 
 export type BatchEloData = Map<number, EloData>;
+
+const PROGRESS_BAR_LENGTH = 20;
 
 export interface IEloService {
     /**
@@ -42,9 +57,9 @@ export interface IEloService {
 
     processRankOut(playerId: number, to: League, up: boolean): Promise<EloData>;
 
-    markReplaysNcp(replayId: number[], isNcp: boolean): Promise<string>;
+    markReplaysNcp(replayId: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined>;
 
-    markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string>;
+    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined>;
 }
 
 type TeamAggregate<T> = {
@@ -59,6 +74,12 @@ export class EloService implements IEloService {
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.EloDbService) eloDbService: IEloDbService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
+    @inject(TYPES.ProgressBarServiceService) pbs: IProgressBarServiceService;
+    @inject(TYPES.ColorService) cs: IColorService;
+    @inject(TYPES.TeamService) ts: ITeamService;
+    @inject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
+    @inject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @inject(TYPES.DateTimeService) dts: IDateTimeService;
 
     modeNumberLookup = {
         [Mode.SOLO]: 1,
@@ -248,6 +269,8 @@ export class EloService implements IEloService {
     }
 
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
+        const player = await this.playerService.getPlayerById(playerId, ["team"]);
+        const highestStaffPosition = await this.franchiseStaffService.getHighestStaffPosition(player.team, player);
         const newElo = up ? 1399 : 1600;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
         const playerInput: PlayerInput = {
@@ -255,8 +278,27 @@ export class EloService implements IEloService {
             salary: newSalary,
             role: Role.NONE
         };
-        if (!up) {
-            playerInput.team = "Waivers";
+
+        if (!up){ 
+            if ([FranchiseStaff.FRANCHISE_MANAGER, FranchiseStaff.GENERAL_MANAGER, FranchiseStaff.ASSISTANT_GENERAL_MANAGER].includes(highestStaffPosition)) {
+                const server = await this.dhs.getMainServer();
+                const serverRoles = server.roles.cache;
+                if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+                const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
+                if (!role) throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
+
+                const endDate: Date = add(this.dts.getPreviousMondayForDate(new Date(), true), {days: +35});
+                const msDiff =  endDate.getTime() - new Date().getTime();
+                await this.playerService.updatePlayer({suspended: true, role: Role.NONE}, player.id);
+                const {RFAQueue} = await import("../../jobs/Queues");
+                await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
+
+                const member = await server.members.fetch(player.discordId);
+                member.roles.add(role);
+            }
+            else{
+                playerInput.team = "Waivers";
+            }
         }
 
         await this.playerService.updatePlayer(playerInput, playerId);
@@ -271,72 +313,196 @@ export class EloService implements IEloService {
      * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
      * @returns A string containing status of what was updated.
      */
-    async markReplaysNcp(replayIds: number[], isNcp: boolean): Promise<string> {
+    async markReplaysNcp(replayIds: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined> {
+        const r = Math.floor(Math.random() * 10000);
+        this.ls.debug(`(${r}) begin markReplaysNcp: replayIds=${replayIds}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+
+        // Winning team must be specified if NCPing replays
+        if (isNcp && !winningTeam) return;
+
         // Make sure we are considering replayIds in chronological order
         replayIds.sort();
 
-        const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
+        // Gather replays
+        const replayPromises = replayIds.map(rId => this.srs.getSeriesReplayById(rId, ["teamStats"]));
+        const replays = await Promise.all(replayPromises);
 
-        // Set replays to NCP true/false
-
-        for (const replayId of replayIds) {
-            await this.srs.updateSeriesReplay({ncp: isNcp}, replayId);
+        // Check to make sure the winning team played in each replay
+        if (winningTeam) {
+            for (const replay of replays) {
+                if (replay.isDummy) continue; // Don't need to check dummy replays
+                const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
+                if (!teamsInReplay.includes(winningTeam)) {
+                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\` (${teamsInReplay.map(t => t?.name).join(" v. ")}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                    this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                    throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                }
+            }
         }
+
+        // Set replays to NCP true/false and update winning team/color
+        for (const replay of replays) {
+            let newWinningTeam: Team            | undefined;
+            let newWinningColor: (Color | null) | undefined;
+            
+            // Handle NCPing/Un-NCPing with non-dummy/dummy replays
+            if (isNcp) {
+                // Set winningTeam to newWinningTeam
+                newWinningTeam = winningTeam ?? await this.ts.getTeamByName("FA");
+                if (!replay.isDummy) {
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                } else {
+                    // Set winningColor to null
+                    newWinningColor = null;
+                }
+            } else {
+                if (!replay.isDummy) {
+                    // Set winningTeam based on goals scored
+                    const winningTeam = (await replay.teamStats.loadItems()).find(tcs => tcs.goals > tcs.goals_against)?.team;
+                    if (!winningTeam) throw new Error(`Could not find winning team when un-NCPing replay with id=${replay.id}`);
+                    newWinningTeam = winningTeam;
+
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                }
+            }
+
+            // If Un-NCPing a dummy replay, just delete it
+            if (!isNcp && replay.isDummy) {
+                await this.srs.deleteSeriesReplay(replay.id);
+            } else {
+                await this.srs.updateSeriesReplay({
+                    ncp: isNcp,
+                    winningTeam: newWinningTeam,
+                    winningColor: newWinningColor
+                }, replay.id);
+            }
+
+        }
+        await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
+
+        const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
+        await progressMessage.edit(`Found ${connectedReplayIds.length} connected replays...`);
+        await this.ls.debug(`(${r}) Found ${connectedReplayIds.length} connected replays...`)
 
         // If we are NCPing the replays
         if (isNcp) {
             // Set each series replay to NCP true/false
-            for (const replayId of replayIds) {
+            for (const replay of replays) {
+                if (replay.isDummy) continue;
 
                 // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
-                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replayId, ["previousNode"]);
+                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replay.id, ["previousNode"]);
 
                 for (const ed of batchEloData.values()) {
-                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replayId} to NCP because related EloData with id=${ed.id} has no previous node.`);
+                    if (!ed.previousNode) throw new Error(`Error setting replayId=${replay.id} to NCP because related EloData with id=${ed.id} has no previous node.`);
                     ed.elo = ed.previousNode.elo;
                     await this.eloDbService.updateEloData({elo: ed.previousNode.elo}, ed.id);
                 }
             }
         } else { // If we are un-NCPing the replays, include them for recalculation
-            connectedReplayIds.unshift(...replayIds);
+            const nonDummyIds = replays.filter(r => !r.isDummy).map(r => r.id);
+            connectedReplayIds.unshift(...nonDummyIds);
         }
+        
+        // Only edit progressMessage every 5 seconds
+        const startTime = new Date(Date.now());
+        const updateProgressBar = throttle(
+            (i: number) => progressMessage.edit(`Processing connected replays...${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`),
+            5000,
+            { leading: true }
+        );
+
+        updateProgressBar(0);
+        await progressMessage.react(Emojis.LOADING);
+        this.ls.debug(`(${r}) Processing connected replays...`);
 
         // For each connected replayId
-        for (const rId of connectedReplayIds) {
+        for (let i = 0; i < connectedReplayIds.length; i++) {
+            const rId = connectedReplayIds[i];
+            this.ls.debug(`(${r}) Processing replayId=${rId}...`);
+
             const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
             const newBatchEloData = await this.calculatePlayerElos(rId, true);
-
+            
             // Reassign the elo on each EloData to the new calculated Elo
             for (const ed of batchEloData.values()) {
                 const newElo = newBatchEloData.get(ed.player.id);
                 if (!newElo) throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayIds=[${replayIds.join(", ")}] as ncp=${isNcp}.`);
                 await this.eloDbService.updateEloData({elo: newElo.elo}, ed.id);
             }
+
+            updateProgressBar(i);
         }
+
+        // Cancel remaining progressBar updates
+        updateProgressBar.cancel();
+
+        // Show full progress bar with "Done"
+        await progressMessage.reactions.removeAll();
+        progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`)
+
+        this.ls.debug(`(${r}) end markReplaysNcp`);
 
         return `\`${
-            replayIds.length === 1
-                ? `replayId=${replayIds[0]}`
-                : `replayIds=[${replayIds.join(", ")}]`
-            }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
+                replayIds.length === 1
+                    ? `replayId=${replayIds[0]}`
+                    : `replayIds=[${replayIds.join(", ")}]`
+            }\` successfully marked \`ncp=${isNcp}\`, ${
+                winningTeam
+                    ? `\`winningTeam=${winningTeam.name}\``
+                    : ""
+            } with updated elo, and all connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
-        const series = await this.ss.getSeriesById(seriesId);
-        if((series.fullNcp && isNcp) || (!series.fullNcp && !isNcp)) {
-            // Skip, nothing to do here.
-            return `\`replayId=${seriesId}\` is already marked as \`ncp=${series.fullNcp}\`, no action to take.`;
+    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
+        const r = Math.floor(Math.random() * 10000);
+        this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+
+        // Winning team must be specified if NCPing replays
+        if (isNcp && !winningTeam) return;
+
+        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+
+        if (!series.fixture) throw new Error(`Missing fixture associated to series with id=${seriesId}`);
+
+        // Check to make sure the winning team played in the series
+        if (winningTeam
+            && series.fixture.home !== winningTeam 
+            && series.fixture.away !== winningTeam) {
+            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+            return;
         }
 
-        // Set series replay to NCP
-        await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
-
-        // Update each series replay to NCP
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
-        const replayIds = seriesReplays.map(seriesReplay => seriesReplay.id);
-        await this.markReplaysNcp(replayIds, isNcp);
+        
+        // Add dummy replays
+        let dummiesNeeded;
+        if (numReplays) {
+            dummiesNeeded = numReplays - seriesReplays.length;
+            for (let i = 0; i < dummiesNeeded; i++) {
+                await this.srs.createDummySeriesReplay(seriesId);
+            }
+        }
 
-        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.`;
+        // Set series to Full NCP and set winning team
+        await this.ss.updateSeries({fullNcp: isNcp}, seriesId);
+        await progressMessage.edit(`Set series to \`fullNcp=${isNcp}\`...`);
+        
+        // Update each series replay (including any dummies) to NCP
+        const seriesReplaysWithDummies = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
+        const replayIds = seriesReplaysWithDummies.map(seriesReplay => seriesReplay.id);
+        await progressMessage.edit(`Marking series replays as \`ncp=${isNcp}\`...`);
+        await this.markReplaysNcp(replayIds, isNcp, progressMessage, winningTeam);
+
+        this.ls.debug(`(${r}) end markSeriesNcp`);
+
+        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
     }
     
     getKFactors(league: League, isLeagueMatch: boolean): number {
