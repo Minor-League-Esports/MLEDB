@@ -1,6 +1,6 @@
 import {injectable} from "inversify";
 import {ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3} from "@aws-sdk/client-s3";
-import superagent, {Response} from "superagent";
+import axios from "axios";
 
 export interface IFileStorageService {
     uploadFile(input: Buffer, filename: string, size: number): Promise<boolean>;
@@ -56,12 +56,17 @@ export class FileStorageService implements IFileStorageService {
     }
 
     async downloadFile(url: string): Promise<NodeJS.ReadableStream> {
-        const response: Response = await superagent.get(url);
-        if (response.ok) {
-            if (response.body === null) {
+        const response = await axios({
+            url,
+            responseType: "stream",
+            method: "get"
+        });
+
+        if (response.status < 400) {
+            if (response.data === null) {
                 throw new Error(`No attachment found on url: ${url}`);
             }
-            return response.body;
+            return response.data;
         } else {
             throw new Error(`Unexpected response ${response.status}`);
         }
