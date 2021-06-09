@@ -54,7 +54,7 @@ export function orgTeamtoStrings(team: OrgTeam): string[]{
         return orgTeamStrings.get(team)!;
     }
     else{
-        throw new NotFoundError("Invalid OrgTeam name");
+        throw new NotFoundError(`orgTeamStrings does not contain a string for OrgTeam=${team}`);
     }
 }
 

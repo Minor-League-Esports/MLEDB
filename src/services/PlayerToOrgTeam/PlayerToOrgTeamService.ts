@@ -20,6 +20,8 @@ export interface IPlayerToOrgTeamService {
 
 @injectable()
 export class PlayerToOrgTeamService implements IPlayerToOrgTeamService {
+    @inject(TYPES.ORM) orm: MikroORM;
+
     async getPlayerToOrgByID(id: number, populate?: Populate<PlayerToOrg>): Promise<PlayerToOrg | null> {
         return this.orm.em.findOneOrFail(PlayerToOrg, {id}, {populate});
     }
@@ -46,6 +48,5 @@ export class PlayerToOrgTeamService implements IPlayerToOrgTeamService {
         }
         return playerToOrg;
     }
-    @inject(TYPES.ORM) orm: MikroORM;
 
 }

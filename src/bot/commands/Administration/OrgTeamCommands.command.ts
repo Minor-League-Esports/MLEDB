@@ -5,10 +5,10 @@ import { OrgTeam, orgTeamStrings, orgTeamToProperString, stringToOrgTeam } from 
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { lazyInject } from "../../../services/inversify.config";
+import { ILogService } from "../../../services/Log/LogService";
 import { IPlayerService} from "../../../services/Player/PlayerService";
 import { IPlayerToOrgTeamService } from "../../../services/PlayerToOrgTeam/PlayerToOrgTeamService";
 import { TYPES } from "../../../services/types";
-import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
 import { OrgTeamGuard } from "../../guards/OrgTeamGuard";
 import { RequestContextGuard } from "../../guards/RequestContextGuard";
 import { MLECommand } from "../../helpers/MLECommand";
@@ -18,11 +18,11 @@ export abstract class OrgTeamCommands{
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.PlayerToOrg) pto: IPlayerToOrgTeamService
+    @lazyInject(TYPES.LogService) ls: ILogService
 
     @Command("viewOrgTeamMembers :orgTeam")
     @Guard(
         RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN),
         OrgTeamGuard([OrgTeam.AFFILIATE_BROADCASTER, OrgTeam.COMMUNITY, OrgTeam.COORDINATOR, OrgTeam.COUNCIL, OrgTeam.LEADERSHIP, OrgTeam.LEAGUE_OPERATIONS,
             OrgTeam.MARKETING, OrgTeam.MLEDB_ADMIN, OrgTeam.MODERATORS, OrgTeam.PRODUCTION, OrgTeam.SPONSORSHIP, OrgTeam.STATISTICS], false)
     )
@@ -41,7 +41,7 @@ export abstract class OrgTeamCommands{
         const {orgTeam} = command.args;
 
         if (!orgTeam){
-            await this.dhs.safeDm(command.author, "`orgTeam` is missing. Please use format `!viewOrgTeamMembers [orgTeam]`");
+            await command.reply("`orgTeam` is missing. Please use format `!viewOrgTeamMembers [orgTeam]`");
         }
 
         let team: OrgTeam;
@@ -86,7 +86,7 @@ export abstract class OrgTeamCommands{
         documentation: {
             verboseDescription: "An admin of an org team may add a member to the org team.",
             args: {
-                orgTeam: "The name of the org team that you would like to look up",
+                orgTeam: "The name of the org team you would like to add a member to",
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
@@ -98,12 +98,12 @@ export abstract class OrgTeamCommands{
             return ;
         }
         if(!command.args["orgTeam"]){
-            await this.dhs.safeDm(command.author, "`orgTeam` is missing. Please use format `!addOrgTeamMember [orgTeam] [mention]`");
+            await command.reply( "`orgTeam` is missing. Please use format `!addOrgTeamMember [orgTeam] [mention]`");
             return ;
 
         }
         if(!command.args["mention"]){
-            await this.dhs.safeDm(command.author, "`member` is missing. Please use format `!addOrgTeamMember [orgTeam] [mention]`");
+            await command.reply( "`member` is missing. Please use format `!addOrgTeamMember [orgTeam] [mention]`");
             return ;
         }
 
@@ -118,27 +118,22 @@ export abstract class OrgTeamCommands{
 
         const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.content.split(" ").slice(-1).join(""));
         if (!player) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention.")
-            );
+            await command.reply( await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention."));
             return;
         }
 
         const author = await this.playerService.resolvePlayer(command.author.id);
         if (!author) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you are.")
-            );
+            await command.reply( await this.des.getGenericEmbed("An error has occurred"));
+            await this.ls.log(`An unidentifiable author has tried to run a command: id=${command.author.id} `);
             return;
         }
 
         const teamAdmins = await this.playerService.getPlayerOrgTeamAdmins(author);
 
-        if(!teamAdmins.some(t => t == team || t == OrgTeam.MLEDB_ADMIN) ){
+        if(!teamAdmins.some(t => t === team || t === OrgTeam.MLEDB_ADMIN) ){
             const name = orgTeamToProperString(team);
-            await this.dhs.safeDm(command.author, `You are not an admin of ${name}. Only admins can add members to org teams.`);
+            await command.reply( `You are not an admin of ${name}. Only admins can add members to org teams.`);
             return ;
         }
         else{
@@ -167,7 +162,7 @@ export abstract class OrgTeamCommands{
         documentation: {
             verboseDescription: "An Org team admin may remove a member of their org team.",
             args: {
-                orgTeam: "The name of the org team that you would like to look up",
+                orgTeam: "The name of the org team you would like to remove a member from",
                 mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
             }
         }
@@ -179,12 +174,12 @@ export abstract class OrgTeamCommands{
             return ;
         }
         if(!command.args["orgTeam"]){
-            await this.dhs.safeDm(command.author, "`orgTeam` is missing. Please use format `!removeOrgTeamMember [orgTeam] [mention]`");
+            await command.reply( "`orgTeam` is missing. Please use format `!removeOrgTeamMember [orgTeam] [mention]`");
             return ;
 
         }
         if(!command.args["mention"]){
-            await this.dhs.safeDm(command.author, "`member` is missing. Please use format `!removeOrgTeamMember [orgTeam] [mention]`");
+            await command.reply( "`member` is missing. Please use format `!removeOrgTeamMember [orgTeam] [mention]`");
             return ;
         }
 
@@ -199,27 +194,21 @@ export abstract class OrgTeamCommands{
 
         const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.content.split(" ").slice(-1).join(""));
         if (!player) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention.")
-            );
+            await command.reply(await this.des.getGenericEmbed("I couldn't figure out who you're trying to mention."));
             return;
         }
 
         const author = await this.playerService.resolvePlayer(command.author.id);
         if (!author) {
-            await this.dhs.safeDm(
-                command.author,
-                await this.des.getGenericEmbed("I couldn't figure out who you are.")
-            );
+            await command.reply(await this.des.getGenericEmbed("I couldn't figure out who you are."));
             return;
         }
 
         const teamAdmins = await this.playerService.getPlayerOrgTeamAdmins(author);
 
-        if(!teamAdmins.some(t => t == team || t == OrgTeam.MLEDB_ADMIN)){
+        if(!teamAdmins.some(t => t === team || t === OrgTeam.MLEDB_ADMIN)){
             const name = orgTeamToProperString(team);
-            await this.dhs.safeDm(command.author, `You are not an admin of ${name}. Only admins can add members to org teams.`);
+            await command.reply( `You are not an admin of ${name}. Only admins can remove members from org teams.`);
             return ;
         }
         else{
