@@ -12,6 +12,7 @@ import {ISeasonService} from "../../services/Season/SeasonService";
 import {IPlayerService} from "../../services/Player/PlayerService";
 import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
 import addDays from "date-fns/addDays";
+import { IRosterLockService } from "../../services/RosterLock/RosterLockService";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -22,6 +23,7 @@ class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.SeasonService) seasonService: ISeasonService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.EligibilityService) eligibilityService: IEligibilityService;
+    @lazyInject(TYPES.RosterLockService) rosterLockService: IRosterLockService;
 
 
     readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
@@ -32,7 +34,7 @@ class EloUpdateWorker extends BaseWorker {
         const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(since);
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
-        if(rankdowns) {
+        if(rankdowns && ! this.rosterLockService.isRosterLocked()) {
             await this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
             if(effectiveEloTuples.length) {
                 rankoutPlayerIds = await this.ews.processAllRankouts(effectiveEloTuples);

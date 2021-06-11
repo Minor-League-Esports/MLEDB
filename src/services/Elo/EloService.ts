@@ -318,7 +318,7 @@ export class EloService implements IEloService {
             replayIds.length === 1
                 ? `replayId=${replayIds[0]}`
                 : `replayIds=[${replayIds.join(", ")}]`
-            }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
+        }\` successfully marked \`ncp=${isNcp}\` with updated elo, and **${isNcp ? connectedReplayIds.length : connectedReplayIds.length - 1}** connected replays had their elo updated.`;
     }
 
     async markSeriesNcp(seriesId: number, isNcp: boolean): Promise<string> {
