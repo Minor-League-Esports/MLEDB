@@ -27,6 +27,8 @@ import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { IDateTimeService } from "../DateTime/DateTimeService";
 import { add } from "date-fns";
 import { Jobs } from "../../jobs/helpers/Jobs";
+import { Fixture } from "../../models/db/Fixture/Fixture.type";
+import { Series } from "../../models/db/Series/Series.type";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -59,7 +61,7 @@ export interface IEloService {
 
     markReplaysNcp(replayId: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined>;
 
-    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined>;
+    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, seriesType: SeriesType, winningTeam?: Team, numReplays?: number): Promise<string | undefined>;
 }
 
 type TeamAggregate<T> = {
@@ -460,23 +462,41 @@ export class EloService implements IEloService {
             } with updated elo, and all connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
+    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, seriesType: SeriesType, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
         const r = Math.floor(Math.random() * 10000);
         this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
 
-        // Winning team must be specified if NCPing replays
-        if (isNcp && !winningTeam) return;
-
         const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
 
-        if (!series.fixture) throw new Error(`Missing fixture associated to series with id=${seriesId}`);
+        if (seriesType === SeriesType.Fixture) {
 
-        // Check to make sure the winning team played in the series
-        if (winningTeam
-            && series.fixture.home !== winningTeam 
-            && series.fixture.away !== winningTeam) {
-            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
-            return;
+            if (!series.fixture) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated fixture. If this is a scrim, please use !ncpScrim.`);
+                return;
+            }
+
+            // Winning team must be specified if NCPing replays
+            if (isNcp && !winningTeam) {
+                await progressMessage.edit(`When NCPing a series associated with a fixture, you must specify a winningTeam`);
+                return;
+            }
+
+            // Check to make sure the winning team played in the series/fixture
+            if (winningTeam
+                    && series.fixture.home !== winningTeam 
+                    && series.fixture.away !== winningTeam) {
+                await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                return;
+            }
+
+        } else if (seriesType === SeriesType.Scrim) {
+            if (!series.scrim) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated scrim. If this is a league play series, please use !ncpSeries.`);
+                return;
+            }
+            winningTeam = await this.ts.resolveTeam("FA");
+        } else {
+            throw new Error();
         }
 
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
@@ -516,3 +536,7 @@ export class EloService implements IEloService {
         
     }
 }
+
+export enum SeriesType {
+    Fixture, Scrim
+};

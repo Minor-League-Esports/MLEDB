@@ -6,7 +6,7 @@ import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier"
 import { Team } from "../../../models/db/Team/Team.type";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IEloDbService } from "../../../services/Elo/EloDbService";
-import { IEloService } from "../../../services/Elo/EloService";
+import { IEloService, SeriesType } from "../../../services/Elo/EloService";
 import { lazyInject } from "../../../services/inversify.config";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { ISeriesReplayService } from "../../../services/SeriesReplay/SeriesReplayService";
@@ -234,7 +234,7 @@ export abstract class NcpCommands {
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, winningTeamObj, numReplaysNum);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Fixture, winningTeamObj, numReplaysNum);
                     if (response) await command.reply(response);
                 }
             },
@@ -295,7 +295,7 @@ export abstract class NcpCommands {
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
                     const progressMessage = await command.reply(`Processing...`);
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Fixture);
                     if (response) await command.reply(response);
                 }
             },
@@ -307,6 +307,128 @@ export abstract class NcpCommands {
             },
             onTimeOut: {
                 message: `Timed out. Please use \`${command.prefix}unNcpSeries\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+        });
+    }
+
+    @Command("ncpScrim :seriesId")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Mark a given scrim series as a Full NCP",
+        documentation: {
+            verboseDescription: "Mark a given scrim series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
+            args: {
+                seriesId: "The scrim series to mark as a Full NCP.",
+            }
+        }
+    })
+    @MLECommand()
+    /**
+     * Mark a given scrim series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.
+     */
+    async ncpScrim(command: CommandMessage): Promise<void> {
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}ncpScrim [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("`seriesId` must be an integer");
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to mark \`seriesId=${seriesIdNum}\` (scrim) as a Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Scrim);
+                    if (response) await command.reply(response);
+                }
+            },
+            onCancel: {
+                message: `Cancelled. Please use \`${command.prefix}ncpScrim\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+            onTimeOut: {
+                message: `Timed out. Please use \`${command.prefix}ncpScrim\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+        });
+    }
+
+    @Command("unNcpScrim :seriesId")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Un-mark a given scrim series as a Full NCP",
+        documentation: {
+            verboseDescription: "Un-mark a given scrim series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See \`!help unNcpReplay\` for more info.",
+            args: {
+                seriesId: "The scrim series to un-mark as a Full NCP"
+            }
+        }
+    })
+    @MLECommand()
+    /**
+     * Un-mark a given scrim series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.
+     */
+    async unNcpScrim(command: CommandMessage): Promise<void> {
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply(`Series ID is missing. Please use format \`${command.prefix}unNcpScrim [seriesId]\`.`);
+            return;
+        }
+
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("Replay ID must be an integer");
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` (scrim) as a Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
+                callback: async () => {
+                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
+                    const progressMessage = await command.reply(`Processing...`);
+                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Scrim);
+                    if (response) await command.reply(response);
+                }
+            },
+            onCancel: {
+                message: `Cancelled. Please use \`${command.prefix}unNcpScrim\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+            onTimeOut: {
+                message: `Timed out. Please use \`${command.prefix}unNcpScrim\` again.`,
                 callback: async () => {
                     await command.reply("Confirmation cancelled or timed out, no action taken.");
                 }
