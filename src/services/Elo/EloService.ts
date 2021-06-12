@@ -471,7 +471,7 @@ export class EloService implements IEloService {
         if (seriesType === SeriesType.Fixture) {
 
             if (!series.fixture) {
-                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated fixture. If this is a scrim, please use !ncpScrim.`);
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated fixture. If this is a scrim, please use \`!ncpScrim\` or \`!unNcpScrim\`. If this actually is a league play series, ping Bot Team.`);
                 return;
             }
 
@@ -491,7 +491,7 @@ export class EloService implements IEloService {
 
         } else if (seriesType === SeriesType.Scrim) {
             if (!series.scrim) {
-                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated scrim. If this is a league play series, please use !ncpSeries.`);
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated scrim. If this is a league play series, please use \`!ncpSeries\` or \`!unNcpSeries\`. If this actually is a scrim, ping Bot Team.`);
                 return;
             }
             winningTeam = await this.ts.resolveTeam("FA");
