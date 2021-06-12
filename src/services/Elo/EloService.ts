@@ -27,6 +27,8 @@ import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { IDateTimeService } from "../DateTime/DateTimeService";
 import { add } from "date-fns";
 import { Jobs } from "../../jobs/helpers/Jobs";
+import { Fixture } from "../../models/db/Fixture/Fixture.type";
+import { Series } from "../../models/db/Series/Series.type";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -59,7 +61,7 @@ export interface IEloService {
 
     markReplaysNcp(replayId: number[], isNcp: boolean, progressMessage: Message, winningTeam?: Team): Promise<string | undefined>;
 
-    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined>;
+    markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, seriesType: SeriesType, winningTeam?: Team, numReplays?: number): Promise<string | undefined>;
 }
 
 type TeamAggregate<T> = {
@@ -460,23 +462,53 @@ export class EloService implements IEloService {
             } with updated elo, and all connected replays had their elo updated.`;
     }
 
-    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
+    /**
+     * Marks a series (with either a fixture or scrim) as full_ncp=true/false, marks all associated replays as ncp=true, and updates the associated Elo of those replays and all connected replays accordingly.
+     * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
+     * all subsequent replays where those player's played need to be recalculated.
+     * @param seriesId The series to mark full_ncp=true/false.
+     * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
+     * @param progressMessage A message to update with the progress of the NCP processing.
+     * @param seriesType Whether the series is a fixture or scrim series, used for input validation and for difference in actions between fixtures/scrims.
+     * @param winningTeam The team that should win the NCP. Required if seriesType=Fixture and isNcp=true.
+     * @param numReplays The number of replays that should be in the series. Optional. Used to add dummy replays in place of replays that weren't submitted for some reason.
+     * @returns A string containing a summary of the actions that took place when the processing has completed.
+     */
+    async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, seriesType: SeriesType, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
         const r = Math.floor(Math.random() * 10000);
         this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
 
-        // Winning team must be specified if NCPing replays
-        if (isNcp && !winningTeam) return;
-
         const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
 
-        if (!series.fixture) throw new Error(`Missing fixture associated to series with id=${seriesId}`);
+        if (seriesType === SeriesType.Fixture) {
 
-        // Check to make sure the winning team played in the series
-        if (winningTeam
-            && series.fixture.home !== winningTeam 
-            && series.fixture.away !== winningTeam) {
-            await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
-            return;
+            if (!series.fixture) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated fixture. If this is a scrim, please use \`!ncpScrim\` or \`!unNcpScrim\`. If this actually is a league play series, ping Bot Team.`);
+                return;
+            }
+
+            // Winning team must be specified if NCPing replays
+            if (isNcp && !winningTeam) {
+                await progressMessage.edit(`When NCPing a series associated with a fixture, you must specify a winningTeam`);
+                return;
+            }
+
+            // Check to make sure the winning team played in the series/fixture
+            if (winningTeam
+                    && series.fixture.home !== winningTeam 
+                    && series.fixture.away !== winningTeam) {
+                await progressMessage.edit(`The team \`${winningTeam?.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                return;
+            }
+
+        } else if (seriesType === SeriesType.Scrim) {
+            if (!series.scrim) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated scrim. If this is a league play series, please use \`!ncpSeries\` or \`!unNcpSeries\`. If this actually is a scrim, ping Bot Team.`);
+                return;
+            }
+            winningTeam = await this.ts.resolveTeam("FA");
+        } else {
+            throw new Error();
         }
 
         const seriesReplays = await this.srs.getSeriesReplays({series: {id: seriesId}}, false);
@@ -502,7 +534,8 @@ export class EloService implements IEloService {
 
         this.ls.debug(`(${r}) end markSeriesNcp`);
 
-        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
+        const seriesTypeStr = seriesType === SeriesType.Fixture ? "fixture" : seriesType === SeriesType.Scrim ? "scrim" : null;
+        return `\`seriesId=${seriesId}\` ${seriesTypeStr ? `(${seriesTypeStr})` : ""} successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
     }
     
     getKFactors(league: League, isLeagueMatch: boolean): number {
@@ -516,3 +549,7 @@ export class EloService implements IEloService {
         
     }
 }
+
+export enum SeriesType {
+    Fixture, Scrim
+};
