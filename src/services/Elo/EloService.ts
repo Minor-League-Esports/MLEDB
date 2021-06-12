@@ -534,7 +534,8 @@ export class EloService implements IEloService {
 
         this.ls.debug(`(${r}) end markSeriesNcp`);
 
-        return `\`seriesId=${seriesId}\` (${seriesType}) successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
+        const seriesTypeStr = seriesType === SeriesType.Fixture ? "fixture" : seriesType === SeriesType.Scrim ? "scrim" : null;
+        return `\`seriesId=${seriesId}\` ${seriesTypeStr ? `(${seriesTypeStr})` : ""} successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
     }
     
     getKFactors(league: League, isLeagueMatch: boolean): number {
