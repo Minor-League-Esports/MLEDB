@@ -462,6 +462,18 @@ export class EloService implements IEloService {
             } with updated elo, and all connected replays had their elo updated.`;
     }
 
+    /**
+     * Marks a series (with either a fixture or scrim) as full_ncp=true/false, marks all associated replays as ncp=true, and updates the associated Elo of those replays and all connected replays accordingly.
+     * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
+     * all subsequent replays where those player's played need to be recalculated.
+     * @param seriesId The series to mark full_ncp=true/false.
+     * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
+     * @param progressMessage A message to update with the progress of the NCP processing.
+     * @param seriesType Whether the series is a fixture or scrim series, used for input validation and for difference in actions between fixtures/scrims.
+     * @param winningTeam The team that should win the NCP. Required if seriesType=Fixture and isNcp=true.
+     * @param numReplays The number of replays that should be in the series. Optional. Used to add dummy replays in place of replays that weren't submitted for some reason.
+     * @returns A string containing a summary of the actions that took place when the processing has completed.
+     */
     async markSeriesNcp(seriesId: number, isNcp: boolean, progressMessage: Message, seriesType: SeriesType, winningTeam?: Team, numReplays?: number): Promise<string | undefined> {
         const r = Math.floor(Math.random() * 10000);
         this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
@@ -522,7 +534,7 @@ export class EloService implements IEloService {
 
         this.ls.debug(`(${r}) end markSeriesNcp`);
 
-        return `\`seriesId=${seriesId}\` successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
+        return `\`seriesId=${seriesId}\` (${seriesType}) successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
     }
     
     getKFactors(league: League, isLeagueMatch: boolean): number {
