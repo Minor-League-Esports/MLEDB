@@ -15,11 +15,12 @@ import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
 import {Redis} from "ioredis";
 import {IEligibilityService} from "../Eligibility/EligibilityService";
 import {ISeasonService} from "../Season/SeasonService";
+import {OrgTeam} from "../../models/db/Enums/OrgTeam";
 
 export interface IEloWorkerService {
-    processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]>
+    processAllRankouts(playerEloTuples: [number, number][]): Promise<number[]>
 
-    processSalaryUpdates(playerIds: [number,number][]): Promise<Player[]>
+    processSalaryUpdates(playerIds: [number, number][]): Promise<Player[]>
 
     preventPlayerRankout(playerId: string | number): Promise<string[]>;
 
@@ -46,7 +47,7 @@ export class EloWorkerService implements IEloWorkerService {
 
     rankdownStopKey = "StopRankdowns"
 
-    async processAllRankouts(playerEloTuples: [number,number][]): Promise<number[]> {
+    async processAllRankouts(playerEloTuples: [number, number][]): Promise<number[]> {
         const brokenPlayers = [];
         const rankoutPlayers = [];
 
@@ -93,7 +94,16 @@ export class EloWorkerService implements IEloWorkerService {
                         try {
                             const user = await this.client.users.fetch(player.discordId);
                             const embed = await this.discordEmbedService.getGenericEmbed("Rank Down Available", `You are eligible to rank down.\nRanking down may cause you to be ineligible for playoffs.\nIf you would like to rank down, please run \`${BotPrefixes.EMILIO}rankdown\`. This will remain available for 24 hours, after which you will be unable to rank down unless notified again.`, this.leagueService.getLeagueDown(player.league));
-                            await user.send(embed);
+                            if (process.env?.PRODUCTION === "true") {
+                                await user.send(embed);
+                            } else {
+                                const teams = await player.orgTeams.loadItems();
+                                if (teams.some(t => t.orgTeam === OrgTeam.MLEDB_ADMIN)) {
+                                    // Player is a developer, and should get the message for debug purposes
+                                    await user.send(embed);
+                                }
+                            }
+
                             await this.markPlayerRankdownNotice(playerId);
                         } catch (e) {
                             console.warn(e.message, `Error notifying player ${playerId} of rank down eligibility`);
@@ -118,9 +128,9 @@ export class EloWorkerService implements IEloWorkerService {
         return rankoutPlayers;
     }
 
-    async processSalaryUpdates(playerTuples: [number,number][]): Promise<Player[]> {
+    async processSalaryUpdates(playerTuples: [number, number][]): Promise<Player[]> {
         const output = [];
-        for (const [playerId,playerElo] of playerTuples) {
+        for (const [playerId, playerElo] of playerTuples) {
             const player = await this.playerService.getPlayerById(playerId, false);
             const newSalary = this.eloService.getSalaryByEloAndLeague(playerElo, player.league);
             if (player.salary !== newSalary) {
@@ -162,9 +172,11 @@ export class EloWorkerService implements IEloWorkerService {
     async markPlayerRankdownNotice(playerId: string | number): Promise<void> {
         await this.redis.set(`rankdown:${playerId}`, "true", "ex", 86400);
     }
+
     async checkPlayerRankdownNotice(playerId: string | number): Promise<boolean> {
         return await this.redis.exists(`rankdown:${playerId}`) === 1;
     }
+
     async clearPlayerRankdownNotice(playerId: string | number): Promise<void> {
         await this.redis.del(`rankdown:${playerId}`);
     }
