@@ -16,7 +16,7 @@ export interface IEligibilityDataService {
 
     getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
 
-    getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number]>;
+    getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number] | []>;
 }
 
 @injectable()
@@ -48,7 +48,7 @@ export class EligibilityDataService implements IEligibilityDataService {
         return this.orm.em.find(EligibilityData, q, {populate});
     }
 
-    async getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number]> {
+    async getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number] | []> {
         const em: EntityManager = (this.orm.em as EntityManager);
         const result = await em.execute(`
         SELECT created_at + interval '30 days' as "Cutoff Date", sum_points as "Total Points"
@@ -62,7 +62,10 @@ export class EligibilityDataService implements IEligibilityDataService {
             AND SUM_POINTS >= 30
         ORDER BY ED.created_at DESC LIMIT 1;
         `);
-        const output: [Date, number] = [result[0]["Cutoff Date"] as Date, result[0]["Total Points"] as number];
-        return output;
+        if(result.length) {
+            return [result[0]["Cutoff Date"] as Date, result[0]["Total Points"] as number];
+        } else {
+            return [];
+        }
     }
 }

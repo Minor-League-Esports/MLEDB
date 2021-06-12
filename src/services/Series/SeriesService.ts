@@ -3,6 +3,8 @@ import {Series} from "../../models/db/Series/Series.type";
 import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
 import {TYPES} from "../types";
 import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
+import { Team } from "../../models/db/Team/Team.type";
+import { ISeriesReplayService } from "../SeriesReplay/SeriesReplayService";
 
 
 export interface ISeriesService {
@@ -16,12 +18,20 @@ export interface ISeriesService {
 
     updateSeries(data: EntityData<Series>, id: number): Promise<Series>;
 
-    getScheduledTime(data: Series): Date | undefined
+    getScheduledTime(data: Series): Date | undefined;
+
+    getGamesWon(seriesId: number, team: Team): Promise<GamesWon>;
 }
+
+export type GamesWon = {
+    nonDummy: number,
+    dummy: number
+};
 
 @injectable()
 export class SeriesService implements ISeriesService {
     @inject(TYPES.ORM) orm: MikroORM;
+    @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
 
     async getAllSeries(populate = false): Promise<Array<Series>> {
         return this.orm.em.find(Series, {}, {populate});
@@ -51,5 +61,28 @@ export class SeriesService implements ISeriesService {
     getScheduledTime(series: Series): Date | undefined {
         if (series.stream_event && series.stream_event.event_time) return series.stream_event.event_time;
         return series.scheduled_time;
+    }
+
+    async getGamesWon(seriesId: number, team: Team): Promise<GamesWon> {
+        const replays = await this.srs.getSeriesReplays({series: seriesId});
+        
+        return replays.reduce((gamesWon, replay) => {
+            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
+
+            if (winningTeamName === team.name) {
+                if (replay.isDummy) {
+                    return {
+                        dummy: gamesWon.dummy + 1,
+                        nonDummy: gamesWon.nonDummy
+                    }
+                } else {
+                    return {
+                        dummy: gamesWon.dummy,
+                        nonDummy: gamesWon.nonDummy + 1
+                    }
+                }
+            }
+            else return gamesWon;
+        }, { nonDummy: 0, dummy: 0});
     }
 }
