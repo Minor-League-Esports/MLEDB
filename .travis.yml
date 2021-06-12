@@ -2,7 +2,6 @@
 language: minimal
 branches:
   only:
-    - staging
     - beta-master
     - master
 services:

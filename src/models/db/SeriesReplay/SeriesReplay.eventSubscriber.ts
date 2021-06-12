@@ -13,8 +13,4 @@ export class SeriesReplayEventSubscriber implements EventSubscriber<SeriesReplay
     getSubscribedEntities(): EntityName<SeriesReplay>[] {
         return [SeriesReplay];
     }
-
-    async beforeCreate(): Promise<void> {
-        await this.ls.log(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-    }
 }

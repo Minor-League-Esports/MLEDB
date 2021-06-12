@@ -18,7 +18,7 @@ export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
 
-    getTeamByDiscordId(discordId: string, populate?: Populate<Team>): Promise<Team>;
+    getTeamByPlayerDiscordId(discordId: string, populate?: Populate<Team>): Promise<Team>;
 
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
 
@@ -65,7 +65,7 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByDiscordId(discordId: string, populate = false): Promise<Team> {
+    async getTeamByPlayerDiscordId(discordId: string, populate = false): Promise<Team> {
         const player = await this.playerService.getPlayerByDiscordId(discordId, ["team"]);
         return this.getTeamByName(player.team.name, populate);
     }
@@ -196,7 +196,7 @@ export class TeamService implements ITeamService {
                 // don't care about this error
             }
             try {
-                return this.getTeamByDiscordId(data as string);
+                return this.getTeamByPlayerDiscordId(data as string);
             } catch {
                 // don't care about this error
             }
