@@ -62,6 +62,31 @@ export abstract class WaiversCommands {
         await this.ws.deleteAllClaims();
     }
 
+    @Command("getAllClaims")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Get a list of all open claims from Redis.",
+        documentation: {
+            verboseDescription: "Get a list of all open claims from redis."
+        }
+    })
+    @MLECommand()
+    async getAllClaims(command: CommandMessage): Promise<void> {
+        if (command.deletable) {
+            command.delete();
+        }
+
+        const claims = await this.ws.getAllClaims();
+        const embedOpts = await this.ws.getClaimEmbedOpts(claims);
+        for (const opts of embedOpts) {
+            await this.dhs.safeDm(command.author, await this.des.getEmbed(opts));
+        }
+    }
+
     @Command("getWaivers :league")
     @Guard(
         RequestContextGuard,
@@ -163,8 +188,6 @@ export abstract class WaiversCommands {
         await this.seasonService.getWeek(new Date()) >= 3
             ? leagueTeams.sort(this.ws.sortWaiverTeamsByStandings)
             : leagueTeams.sort(this.ws.sortWaiverTeamsByDraftOrder);
-        
-        console.log(JSON.stringify(leagueTeams, null, 2));
 
         await this.dhs.safeDm(
             command.author,
@@ -197,7 +220,7 @@ export abstract class WaiversCommands {
             command.delete();
         }
 
-        const team = await this.ts.getTeamByDiscordId(command.author.id);
+        const team = await this.ts.getTeamByPlayerDiscordId(command.author.id);
         const claims = (await this.ws.getAllClaims()).filter(e => e.teamName === team.name);
         const [fl, al, cl, ml, pl] = [
             claims.filter(e => e.league === League.FOUNDATION)

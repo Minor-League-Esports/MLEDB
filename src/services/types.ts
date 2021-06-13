@@ -1,5 +1,7 @@
 export const TYPES = {
     // Services
+    ColorService: Symbol.for("ColorServiceService"),
+    ProgressBarServiceService: Symbol.for("ProgressBarServiceService"),
     ConfigService: Symbol.for("ConfigService"),
     LeagueBrandingService: Symbol.for("LeagueBrandingService"),
     EloWorkerService: Symbol.for("EloWorkerService"),
@@ -58,12 +60,14 @@ export const TYPES = {
     EligibilityDataService: Symbol.for("EligibilityDataService"),
     TransactionNotificationService: Symbol.for("TransactionNotificationService"),
     FranchiseStaffService: Symbol.for("FranchiseStaffService"),
+    WhiteHatService: Symbol.for("WhiteHatService"),
     StreamEventEmbedService: Symbol.for("StreamEventEmbedService"),
     SchedulingChannelService: Symbol.for("SchedulingChannelService"),
     ContextService: Symbol.for("ContextService"),
     WaiverService: Symbol.for("WaiverService"),
     DraftOrderService: Symbol.for("DraftOrderService"),
     TeamRoleUsageService: Symbol.for("TeamRoleUsageService"),
+    StandingsService: Symbol.for("StandingsService"),
 
     // Singletons
     ORM: Symbol.for("ORM"),

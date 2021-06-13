@@ -11,6 +11,7 @@ import {Job} from "bullmq";
 import {ISeasonService} from "../../services/Season/SeasonService";
 import {IPlayerService} from "../../services/Player/PlayerService";
 import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
+import addDays from "date-fns/addDays";
 
 class EloUpdateWorker extends BaseWorker {
     @lazyInject(TYPES.EloDbService) eloDbService: IEloDbService;
@@ -25,7 +26,10 @@ class EloUpdateWorker extends BaseWorker {
 
     readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
         const rankdowns = job.data.rankdowns ?? true;
-        const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInTheLastWeek();
+
+        const since = addDays(new Date(), -30);
+
+        const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(since);
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
         if(rankdowns) {

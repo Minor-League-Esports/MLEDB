@@ -1,3 +1,5 @@
+import {ColorService, IColorService} from "./ColorService/ColorServiceService";
+import {ProgressBarServiceService, IProgressBarServiceService} from "./ProgressBarService/ProgressBarServiceService";
 import {TeamRoleUsageService, ITeamRoleUsageService} from "./TeamRoleUsage/TeamRoleUsageService";
 import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
 import {ConfigService, IConfigService} from "./Config/ConfigService";
@@ -68,10 +70,12 @@ import * as chrono from "chrono-node";
 import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
 import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
+import { IWhiteHatService, WhiteHatService } from "./WhiteHat/WhiteHatService";
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
 import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
 import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
 import {getChrono} from "../factories/ChronoFactory";
+import {IStandingsService, StandingsService} from "./Standings/StandingsService";
 
 let initialized = false;
 
@@ -82,8 +86,9 @@ export let lazyInject = getDecorators(myContainer, true).lazyInject;
 export const initInversify = async (withBot = false): Promise<Container> => {
     if (initialized) return myContainer;
 
-
     // Service bindings
+    myContainer.bind<IColorService>(TYPES.ColorService).to(ColorService);
+    myContainer.bind<IProgressBarServiceService>(TYPES.ProgressBarServiceService).to(ProgressBarServiceService);
     myContainer.bind<IConfigService>(TYPES.ConfigService).to(ConfigService);
     myContainer.bind<ILeagueBrandingService>(TYPES.LeagueBrandingService).to(LeagueBrandingService);
     myContainer.bind<IEloWorkerService>(TYPES.EloWorkerService).to(EloWorkerService);
@@ -141,11 +146,14 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IEligibilityService>(TYPES.EligibilityService).to(EligibilityService);
     myContainer.bind<IEligibilityDataService>(TYPES.EligibilityDataService).to(EligibilityDataService);
     myContainer.bind<IFranchiseStaffService>(TYPES.FranchiseStaffService).to(FranchiseStaffService);
+    myContainer.bind<IWhiteHatService>(TYPES.WhiteHatService).to(WhiteHatService);
     myContainer.bind<IStreamEventEmbedService>(TYPES.StreamEventEmbedService).to(StreamEventEmbedService);
     myContainer.bind<ISchedulingChannelService>(TYPES.SchedulingChannelService).to(SchedulingChannelService);
     myContainer.bind<IContextService>(TYPES.ContextService).to(ContextService);
     myContainer.bind<IWaiverService>(TYPES.WaiverService).to(WaiverService);
     myContainer.bind<IDraftOrderService>(TYPES.DraftOrderService).to(DraftOrderService);
+    myContainer.bind<IStandingsService>(TYPES.StandingsService).to(StandingsService);
+    myContainer.bind<ITeamRoleUsageService>(TYPES.TeamRoleUsageService).to(TeamRoleUsageService);
 
     // Singleton bindings
     myContainer.bind<MikroORM>(TYPES.ORM).toConstantValue(await getORM());
@@ -160,4 +168,3 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     return myContainer;
 };
 
-myContainer.bind<ITeamRoleUsageService>(TYPES.TeamRoleUsageService).to(TeamRoleUsageService);

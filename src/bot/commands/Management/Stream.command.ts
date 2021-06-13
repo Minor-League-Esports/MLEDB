@@ -22,6 +22,7 @@ import { Series } from "../../../models/db/Series/Series.type";
 import { ChannelType } from "../../../models/db/Enums/ChannelType";
 import {OrgTeam} from "../../../models/db/Enums/OrgTeam";
 import {OrgTeamGuard} from "../../guards/OrgTeamGuard";
+import { TeamService } from "../../../services/Team/TeamService";
 
 export abstract class StreamCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
@@ -36,6 +37,7 @@ export abstract class StreamCommand {
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
+    @lazyInject(TYPES.TeamService) teamService: TeamService;
 
     @Command("stream :id :url")
     @Infos({
@@ -129,7 +131,7 @@ export abstract class StreamCommand {
 
             // Send stream event embed in scheduling channel to notify teams
             const schedulingChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
-            await schedulingChannel.send(claimedEmbedForScheduling);
+            await schedulingChannel.send(`${await this.dhs.getTeamRole(await this.teamService.getTeamByName(home.name))} ${await this.dhs.getTeamRole(await this.teamService.getTeamByName(away.name))}`, claimedEmbedForScheduling);
         };
 
         await this.dhs.getQuickConfirmation(command.author, {

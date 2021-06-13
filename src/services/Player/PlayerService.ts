@@ -10,6 +10,9 @@ import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
 import {Populate} from "@mikro-orm/core/typings";
 import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
 import {GuildMember, User} from "discord.js";
+import {EntityManager} from "@mikro-orm/postgresql";
+import {League} from "../../models/db/Enums/League";
+import {PlayerHistory} from "../../models/db/PlayerHistory/PlayerHistory.type";
 
 export type PlayerResolvable = Player | string | number | GuildMember | User;
 
@@ -34,13 +37,17 @@ export interface IPlayerService {
 
     getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
-    getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>
+    getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>>
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
     isPcPlayer(player: Player): Promise<boolean>;
 
     resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined>;
+
+    getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<{ from: Date, to: Date }[]>;
+
+    wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean>;
 }
 
 @injectable()
@@ -111,10 +118,10 @@ export class PlayerService implements IPlayerService {
         return playerToOrgs.map(pto => pto.player);
     }
 
-    async getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>>{
-        if(platform){
+    async getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>> {
+        if (platform) {
             return player.accounts.getItems().filter(p => p.platform.toLowerCase() === platform.toLowerCase());
-        } else{
+        } else {
             return player.accounts.getItems();
         }
     }
@@ -162,5 +169,55 @@ export class PlayerService implements IPlayerService {
                 // don't care about this error
             }
         }
+    }
+
+    async getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end: Date = new Date()): Promise<{ from: Date, to: Date }[]> {
+        const player = await this.resolvePlayer(p);
+        if (!player) throw new Error("Could not identify player!");
+        const query = `
+WITH PLAYER_HISTORIES AS (SELECT row_number() OVER (ORDER BY timestamp) AS i, timestamp, suspended, mleid
+                          from PLAYER_HISTORY
+                          WHERE MLEID = ${player.mleid} AND created_at BETWEEN '${begin.toISOString()}' AND '${end.toISOString()}'
+                          ORDER BY timestamp
+    )
+SELECT beginSuspension.timestamp AS "From",
+       beginSuspension.i         AS "FromIndex",
+       COALESCE(endSuspension.timestamp, CURRENT_TIMESTAMP)   AS "To",
+       endSuspension.i           AS "ToIndex"
+
+FROM PLAYER_HISTORIES preSuspension
+         INNER JOIN PLAYER_HISTORIES beginSuspension ON beginSuspension.i = preSuspension.i + 1
+         LEFT JOIN PLAYER_HISTORIES endSuspension
+                   ON endSuspension.i > beginSuspension.i
+                       AND endSuspension.suspended = false
+                       AND endSuspension.i = (SELECT MIN(i)
+                                              FROM PLAYER_HISTORIES iPH
+                                              WHERE iPH.i > beginSuspension.i AND iPH.suspended = false)
+
+WHERE preSuspension.suspended = false
+  AND beginSuspension.suspended = true;
+`;
+        const result: EntityData<{ from: Date, to: Date }> = await (this.orm.em as EntityManager).execute(query);
+        return result.reduce((c: { from: Date, to: Date }[], v: any) => [...c, {
+            from: v["from"],
+            to: v["to"]
+        }], [] as { from: Date, to: Date }[]) ;
+    }
+
+    async wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean> {
+        const player = await this.resolvePlayer(p);
+        if(!player) throw new Error("Could not resolve player!");
+        if(!end) {
+            if(player.league === League.PREMIER) return true;
+            end = new Date();
+        }
+
+        const histories = await this.orm.em.find(PlayerHistory, {
+            timestamp: {
+                $gte: begin,
+                $lte: end
+            }
+        });
+        return histories.some(h => h.league === League.PREMIER);
     }
 }

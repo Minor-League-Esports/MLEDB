@@ -36,14 +36,8 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
     }
 
     async beforeUpdate(args: EventArgs<Player>): Promise<void> {
-        await this.ls.log(JSON.stringify(args?.changeSet?.payload), `Updating ${args.entity.name}`);
-        const special_teams = [
-            "FA",
-            "RFA",
-            "Waivers",
-            "FP"
-        ];
-        if (special_teams.includes(args.entity.team.name)) {
+        const special_teams = await this.teamService.getMetaTeams();
+        if (special_teams.some(t => t.name === args.entity.team.name)) {
             args.entity.role = Role.NONE;
         }
         const deprecated_roles = [Role.ReserveA, Role.ReserveB, Role.ReserveC];
@@ -79,7 +73,7 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             if (originalTeamName !== newTeamName) {
                 await this.ls.log({payloadTeam: args?.changeSet?.payload.team, originalEntityTeam: args?.changeSet.originalEntity?.team});
 
-                if (await this.rosterLockService.isRosterLocked() && !special_teams.includes(newTeam.toString())) {
+                if (await this.rosterLockService.isRosterLocked() && !special_teams.some(t => t.name === newTeamName)) {
                     throw new GraphQLError("Roster is currently locked so this operation cannot be performed");
                 }
             }
@@ -123,6 +117,31 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const newLeague: League = args.changeSet?.entity.league;
             const newLeagueEmoji = await this.brandingService.toLeagueEmoji(newLeague);
             await this.transactionNotificationService.sendTransactionNotification(`${oldLeagueEmoji}${newLeagueEmoji}${oldTeamEmoji} <@${playerDiscordId}> has moved from ${oldLeagueEmoji} to ${newLeagueEmoji}`);
+
+            const mainServer = await this.dhs.getMainServer();
+            const member = mainServer.member(args.entity.discordId);
+            if(!member) {
+                await this.ls.warn(`Player ${args.entity.name} not found in server ${mainServer.name}!`, "Error updating player league roles!");
+            } else {
+                // Remove old league
+                const oldLeagueRoleName = `${await this.brandingService.toProperCase(oldLeague)} League`;
+                const oldLeagueRole = mainServer.roles.cache.find((r) => r.name === oldLeagueRoleName);
+                if(!oldLeagueRole) {
+                    await this.ls.warn(`Role ${oldLeagueRoleName} not found in server ${mainServer.name}!`, "Error updating player league roles!");
+                } else {
+                    if(member.roles.cache.has(oldLeagueRole.id)) {
+                        await member.roles.remove(oldLeagueRole);
+                    }
+                }
+                // Add new league
+                const newLeagueRoleName = `${await this.brandingService.toProperCase(newLeague)} League`;
+                const newLeagueRole = mainServer.roles.cache.find((r) => r.name === newLeagueRoleName);
+                if(!newLeagueRole) {
+                    await this.ls.warn(`Role ${newLeagueRoleName} not found in server ${mainServer.name}!`, "Error updating player league roles!");
+                } else {
+                    await member.roles.add(newLeagueRole);
+                }
+            }
         }
     }
 }

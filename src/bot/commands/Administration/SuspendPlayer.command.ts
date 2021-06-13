@@ -17,12 +17,16 @@ import * as chrono from "chrono-node";
 import {Role} from "../../../models/db/Enums/Role";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {Jobs} from "../../../jobs/helpers";
+import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
+import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 
 export abstract class SuspendPlayerCommand {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
+    @lazyInject(TYPES.FranchiseStaffService) franchiseStaffService: IFranchiseStaffService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
 
 
-    @Command("suspend :mleid :datetime")
+    @Command("suspend :mleid")
     @Guard(
         RequestContextGuard,
         AuthenticationGuard(AuthenticationTier.LO)
@@ -57,12 +61,13 @@ export abstract class SuspendPlayerCommand {
             await command.reply("Could not find a player with that mleid!");
             return;
         }
-        if(player.team.name === "RFA") {
-            await command.reply("You can't suspend a player that is already an RFA!");
+
+        if(player.suspended) {
+            await command.reply("You can't suspend a player that is already suspended!");
             return;
         }
 
-        await command.reply(`Are you sure you would like to suspend ${player.name} of the ${player.team.name}?`);
+        await command.reply(`Are you sure you would like to suspend ${player.name} of the ${player.team.name}? (yes/no)`);
 
         const timeEntryFunction = async (m: Message): Promise<CollectorHelperFunctionOutput> => {
             try {
@@ -84,6 +89,8 @@ export abstract class SuspendPlayerCommand {
             }
         };
 
+        const isFranchiseStaff = await this.franchiseStaffService.isFranchiseStaff(player);
+
         const collector = new MultiMessageCollectorHelper(command);
         collector
             .add(
@@ -94,14 +101,32 @@ export abstract class SuspendPlayerCommand {
                 }
             )
             .add(timeEntryFunction)
-            .add(timeConfirmationFunction)
-            .finally(async () => {
+            .add(timeConfirmationFunction);
+        if (!isFranchiseStaff){
+            collector.finally(async () => {
                 const msDiff = suspensionEndTime.getTime() - new Date().getTime();
-                await this.playerService.updatePlayer({team: "RFA", role: Role.NONE}, player.id);
+                await this.playerService.updatePlayer({team: "RFA", suspended: true, role: Role.NONE}, player.id);
                 await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
                 await command.reply("Suspension applied...");
             });
+        }
+        else{
+            collector.finally(async () => {
+                const server = await this.dhs.getMainServer();
+                const serverRoles = server.roles.cache;
+                if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
+                const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
+                if (!role) throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
 
+                const msDiff = suspensionEndTime.getTime() - new Date().getTime();
+                await this.playerService.updatePlayer({suspended: true, role: Role.NONE}, player.id);
+                await RFAQueue.queue.add(Jobs.RFA, {mleid: player.mleid}, {delay: msDiff});
+                await command.reply("Suspension applied...");
+
+                const member = await server.members.fetch(player.discordId);
+                member.roles.add(role);
+            });
+        }
         collector.start();
     }
 }
