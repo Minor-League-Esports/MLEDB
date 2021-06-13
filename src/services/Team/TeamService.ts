@@ -1,11 +1,11 @@
-import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
+import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {Team} from "../../models/db/Team/Team.type";
 import {IPlayerService} from "../Player/PlayerService";
 import {inject, injectable} from "inversify";
 import {TYPES} from "../types";
 import {Player} from "../../models/db/Player/Player.type";
 import {League} from "../../models/db/Enums/League";
-import {TeamInput, TeamQuery} from "../../models/db/Team/Team.inputs";
+import {TeamInput} from "../../models/db/Team/Team.inputs";
 import {Role as Slot} from "../../models/db/Enums/Role";
 import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
 import {GuildChannel, Role} from "discord.js";
@@ -18,7 +18,7 @@ export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 export interface ITeamService {
     getTeamByMLEID(mleid: number): Promise<Team>;
 
-    getTeamByDiscordId(discordId: string, populate?: Populate<Team>): Promise<Team>;
+    getTeamByPlayerDiscordId(discordId: string, populate?: Populate<Team>): Promise<Team>;
 
     getAverageSalaryForTeam(team: Team, league?: League): Promise<number>;
 
@@ -26,7 +26,7 @@ export interface ITeamService {
 
     getPlayers(team: Team, league?: League, includeNonPlaying?: boolean): Promise<Array<Player>>;
 
-    getTeams(q: TeamQuery, populate?: Populate<Team>): Promise<Array<Team>>;
+    getTeams(q: FilterQuery<Team>, populate?: Populate<Team>): Promise<Array<Team>>;
 
     getTeamByName(teamName: string, populate?: Populate<Team>): Promise<Team>;
 
@@ -65,7 +65,7 @@ export class TeamService implements ITeamService {
         return player.team;
     }
 
-    async getTeamByDiscordId(discordId: string, populate = false): Promise<Team> {
+    async getTeamByPlayerDiscordId(discordId: string, populate = false): Promise<Team> {
         const player = await this.playerService.getPlayerByDiscordId(discordId, ["team"]);
         return this.getTeamByName(player.team.name, populate);
     }
@@ -133,7 +133,7 @@ export class TeamService implements ITeamService {
         return this.orm.em.find(Team, { division: { name: "Meta" } });
     }
     
-    getTeams(q: TeamQuery, populate = false): Promise<Array<Team>> {
+    getTeams(q: FilterQuery<Team>, populate = false): Promise<Array<Team>> {
         return this.orm.em.find(Team, Object.assign(q), {populate});
     }
 
@@ -196,7 +196,7 @@ export class TeamService implements ITeamService {
                 // don't care about this error
             }
             try {
-                return this.getTeamByDiscordId(data as string);
+                return this.getTeamByPlayerDiscordId(data as string);
             } catch {
                 // don't care about this error
             }

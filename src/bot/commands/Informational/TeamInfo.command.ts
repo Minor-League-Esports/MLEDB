@@ -169,7 +169,7 @@ export abstract class TeamInfoCommand {
         let team : Team;
         try {
             if(!command.args["team_name"]){
-                team = await this.teamService.getTeamByDiscordId(command.author.id);
+                team = await this.teamService.getTeamByPlayerDiscordId(command.author.id);
             }else{
                 const team_name = await this.brandingService.toProperCase(command.args.team_name);
                 team = await this.teamService.getTeamByName(team_name);
