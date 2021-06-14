@@ -27,8 +27,6 @@ import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { IDateTimeService } from "../DateTime/DateTimeService";
 import { add } from "date-fns";
 import { Jobs } from "../../jobs/helpers/Jobs";
-import { Fixture } from "../../models/db/Fixture/Fixture.type";
-import { Series } from "../../models/db/Series/Series.type";
 
 export type BatchEloData = Map<number, EloData>;
 
@@ -97,7 +95,6 @@ export class EloService implements IEloService {
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
-            [1700, 10.5],
             [1650, 10],
             [1600, 9.5],
             [1550, 9],
@@ -111,7 +108,6 @@ export class EloService implements IEloService {
             [0, 5],
         ])],
         [League.ACADEMY, new Map([
-            [1700, 13],
             [1625, 12.5],
             [1550, 12],
             [1475, 11.5],
@@ -119,14 +115,12 @@ export class EloService implements IEloService {
             [0, 10.5],
         ])],
         [League.CHAMPION, new Map([
-            [1700, 15],
             [1600, 14.5],
             [1500, 14],
             [1400, 13.5],
             [0, 13],
         ])],
         [League.MASTER, new Map([
-            [1700, 17],
             [1600, 16.5],
             [1500, 16],
             [1400, 15.5],
@@ -390,7 +384,7 @@ export class EloService implements IEloService {
 
         const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
         await progressMessage.edit(`Found ${connectedReplayIds.length} connected replays...`);
-        await this.ls.debug(`(${r}) Found ${connectedReplayIds.length} connected replays...`)
+        await this.ls.debug(`(${r}) Found ${connectedReplayIds.length} connected replays...`);
 
         // If we are NCPing the replays
         if (isNcp) {
@@ -447,19 +441,19 @@ export class EloService implements IEloService {
 
         // Show full progress bar with "Done"
         await progressMessage.reactions.removeAll();
-        progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`)
+        progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`);
 
         this.ls.debug(`(${r}) end markReplaysNcp`);
 
         return `\`${
-                replayIds.length === 1
-                    ? `replayId=${replayIds[0]}`
-                    : `replayIds=[${replayIds.join(", ")}]`
-            }\` successfully marked \`ncp=${isNcp}\`, ${
-                winningTeam
-                    ? `\`winningTeam=${winningTeam.name}\``
-                    : ""
-            } with updated elo, and all connected replays had their elo updated.`;
+            replayIds.length === 1
+                ? `replayId=${replayIds[0]}`
+                : `replayIds=[${replayIds.join(", ")}]`
+        }\` successfully marked \`ncp=${isNcp}\`, ${
+            winningTeam
+                ? `\`winningTeam=${winningTeam.name}\``
+                : ""
+        } with updated elo, and all connected replays had their elo updated.`;
     }
 
     /**
@@ -489,7 +483,7 @@ export class EloService implements IEloService {
 
             // Winning team must be specified if NCPing replays
             if (isNcp && !winningTeam) {
-                await progressMessage.edit(`When NCPing a series associated with a fixture, you must specify a winningTeam`);
+                await progressMessage.edit("When NCPing a series associated with a fixture, you must specify a winningTeam");
                 return;
             }
 
@@ -552,4 +546,4 @@ export class EloService implements IEloService {
 
 export enum SeriesType {
     Fixture, Scrim
-};
+}
