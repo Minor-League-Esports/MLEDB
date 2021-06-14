@@ -34,7 +34,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given replay as an NCP",
         documentation: {
-            verboseDescription: "Mark a given replay as an NCP. Sets the winning team accordingly. Will remove any affect from this replay on player's elos and recursively recalculates the elo of all subsequent replays that had players from this replay or any of their opponents. Can be reversed using \`!unNcpReplay\`. Check the number of connected replays using \`!getConnectedReplays\`.",
+            verboseDescription: "Mark a given replay as an NCP. Sets the winning team accordingly. Will remove any affect from this replay on player's elos and recursively recalculates the elo of all subsequent replays that had players from this replay or any of their opponents. Can be reversed using `!unNcpReplay`. Check the number of connected replays using `!getConnectedReplays`.",
             args: {
                 replayId: "The replay to mark as NCP",
                 winningTeam: "The team that \"won\" the NCPed replay"
@@ -85,7 +85,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markReplaysNcp([replayIdNum], true, progressMessage, winningTeamObj);
                     if (response) await command.reply(response);
                 }
@@ -114,7 +114,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given replay as an NCP",
         documentation: {
-            verboseDescription: "Un-mark a given replay as an NCP. Resets the winning team according to the score of the replay. Will recursively recalculate the elo of all subsequent replays that had players from this replay or any of their opponents. Check the number of connected replays using \`!getConnectedReplays\`.",
+            verboseDescription: "Un-mark a given replay as an NCP. Resets the winning team according to the score of the replay. Will recursively recalculate the elo of all subsequent replays that had players from this replay or any of their opponents. Check the number of connected replays using `!getConnectedReplays`.",
             args: {
                 replayId: "The replay to un-mark as an NCP"
             }
@@ -142,7 +142,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markReplaysNcp([replayIdNum], false, progressMessage);
                     if (response) await command.reply(response);            
                 }
@@ -171,7 +171,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given series as a Full NCP",
         documentation: {
-            verboseDescription: "Mark a given series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
+            verboseDescription: "Mark a given series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See `!help ncpReplay` for more info.",
             args: {
                 seriesId: "The series to mark as a Full NCP.",
                 winningTeam: "The team that \"won\" the NCPed series.",
@@ -233,7 +233,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Fixture, winningTeamObj, numReplaysNum);
                     if (response) await command.reply(response);
                 }
@@ -262,7 +262,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given series as a Full NCP",
         documentation: {
-            verboseDescription: "Un-mark a given series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See \`!help unNcpReplay\` for more info.",
+            verboseDescription: "Un-mark a given series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See `!help unNcpReplay` for more info.",
             args: {
                 seriesId: "The series to un-mark as a Full NCP"
             }
@@ -294,7 +294,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Fixture);
                     if (response) await command.reply(response);
                 }
@@ -323,7 +323,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Mark a given scrim series as a Full NCP",
         documentation: {
-            verboseDescription: "Mark a given scrim series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See \`!help ncpReplay\` for more info.",
+            verboseDescription: "Mark a given scrim series as a Full NCP. Also marks each replay in this series as an NCP and sets the winning team and elo accordingly. See `!help ncpReplay` for more info.",
             args: {
                 seriesId: "The scrim series to mark as a Full NCP.",
             }
@@ -355,7 +355,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Scrim);
                     if (response) await command.reply(response);
                 }
@@ -384,7 +384,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Un-mark a given scrim series as a Full NCP",
         documentation: {
-            verboseDescription: "Un-mark a given scrim series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See \`!help unNcpReplay\` for more info.",
+            verboseDescription: "Un-mark a given scrim series as a Full NCP. Also un-marks each replay in this series as an NCP and resets the winning team and elo accordingly. See `!help unNcpReplay' for more info.",
             args: {
                 seriesId: "The scrim series to un-mark as a Full NCP"
             }
@@ -416,7 +416,7 @@ export abstract class NcpCommands {
                 message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
                 callback: async () => {
                     await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
-                    const progressMessage = await command.reply(`Processing...`);
+                    const progressMessage = await command.reply("Processing...");
                     const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Scrim);
                     if (response) await command.reply(response);
                 }
@@ -558,13 +558,13 @@ export abstract class NcpCommands {
 
             const homeTeamScoreStr = `${showDummies
                 ? `${homeTeamNonDummies} (${homeTeamDummies})`
-                : homeTeamNonDummies}`
+                : homeTeamNonDummies}`;
 
             const awayTeamScoreStr = `${showDummies
                 ? `(${awayTeamDummies}) ${awayTeamNonDummies}`
-                : awayTeamNonDummies}`
+                : awayTeamNonDummies}`;
 
-            outcomeStr = `, ${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`
+            outcomeStr = `, ${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`;
         }
 
         await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);

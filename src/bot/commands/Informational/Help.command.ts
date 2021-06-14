@@ -96,7 +96,7 @@ export abstract class HelpCommand {
         // When collector times out, remove all reactions and edit embed to not show commands
         collector.finally(async () => {
             helpMessage.reactions.removeAll();
-            helpMessage.edit(await this.des.getGenericEmbed("Command List", `Command timed out.`));
+            helpMessage.edit(await this.des.getGenericEmbed("Command List", "Command timed out."));
         });
 
         // Add Left/Right reactions
@@ -124,7 +124,7 @@ export abstract class HelpCommand {
             `\`!${commandInfo.command}\` Help`,
             commandInfo.documentation.verboseDescription ?? commandInfo.description
         );
-        helpEmbed.addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``)
+        helpEmbed.addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``);
         
         if (commandInfo.documentation.args) {
             if (Object.keys(commandInfo.documentation.args).length) {
@@ -314,11 +314,9 @@ class PaginationHelper {
         }
 
         // Show control descriptions
-        if (true) {
-            helpEmbed.addField(Unicode.ZERO_WIDTH_SPACE,
-                `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
+        helpEmbed.addField(Unicode.ZERO_WIDTH_SPACE,
+            `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
                 ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`);
-        }
 
         return helpEmbed;
     }    
