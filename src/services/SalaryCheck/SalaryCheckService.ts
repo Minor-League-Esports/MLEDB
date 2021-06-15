@@ -28,7 +28,8 @@ export interface ISalaryCheckService {
 @injectable()
 export class SalaryCheckService implements ISalaryCheckService {
     @inject(TYPES.ArrayHelperService) arrayHelperService: IArrayHelperService;
-    @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @inject(TYPES.PlayerAccountService)
+    playerAccountService: IPlayerAccountService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @inject(TYPES.ORM) orm: MikroORM;
@@ -52,13 +53,19 @@ export class SalaryCheckService implements ISalaryCheckService {
      * Get all PlayerAccounts for a platform associated with the provided MLEID, and split them into arrays of num or fewer.
      * num defaults to 100 because that's the most a Psyonix post will accept.
      */
-    async getPlatformAccountsByMleid(platform: Platform, mleid: number, num = 100): Promise<Array<Array<PlayerAccount>>> {
+    async getPlatformAccountsByMleid(
+        platform: Platform,
+        mleid: number,
+        num = 100
+    ): Promise<Array<Array<PlayerAccount>>> {
         const player = await this.playerService.getPlayerByMLEID(mleid, true);
         await player.accounts.loadItems();
 
         const accounts = [];
         for (const account of player.accounts) {
-            if (account.platform === platform) { accounts.push(account); }
+            if (account.platform === platform) {
+                accounts.push(account);
+            }
         }
 
         const accountsArrays: Array<Array<PlayerAccount>> = await this.arrayHelperService.splitArrayUpTo(accounts, num);
@@ -73,7 +80,6 @@ export class SalaryCheckService implements ISalaryCheckService {
         const psyonixApiResponse = await this.psyonixService.getResponseByPlayerAccounts(platform, accounts);
 
         switch (psyonixApiResponse.status) {
-
             // Ping is successful, save the response
             case 200: {
                 const apiResults = await this.getPsyonixApiResults(psyonixApiResponse);
@@ -89,16 +95,19 @@ export class SalaryCheckService implements ISalaryCheckService {
 
                     const apiResults1 = await this.pingWithSplitOnFail(platform, arr1);
                     const apiResults2 = await this.pingWithSplitOnFail(platform, arr2);
-                    
+
                     return [...apiResults1, ...apiResults2];
                 }
                 // When we isolate a bad account, log
                 else {
-                    this.ls.warn(`Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`);
+                    this.ls.warn(
+                        `Could not get ranked information from psyonix for account with platformId=${accounts[0].platformId}.`
+                    );
                     return [];
                 }
             }
-            default: return [];
+            default:
+                return [];
         }
     }
 
@@ -108,7 +117,6 @@ export class SalaryCheckService implements ISalaryCheckService {
      */
     async pingAllValidPlatforms(mleid?: number): Promise<void> {
         for (const platform of await this.getValidPlatforms()) {
-
             const accountsArrays = mleid
                 ? await this.getPlatformAccountsByMleid(platform, mleid)
                 : await this.getPlatformAccounts(platform);
@@ -116,7 +124,9 @@ export class SalaryCheckService implements ISalaryCheckService {
             await this.ls.log(`Getting PsyonixApiResults for ~${accountsArrays.length * 100} players on ${platform}`);
 
             for (const [i, array] of accountsArrays.entries()) {
-                await this.ls.log(`Getting PsyonixApiResults for batch ${i+1}/${accountsArrays.length} on ${platform}`);
+                await this.ls.log(
+                    `Getting PsyonixApiResults for batch ${i + 1}/${accountsArrays.length} on ${platform}`
+                );
 
                 const apiResults = await this.pingWithSplitOnFail(platform, array);
 
@@ -135,7 +145,6 @@ export class SalaryCheckService implements ISalaryCheckService {
                     totalSaved += chunk.length;
                     await this.ls.log(`Saved ${totalSaved}/${len} PsyonixApiResults`);
                 }
-
             }
             await this.ls.log(`Done saving PsyonixApiResults for ${platform}.`);
         }
@@ -143,24 +152,24 @@ export class SalaryCheckService implements ISalaryCheckService {
     }
 
     async getPsyonixApiResults(response: PsyonixApiResponse): Promise<PsyonixApiResult[]> {
-
         // TODO update PeakMMR field on player
 
         const apiResults: PsyonixApiResult[] = [];
 
-        const {platform, users} = response;
+        const { platform, users } = response;
         for (const user of users) {
-            const {userId, userName, playlists} = user;
+            const { userId, userName, playlists } = user;
 
             // Set platformId
             let platformId: string;
             if (platform === Platform.STEAM) {
-                if (!userId)  throw new Error(`Missing userId when Platform STEAM, userId=${userId}, userName=${userName}`);
+                if (!userId)
+                    throw new Error(`Missing userId when Platform STEAM, userId=${userId}, userName=${userName}`);
                 else platformId = userId;
             } else {
                 platformId = userName;
             }
-            
+
             for (const playlist of playlists) {
                 // If not 1s, 2s, or 3s -> don't save rank data
                 if (![10, 11, 12].includes(playlist.playlist)) continue;
@@ -188,7 +197,7 @@ export class SalaryCheckService implements ISalaryCheckService {
                     matchesPlayed: playlist.matchesPlayed,
                     winStreak: playlist.winStreak,
                     sigma: playlist.sigma,
-                    mu: playlist.mu
+                    mu: playlist.mu,
                 });
 
                 apiResults.push(apiResult);

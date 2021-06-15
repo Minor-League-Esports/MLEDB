@@ -1,17 +1,17 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {lazyInject} from "../../inversify.config";
-import {TYPES} from "../../types";
-import {IScrimManagerService} from "../ScrimManagerService";
-import {IScrimStateService} from "../ScrimStateService";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {EligibilityQueue, ReportCardQueue} from "../../../jobs/Queues";
-import {IEloService} from "../../Elo/EloService";
-import {ILogService} from "../../Log/LogService";
-import {MikroORM} from "@mikro-orm/core";
-import {ISeriesService} from "../../Series/SeriesService";
-import {IEloDbService} from "../../Elo/EloDbService";
-import {IScrimInternalService} from "../ScrimInternalService";
-import {IContextService} from "../../Context/ContextService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { IScrimStateService } from "../ScrimStateService";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { EligibilityQueue, ReportCardQueue } from "../../../jobs/Queues";
+import { IEloService } from "../../Elo/EloService";
+import { ILogService } from "../../Log/LogService";
+import { MikroORM } from "@mikro-orm/core";
+import { ISeriesService } from "../../Series/SeriesService";
+import { IEloDbService } from "../../Elo/EloDbService";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IContextService } from "../../Context/ContextService";
 
 class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -24,7 +24,6 @@ class SaveScrimScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ContextService) cs: IContextService;
 
-
     saveScrim = async (scrim: ScrimInternal): Promise<void> => {
         let dbScrimId: number;
         const stupidReplays = JSON.parse(JSON.stringify(scrim.seriesReplays));
@@ -34,7 +33,10 @@ class SaveScrimScrimState {
         try {
             await this.ls.log(1);
             const series = await this.sms.saveScrimToDatabase(scrim);
-            await this.ls.debug("Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)), "Saving ELO!");
+            await this.ls.debug(
+                "Saving elo for replays...\n" + JSON.stringify(series.replays.getItems().map(r => r.id)),
+                "Saving ELO!"
+            );
             await this.ls.log(2);
             const _series = await this.seriesService.getSeriesById(series.id, false);
             try {
@@ -49,8 +51,12 @@ class SaveScrimScrimState {
                 scrim.seriesReplays = stupidReplays;
                 await Promise.all([
                     this.sss.queueJob(scrim, ScrimState.DONE),
-                    ReportCardQueue.queue.add(series.id.toString(), {seriesId: series.id}),
-                    EligibilityQueue.queue.add(dbScrimId.toString(), {dbScrimId})
+                    ReportCardQueue.queue.add(series.id.toString(), {
+                        seriesId: series.id,
+                    }),
+                    EligibilityQueue.queue.add(dbScrimId.toString(), {
+                        dbScrimId,
+                    }),
                 ]);
                 await this.ls.log(5);
                 return;
@@ -63,8 +69,7 @@ class SaveScrimScrimState {
             await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
             await this.sss.queueJob(scrim, ScrimState.CANCEL);
         }
-
-    }
+    };
 }
 
 const _scrimStateFunc = new SaveScrimScrimState();

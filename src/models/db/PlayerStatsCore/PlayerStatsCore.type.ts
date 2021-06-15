@@ -1,14 +1,14 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, Enum, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {PlayerStatsCoreInput} from "./PlayerStatsCore.inputs";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {Player} from "../Player/Player.type";
-import {Color} from "../Enums/Color";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, Enum, ManyToOne, PrimaryKey, Property } from "@mikro-orm/core";
+import { PlayerStatsCoreInput } from "./PlayerStatsCore.inputs";
+import { SeriesReplay } from "../SeriesReplay/SeriesReplay.type";
+import { Player } from "../Player/Player.type";
+import { Color } from "../Enums/Color";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerStatsCore extends BaseEntity{
+export class PlayerStatsCore extends BaseEntity {
     constructor(input?: PlayerStatsCoreInput) {
         super();
         /*
@@ -30,13 +30,13 @@ export class PlayerStatsCore extends BaseEntity{
     @Field(() => SeriesReplay)
     replay: SeriesReplay;
 
-    @Enum(()=>Color)
+    @Enum(() => Color)
     @Field(() => Color)
     color: Color;
 
     // Sadly must be nullable because the player may not be in the directory as of creation
-    @ManyToOne(() => Player, {nullable: true})
-    @Field(() => Player, {nullable: true})
+    @ManyToOne(() => Player, { nullable: true })
+    @Field(() => Player, { nullable: true })
     player: Player;
 
     @Property()
@@ -63,8 +63,7 @@ export class PlayerStatsCore extends BaseEntity{
     @Field(() => Boolean)
     mvp: boolean;
 
-    @Property({columnType: "real"})
+    @Property({ columnType: "real" })
     @Field(() => Number)
     mvpr: number;
-
 }

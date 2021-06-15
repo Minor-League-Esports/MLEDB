@@ -1,21 +1,23 @@
-import {EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber} from "@mikro-orm/core";
-import {Team} from "./Team.type";
-import {lazyInject} from "../../../services/inversify.config";
-import {IBrandingService} from "../../../services/Branding/BrandingService";
-import {TYPES} from "../../../services/types";
-import {ITransactionNotificationService} from "../../../services/Transaction/TransactionNotificationService";
-import {IPlayerService} from "../../../services/Player/PlayerService";
-import {IContextService} from "../../../services/Context/ContextService";
-import {ITeamService} from "../../../services/Team/TeamService";
-import {ILogService} from "../../../services/Log/LogService";
+import { EntityName, EventArgs, EventSubscriber, MikroORM, RequestContext, Subscriber } from "@mikro-orm/core";
+import { Team } from "./Team.type";
+import { lazyInject } from "../../../services/inversify.config";
+import { IBrandingService } from "../../../services/Branding/BrandingService";
+import { TYPES } from "../../../services/types";
+import { ITransactionNotificationService } from "../../../services/Transaction/TransactionNotificationService";
+import { IPlayerService } from "../../../services/Player/PlayerService";
+import { IContextService } from "../../../services/Context/ContextService";
+import { ITeamService } from "../../../services/Team/TeamService";
+import { ILogService } from "../../../services/Log/LogService";
 import { ITransactionUpdateService } from "../../../services/Transaction/TransactionUpdateService";
 import { stringToPosition } from "../Enums/FranchiseStaff";
 
 @Subscriber()
 export class TeamSubscriber implements EventSubscriber<Team> {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
-    @lazyInject(TYPES.TransactionNotificationService) transactionNotificationService: ITransactionNotificationService;
-    @lazyInject(TYPES.TransactionUpdateService) transactionUpdateService: ITransactionUpdateService;
+    @lazyInject(TYPES.TransactionNotificationService)
+    transactionNotificationService: ITransactionNotificationService;
+    @lazyInject(TYPES.TransactionUpdateService)
+    transactionUpdateService: ITransactionUpdateService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.ContextService) contextService: IContextService;
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
@@ -31,7 +33,16 @@ export class TeamSubscriber implements EventSubscriber<Team> {
         // Wrap in a promise to prevent racing
         await new Promise<void>(resolve => {
             RequestContext.create(this.orm.em, async () => {
-                await this.contextService.set(`PreUpdateTeam:${args.entity.name}`, await this.teamService.getTeamByName(args.entity.name, ["franchiseManager", "generalManager", "doublesAssistantGeneralManager", "standardAssistantGeneralManager", "prSupport"]));
+                await this.contextService.set(
+                    `PreUpdateTeam:${args.entity.name}`,
+                    await this.teamService.getTeamByName(args.entity.name, [
+                        "franchiseManager",
+                        "generalManager",
+                        "doublesAssistantGeneralManager",
+                        "standardAssistantGeneralManager",
+                        "prSupport",
+                    ])
+                );
                 resolve();
             });
         });
@@ -71,30 +82,39 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                         oldStaff = false;
                     }
 
-                    await this.ls.log(JSON.stringify({
-                        newStaff, newStaffId,
-                        oldStaff, oldStaffId,
-                        scrimState: await this.contextService.get("scrim-state")
-                    }), "Team Staff Diff (Soviet also needs this)", undefined);
+                    await this.ls.log(
+                        JSON.stringify({
+                            newStaff,
+                            newStaffId,
+                            oldStaff,
+                            oldStaffId,
+                            scrimState: await this.contextService.get("scrim-state"),
+                        }),
+                        "Team Staff Diff (Soviet also needs this)",
+                        undefined
+                    );
 
                     // If there is a change
                     if (oldStaff) {
                         // staff position unoccupied -> somebody stepped down
                         const oldFm = await this.playerService.getPlayerById(oldStaffId);
-                        await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`);
+                        await this.transactionNotificationService.sendTransactionNotification(
+                            `${teamEmoji} <@${oldFm.discordId}> has stepped down as ${args.entity.name} ${name}`
+                        );
                         await this.transactionUpdateService.updatePlayerFranchiseRoles(oldFm, originalTeam, staff);
                     }
                     if (newStaff) {
                         // new staff position filled
                         const newFm = await this.playerService.getPlayerById(newStaffId);
-                        await this.transactionNotificationService.sendTransactionNotification(`${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`);
+                        await this.transactionNotificationService.sendTransactionNotification(
+                            `${teamEmoji} <@${newFm.discordId}> is now ${name} for the ${args.entity.name}`
+                        );
                         await this.transactionUpdateService.updatePlayerFranchiseRoles(newFm, originalTeam, staff);
                     }
                 }
             } catch (e) {
                 await this.ls.reportException(e, "Soviet needs to see this");
             }
-
         };
         if (args.changeSet.payload.hasOwnProperty("franchiseManager")) {
             await staffCheck("franchiseManager", "Franchise Manager");

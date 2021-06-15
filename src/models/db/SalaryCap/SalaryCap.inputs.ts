@@ -1,5 +1,5 @@
-import {Field, InputType} from "type-graphql";
-import {League} from "../Enums/League";
+import { Field, InputType } from "type-graphql";
+import { League } from "../Enums/League";
 
 @InputType()
 export class SalaryCapInput {
@@ -7,18 +7,15 @@ export class SalaryCapInput {
         Put your inputs here
     */
 
-    @Field(()=> League)
-    league : League;
+    @Field(() => League)
+    league: League;
 
-    @Field(()=> Number)
-    maxSalary : number;
+    @Field(() => Number)
+    maxSalary: number;
 }
-
-
 
 @InputType()
 export class SalaryCapQuery extends SalaryCapInput {
-
-    @Field(()=>Number, {nullable: true})
-    id: number
+    @Field(() => Number, { nullable: true })
+    id: number;
 }

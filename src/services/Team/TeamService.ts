@@ -1,17 +1,17 @@
-import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
-import {Team} from "../../models/db/Team/Team.type";
-import {IPlayerService} from "../Player/PlayerService";
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {Player} from "../../models/db/Player/Player.type";
-import {League} from "../../models/db/Enums/League";
-import {TeamInput} from "../../models/db/Team/Team.inputs";
-import {Role as Slot} from "../../models/db/Enums/Role";
-import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
-import {GuildChannel, Role} from "discord.js";
-import {ISeasonService} from "../Season/SeasonService";
-import {EntityManager} from "@mikro-orm/postgresql";
-import {Fixture} from "../../models/db/Fixture/Fixture.type";
+import { EntityData, FilterQuery, MikroORM, Populate } from "@mikro-orm/core";
+import { Team } from "../../models/db/Team/Team.type";
+import { IPlayerService } from "../Player/PlayerService";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { Player } from "../../models/db/Player/Player.type";
+import { League } from "../../models/db/Enums/League";
+import { TeamInput } from "../../models/db/Team/Team.inputs";
+import { Role as Slot } from "../../models/db/Enums/Role";
+import { ISalaryCapService } from "../SalaryCap/SalaryCapService";
+import { GuildChannel, Role } from "discord.js";
+import { ISeasonService } from "../Season/SeasonService";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { Fixture } from "../../models/db/Fixture/Fixture.type";
 
 export type TeamResolvable = Team | string | number | GuildChannel | Slot;
 
@@ -71,7 +71,7 @@ export class TeamService implements ITeamService {
     }
 
     async getTeamByName(teamName: string, populate = false): Promise<Team> {
-        switch (teamName.toUpperCase()){
+        switch (teamName.toUpperCase()) {
             case "FA":
             case "RFA":
             case "FP":
@@ -80,7 +80,7 @@ export class TeamService implements ITeamService {
                 teamName = teamName.charAt(0).toUpperCase() + teamName.slice(1).toLowerCase();
                 break;
         }
-        return this.orm.em.findOneOrFail(Team, {name: teamName}, {populate});
+        return this.orm.em.findOneOrFail(Team, { name: teamName }, { populate });
     }
 
     async getAverageSalaryForTeam(team: Team, league?: League): Promise<number> {
@@ -116,25 +116,28 @@ export class TeamService implements ITeamService {
     }
 
     async getCaptains(team: Team): Promise<Array<Player>> {
-        if(!team.captains) return [];
+        if (!team.captains) return [];
         if (team.captains.isInitialized(true)) {
             //map the TeamToCaptain to its player, and filter out any undefined entries, then cast to Player[]
-            return team.captains.getItems().map(ttc => ttc.player).filter(p => p != undefined) as Player[];
+            return team.captains
+                .getItems()
+                .map(ttc => ttc.player)
+                .filter(p => p != undefined) as Player[];
         } else {
             return (await team.captains.loadItems()).map(ttc => ttc.player).filter(p => p != undefined) as Player[];
         }
     }
 
     getAllTeams(populate = false): Promise<Array<Team>> {
-        return this.orm.em.find(Team, {}, {populate});
+        return this.orm.em.find(Team, {}, { populate });
     }
 
-    getMetaTeams() : Promise<Array<Team>>{
+    getMetaTeams(): Promise<Array<Team>> {
         return this.orm.em.find(Team, { division: { name: "Meta" } });
     }
-    
+
     getTeams(q: FilterQuery<Team>, populate = false): Promise<Array<Team>> {
-        return this.orm.em.find(Team, Object.assign(q), {populate});
+        return this.orm.em.find(Team, Object.assign(q), { populate });
     }
 
     async createTeam(data: TeamInput): Promise<Team> {
@@ -153,7 +156,7 @@ export class TeamService implements ITeamService {
     }
 
     async updateTeam(data: EntityData<Team>, name: string): Promise<Team> {
-        let team = await this.orm.em.findOneOrFail(Team, {name});
+        let team = await this.orm.em.findOneOrFail(Team, { name });
         team = Object.assign(team, data);
         await this.orm.em.persistAndFlush([team]);
         return team;
@@ -161,7 +164,7 @@ export class TeamService implements ITeamService {
 
     async getExtraSalaryCap(team: Team, league: League): Promise<number> {
         const cap = await this.salaryCapService.getSalaryCapByLeague(league);
-        const teamSalary = await this.getTotalSalaryForTeam(team,league);
+        const teamSalary = await this.getTotalSalaryForTeam(team, league);
         return cap - teamSalary;
     }
 
@@ -170,7 +173,7 @@ export class TeamService implements ITeamService {
         if (data instanceof Team) {
             return data;
         }
-        
+
         if (data instanceof Role || data instanceof GuildChannel) {
             try {
                 return this.getTeamByName(data.name);
@@ -209,7 +212,9 @@ export class TeamService implements ITeamService {
             throw new Error("Missing Season Error: season not provided and current season not found");
         }
 
-        const teams = (await this.getAllTeams()).filter(async e => await this.hasFixturesInLeagueAndSeason(e, league, season));
+        const teams = (await this.getAllTeams()).filter(
+            async e => await this.hasFixturesInLeagueAndSeason(e, league, season)
+        );
         return teams;
     }
 
@@ -218,30 +223,36 @@ export class TeamService implements ITeamService {
         if (!season) {
             throw new Error("Missing Season Error: season not provided and current season not found");
         }
-        const qb = (this.orm.em as EntityManager).createQueryBuilder(Fixture)
+        const qb = (this.orm.em as EntityManager)
+            .createQueryBuilder(Fixture)
             .select("*")
-            .where({
-                series: {
-                    league: league
-                },
-                match: {
-                    season: {
-                        seasonNumber: season
-                    }
-                },
-                $or: [{
-                    home: {
-                        name: team.name ?? team
-                    }
-                },
+            .where(
                 {
-                    away: {
-                        name: team.name ?? team
-                    }
-                }]
-            }, "$and")
+                    series: {
+                        league: league,
+                    },
+                    match: {
+                        season: {
+                            seasonNumber: season,
+                        },
+                    },
+                    $or: [
+                        {
+                            home: {
+                                name: team.name ?? team,
+                            },
+                        },
+                        {
+                            away: {
+                                name: team.name ?? team,
+                            },
+                        },
+                    ],
+                },
+                "$and"
+            )
             .limit(1);
-        
+
         const results = await qb.getResultList();
         return Boolean(results.length);
     }

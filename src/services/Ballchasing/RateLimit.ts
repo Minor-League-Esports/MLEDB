@@ -4,11 +4,10 @@ export function RateLimit(rate: number): CallableFunction {
         const method = descriptor.value;
         descriptor.value = async function (...args: any[]) {
             await currentWait;
-            currentWait = currentWait.then(()=>new Promise(resolve => setTimeout(resolve, rate)));
+            currentWait = currentWait.then(() => new Promise(resolve => setTimeout(resolve, rate)));
             const result = await method.apply(this, args);
             return result;
         };
         return descriptor;
-
     };
 }

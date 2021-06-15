@@ -1,39 +1,39 @@
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
-import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
-import {IStreamService} from "../../../services/Stream/StreamService";
-import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
-import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {MLECommand} from "../../helpers/MLECommand";
-import {IFixtureService} from "../../../services/Fixture/FixtureService";
-import {IReplayUploadService} from "../../../services/ReplayUpload/ReplayUploadService";
-import {SeriesReplay} from "../../../models/db/SeriesReplay/SeriesReplay.type";
-import {MikroORM} from "@mikro-orm/core";
-import {ILeagueService} from "../../../services/League/LeagueService";
-import {League} from "../../../models/db/Enums/League";
-import {IBrandingService} from "../../../services/Branding/BrandingService";
-import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {ILogService} from "../../../services/Log/LogService";
-import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
-import {ISeriesService} from "../../../services/Series/SeriesService";
-import {IReportCardsService} from "../../../services/ReportCards/ReportCardsService";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
-import {Mode} from "../../../models/db/Enums/Mode";
-import {IModeService} from "../../../services/Mode/ModeService";
-import {IEloService} from "../../../services/Elo/EloService";
-import {IEligibilityService} from "../../../services/Eligibility/EligibilityService";
-import {IEloDbService} from "../../../services/Elo/EloDbService";
-import {ITeamRoleUsageService} from "../../../services/TeamRoleUsage/TeamRoleUsageService";
-import {Player} from "../../../models/db/Player/Player.type";
-import {Color} from "../../../models/db/Enums/Color";
-import {Unicode} from "../../../models/db/Enums/Unicode";
-import {IChannelMapService} from "../../../services/ChannelMap/ChannelMapService";
-import {ChannelType} from "../../../models/db/Enums/ChannelType";
-import {TextChannel} from "discord.js";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { IFileStorageService } from "../../../services/FileStorage/FileStorageService";
+import { IBallchasingService } from "../../../services/Ballchasing/BallchasingService";
+import { IStreamService } from "../../../services/Stream/StreamService";
+import { IReplayFileService } from "../../../services/ReplayFile/ReplayFileService";
+import { Client, Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { MLECommand } from "../../helpers/MLECommand";
+import { IFixtureService } from "../../../services/Fixture/FixtureService";
+import { IReplayUploadService } from "../../../services/ReplayUpload/ReplayUploadService";
+import { SeriesReplay } from "../../../models/db/SeriesReplay/SeriesReplay.type";
+import { MikroORM } from "@mikro-orm/core";
+import { ILeagueService } from "../../../services/League/LeagueService";
+import { League } from "../../../models/db/Enums/League";
+import { IBrandingService } from "../../../services/Branding/BrandingService";
+import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { ILogService } from "../../../services/Log/LogService";
+import { ReportCardQueue } from "../../../jobs/ReportCard/ReportCard.Queue";
+import { ISeriesService } from "../../../services/Series/SeriesService";
+import { IReportCardsService } from "../../../services/ReportCards/ReportCardsService";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
+import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
+import { Mode } from "../../../models/db/Enums/Mode";
+import { IModeService } from "../../../services/Mode/ModeService";
+import { IEloService } from "../../../services/Elo/EloService";
+import { IEligibilityService } from "../../../services/Eligibility/EligibilityService";
+import { IEloDbService } from "../../../services/Elo/EloDbService";
+import { ITeamRoleUsageService } from "../../../services/TeamRoleUsage/TeamRoleUsageService";
+import { Player } from "../../../models/db/Player/Player.type";
+import { Color } from "../../../models/db/Enums/Color";
+import { Unicode } from "../../../models/db/Enums/Unicode";
+import { IChannelMapService } from "../../../services/ChannelMap/ChannelMapService";
+import { ChannelType } from "../../../models/db/Enums/ChannelType";
+import { TextChannel } from "discord.js";
 
 interface ParsedCommand {
     league: League;
@@ -41,13 +41,17 @@ interface ParsedCommand {
 }
 
 export abstract class ReplayUploadCommand {
-    @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
-    @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
+    @lazyInject(TYPES.FileStorageService)
+    fileStorageService: IFileStorageService;
+    @lazyInject(TYPES.BallchasingService)
+    ballchasingService: IBallchasingService;
     @lazyInject(TYPES.StreamService) streamService: IStreamService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
-    @lazyInject(TYPES.ReplayUploadService) replayUploadService: IReplayUploadService
-    @lazyInject(TYPES.ReportCardsService) reportCardsService: IReportCardsService;
+    @lazyInject(TYPES.ReplayUploadService)
+    replayUploadService: IReplayUploadService;
+    @lazyInject(TYPES.ReportCardsService)
+    reportCardsService: IReportCardsService;
     @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
     @lazyInject(TYPES.SeriesService) seriesService: ISeriesService; //get scheudled time
@@ -61,12 +65,11 @@ export abstract class ReplayUploadCommand {
     @lazyInject(TYPES.EloService) eloService: IEloService;
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.TeamRoleUsageService) trus: ITeamRoleUsageService;
-    @lazyInject(TYPES.DiscordClient) client:Client;
-    @lazyInject(TYPES.ChannelMapService) channelMapService : IChannelMapService;
-
+    @lazyInject(TYPES.DiscordClient) client: Client;
+    @lazyInject(TYPES.ChannelMapService) channelMapService: IChannelMapService;
 
     parseCommandAndValidate = async (command: CommandMessage): Promise<ParsedCommand | undefined> => {
-        const {league, mode} = command.args;
+        const { league, mode } = command.args;
 
         if (!league) {
             await command.reply("League is missing, please use format `!submit [league] [mode]`");
@@ -93,14 +96,16 @@ export abstract class ReplayUploadCommand {
             return undefined;
         }
         if (!(modeEnum === Mode.STANDARD || modeEnum === Mode.DOUBLES)) {
-            await command.reply(`Sorry, I can't submit replays for ${await this.brandingService.toProperCase(modeEnum)}. Please schedule a series for Standard or Doubles modes.`);
+            await command.reply(
+                `Sorry, I can't submit replays for ${await this.brandingService.toProperCase(
+                    modeEnum
+                )}. Please schedule a series for Standard or Doubles modes.`
+            );
             return undefined;
         }
 
-        return {league: leagueEnum, mode: modeEnum};
-
-    }
-
+        return { league: leagueEnum, mode: modeEnum };
+    };
 
     @Command("submit :league :mode")
     @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.CAPTAIN))
@@ -108,21 +113,24 @@ export abstract class ReplayUploadCommand {
         authTier: AuthenticationTier.CAPTAIN,
         description: "Submit replays to report a match outcome",
         documentation: {
-            verboseDescription: "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in."
-
-        }
+            verboseDescription:
+                "Submit replays to report a match outcome. The match and teams involved will be taken from the channel you use the command in.",
+        },
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
         //all validation steps
 
         const loChannelId = await this.channelMapService.getChannelIdByType(ChannelType.LO_NOTIFS);
-        const loChannel = await this.client.channels.fetch(loChannelId) as TextChannel;
+        const loChannel = (await this.client.channels.fetch(loChannelId)) as TextChannel;
 
         const fixtureChannel = await this.fixtureService.getFixtureByChannelID(command.channel.id, ["series"]);
 
-        if (!fixtureChannel) { //check this is a valid fixture
-            const embed = await this.des.getGenericEmbed("You cannot upload replays here as this is not a scheduling channel.");
+        if (!fixtureChannel) {
+            //check this is a valid fixture
+            const embed = await this.des.getGenericEmbed(
+                "You cannot upload replays here as this is not a scheduling channel."
+            );
             await command.reply(embed);
             return;
         }
@@ -139,25 +147,34 @@ export abstract class ReplayUploadCommand {
 
         if (!series) {
             await this.ls.error("Series does not exist on fixture", "Issue with getting series on fixture");
-            const embed = await this.des.getGenericEmbed(`You do not have a ${await this.brandingService.toProperCase(league.toString())} League please try again.`);
+            const embed = await this.des.getGenericEmbed(
+                `You do not have a ${await this.brandingService.toProperCase(
+                    league.toString()
+                )} League please try again.`
+            );
             await command.reply(embed);
             return;
         }
 
         if (await this.replayUploadService.isUploading(series.id)) {
-            const isSubmitting = await this.des.getGenericEmbed("Someone is currently submitting replays for this series. Please wait until they are done to submit your replays.");
+            const isSubmitting = await this.des.getGenericEmbed(
+                "Someone is currently submitting replays for this series. Please wait until they are done to submit your replays."
+            );
             command.reply(isSubmitting);
             return;
         } else {
             await this.replayUploadService.setIsUploading(series.id);
         }
 
-
         const scheduledTime = await this.seriesService.getScheduledTime(series);
 
         if (!scheduledTime) {
-            await command.reply(await this.des.getGenericEmbed("This series has not been scheduled yet, therefore you may not submit replays for this.",
-                "Please note that your series must have been played at some point after the scheduled time."));
+            await command.reply(
+                await this.des.getGenericEmbed(
+                    "This series has not been scheduled yet, therefore you may not submit replays for this.",
+                    "Please note that your series must have been played at some point after the scheduled time."
+                )
+            );
             await this.replayUploadService.deleteKey(series.id);
             return;
         }
@@ -171,27 +188,35 @@ export abstract class ReplayUploadCommand {
         // }
 
         //replay collection
-        let embed = await this.des.getGenericEmbed(`You are submitting replays for ${await this.brandingService.toProperCase(leagueAndMode.league.toString())} League ${await this.brandingService.toProperCase(leagueAndMode.mode.toString())}`);
+        let embed = await this.des.getGenericEmbed(
+            `You are submitting replays for ${await this.brandingService.toProperCase(
+                leagueAndMode.league.toString()
+            )} League ${await this.brandingService.toProperCase(leagueAndMode.mode.toString())}`
+        );
         const botMessage = await command.reply(embed);
 
-        let replays:SeriesReplay[];
+        let replays: SeriesReplay[];
 
         try {
             replays = await this.replayUploadService.upload(command, true);
-        }catch(e){
-            if(!e.message){
+        } catch (e) {
+            if (!e.message) {
                 await this.replayUploadService.deleteKey(series.id);
                 return;
             }
             const m = e.message.match(/(?:.|\n)+"name": "(.+)"(?:.|\n)+/);
-            if(e.message.toString().includes("This player does not exist in our database") && m && m[1]){
-                await command.channel.send(await this.des.getGenericEmbed("Player account not reported. Shutting down process. Please have the player report their account using `lo.addaccount`", `Platform ID: \`${m[1]}\``));
+            if (e.message.toString().includes("This player does not exist in our database") && m && m[1]) {
+                await command.channel.send(
+                    await this.des.getGenericEmbed(
+                        "Player account not reported. Shutting down process. Please have the player report their account using `lo.addaccount`",
+                        `Platform ID: \`${m[1]}\``
+                    )
+                );
             }
             await this.replayUploadService.deleteKey(series.id);
-            await this.ls.reportException(e,"Error with uploading replays.");
+            await this.ls.reportException(e, "Error with uploading replays.");
             return;
         }
-
 
         const ineligiblePlayers: string[] = [];
 
@@ -209,7 +234,7 @@ export abstract class ReplayUploadCommand {
             allPlayers.forEach(p => players.add(p));
 
             for (const pcs of replay.playerCoreStats) {
-                if (!await this.es.isEligible(pcs.player)) {
+                if (!(await this.es.isEligible(pcs.player))) {
                     if (!ineligiblePlayers.includes(pcs.player.name)) {
                         ineligiblePlayers.push(pcs.player.name);
                     }
@@ -219,25 +244,32 @@ export abstract class ReplayUploadCommand {
 
         if (ineligiblePlayers.length) {
             //reply with all ineligible players.
-            await loChannel.send(`<@&649249134326579210>, there were ineligible players in the ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}>\n`+ineligiblePlayers.join(", "));
-            await command.channel.send("There were ineligible players in this series.\n"+ineligiblePlayers.join(", "));
+            await loChannel.send(
+                `<@&649249134326579210>, there were ineligible players in the ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}>\n` +
+                    ineligiblePlayers.join(", ")
+            );
+            await command.channel.send(
+                "There were ineligible players in this series.\n" + ineligiblePlayers.join(", ")
+            );
         }
 
-
-
-        for (const p of players){
-            if (p.team.name !== fixtureChannel.home.name && p.team.name !== fixtureChannel.away.name){
-                command.channel.send(await this.des.getGenericEmbed("One or more of these replays involves players that are not on either the home or away team.","Shutting down replay submission. Please try again or notify League Operations."));
+        for (const p of players) {
+            if (p.team.name !== fixtureChannel.home.name && p.team.name !== fixtureChannel.away.name) {
+                command.channel.send(
+                    await this.des.getGenericEmbed(
+                        "One or more of these replays involves players that are not on either the home or away team.",
+                        "Shutting down replay submission. Please try again or notify League Operations."
+                    )
+                );
                 await this.replayUploadService.deleteKey(series.id);
                 return;
             }
-            if (p.league.toString() != series.league.toString() ){
-                await loChannel.send(`<@&649249134326579210>, ${p.name} in ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}> played in ${leagueAndMode.league} while their current league is ${p.league}`);
+            if (p.league.toString() != series.league.toString()) {
+                await loChannel.send(
+                    `<@&649249134326579210>, ${p.name} in ${leagueAndMode.league} ${leagueAndMode.mode} for this fixture <#${command.channel.id}> played in ${leagueAndMode.league} while their current league is ${p.league}`
+                );
             }
         }
-
-
-
 
         embed = await this.des.getGenericEmbed("No replays submitted. Shutting down the process. Please try again.");
 
@@ -247,7 +279,9 @@ export abstract class ReplayUploadCommand {
             return;
         } else {
             try {
-                const embed = await this.des.getGenericEmbed("Generating Report Card. Please check your DMs to verify the results");
+                const embed = await this.des.getGenericEmbed(
+                    "Generating Report Card. Please check your DMs to verify the results"
+                );
                 const confirmEmbed = await command.reply(embed);
                 const seriesId = series.id;
                 await series.replays.loadItems();
@@ -255,17 +289,25 @@ export abstract class ReplayUploadCommand {
                 const reportCard = await this.reportCardsService.getConfirmationSummary(replays);
                 await this.dhs.safeDm(command.author, reportCard);
                 await this.dhs.getQuickConfirmation(command.author, {
-                    init: {message: await this.des.getGenericEmbed("Confirm the above report card for your submitted series.")},
+                    init: {
+                        message: await this.des.getGenericEmbed(
+                            "Confirm the above report card for your submitted series."
+                        ),
+                    },
                     onConfirm: {
                         message: await this.des.getGenericEmbed("Replays Submitted Successfully."),
                         loadingMessage: await this.des.getGenericEmbed("Stats have been confirmed. Saving series."),
                         callback: async () => {
                             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                             // @ts-ignore
-                            replays.forEach(r => r.series = series.id);
+                            replays.forEach(r => (r.series = series.id));
                             try {
                                 if (series.replays.getItems().length) {
-                                    await confirmEmbed.edit(await this.des.getGenericEmbed("Replays Submitted Successfully. The report card has already been posted for this series")); //lol no it hasn't but it works
+                                    await confirmEmbed.edit(
+                                        await this.des.getGenericEmbed(
+                                            "Replays Submitted Successfully. The report card has already been posted for this series"
+                                        )
+                                    ); //lol no it hasn't but it works
                                     await this.replayUploadService.deleteKey(series.id);
                                     return;
                                 }
@@ -280,37 +322,58 @@ export abstract class ReplayUploadCommand {
                                         team: p.team,
                                         league: series.league,
                                         series: series,
-                                        role: p.role
+                                        role: p.role,
                                     });
                                 }
 
-                                await ReportCardQueue.queue.add(seriesId.toString(), {seriesId});
-                                await confirmEmbed.edit(await this.des.getGenericEmbed("Replays submitted and your report card will be posted shortly."));
+                                await ReportCardQueue.queue.add(seriesId.toString(), {
+                                    seriesId,
+                                });
+                                await confirmEmbed.edit(
+                                    await this.des.getGenericEmbed(
+                                        "Replays submitted and your report card will be posted shortly."
+                                    )
+                                );
                                 await this.replayUploadService.deleteKey(series.id);
-
                             } catch (e) {
-                                await this.ls.error(`Error Saving Series ID = ${seriesId}`, "ERROR SAVING LEAGUE REPLAY MATCH.");
-                                await confirmEmbed.edit(await this.des.getGenericEmbed("There was an error saving replays. Please notify a developer ASAP"));
+                                await this.ls.error(
+                                    `Error Saving Series ID = ${seriesId}`,
+                                    "ERROR SAVING LEAGUE REPLAY MATCH."
+                                );
+                                await confirmEmbed.edit(
+                                    await this.des.getGenericEmbed(
+                                        "There was an error saving replays. Please notify a developer ASAP"
+                                    )
+                                );
                                 await this.replayUploadService.deleteKey(series.id);
                                 return;
                             }
-                        }
+                        },
                     },
-                    onCancel: {message: await this.des.getGenericEmbed("Replay submission cancelled. Please retry submission in the correct channel.")},
-                    onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out. Please retry submission in the correct channel.")},
+                    onCancel: {
+                        message: await this.des.getGenericEmbed(
+                            "Replay submission cancelled. Please retry submission in the correct channel."
+                        ),
+                    },
+                    onTimeOut: {
+                        message: await this.des.getGenericEmbed(
+                            "Confirmation timed out. Please retry submission in the correct channel."
+                        ),
+                    },
                     timeout: 1000 * 60 * 5,
-                    reactOnConfirm:true
+                    reactOnConfirm: true,
                 });
             } catch (e) {
                 await this.ls.error(`${e}`, "Error while attempting to submit replays.");
-                const embed = await this.des.getGenericEmbed("There was an issue with replay submission saving. Please notify a developer.");
+                const embed = await this.des.getGenericEmbed(
+                    "There was an issue with replay submission saving. Please notify a developer."
+                );
                 await botMessage.edit(embed);
-            }finally {
+            } finally {
                 await this.replayUploadService.deleteKey(series.id);
             }
         }
     }
-
 
     @Command("getReportCard :seriesId")
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
@@ -318,8 +381,8 @@ export abstract class ReplayUploadCommand {
         authTier: AuthenticationTier.ADMIN,
         description: "Retrieve a report card via series ID.",
         documentation: {
-            verboseDescription: "Retrieve a report card via series ID."
-        }
+            verboseDescription: "Retrieve a report card via series ID.",
+        },
     })
     @MLECommand()
     async getReportCard(command: CommandMessage): Promise<void> {
@@ -333,20 +396,21 @@ export abstract class ReplayUploadCommand {
     }
 
     @Command("clearSubmissionState :seriesId")
-    @Guard(RequestContextGuard,AuthenticationGuard(AuthenticationTier.ADMIN))
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "reset redis submission for a series by internal series Id",
         documentation: {
-            verboseDescription: "reset redis state for replay submission in the event we are stuck somewhere because adi missed something"
-        }
+            verboseDescription:
+                "reset redis state for replay submission in the event we are stuck somewhere because adi missed something",
+        },
     })
     @MLECommand()
-    async clearSubmissionState(command: CommandMessage):Promise<void> {
+    async clearSubmissionState(command: CommandMessage): Promise<void> {
         const seriesId = command.args["seriesId"];
-        if(await this.replayUploadService.deleteKey(Number.parseInt(seriesId))){
+        if (await this.replayUploadService.deleteKey(Number.parseInt(seriesId))) {
             command.react(Unicode.CHECKMARK_GREEN);
-        }else{
+        } else {
             command.reply("This key does not exist in a submission state");
         }
     }

@@ -1,11 +1,11 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum Platform {
     PS4 = "PS4",
     XBOX = "XBOX",
     STEAM = "STEAM",
     EPIC = "EPIC",
-    UNKNOWN = "UNKNOWN"
+    UNKNOWN = "UNKNOWN",
 }
 
 @InputType()
@@ -15,5 +15,5 @@ export class PlatformInput {
 }
 
 registerEnumType(Platform, {
-    name: "Platform"
+    name: "Platform",
 });

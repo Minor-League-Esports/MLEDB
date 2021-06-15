@@ -1,13 +1,12 @@
-import {inject, injectable} from "inversify";
-import {SalaryCap} from "../../models/db/SalaryCap/SalaryCap.type";
-import {SalaryCapInput, SalaryCapQuery} from "../../models/db/SalaryCap/SalaryCap.inputs";
-import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
-import {League} from "../../models/db/Enums/League";
-import {Team} from "../../models/db/Team/Team.type";
-import {Player} from "../../models/db/Player/Player.type";
-import {Role} from "../../models/db/Enums/Role";
-
+import { inject, injectable } from "inversify";
+import { SalaryCap } from "../../models/db/SalaryCap/SalaryCap.type";
+import { SalaryCapInput, SalaryCapQuery } from "../../models/db/SalaryCap/SalaryCap.inputs";
+import { TYPES } from "../types";
+import { MikroORM, Populate } from "@mikro-orm/core";
+import { League } from "../../models/db/Enums/League";
+import { Team } from "../../models/db/Team/Team.type";
+import { Player } from "../../models/db/Player/Player.type";
+import { Role } from "../../models/db/Enums/Role";
 
 export interface ISalaryCapService {
     getAllSalaryCaps(populate?: Populate<SalaryCap>): Promise<Array<SalaryCap>>;
@@ -46,16 +45,15 @@ export class SalaryCapService implements ISalaryCapService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllSalaryCaps(populate = false): Promise<Array<SalaryCap>> {
-        return this.orm.em.find(SalaryCap, {}, {populate});
+        return this.orm.em.find(SalaryCap, {}, { populate });
     }
 
     async getSalaryCapById(id: number, populate = false): Promise<SalaryCap> {
-        return this.orm.em.findOneOrFail(SalaryCap, {id}, {populate});
-
+        return this.orm.em.findOneOrFail(SalaryCap, { id }, { populate });
     }
 
     async getSalaryCaps(query: SalaryCapQuery, populate = false): Promise<Array<SalaryCap>> {
-        return this.orm.em.find(SalaryCap, <any>query, {populate});
+        return this.orm.em.find(SalaryCap, <any>query, { populate });
     }
 
     async createSalaryCap(data: SalaryCapInput): Promise<SalaryCap> {
@@ -65,24 +63,21 @@ export class SalaryCapService implements ISalaryCapService {
     }
 
     async updateSalaryCap(data: SalaryCapInput, id: number): Promise<SalaryCap> {
-        let salaryCap = await this.orm.em.findOneOrFail(SalaryCap, {id});
+        let salaryCap = await this.orm.em.findOneOrFail(SalaryCap, { id });
         salaryCap = Object.assign(salaryCap, data);
         await this.orm.em.persistAndFlush([salaryCap]);
         return salaryCap;
     }
 
-    async getSalaryCapByLeague(league:League): Promise<number>{
-        return (await this.orm.em.findOneOrFail(SalaryCap, {league})).maxSalary;
+    async getSalaryCapByLeague(league: League): Promise<number> {
+        return (await this.orm.em.findOneOrFail(SalaryCap, { league })).maxSalary;
     }
 
     playersCountedForCap = 5;
 
     async getCapHitPlayers(team: Team, league: League): Promise<Array<Player>> {
-        const leaguePlayers = team.players.getItems()
-            .filter(p => p.league === league && p.role !== Role.NONE);
-        const results = leaguePlayers
-            .sort((a, b) => b.salary - a.salary)
-            .slice(0, this.playersCountedForCap);
+        const leaguePlayers = team.players.getItems().filter(p => p.league === league && p.role !== Role.NONE);
+        const results = leaguePlayers.sort((a, b) => b.salary - a.salary).slice(0, this.playersCountedForCap);
         return results;
     }
 

@@ -1,14 +1,14 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {TeamCoreStats} from "./TeamCoreStats.type";
-import {TeamCoreStatsInput, TeamCoreStatsQuery} from "./TeamCoreStats.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {ITeamCoreStatsService} from "../../../services/TeamCoreStats/TeamCoreStatsService";
-import {TYPES} from "../../../services/types";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { TeamCoreStats } from "./TeamCoreStats.type";
+import { TeamCoreStatsInput, TeamCoreStatsQuery } from "./TeamCoreStats.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { ITeamCoreStatsService } from "../../../services/TeamCoreStats/TeamCoreStatsService";
+import { TYPES } from "../../../services/types";
 
 @Resolver(() => TeamCoreStats)
 export class TeamCoreStatsResolver {
-    @lazyInject(TYPES.TeamCoreStatsService) teamCoreStatsService: ITeamCoreStatsService;
+    @lazyInject(TYPES.TeamCoreStatsService)
+    teamCoreStatsService: ITeamCoreStatsService;
 
     // Return all instances of TeamCoreStats
     @Query(() => [TeamCoreStats])

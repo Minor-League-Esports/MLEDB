@@ -1,7 +1,7 @@
 import { wrap } from "@mikro-orm/core";
 import { Client } from "@typeit/discord";
 import { MessageEmbed, TextChannel } from "discord.js";
-import {inject, injectable} from "inversify";
+import { inject, injectable } from "inversify";
 import moment from "moment";
 import { League, LeagueOrdinals } from "../../models/db/Enums/League";
 import { Mode } from "../../models/db/Enums/Mode";
@@ -11,7 +11,7 @@ import { IBrandingService } from "../Branding/BrandingService";
 import { IDiscordEmbedService } from "../DiscordEmbedService/DiscordEmbedService";
 import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { TYPES } from "../types";
-import {BotPrefixes} from "../../models/db/Enums/BotPrefixes";
+import { BotPrefixes } from "../../models/db/Enums/BotPrefixes";
 
 export interface ISchedulingChannelService {
     sendInitialPinnedEmbed(fixture: Fixture): Promise<void>;
@@ -38,15 +38,15 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         await this.updatePinnedEmbed(fixture);
     }
 
-    
     async updatePinnedEmbed(fixture: Fixture): Promise<void> {
         await fixture.series.init();
-        
+
         const fixtureChannel = await this.getFixtureChannel(fixture);
         const pinnedEmbedId = await this.getPinnedEmbedId(fixture);
 
         const pinnedMessage = await fixtureChannel.messages.cache.get(pinnedEmbedId);
-        if (!pinnedMessage) throw new Error(`Couldn't get pinned message in scheduling channel for fixture with id=${fixture.id}`);
+        if (!pinnedMessage)
+            throw new Error(`Couldn't get pinned message in scheduling channel for fixture with id=${fixture.id}`);
 
         const embed = await this.createPinnedEmbed(fixture);
         await pinnedMessage.edit(embed);
@@ -57,7 +57,8 @@ export class SchedulingChannelService implements ISchedulingChannelService {
 
         const pins = await fixtureChannel.messages.fetchPinned();
         const msg = pins.last();
-        if (!msg) throw new Error(`Could not find pinned message in scheduling channel for fixture with id=${fixture.id}`);
+        if (!msg)
+            throw new Error(`Could not find pinned message in scheduling channel for fixture with id=${fixture.id}`);
 
         return msg.id;
     }
@@ -70,13 +71,17 @@ export class SchedulingChannelService implements ISchedulingChannelService {
             `Team Colors: [mlesports.gg/colors](https://mlesports.gg/colors)
              Team Profile Pictures: [mlesports.gg/player-pfps](https://mlesports.gg/player-pfps)`
         );
-        
+
         embed.addField("Match #", `Match ${fixture.match.matchNumber}`, true);
         embed.addField("Home", await this.dhs.getTeamRole(fixture.home), true);
         embed.addField("Away", await this.dhs.getTeamRole(fixture.away), true);
-        
+
         const to = moment(fixture.match.to).subtract(1, "minutes");
-        embed.addField("From", `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`, true);
+        embed.addField(
+            "From",
+            `${Unicode.CLOCK_1} ${await this.brandingService.getDateTimeString(fixture.match.from)}`,
+            true
+        );
         embed.addField("To", `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
 
         const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
@@ -86,7 +91,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField("Standard", standardSchedule);
 
         embed.addField(
-            "Important Notes", 
+            "Important Notes",
             `- *Both teams are required to save and submit replays for __all series__!*
              - Submit replays for this series using the \`${BotPrefixes.EMILIA}submit [league] [mode]\` command in this channel.
              - If a series is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).
@@ -101,30 +106,36 @@ export class SchedulingChannelService implements ISchedulingChannelService {
 
         const i = await fixture.series.init();
         const series = i.getItems().filter(s => s.mode === mode);
-        const sortedSeries = series.sort((s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league));
+        const sortedSeries = series.sort(
+            (s1, s2) => LeagueOrdinals.indexOf(s2.league) - LeagueOrdinals.indexOf(s1.league)
+        );
         for (const s of sortedSeries) {
-            
             if (s.league === League.UNKNOWN) continue;
-            
+
             let schedAndStream = "";
             if (s.scheduled_time) {
                 if (!s.stream_event) {
                     schedAndStream = await this.brandingService.getDateTimeString(s.scheduled_time);
                 } else {
                     const se = await wrap(s.stream_event).init();
-                    schedAndStream = `** ${await this.brandingService.getDateTimeString(s.scheduled_time)}  [[STREAMED](${se.channel})]**`;
+                    schedAndStream = `** ${await this.brandingService.getDateTimeString(
+                        s.scheduled_time
+                    )}  [[STREAMED](${se.channel})]**`;
                 }
             }
 
             schedule.push(`${await this.brandingService.toLeagueEmoji(s.league)} ${schedAndStream}`);
         }
-        
+
         return schedule.join("\n");
     }
 
     async getFixtureChannel(fixture: Fixture): Promise<TextChannel> {
-        const fixtureChannel = await this.discordClient.channels.cache.get(fixture.channelId) as TextChannel;
-        if (!fixtureChannel) throw new Error(`Could not get scheduling channel for fixture with id=${fixture.id} when sending scheduling pinned embed`);
+        const fixtureChannel = (await this.discordClient.channels.cache.get(fixture.channelId)) as TextChannel;
+        if (!fixtureChannel)
+            throw new Error(
+                `Could not get scheduling channel for fixture with id=${fixture.id} when sending scheduling pinned embed`
+            );
         return fixtureChannel;
     }
 }

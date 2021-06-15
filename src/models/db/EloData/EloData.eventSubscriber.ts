@@ -1,9 +1,9 @@
-import {EntityName, EventSubscriber, MikroORM, Subscriber} from "@mikro-orm/core";
-import {EloData} from "./EloData.type";
-import {lazyInject} from "../../../services/inversify.config";
-import {IEloService} from "../../../services/Elo/EloService";
-import {TYPES} from "../../../services/types";
-import {IPlayerService} from "../../../services/Player/PlayerService";
+import { EntityName, EventSubscriber, MikroORM, Subscriber } from "@mikro-orm/core";
+import { EloData } from "./EloData.type";
+import { lazyInject } from "../../../services/inversify.config";
+import { IEloService } from "../../../services/Elo/EloService";
+import { TYPES } from "../../../services/types";
+import { IPlayerService } from "../../../services/Player/PlayerService";
 
 @Subscriber()
 export class EloDataEventSubscriber implements EventSubscriber<EloData> {
@@ -14,5 +14,4 @@ export class EloDataEventSubscriber implements EventSubscriber<EloData> {
     getSubscribedEntities(): EntityName<EloData>[] {
         return [EloData];
     }
-
 }

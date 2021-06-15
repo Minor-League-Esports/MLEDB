@@ -1,15 +1,15 @@
-import {Arg, FieldResolver, Mutation, PubSub, PubSubEngine, Query, Resolver, Root, Subscription} from "type-graphql";
-import {Player, PlayerCore} from "./Player.type";
-import {PlayerInput, PlayerQuery} from "./Player.inputs";
-import {Platform} from "../Enums/Platform";
-import {IPlayerService} from "../../../services/Player/PlayerService";
-import {TYPES} from "../../../services/types";
-import {lazyInject} from "../../../services/inversify.config";
-import {OrgTeam} from "../Enums/OrgTeam";
-import {AuthenticationTier} from "../Enums/AuthenticationTier";
-import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
-import {PlayerAccount} from "../PlayerAccount/PlayerAccount.type";
-import {FilterQuery} from "@mikro-orm/core";
+import { Arg, FieldResolver, Mutation, PubSub, PubSubEngine, Query, Resolver, Root, Subscription } from "type-graphql";
+import { Player, PlayerCore } from "./Player.type";
+import { PlayerInput, PlayerQuery } from "./Player.inputs";
+import { Platform } from "../Enums/Platform";
+import { IPlayerService } from "../../../services/Player/PlayerService";
+import { TYPES } from "../../../services/types";
+import { lazyInject } from "../../../services/inversify.config";
+import { OrgTeam } from "../Enums/OrgTeam";
+import { AuthenticationTier } from "../Enums/AuthenticationTier";
+import { IAuthenticationService } from "../../../services/Authentication/AuthenticationService";
+import { PlayerAccount } from "../PlayerAccount/PlayerAccount.type";
+import { FilterQuery } from "@mikro-orm/core";
 
 @Resolver(() => PlayerCore)
 export class PlayerCoreResolver {
@@ -20,21 +20,23 @@ export class PlayerCoreResolver {
         return Math.random() * 100;
     }
 
-
     @FieldResolver()
     preferredPlatform(@Root() player: PlayerCore | Player): Promise<Platform> {
         return this.playerService.getPreferredPlatform(player);
     }
-
 }
 
 @Resolver(() => Player)
 export class PlayerResolver extends PlayerCoreResolver {
-    @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+    @lazyInject(TYPES.AuthenticationService)
+    authService: IAuthenticationService;
 
     @FieldResolver()
-    async accounts(@Root() player: Player, @Arg("platform", {nullable: true}) platform: Platform): Promise<Array<PlayerAccount>> {
-        return this.playerService.getPlayerAccountsByPlatform(player,platform);
+    async accounts(
+        @Root() player: Player,
+        @Arg("platform", { nullable: true }) platform: Platform
+    ): Promise<Array<PlayerAccount>> {
+        return this.playerService.getPlayerAccountsByPlatform(player, platform);
     }
 
     @FieldResolver()
@@ -69,11 +71,15 @@ export class PlayerResolver extends PlayerCoreResolver {
     }
 
     @Mutation(() => Player)
-    async updatePlayer(@Arg("data") data: PlayerInput, @Arg("id") id: number, @PubSub() pubSub: PubSubEngine): Promise<Player> {
+    async updatePlayer(
+        @Arg("data") data: PlayerInput,
+        @Arg("id") id: number,
+        @PubSub() pubSub: PubSubEngine
+    ): Promise<Player> {
         return await this.playerService.updatePlayer(data, id, pubSub);
     }
 
-    @Subscription(() => Player, {topics: "SALARY"})
+    @Subscription(() => Player, { topics: "SALARY" })
     salaryChanges(@Root() player: Player, @Arg("id") id: number): Promise<Player> {
         return this.playerService.getPlayerById(id);
     }

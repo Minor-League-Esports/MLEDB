@@ -1,4 +1,4 @@
-import {Collector, Message, MessageReaction, User} from "discord.js";
+import { Collector, Message, MessageReaction, User } from "discord.js";
 
 export * from "./MultiMessageCollectorHelper";
 export * from "./ReactionCollectorHelpers";
@@ -6,29 +6,31 @@ export * from "./SingleMessageCollectorHelper";
 
 export enum CollectorType {
     MESSAGE,
-    REACTION
+    REACTION,
 }
 
 export interface CollectorHelperArgs {
-    collector: Collector<any, any>,
-    initiator: Message,
+    collector: Collector<any, any>;
+    initiator: Message;
 }
 
 export interface CollectorHelperOptions {
-    resetTimerOnFail?: boolean
-    resetTimerOnWait?: boolean
+    resetTimerOnFail?: boolean;
+    resetTimerOnWait?: boolean;
 }
 
 export const defaultOptions: CollectorHelperOptions = {
     resetTimerOnFail: true,
-    resetTimerOnWait: false
+    resetTimerOnWait: false,
 };
 
-export type CollectorHelperFunctionOutput =
-    [boolean, string?]
-    | [CollectorHelperExitStatus, string?];
-export type CollectorHelperFunction = (...args: any[]) => Promise<CollectorHelperFunctionOutput> | CollectorHelperFunctionOutput;
-export type CollectorFilterFunction = (((message: Message) => boolean) | ((reaction: MessageReaction, user: User) => boolean));
+export type CollectorHelperFunctionOutput = [boolean, string?] | [CollectorHelperExitStatus, string?];
+export type CollectorHelperFunction = (
+    ...args: any[]
+) => Promise<CollectorHelperFunctionOutput> | CollectorHelperFunctionOutput;
+export type CollectorFilterFunction =
+    | ((message: Message) => boolean)
+    | ((reaction: MessageReaction, user: User) => boolean);
 
 export enum CollectorHelperExitStatus {
     SUCCESS = "SUCCESS",
@@ -37,9 +39,8 @@ export enum CollectorHelperExitStatus {
     /**
      * Immediately exit the collector, do not call the .finally function
      */
-    DIE = "DIE"
+    DIE = "DIE",
 }
-
 
 export interface CollectorFunctionArgs {
     func: CollectorHelperFunction;
@@ -47,7 +48,7 @@ export interface CollectorFunctionArgs {
     timeout: number;
     collectorType?: CollectorType;
     collectorTarget?: Message;
-    max?: number
+    max?: number;
     opts?: CollectorHelperOptions;
 }
 

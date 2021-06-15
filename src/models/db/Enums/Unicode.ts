@@ -1,4 +1,4 @@
-export enum Unicode { 
+export enum Unicode {
     ZERO_WIDTH_SPACE = "\u200b",
     CHECKMARK_GREEN = "✅",
     CHECKMARK_BLUE = "☑️",
@@ -41,5 +41,5 @@ export enum Unicode {
     ALARM_CLOCK = "⏰",
     CLOCK_1 = "🕐",
     CLOCK_11 = "🕚",
-    RED_X = "❌"
+    RED_X = "❌",
 }

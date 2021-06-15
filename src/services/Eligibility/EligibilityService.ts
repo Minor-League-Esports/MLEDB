@@ -1,15 +1,15 @@
-import {MikroORM} from "@mikro-orm/core";
-import {EntityManager} from "@mikro-orm/postgresql";
-import {addDays, isWithinInterval} from "date-fns";
-import {inject, injectable} from "inversify";
-import {Player} from "../../models/db/Player/Player.type";
-import {IDateTimeService} from "../DateTime/DateTimeService";
-import {ILogService} from "../Log/LogService";
-import {IScrimService} from "../Scrim/ScrimService";
-import {TYPES} from "../types";
-import {IEligibilityDataService} from "./EligibilityDataService";
-import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
-import {IPlayerService} from "../Player/PlayerService";
+import { MikroORM } from "@mikro-orm/core";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { addDays, isWithinInterval } from "date-fns";
+import { inject, injectable } from "inversify";
+import { Player } from "../../models/db/Player/Player.type";
+import { IDateTimeService } from "../DateTime/DateTimeService";
+import { ILogService } from "../Log/LogService";
+import { IScrimService } from "../Scrim/ScrimService";
+import { TYPES } from "../types";
+import { IEligibilityDataService } from "./EligibilityDataService";
+import { EligibilityData } from "../../models/db/EligibilityData/EligibilityData.type";
+import { IPlayerService } from "../Player/PlayerService";
 
 export interface IEligibilityService {
     requiredScrimPoints: number;
@@ -31,12 +31,19 @@ export interface IEligibilityService {
     /**
      * @param addPoints Additional points to be added to the player's total, used in the EligibilityData event subscriber because mikroorm won't include the result that is being operated on when selecting.
      */
-    isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate?: Date, options?: IsEligibleAtLeastOnceWithinIntervalOpts): Promise<boolean>;
+    isEligibleAtLeastOnceWithinInterval(
+        player: Player,
+        startDate: Date,
+        endDate?: Date,
+        options?: IsEligibleAtLeastOnceWithinIntervalOpts
+    ): Promise<boolean>;
 }
 
-export type IsEligibleAtLeastOnceWithinIntervalOpts = {
-    addPoints?: EligibilityData[]
-} | undefined;
+export type IsEligibleAtLeastOnceWithinIntervalOpts =
+    | {
+          addPoints?: EligibilityData[];
+      }
+    | undefined;
 
 @injectable()
 export class EligibilityService implements IEligibilityService {
@@ -47,7 +54,7 @@ export class EligibilityService implements IEligibilityService {
     @inject(TYPES.LogService) ls: ILogService;
     @inject(TYPES.PlayerService) ps: IPlayerService;
 
-    // config table? 
+    // config table?
     requiredScrimPoints = 30;
 
     // TODO: this shouldn't be hard-coded
@@ -63,7 +70,7 @@ export class EligibilityService implements IEligibilityService {
      * so that nobody is ever shocked by a mid-week ineligibility case.
      */
     async getPlayedWithCounts(playerId: number, asOf = new Date()): Promise<Array<IPlayedWithCounts>> {
-        const pwc = await (this.orm.em as EntityManager).execute(`
+        const pwc = (await (this.orm.em as EntityManager).execute(`
         SELECT COUNT(DISTINCT s.id),
                 psc2.player_id AS PlayedWith
             FROM PLAYER_STATS_CORE PSC
@@ -75,7 +82,7 @@ export class EligibilityService implements IEligibilityService {
                 AND S.CREATED_AT > '${addDays(asOf, -30).toISOString()}'
             GROUP BY psc2.player_id
             HAVING COUNT(DISTINCT s.ID) > 1
-        `) as Array<IPlayedWithCounts>;
+        `)) as Array<IPlayedWithCounts>;
         return pwc;
     }
 
@@ -91,7 +98,7 @@ export class EligibilityService implements IEligibilityService {
         }
 
         // -10% for each player you've already played with
-        const modValue = scrim.baseScrimPoints * (1 - (count / 10));
+        const modValue = scrim.baseScrimPoints * (1 - count / 10);
         // Scrims are always worth at least 1 point
         if (Math.floor(modValue) < 1) {
             return 1;
@@ -110,8 +117,8 @@ export class EligibilityService implements IEligibilityService {
         const eds = await this.eds.getEligibilityDatas({
             player: player.id,
             created_at: {
-                "$gt": cutoff
-            }
+                $gt: cutoff,
+            },
         });
 
         return eds.map(e => e.scrimPoints).reduce((a, b) => a + b, 0);
@@ -124,40 +131,62 @@ export class EligibilityService implements IEligibilityService {
         }
         const [lapseDate] = cutoffDateTuple;
 
-        return lapseDate.toLocaleDateString("en-US", {month: "2-digit", day: "2-digit", year: "2-digit"});
+        return lapseDate.toLocaleDateString("en-US", {
+            month: "2-digit",
+            day: "2-digit",
+            year: "2-digit",
+        });
     }
 
     // TODO: implement this
     async isEligible(player: Player, date?: Date): Promise<boolean> {
-        return this.isEligibleAtLeastOnceWithinInterval(player, await this.getCutoffDate(date ?? new Date()), date ?? new Date());
+        return this.isEligibleAtLeastOnceWithinInterval(
+            player,
+            await this.getCutoffDate(date ?? new Date()),
+            date ?? new Date()
+        );
     }
 
     // I did this because I only wanted to need to query the database one time,
     // rather than once per eds
-    async isEligibleAtLeastOnceWithinInterval(player: Player, startDate: Date, endDate: Date = new Date(), options?: IsEligibleAtLeastOnceWithinIntervalOpts, premierCheck?: boolean): Promise<boolean> {
+    async isEligibleAtLeastOnceWithinInterval(
+        player: Player,
+        startDate: Date,
+        endDate: Date = new Date(),
+        options?: IsEligibleAtLeastOnceWithinIntervalOpts,
+        premierCheck?: boolean
+    ): Promise<boolean> {
         // get eligibility data within the given period (inclusive)
         // We need to check if they were eligible at any point during this period, which means we must include datas starting at the cutoff date for this player
         // i.e. If I am eli gible right now, and I run this function with a start date of yesterday and today, but haven't scrimmed since last week, we must use the cutoff date to properly include those values.
         const adjustedStartDate = addDays(startDate, -30);
 
-        if (!premierCheck && await this.ps.wasPlayerPremierLeagueInInterval(player, startDate, endDate)) {
+        if (!premierCheck && (await this.ps.wasPlayerPremierLeagueInInterval(player, startDate, endDate))) {
             /*
                 If a player was in PL in this interval, and they have been eligible at any point in the season, they are eligible because PL + 1 eligibility = good to go
              */
-            const result = await this.isEligibleAtLeastOnceWithinInterval(player, this.draftLockCutoffTimestamp, new Date(), options, true);
+            const result = await this.isEligibleAtLeastOnceWithinInterval(
+                player,
+                this.draftLockCutoffTimestamp,
+                new Date(),
+                options,
+                true
+            );
             // If the start of our interval is after the draftLockCutoffTimestamp, then the interval we are checking falls fully into the interval we just checked, meaning we can use that result if it is false.
             if (result || startDate.getTime() > this.draftLockCutoffTimestamp.getTime()) {
                 return result;
             }
         }
 
-        const eds = (await this.eds.getEligibilityDatas({
-            player: player.id,
-            created_at: {
-                $gte: adjustedStartDate,
-                $lte: endDate
-            }
-        })).sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
+        const eds = (
+            await this.eds.getEligibilityDatas({
+                player: player.id,
+                created_at: {
+                    $gte: adjustedStartDate,
+                    $lte: endDate,
+                },
+            })
+        ).sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
 
         if (options?.addPoints) {
             eds.push(...options.addPoints);
@@ -168,10 +197,12 @@ export class EligibilityService implements IEligibilityService {
         const playerSuspended = (ed: EligibilityData) => {
             // Use memo to reduce time cost
             if (suspendedEdIds.includes(ed.id)) return true;
-            const isSuspended = playerSuspensions.some(ps => isWithinInterval(ed.created_at, {
-                start: ps.from,
-                end: ps.to
-            }));
+            const isSuspended = playerSuspensions.some(ps =>
+                isWithinInterval(ed.created_at, {
+                    start: ps.from,
+                    end: ps.to,
+                })
+            );
             if (isSuspended) suspendedEdIds.push(ed.id);
             return isSuspended;
         };

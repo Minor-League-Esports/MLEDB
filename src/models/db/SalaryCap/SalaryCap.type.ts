@@ -1,14 +1,14 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, PrimaryKey, Property, Unique} from "@mikro-orm/core";
-import {SalaryCapInput} from "./SalaryCap.inputs";
-import {League} from "../Enums/League";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, PrimaryKey, Property, Unique } from "@mikro-orm/core";
+import { SalaryCapInput } from "./SalaryCap.inputs";
+import { League } from "../Enums/League";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-@Unique({properties:["league"]})
-export class SalaryCap extends BaseEntity{
-    constructor(input: SalaryCapInput){
+@Unique({ properties: ["league"] })
+export class SalaryCap extends BaseEntity {
+    constructor(input: SalaryCapInput) {
         super();
         /*
             Assign all values from your CreateSalaryCapInput here
@@ -20,14 +20,14 @@ export class SalaryCap extends BaseEntity{
         Put your properties here
     */
     @Property()
-    @Field(()=> League)
-    league : League;
+    @Field(() => League)
+    league: League;
 
     @Property()
-    @Field(()=> Number)
-    maxSalary : number;
+    @Field(() => Number)
+    maxSalary: number;
 
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 }

@@ -1,16 +1,13 @@
-import {inject, injectable} from "inversify";
+import { inject, injectable } from "inversify";
 import { Color } from "../../models/db/Enums/Color";
-import {TYPES} from "../types";
+import { TYPES } from "../types";
 
 export interface IColorService {
-
     getOtherColor(color?: Color): Color | null;
-
 }
 
 @injectable()
 export class ColorService implements IColorService {
-
     /**
      * Get the opposite color of the input.
      * @param color The color to get the opposite color for
@@ -28,5 +25,4 @@ export class ColorService implements IColorService {
                 throw new Error(`Could not getOtherColor for color=${color}`);
         }
     }
-
 }

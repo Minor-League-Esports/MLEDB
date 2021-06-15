@@ -1,9 +1,9 @@
-import {EntityName, EventArgs, Subscriber} from "@mikro-orm/core";
-import {EventSubscriber} from "@mikro-orm/core/events/EventSubscriber";
-import {PlayerAccount} from "./PlayerAccount.type";
-import {lazyInject} from "../../../services/inversify.config";
-import {ILogService} from "../../../services/Log/LogService";
-import {TYPES} from "../../../services/types";
+import { EntityName, EventArgs, Subscriber } from "@mikro-orm/core";
+import { EventSubscriber } from "@mikro-orm/core/events/EventSubscriber";
+import { PlayerAccount } from "./PlayerAccount.type";
+import { lazyInject } from "../../../services/inversify.config";
+import { ILogService } from "../../../services/Log/LogService";
+import { TYPES } from "../../../services/types";
 
 @Subscriber()
 export class PlayerAccountEventSubscriber implements EventSubscriber<PlayerAccount> {
@@ -18,7 +18,8 @@ export class PlayerAccountEventSubscriber implements EventSubscriber<PlayerAccou
 ${args.entity.player.name} has added a new account!
 Tracker: ${args.entity.tracker}
 PlatformId: ${args.entity.platformId}
-            `, "New account added!"
+            `,
+            "New account added!"
         );
     }
     async afterUpdate(args: EventArgs<PlayerAccount>): Promise<void> {
@@ -27,7 +28,8 @@ PlatformId: ${args.entity.platformId}
 ${args.entity.player.name} has updated an account.
 Tracker: ${args.entity.tracker}
 PlatformId: ${args.entity.platformId}
-            `, "Account updated."
+            `,
+            "Account updated."
         );
     }
 }

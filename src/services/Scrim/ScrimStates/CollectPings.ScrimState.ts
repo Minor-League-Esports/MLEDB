@@ -1,18 +1,18 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {lazyInject} from "../../inversify.config";
-import {TYPES} from "../../types";
-import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimStateService} from "../ScrimStateService";
-import {Message} from "discord.js";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimStateService } from "../ScrimStateService";
+import { Message } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
 
 class CollectPingsScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
-    
+
     collectPings = async (scrim: ScrimInternal): Promise<void> => {
         const queueMessage = await this.sis.getQueueMessage(scrim);
         if (!queueMessage) {
@@ -26,15 +26,14 @@ class CollectPingsScrimState {
             return;
         }
 
-        const pingsMessage = await queueMessage.channel
-            .send({
-                content: `<@${pingedUser.discordId}>`,
-                embed: await this.des.getGenericEmbed(
-                    "Please send a single message, pinging every player you want to add to this scrim.",
-                    undefined,
-                    scrim.league
-                )
-            });
+        const pingsMessage = await queueMessage.channel.send({
+            content: `<@${pingedUser.discordId}>`,
+            embed: await this.des.getGenericEmbed(
+                "Please send a single message, pinging every player you want to add to this scrim.",
+                undefined,
+                scrim.league
+            ),
+        });
 
         const collector = new MultiMessageCollectorHelper(pingsMessage);
         collector.add(this.sis.collectMessage(scrim, false), {
@@ -56,7 +55,6 @@ class CollectPingsScrimState {
         });
         collector.start();
     };
-
 }
 
 const _scrimStateFunc = new CollectPingsScrimState();

@@ -1,10 +1,10 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
-import {Series} from "./Series.type";
-import {SeriesInput, SeriesQuery} from "./Series.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {ISeriesService} from "../../../services/Series/SeriesService";
-import {ReportCardQueue} from "../../../jobs/ReportCard/ReportCard.Queue";
+import { Arg, FieldResolver, Mutation, Query, Resolver, Root } from "type-graphql";
+import { Series } from "./Series.type";
+import { SeriesInput, SeriesQuery } from "./Series.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { ISeriesService } from "../../../services/Series/SeriesService";
+import { ReportCardQueue } from "../../../jobs/ReportCard/ReportCard.Queue";
 
 @Resolver(() => Series)
 export class SeriesResolver {
@@ -42,8 +42,8 @@ export class SeriesResolver {
     }
 
     @Mutation(() => Boolean)
-    async postReportCard(@Arg("seriesId") seriesId: number): Promise<boolean>{
-        await ReportCardQueue.queue.add(seriesId.toString(),{seriesId});
+    async postReportCard(@Arg("seriesId") seriesId: number): Promise<boolean> {
+        await ReportCardQueue.queue.add(seriesId.toString(), { seriesId });
         return true;
     }
 }

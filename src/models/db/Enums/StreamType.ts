@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum StreamType {
     COMPETITIVE = "COMPETITIVE",
@@ -13,5 +13,5 @@ export class StreamTypeInput {
 }
 
 registerEnumType(StreamType, {
-    name: "StreamType"
+    name: "StreamType",
 });

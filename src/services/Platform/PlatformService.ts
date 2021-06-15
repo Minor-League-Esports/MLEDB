@@ -1,15 +1,15 @@
-import {injectable} from "inversify";
-import {Platform} from "../../models/db/Enums/Platform";
+import { injectable } from "inversify";
+import { Platform } from "../../models/db/Enums/Platform";
 
 export interface IPlatformService {
-    resolvePlatform(name: string): Platform
-    platformToRtn(platform: Platform): string
+    resolvePlatform(name: string): Platform;
+    platformToRtn(platform: Platform): string;
 }
 
 @injectable()
 export class PlatformService implements IPlatformService {
     resolvePlatform(name: string): Platform {
-        switch(name.toUpperCase()) {
+        switch (name.toUpperCase()) {
             case "STEAM":
                 return Platform.STEAM;
             case "EPIC":
@@ -27,7 +27,7 @@ export class PlatformService implements IPlatformService {
         }
     }
     platformToRtn(platform: Platform): string {
-        switch(platform) {
+        switch (platform) {
             case Platform.EPIC:
                 return "epic";
             case Platform.PS4:
@@ -40,5 +40,4 @@ export class PlatformService implements IPlatformService {
                 throw new Error("Unable to identify rtn version of Unknown Platform!");
         }
     }
-
 }

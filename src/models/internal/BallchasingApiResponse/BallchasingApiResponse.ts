@@ -220,7 +220,6 @@ export interface BallchasingApiTeam {
     stats: BallchasingApiTeamStats;
 }
 
-
 /*
  * Metadata Objects
  */
@@ -258,7 +257,7 @@ export interface BallchasingApiResponse {
 
     duration: number;
     overtime: boolean;
-    overtime_seconds : number;
+    overtime_seconds: number;
 
     season: number;
     date: string;
@@ -268,4 +267,3 @@ export interface BallchasingApiResponse {
     blue: BallchasingApiTeam;
     orange: BallchasingApiTeam;
 }
-

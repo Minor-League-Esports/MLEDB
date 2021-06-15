@@ -51,7 +51,7 @@ export class MockPlayerService implements IPlayerService {
         throw new Error("Function not implemented");
     }
 
-    getPlayerAccountsByPlatform(player: Player, platform?:Platform): Promise<Array<PlayerAccount>> {
+    getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>> {
         throw new Error("Function not implemented");
     }
 
@@ -66,5 +66,4 @@ export class MockPlayerService implements IPlayerService {
     resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined> {
         throw new Error("Function not implemented");
     }
-
 }

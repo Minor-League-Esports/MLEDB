@@ -1,22 +1,24 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {lazyInject} from "../../inversify.config";
-import {TYPES} from "../../types";
-import {IScrimChannelService} from "../ScrimChannelService";
-import {IScrimCollectorService} from "../ScrimCollectorService";
-import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimStateService} from "../ScrimStateService";
-import {IScrimEmbedService} from "../ScrimEmbedService";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
-import {IScrimRoleService} from "../ScrimRoleService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimChannelService } from "../ScrimChannelService";
+import { IScrimCollectorService } from "../ScrimCollectorService";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimStateService } from "../ScrimStateService";
+import { IScrimEmbedService } from "../ScrimEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
+import { IScrimRoleService } from "../ScrimRoleService";
 
 class CheckPlayersScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    @lazyInject(TYPES.ScrimCollectorService) scrimCollectorService: IScrimCollectorService;
+    @lazyInject(TYPES.ScrimCollectorService)
+    scrimCollectorService: IScrimCollectorService;
     @lazyInject(TYPES.ScrimRoleService) srs: IScrimRoleService;
-    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
+    @lazyInject(TYPES.ScrimChannelService)
+    scrimChannelService: IScrimChannelService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
     checkPlayers = async (scrim: ScrimInternal): Promise<void> => {
@@ -47,7 +49,7 @@ class CheckPlayersScrimState {
         // Get confirmation if we already have the pings, otherwise get the pings.
         // getCollectConfirmationFrom clears both of these fields when it's done.
         if (await this.sis.getCollectPingsFrom(scrim)) {
-            await this.sis.getCollectConfirmationFrom(scrim)
+            (await this.sis.getCollectConfirmationFrom(scrim))
                 ? await this.sss.queueJob(scrim, ScrimState.CONFIRM_PINGS)
                 : await this.sss.queueJob(scrim, ScrimState.COLLECT_PINGS);
             return;
@@ -67,8 +69,7 @@ class CheckPlayersScrimState {
         }
 
         // We only care about the scrim being empty if we're not hosted
-        if (!scrim.isHostedByAuthor &&
-            await this.sis.isEmpty(scrim)) {
+        if (!scrim.isHostedByAuthor && (await this.sis.isEmpty(scrim))) {
             await this.sss.queueJob(scrim, ScrimState.EMPTY);
             return;
         }

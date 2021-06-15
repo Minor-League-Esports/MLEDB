@@ -1,10 +1,9 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {Match} from "./Match.type";
-import {MatchInput, MatchQuery} from "./Match.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {IMatchService} from "../../../services/Match/MatchService";
-import {TYPES} from "../../../services/types";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { Match } from "./Match.type";
+import { MatchInput, MatchQuery } from "./Match.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { IMatchService } from "../../../services/Match/MatchService";
+import { TYPES } from "../../../services/types";
 
 @Resolver(() => Match)
 export class MatchResolver {

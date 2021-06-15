@@ -1,5 +1,5 @@
-import {Mode} from "../../models/db/Enums/Mode";
-import {injectable} from "inversify";
+import { Mode } from "../../models/db/Enums/Mode";
+import { injectable } from "inversify";
 
 export interface IModeService {
     resolveMode(modeName: string): Mode;
@@ -38,5 +38,4 @@ export class ModeService implements IModeService {
                 throw new Error(`Could not parse ${modeName} into a Mode`);
         }
     }
-
 }

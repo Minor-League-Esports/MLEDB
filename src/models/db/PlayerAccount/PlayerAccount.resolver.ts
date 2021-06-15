@@ -1,14 +1,14 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {PlayerAccount} from "./PlayerAccount.type";
-import {PlayerAccountInput, PlayerAccountQuery} from "./PlayerAccount.inputs";
-import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { PlayerAccount } from "./PlayerAccount.type";
+import { PlayerAccountInput, PlayerAccountQuery } from "./PlayerAccount.inputs";
+import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
 
 @Resolver(() => PlayerAccount)
 export class PlayerAccountResolver {
-    @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @lazyInject(TYPES.PlayerAccountService)
+    playerAccountService: IPlayerAccountService;
 
     // Return all instances of PlayerAccount
     @Query(() => [PlayerAccount])

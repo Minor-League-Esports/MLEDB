@@ -11,7 +11,9 @@ export class ArrayHelperService {
      */
     async splitArrayUpTo(array: Array<any>, num = 100): Promise<Array<Array<any>>> {
         const arr = [];
-        while (array.length > 0) { arr.push(array.splice(0, num)); }
+        while (array.length > 0) {
+            arr.push(array.splice(0, num));
+        }
         return arr;
     }
 }

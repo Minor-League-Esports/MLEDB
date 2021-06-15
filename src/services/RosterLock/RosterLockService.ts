@@ -1,13 +1,11 @@
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {MikroORM} from "@mikro-orm/core";
-import {ISeasonService} from "../Season/SeasonService";
-import {IContextService} from "../Context/ContextService";
-
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { MikroORM } from "@mikro-orm/core";
+import { ISeasonService } from "../Season/SeasonService";
+import { IContextService } from "../Context/ContextService";
 
 export interface IRosterLockService {
     isRosterLocked(): Promise<boolean>;
-
 }
 
 @injectable()
@@ -26,6 +24,5 @@ export class RosterLockService implements IRosterLockService {
             return false;
         }
         return !seasonOrNull || seasonOrNull.rosterLocked;
-
     }
 }

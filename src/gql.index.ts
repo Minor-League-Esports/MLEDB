@@ -1,16 +1,16 @@
 import "reflect-metadata";
-import {ApolloServer} from "apollo-server-express";
-import {buildSchema, MiddlewareFn} from "type-graphql";
-import {initInversify, lazyInject} from "./services/inversify.config";
-import {MikroORM, RequestContext} from "@mikro-orm/core";
-import {TYPES} from "./services/types";
+import { ApolloServer } from "apollo-server-express";
+import { buildSchema, MiddlewareFn } from "type-graphql";
+import { initInversify, lazyInject } from "./services/inversify.config";
+import { MikroORM, RequestContext } from "@mikro-orm/core";
+import { TYPES } from "./services/types";
 import express from "express";
 import cors from "cors";
 import jwt from "express-jwt";
-import {CustomAuthChecker} from "./models/internal/Authentication/CustomAuthChecker";
-import {AuthenticationResolver} from "./models/db/Authentication/Authentication.resolver";
-import {GraphQLError} from "graphql";
-import {ILogService} from "./services/Log/LogService";
+import { CustomAuthChecker } from "./models/internal/Authentication/CustomAuthChecker";
+import { AuthenticationResolver } from "./models/db/Authentication/Authentication.resolver";
+import { GraphQLError } from "graphql";
+import { ILogService } from "./services/Log/LogService";
 
 const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM) => async (data, next) => {
     return await new Promise<MiddlewareFn>(resolve => {
@@ -28,7 +28,7 @@ const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
     } catch (_e) {
         const e: Error = _e;
         console.warn(e);
-        if(e instanceof GraphQLError) {
+        if (e instanceof GraphQLError) {
             return e;
         } else {
             return new Error("Internal Server Error.");
@@ -44,20 +44,18 @@ class MLEGQLServer {
         // const schemaGenerator = this.orm.getSchemaGenerator();
         // await this.ls.log({updateSchema: await schemaGenerator.getUpdateSchemaSQL(true, true)}, "Update Script", undefined, true);
 
-        const resolvers: [any, ...any[]] = process.env.NODE_ENV === "development" ? (await import("./models/Resolvers")).Resolvers : [AuthenticationResolver];
-        const gqlSchema = await buildSchema(
-            {
-                authChecker: CustomAuthChecker,
-                authMode: "null",
-                resolvers,
-                dateScalarMode: "isoDate",
-                validate: false,
-                globalMiddlewares: [
-                    RequestContextGQLMiddleware(this.orm),
-                    GraphQLExceptionMiddleware
-                ]
-            }
-        );
+        const resolvers: [any, ...any[]] =
+            process.env.NODE_ENV === "development"
+                ? (await import("./models/Resolvers")).Resolvers
+                : [AuthenticationResolver];
+        const gqlSchema = await buildSchema({
+            authChecker: CustomAuthChecker,
+            authMode: "null",
+            resolvers,
+            dateScalarMode: "isoDate",
+            validate: false,
+            globalMiddlewares: [RequestContextGQLMiddleware(this.orm), GraphQLExceptionMiddleware],
+        });
         const expressServer = express();
         const path = "/";
 
@@ -65,14 +63,14 @@ class MLEGQLServer {
 
         const apolloServer = new ApolloServer({
             schema: gqlSchema,
-            context: ({req}) => {
+            context: ({ req }) => {
                 const context = {
                     req,
                     // req.user comes from jwt
-                    user: (<any>req).user
+                    user: (<any>req).user,
                 };
                 return context;
-            }
+            },
         });
 
         expressServer.use(
@@ -80,13 +78,13 @@ class MLEGQLServer {
             jwt({
                 secret: "teehee",
                 credentialsRequired: false,
-                algorithms: ["HS256"]
+                algorithms: ["HS256"],
             })
         );
 
-        apolloServer.applyMiddleware({app: expressServer, path});
+        apolloServer.applyMiddleware({ app: expressServer, path });
 
-        await expressServer.listen({port: 4000});
+        await expressServer.listen({ port: 4000 });
         this.ls.log("� Server ready");
     }
 }
@@ -95,7 +93,6 @@ initInversify(true).then(() => {
     const MLEServer = new MLEGQLServer();
     MLEServer.start();
 });
-
 
 // async function main() {
 //     await initInversify(true);
@@ -127,4 +124,3 @@ initInversify(true).then(() => {
 
 // // noinspection JSIgnoredPromiseFromCall
 // main();
-

@@ -1,7 +1,6 @@
-import {inject, injectable} from "inversify";
-import {Redis} from "ioredis";
-import {TYPES} from "../types";
-
+import { inject, injectable } from "inversify";
+import { Redis } from "ioredis";
+import { TYPES } from "../types";
 
 interface RateLimitResponse {
     success: boolean;
@@ -15,7 +14,7 @@ export interface IRateLimitService {
      * @param commandId Some unique string identifying the command
      * @param timeout How long a user must wait between commands in seconds
      */
-    limit(userId: string, commandId: string, timeout: number): Promise<RateLimitResponse>
+    limit(userId: string, commandId: string, timeout: number): Promise<RateLimitResponse>;
 }
 
 @injectable()
@@ -31,14 +30,14 @@ export class RateLimitService implements IRateLimitService {
         const key = this.getCommandKey(userId, commandId);
         const then = await this.redis.get(key);
         // If a value exists in redis already
-        if(then) {
+        if (then) {
             const expiry = Number.parseInt(then);
             // If now is before the expiry time
-            if(now.getTime() < expiry) {
+            if (now.getTime() < expiry) {
                 // Fail
                 return {
                     success: false,
-                    secondsLeft: (expiry - now.getTime()) / 1000
+                    secondsLeft: (expiry - now.getTime()) / 1000,
                 };
             } else {
                 // Remove key to prevent double checking later
@@ -46,9 +45,9 @@ export class RateLimitService implements IRateLimitService {
             }
         }
         // Update the key
-        await this.redis.set(key, now.getTime() + (timeout * 1000), "ex", (timeout * 1000));
+        await this.redis.set(key, now.getTime() + timeout * 1000, "ex", timeout * 1000);
         return {
-            success: true
+            success: true,
         };
     }
 }

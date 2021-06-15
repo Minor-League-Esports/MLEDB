@@ -1,9 +1,9 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {lazyInject} from "../../inversify.config";
-import {TYPES} from "../../types";
-import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimStateService} from "../ScrimStateService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { lazyInject } from "../../inversify.config";
+import { TYPES } from "../../types";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimStateService } from "../ScrimStateService";
 
 class CancelScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;

@@ -1,10 +1,9 @@
-import {Arg, Query, Resolver} from "type-graphql";
-import {Division} from "./Division.type";
-import {DivisionQuery} from "./Division.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {IDivisionService} from "../../../services/Division/DivisionService";
-
+import { Arg, Query, Resolver } from "type-graphql";
+import { Division } from "./Division.type";
+import { DivisionQuery } from "./Division.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { IDivisionService } from "../../../services/Division/DivisionService";
 
 @Resolver(() => Division)
 export class DivisionResolver {

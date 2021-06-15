@@ -1,11 +1,11 @@
-import {Field, ObjectType} from "type-graphql";
-import {Collection, Entity, EntityData, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
-import {Match} from "../Match/Match.type";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Collection, Entity, EntityData, OneToMany, PrimaryKey, Property } from "@mikro-orm/core";
+import { Match } from "../Match/Match.type";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class Season extends BaseEntity{
+export class Season extends BaseEntity {
     constructor(input: EntityData<Season>) {
         super();
         Object.assign(this, input);
@@ -23,7 +23,7 @@ export class Season extends BaseEntity{
     @Field(() => Date)
     endDate: Date;
 
-    @Property({default: false})
+    @Property({ default: false })
     @Field(() => Boolean)
     rosterLocked: boolean;
 
@@ -31,7 +31,7 @@ export class Season extends BaseEntity{
     @Field(() => [Match])
     matches = new Collection<Match>(this);
 
-    @Property({nullable: false})
+    @Property({ nullable: false })
     @Field(() => Number)
     weekLength: number;
 }

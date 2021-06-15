@@ -1,3 +1,3 @@
 export enum Emojis {
-    LOADING = "824216332303335435"
+    LOADING = "824216332303335435",
 }

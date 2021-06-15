@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum Conference {
     BLUE = "BLUE",
@@ -6,7 +6,7 @@ export enum Conference {
     /**
      * For teams such as FA, RFA, Waivers, that do not really exist
      */
-    META = "META"
+    META = "META",
 }
 
 @InputType()
@@ -16,5 +16,5 @@ export class ConferenceInput {
 }
 
 registerEnumType(Conference, {
-    name: "Conference"
+    name: "Conference",
 });

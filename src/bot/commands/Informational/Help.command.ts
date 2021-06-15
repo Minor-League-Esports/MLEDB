@@ -1,19 +1,25 @@
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationTier, authenticationTierToString} from "../../../models/db/Enums/AuthenticationTier";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {MLECommand} from "../../helpers/MLECommand";
-import {IHelpCommandService} from "../../../services/HelpCommand/HelpCommandService";
-import {IAuthenticationService} from "../../../services/Authentication/AuthenticationService";
-import {HelpCommandInfo} from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
-import {MessageEmbed, MessageReaction, User} from "discord.js";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import { CollectorFilterFunction, CollectorHelperExitStatus, CollectorHelperFunctionOutput, CollectorType, MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { AuthenticationTier, authenticationTierToString } from "../../../models/db/Enums/AuthenticationTier";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { MLECommand } from "../../helpers/MLECommand";
+import { IHelpCommandService } from "../../../services/HelpCommand/HelpCommandService";
+import { IAuthenticationService } from "../../../services/Authentication/AuthenticationService";
+import { HelpCommandInfo } from "../../../models/internal/HelpCommandInfo/HelpCommandInfo";
+import { MessageEmbed, MessageReaction, User } from "discord.js";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
+import {
+    CollectorFilterFunction,
+    CollectorHelperExitStatus,
+    CollectorHelperFunctionOutput,
+    CollectorType,
+    MultiMessageCollectorHelper,
+} from "../../helpers/CollectorHelpers";
 import { IBrandingService } from "../../../services/Branding/BrandingService";
 import { Unicode } from "../../../models/db/Enums/Unicode";
-import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {IPlayerService} from "../../../services/Player/PlayerService";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
+import { IPlayerService } from "../../../services/Player/PlayerService";
 import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import { OrgTeam, orgTeamToString } from "../../../models/db/Enums/OrgTeam";
 
@@ -21,8 +27,10 @@ const MAX_PAGE_SIZE = 10;
 
 export abstract class HelpCommand {
     @lazyInject(TYPES.BrandingService) brandingService: IBrandingService;
-    @lazyInject(TYPES.HelpCommandService) helpCommandService: IHelpCommandService;
-    @lazyInject(TYPES.AuthenticationService) authenticationService: IAuthenticationService;
+    @lazyInject(TYPES.HelpCommandService)
+    helpCommandService: IHelpCommandService;
+    @lazyInject(TYPES.AuthenticationService)
+    authenticationService: IAuthenticationService;
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
 
@@ -31,23 +39,21 @@ export abstract class HelpCommand {
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "List commands you have access to or get more detailed information about a command",
         documentation: {
-            verboseDescription: "Shows a help menu containing your available commands. Results are split into pages based on the category that the commands belong to.\nYou may optionally provide a command name as an argument to get more detailed help for that command.",
+            verboseDescription:
+                "Shows a help menu containing your available commands. Results are split into pages based on the category that the commands belong to.\nYou may optionally provide a command name as an argument to get more detailed help for that command.",
             args: {
-                commandName: "The command you want to see help for"
-            }
-        }
+                commandName: "The command you want to see help for",
+            },
+        },
     })
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("help", 1)
-    )
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("help", 1))
     @MLECommand()
     async help(command: CommandMessage): Promise<void> {
         const permissionLevel = await this.authenticationService.getPermissionLevelByDiscordId(command.author.id);
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
         const orgTeams = await this.playerService.getOrgTeams(player);
-        const availableCommands: HelpCommandInfo[] = await this.helpCommandService.getFilteredCommandByAuthTierAndOrgTeams(permissionLevel, orgTeams);
+        const availableCommands: HelpCommandInfo[] =
+            await this.helpCommandService.getFilteredCommandByAuthTierAndOrgTeams(permissionLevel, orgTeams);
 
         if (command.args["commandName"]) {
             this.helpVerbose(command, availableCommands);
@@ -77,21 +83,25 @@ export abstract class HelpCommand {
             reaction.users.remove(command.author.id);
 
             const embed = await ph.changePage(reaction.emoji.name);
-            if (embed) helpMessage.edit(embed);            
+            if (embed) helpMessage.edit(embed);
 
             return [CollectorHelperExitStatus.WAIT];
         };
         const filterFunc: CollectorFilterFunction = (message, user) => user.id === command.author.id;
 
         // Add collector to helpMessage
-        collector.add(paginateFunc, {
-            collectorType: CollectorType.REACTION,
-            collectorTarget: helpMessage,
-            filter: filterFunc,
-            timeout: 30 * 1000 // 30 seconds
-        }, {
-            resetTimerOnWait: true
-        });
+        collector.add(
+            paginateFunc,
+            {
+                collectorType: CollectorType.REACTION,
+                collectorTarget: helpMessage,
+                filter: filterFunc,
+                timeout: 30 * 1000, // 30 seconds
+            },
+            {
+                resetTimerOnWait: true,
+            }
+        );
 
         // When collector times out, remove all reactions and edit embed to not show commands
         collector.finally(async () => {
@@ -124,13 +134,16 @@ export abstract class HelpCommand {
             `\`!${commandInfo.command}\` Help`,
             commandInfo.documentation.verboseDescription ?? commandInfo.description
         );
-        helpEmbed.addField("Usage", `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``)
-        
+        helpEmbed.addField(
+            "Usage",
+            `\`!${commandInfo.command}${commandInfo.arguments.map(arg => ` [${arg}]`).join("")}\``
+        );
+
         if (commandInfo.documentation.args) {
             if (Object.keys(commandInfo.documentation.args).length) {
                 helpEmbed.addField(Unicode.BLANK, "**Arguments**");
-                Object.keys(commandInfo.documentation.args).forEach(
-                    arg => helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
+                Object.keys(commandInfo.documentation.args).forEach(arg =>
+                    helpEmbed.addField(`\`[${arg}]\``, commandInfo.documentation.args[arg])
                 );
             }
         }
@@ -140,10 +153,10 @@ export abstract class HelpCommand {
 }
 
 type HelpCommandCategory = {
-    category: AuthenticationTier | OrgTeam,
-    categoryType: typeof AuthenticationTier | typeof OrgTeam,
-    pages: HelpCommandInfo[][]
-}
+    category: AuthenticationTier | OrgTeam;
+    categoryType: typeof AuthenticationTier | typeof OrgTeam;
+    pages: HelpCommandInfo[][];
+};
 
 class PaginationHelper {
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
@@ -159,9 +172,17 @@ class PaginationHelper {
 
         // Set up empty array to paginate commands in
         const numAuthTiers = Object.keys(AuthenticationTier).filter(at => !isNaN(Number.parseInt(at))).length;
-        const commandsByAuthTier: HelpCommandCategory[] = Array.from({ length: numAuthTiers }, (x, i) => ({ category: i, categoryType: AuthenticationTier, pages: [] }));
+        const commandsByAuthTier: HelpCommandCategory[] = Array.from({ length: numAuthTiers }, (x, i) => ({
+            category: i,
+            categoryType: AuthenticationTier,
+            pages: [],
+        }));
         const numOrgTeams = Object.keys(OrgTeam).filter(at => !isNaN(Number.parseInt(at))).length;
-        const commandsByOrgTeam: HelpCommandCategory[] = Array.from({ length: numOrgTeams }, (x, i) => ({ category: i, categoryType: OrgTeam, pages: [] }));
+        const commandsByOrgTeam: HelpCommandCategory[] = Array.from({ length: numOrgTeams }, (x, i) => ({
+            category: i,
+            categoryType: OrgTeam,
+            pages: [],
+        }));
 
         // Filter commands by "category" (authTier/orgTeam)
         commands.forEach(c => {
@@ -208,7 +229,7 @@ class PaginationHelper {
             }
         }
         return embeds;
-    }
+    };
 
     /**
      * Determines information for the next page to show based on the current page and the given reaction.
@@ -241,7 +262,10 @@ class PaginationHelper {
             }
             case Unicode.ARROW_RIGHT: {
                 // If we aren't at the very last page, check how to go up a page
-                if (this._currentCategory < this._paginatedCommands.length - 1 || this._currentCategoryPage < pagesInCurrentAuthTier - 1) {
+                if (
+                    this._currentCategory < this._paginatedCommands.length - 1 ||
+                    this._currentCategoryPage < pagesInCurrentAuthTier - 1
+                ) {
                     // If not at the end of the pages for this auth tier, just go up a page
                     if (this._currentCategoryPage < pagesInCurrentAuthTier - 1) {
                         this._currentCategoryPage++;
@@ -261,19 +285,18 @@ class PaginationHelper {
                 if (this._currentCategory > 0) {
                     this._currentCategory--;
                     this._currentCategoryPage = 0;
-                }
-                else return null;
+                } else return null;
                 break;
             }
             case Unicode.FAST_FORWARD: {
                 if (this._currentCategory < this._paginatedCommands.length - 1) {
                     this._currentCategory++;
                     this._currentCategoryPage = 0;
-                }
-                else return null;
+                } else return null;
                 break;
             }
-            default: return null;
+            default:
+                return null;
         }
 
         return this._createHelpEmbed(this._currentCategory, this._currentCategoryPage);
@@ -281,16 +304,17 @@ class PaginationHelper {
 
     getFirstPage = (): Promise<MessageEmbed> => {
         return this._createHelpEmbed(0, 0);
-    }
-    
+    };
+
     private _createHelpEmbed = async (category: number, categoryPage: number): Promise<MessageEmbed> => {
         const hcc = this._paginatedCommands[category];
 
         const commands = hcc.pages[categoryPage];
         const authTierNumPages = hcc.pages.length;
-        const categoryStr = hcc.categoryType === AuthenticationTier
-            ? authenticationTierToString(hcc.category as AuthenticationTier)
-            : orgTeamToString(hcc.category as OrgTeam);
+        const categoryStr =
+            hcc.categoryType === AuthenticationTier
+                ? authenticationTierToString(hcc.category as AuthenticationTier)
+                : orgTeamToString(hcc.category as OrgTeam);
 
         const helpEmbed = await this.des.getGenericEmbed(
             "Command List",
@@ -305,33 +329,45 @@ class PaginationHelper {
             else if (c1.command > c2.command) return 1;
             else return 0;
         });
-        
+
         for (const c of commands) {
             helpEmbed.addField(
-                `\`${c.prefix}${c.command}${c.arguments.length ? " " : ""}${c.arguments.map(a => `[${a}]`).join(" ")}\``,
+                `\`${c.prefix}${c.command}${c.arguments.length ? " " : ""}${c.arguments
+                    .map(a => `[${a}]`)
+                    .join(" ")}\``,
                 c.description
             );
         }
 
         // Show control descriptions
         if (true) {
-            helpEmbed.addField(Unicode.ZERO_WIDTH_SPACE,
+            helpEmbed.addField(
+                Unicode.ZERO_WIDTH_SPACE,
                 `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
-                ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`);
+                ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`
+            );
         }
 
         return helpEmbed;
-    }    
+    };
 
-    private _placeCommand = (command: HelpCommandInfo, paginatedCommandsByAuthTier: HelpCommandCategory[], paginatedCommandsByOrgTeam: HelpCommandCategory[]): void => {
+    private _placeCommand = (
+        command: HelpCommandInfo,
+        paginatedCommandsByAuthTier: HelpCommandCategory[],
+        paginatedCommandsByOrgTeam: HelpCommandCategory[]
+    ): void => {
         let pages: HelpCommandInfo[][];
         if (command.orgTeams.length) {
             const leastOrgTeam = Math.min(...command.orgTeams);
-            const hcc = paginatedCommandsByOrgTeam.find((hcc) => hcc.categoryType === OrgTeam && hcc.category === leastOrgTeam);
+            const hcc = paginatedCommandsByOrgTeam.find(
+                hcc => hcc.categoryType === OrgTeam && hcc.category === leastOrgTeam
+            );
             if (!hcc) return;
             else pages = hcc.pages;
         } else {
-            const hcc = paginatedCommandsByAuthTier.find((hcc) => hcc.categoryType === AuthenticationTier && hcc.category === command.authTier);
+            const hcc = paginatedCommandsByAuthTier.find(
+                hcc => hcc.categoryType === AuthenticationTier && hcc.category === command.authTier
+            );
             if (!hcc) return;
             else pages = hcc.pages;
         }
@@ -339,7 +375,6 @@ class PaginationHelper {
         if (!pages.length) pages.push([]);
 
         for (let p = 0; p < pages.length; p++) {
-
             // If page has space, add command to page
             if (pages[p].length < MAX_PAGE_SIZE) {
                 pages[p].push(command);
@@ -352,17 +387,18 @@ class PaginationHelper {
                 // Continue to next page
                 continue;
             }
-
         }
-    }
+    };
 
-    private _mergePaginatedCommands = (commandsByAuthTier: HelpCommandCategory[], commandsByOrgTeam: HelpCommandCategory[]): HelpCommandCategory[] => {
+    private _mergePaginatedCommands = (
+        commandsByAuthTier: HelpCommandCategory[],
+        commandsByOrgTeam: HelpCommandCategory[]
+    ): HelpCommandCategory[] => {
         const paginatedCommands: HelpCommandCategory[] = [...commandsByAuthTier];
-        
+
         let insertIndex = paginatedCommands.findIndex(hcc => hcc.category === AuthenticationTier.PLAYER);
         if (insertIndex === -1) insertIndex = 0;
         paginatedCommands.splice(insertIndex, 0, ...commandsByOrgTeam);
         return paginatedCommands;
-    }
-
+    };
 }

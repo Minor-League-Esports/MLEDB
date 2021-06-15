@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 // Do not assign strings to these enum values, they must be numbers for auth level comparison
 export enum AuthenticationTier {
@@ -33,19 +33,27 @@ export enum AuthenticationTier {
     /**
      * Former Players, New Players (Pre FA Processing)
      */
-    COMMUNITY_MEMBER
+    COMMUNITY_MEMBER,
 }
 
 export function authenticationTierToString(authTier: AuthenticationTier): string {
     switch (authTier) {
-        case AuthenticationTier.ADMIN: return "Admin";
-        case AuthenticationTier.COUNCIL: return "Council";
-        case AuthenticationTier.LO: return "League Operations";
-        case AuthenticationTier.FRANCHISE_MANAGER: return "Franchise Manager";
-        case AuthenticationTier.FRANCHISE_STAFF: return "Franchise Staff";
-        case AuthenticationTier.CAPTAIN: return "Captain";
-        case AuthenticationTier.PLAYER: return "Player";
-        case AuthenticationTier.COMMUNITY_MEMBER: return "Community Member";
+        case AuthenticationTier.ADMIN:
+            return "Admin";
+        case AuthenticationTier.COUNCIL:
+            return "Council";
+        case AuthenticationTier.LO:
+            return "League Operations";
+        case AuthenticationTier.FRANCHISE_MANAGER:
+            return "Franchise Manager";
+        case AuthenticationTier.FRANCHISE_STAFF:
+            return "Franchise Staff";
+        case AuthenticationTier.CAPTAIN:
+            return "Captain";
+        case AuthenticationTier.PLAYER:
+            return "Player";
+        case AuthenticationTier.COMMUNITY_MEMBER:
+            return "Community Member";
     }
 }
 
@@ -56,5 +64,5 @@ export class AuthenticationTierInput {
 }
 
 registerEnumType(AuthenticationTier, {
-    name: "AuthenticationTier"
+    name: "AuthenticationTier",
 });

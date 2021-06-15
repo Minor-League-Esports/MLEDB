@@ -1,13 +1,13 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {StreamEventInput} from "./StreamEvent.inputs";
-import {Series} from "../Series/Series.type";
-import {StreamType} from "../Enums/StreamType";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, OneToOne, PrimaryKey, Property } from "@mikro-orm/core";
+import { StreamEventInput } from "./StreamEvent.inputs";
+import { Series } from "../Series/Series.type";
+import { StreamType } from "../Enums/StreamType";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class StreamEvent extends BaseEntity{
+export class StreamEvent extends BaseEntity {
     constructor(input: StreamEventInput) {
         super();
         /*
@@ -27,8 +27,8 @@ export class StreamEvent extends BaseEntity{
     @Field(() => String)
     channel: string;
 
-    @OneToOne({nullable: true, entity: () => Series})
-    @Field(() => Series, {nullable: true})
+    @OneToOne({ nullable: true, entity: () => Series })
+    @Field(() => Series, { nullable: true })
     series?: Series;
 
     @Property()
@@ -43,7 +43,7 @@ export class StreamEvent extends BaseEntity{
     @Field(() => StreamType)
     format: StreamType;
 
-    @Property({nullable: true})
+    @Property({ nullable: true })
     @Field(() => String)
     discordId?: string;
 }

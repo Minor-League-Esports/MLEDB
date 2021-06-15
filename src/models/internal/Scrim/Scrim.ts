@@ -1,15 +1,15 @@
-import {ScrimType} from "../../db/Enums/ScrimType";
-import {ScrimState} from "./ScrimState";
-import {Mode} from "../../db/Enums/Mode";
-import {Emoji, Message, Snowflake, User} from "discord.js";
-import {inject} from "inversify";
-import {TYPES} from "../../../services/types";
-import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Player} from "../../db/Player/Player.type";
-import {League} from "../../db/Enums/League";
-import {SeriesReplay} from "../../db/SeriesReplay/SeriesReplay.type";
-import {BallchasingApiResponse} from "../BallchasingApiResponse/BallchasingApiResponse";
-import {BallchasingUploadResponse} from "../../../services/Ballchasing/BallchasingService";
+import { ScrimType } from "../../db/Enums/ScrimType";
+import { ScrimState } from "./ScrimState";
+import { Mode } from "../../db/Enums/Mode";
+import { Emoji, Message, Snowflake, User } from "discord.js";
+import { inject } from "inversify";
+import { TYPES } from "../../../services/types";
+import { IPlayerService } from "../../../services/Player/PlayerService";
+import { Player } from "../../db/Player/Player.type";
+import { League } from "../../db/Enums/League";
+import { SeriesReplay } from "../../db/SeriesReplay/SeriesReplay.type";
+import { BallchasingApiResponse } from "../BallchasingApiResponse/BallchasingApiResponse";
+import { BallchasingUploadResponse } from "../../../services/Ballchasing/BallchasingService";
 
 export class ScrimInternal {
     @inject(TYPES.PlayerService) playerService: IPlayerService;
@@ -69,7 +69,7 @@ export class ScrimInternal {
     replaysVerified = false;
     resetReplaysReason?: string;
     baseScrimPoints = 0;
-    
+
     teams: Array<Array<Snowflake>> = []; // used for not round-robin
     gameOrder: Array<[Array<Snowflake>, Array<Snowflake>]> = []; // used for round robin
 

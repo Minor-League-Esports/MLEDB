@@ -1,10 +1,9 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {SeriesReplay} from "./SeriesReplay.type";
-import {SeriesReplayInput, SeriesReplayQuery} from "./SeriesReplay.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {ISeriesReplayService} from "../../../services/SeriesReplay/SeriesReplayService";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { SeriesReplay } from "./SeriesReplay.type";
+import { SeriesReplayInput, SeriesReplayQuery } from "./SeriesReplay.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { ISeriesReplayService } from "../../../services/SeriesReplay/SeriesReplayService";
 
 @Resolver(() => SeriesReplay)
 export class SeriesReplayResolver {

@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum League {
     FOUNDATION = "FOUNDATION",
@@ -6,15 +6,9 @@ export enum League {
     CHAMPION = "CHAMPION",
     MASTER = "MASTER",
     PREMIER = "PREMIER",
-    UNKNOWN = "UNKNOWN"
+    UNKNOWN = "UNKNOWN",
 }
-export const LeagueOrdinals = [
-    League.PREMIER,
-    League.MASTER,
-    League.CHAMPION,
-    League.ACADEMY,
-    League.FOUNDATION
-];
+export const LeagueOrdinals = [League.PREMIER, League.MASTER, League.CHAMPION, League.ACADEMY, League.FOUNDATION];
 
 @InputType()
 export class LeagueInput {
@@ -23,5 +17,5 @@ export class LeagueInput {
 }
 
 registerEnumType(League, {
-    name: "League"
+    name: "League",
 });

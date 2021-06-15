@@ -2,7 +2,11 @@ import { inject, injectable } from "inversify";
 import { Platform } from "../../models/db/Enums/Platform";
 import { IPlayerService } from "../Player/PlayerService";
 import { TYPES } from "../types";
-import { PsyonixApiResponse, PsyonixApiResponseFactory, PsyonixApiUserFactory } from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
+import {
+    PsyonixApiResponse,
+    PsyonixApiResponseFactory,
+    PsyonixApiUserFactory,
+} from "../../models/internal/PsyonixApiResponse/PsyonixApiResponse.type";
 import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
 import superagent from "superagent";
 
@@ -20,7 +24,7 @@ export class PsyonixService implements IPsyonixService {
 
     /**
      * Get a Platform string formatted for Psyonix.
-     * @param platform 
+     * @param platform
      */
     async getPlatformCode(platform: Platform): Promise<string> {
         switch (platform) {
@@ -48,7 +52,7 @@ export class PsyonixService implements IPsyonixService {
      */
     async getPlatformIds(accounts: Array<PlayerAccount>, forPsyonix = false): Promise<string[]> {
         return accounts.map(account => {
-            if(account.platform === Platform.EPIC && forPsyonix) {
+            if (account.platform === Platform.EPIC && forPsyonix) {
                 return account.tracker.split("/")[6];
             }
             return account.platformId;
@@ -63,10 +67,11 @@ export class PsyonixService implements IPsyonixService {
     async getResponseByPlayerAccounts(platform: Platform, accounts: Array<PlayerAccount>): Promise<PsyonixApiResponse> {
         const platformCode = await this.getPlatformCode(platform);
         const platformIds = await this.getPlatformIds(accounts, true);
-        const response = await superagent.post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
+        const response = await superagent
+            .post(`https://api.rocketleague.com/api/v1/${platformCode}/playerskills/`)
             // by default, superagent throws an error on any failed request
             // superagent also treats all 4xx and 5xx codes as failures
-            // we want to handle 400 codes ourself, 
+            // we want to handle 400 codes ourself,
             // so with ok(), we are specifying exactly which codes are "successes" for us
             // if the status is not ok, then this function is never exited because
             // superagent threw an error
@@ -75,13 +80,11 @@ export class PsyonixService implements IPsyonixService {
             .set("Authorization", process.env["psyonix_token"] ?? "")
             .send({ player_ids: platformIds });
 
-        // PsyonixApiResponseFactory expects an array for the body, 
+        // PsyonixApiResponseFactory expects an array for the body,
         // but the PsyApi returns an object on 400 codes
-        // So we're checking to ensure it's a 200 before sending it, 
+        // So we're checking to ensure it's a 200 before sending it,
         // and sending an empty array otherwise.
-        const users = response.status === 200
-            ? response.body.map(PsyonixApiUserFactory)
-            : [];
+        const users = response.status === 200 ? response.body.map(PsyonixApiUserFactory) : [];
         return PsyonixApiResponseFactory(platform, response.status, users);
     }
 }

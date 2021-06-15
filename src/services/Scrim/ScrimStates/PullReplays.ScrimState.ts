@@ -7,13 +7,14 @@ import { BallchasingUploadResponse, IBallchasingService } from "../../Ballchasin
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { BallchasingApiResponse } from "../../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {Response} from "superagent";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { Response } from "superagent";
 
 class PullReplaysScrimState {
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
-    @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
+    @lazyInject(TYPES.BallchasingService)
+    ballchasingService: IBallchasingService;
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
 
@@ -29,9 +30,8 @@ class PullReplaysScrimState {
         // Upload the replay files
         const bcUploadResponse: Array<BallchasingUploadResponse> = [];
         try {
-            bcUploadResponse.push(...await this.sis.getReplayUploadResponses(scrim));
-        }
-        catch (e) {
+            bcUploadResponse.push(...(await this.sis.getReplayUploadResponses(scrim)));
+        } catch (e) {
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
@@ -45,8 +45,7 @@ class PullReplaysScrimState {
             if (responses.some(e => e.body?.status === "pending")) {
                 throw new Error("Some replays are still pending.");
             }
-        }
-        catch (e) {
+        } catch (e) {
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
@@ -60,10 +59,12 @@ class PullReplaysScrimState {
                 bcApiResponses.push(await this.ballchasingService.getReplayStatsFromResponse(response));
             }
             await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
-        }
-        catch (e) {
+        } catch (e) {
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
-            await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays. Usually this means that one of your replays featured players switching teams after `GO!`.");
+            await this.sis.setResetReplaysReason(
+                scrim,
+                "There was an error while attempting to parse your replays. Usually this means that one of your replays featured players switching teams after `GO!`."
+            );
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
             return;
         }
@@ -71,7 +72,6 @@ class PullReplaysScrimState {
         // We made it out alright
         await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
     };
-
 }
 
 const _scrimStateFunc = new PullReplaysScrimState();

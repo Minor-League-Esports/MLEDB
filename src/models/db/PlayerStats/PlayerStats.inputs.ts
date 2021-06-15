@@ -1,5 +1,5 @@
-import {Field, InputType} from "type-graphql";
-import {Platform} from "../Enums/Platform";
+import { Field, InputType } from "type-graphql";
+import { Platform } from "../Enums/Platform";
 
 @InputType()
 export class PlayerStatsInput {
@@ -232,12 +232,10 @@ export class PlayerStatsInput {
 
     @Field(() => Number)
     demosTaken: number;
-
 }
-
 
 @InputType()
 export class PlayerStatsQuery extends PlayerStatsInput {
-    @Field(() => Number, {nullable: true})
-    id: number
+    @Field(() => Number, { nullable: true })
+    id: number;
 }

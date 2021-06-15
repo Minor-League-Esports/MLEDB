@@ -1,21 +1,21 @@
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {lazyInject} from "../../inversify.config";
-import {Client} from "@typeit/discord";
-import {TYPES} from "../../types";
-import {IPlayerService} from "../../Player/PlayerService";
-import {IScrimCollectorService} from "../ScrimCollectorService";
-import {IScrimInternalService} from "../ScrimInternalService";
-import {IScrimManagerService} from "../ScrimManagerService";
-import {IScrimStateService} from "../ScrimStateService";
-import {IScrimEmbedService} from "../ScrimEmbedService";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordHelperService} from "../../DiscordHelper/DiscordHelperService";
-import {IChannelMapService} from "../../ChannelMap/ChannelMapService";
-import {IScrimChannelService} from "../ScrimChannelService";
-import {League} from "../../../models/db/Enums/League";
-import {Message} from "discord.js";
-import {IScrimRoleService} from "../ScrimRoleService";
+import { ScrimInternal } from "../../../models/internal/Scrim/Scrim";
+import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
+import { lazyInject } from "../../inversify.config";
+import { Client } from "@typeit/discord";
+import { TYPES } from "../../types";
+import { IPlayerService } from "../../Player/PlayerService";
+import { IScrimCollectorService } from "../ScrimCollectorService";
+import { IScrimInternalService } from "../ScrimInternalService";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { IScrimStateService } from "../ScrimStateService";
+import { IScrimEmbedService } from "../ScrimEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
+import { IDiscordHelperService } from "../../DiscordHelper/DiscordHelperService";
+import { IChannelMapService } from "../../ChannelMap/ChannelMapService";
+import { IScrimChannelService } from "../ScrimChannelService";
+import { League } from "../../../models/db/Enums/League";
+import { Message } from "discord.js";
+import { IScrimRoleService } from "../ScrimRoleService";
 
 class CheckSettingsScrimState {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
@@ -28,33 +28,29 @@ class CheckSettingsScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
     @lazyInject(TYPES.ScrimManagerService) sms: IScrimManagerService;
     @lazyInject(TYPES.ScrimCollectorService) scs: IScrimCollectorService;
-    @lazyInject(TYPES.ScrimChannelService) scrimChannelService: IScrimChannelService;
+    @lazyInject(TYPES.ScrimChannelService)
+    scrimChannelService: IScrimChannelService;
     @lazyInject(TYPES.ScrimRoleService) srs: IScrimRoleService;
-    
+
     checkSettings = async (scrim: ScrimInternal): Promise<void> => {
         // Send the settings message if we haven't already.
         let setupMessage = await this.sis.getSetupMessage(scrim);
         if (!setupMessage) {
             const user = await this.discordClient.users.fetch(scrim.authorDiscordId);
-            const safeDm = await this.dhs.safeDm(
-                user,
-                await this.des.getEmbed(await this.ses.getOptsSetup(scrim)),
-                {
-                    channel: await this.scrimChannelService.getScrimChannel(scrim.league),
-                    message: {
-                        content: `${user}`,
-                        embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm())
-                    }
-                }
-            );
+            const safeDm = await this.dhs.safeDm(user, await this.des.getEmbed(await this.ses.getOptsSetup(scrim)), {
+                channel: await this.scrimChannelService.getScrimChannel(scrim.league),
+                message: {
+                    content: `${user}`,
+                    embed: await this.des.getEmbed(await this.ses.getOptsFailedToDm()),
+                },
+            });
             if (safeDm.success && safeDm.message) {
                 setupMessage = safeDm.message;
                 await this.sis.setSetupMessage(scrim, setupMessage);
                 this.ses.prepMessageSetup(scrim, setupMessage);
-            }
-            else {
+            } else {
                 if (!safeDm.success && safeDm.message?.deletable) {
-                    safeDm.message.delete({timeout: 30000});
+                    safeDm.message.delete({ timeout: 30000 });
                 }
                 await this.sss.queueJob(scrim, ScrimState.CANCEL);
                 return;
@@ -109,20 +105,22 @@ class CheckSettingsScrimState {
             let queueMessage: Message;
             const role = await this.srs.getScrimRole(scrim);
             if (role) {
-                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-                    .send(`${role}`, await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
-            }
-            else {
-                queueMessage = await (await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league))
-                    .send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+                queueMessage = await (
+                    await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)
+                ).send(`${role}`, await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
+            } else {
+                queueMessage = await (
+                    await this.scrimChannelService.getScrimChannel(scrim.isCasual ? League.UNKNOWN : scrim.league)
+                ).send(await this.des.getEmbed(await this.ses.getOptsQueuing(scrim)));
             }
 
             await this.sis.setQueueMessage(scrim, queueMessage);
             this.ses.prepMessageQueuing(scrim, queueMessage);
 
             // Don't send a new DM, just edit the one we've been using
-            (await this.sis.getSetupMessage(scrim))
-                ?.edit(await this.des.getEmbed(await this.ses.getOptsSetupComplete(scrim)));
+            (await this.sis.getSetupMessage(scrim))?.edit(
+                await this.des.getEmbed(await this.ses.getOptsSetupComplete(scrim))
+            );
 
             // Save the current settings for next time the author queues
             await this.sms.saveScrimSettings(scrim);

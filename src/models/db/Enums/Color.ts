@@ -1,8 +1,8 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum Color {
     BLUE = "BLUE",
-    ORANGE = "ORANGE"
+    ORANGE = "ORANGE",
 }
 @InputType()
 export class ColorInput {
@@ -11,5 +11,5 @@ export class ColorInput {
 }
 
 registerEnumType(Color, {
-    name: "Color"
+    name: "Color",
 });

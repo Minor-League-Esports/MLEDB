@@ -1,28 +1,28 @@
-import {injectable, inject} from "inversify";
-import {League} from "../../models/db/Enums/League";
-import {Player} from "../../models/db/Player/Player.type";
-import {Team} from "../../models/db/Team/Team.type";
-import {TYPES} from "../types";
-import {Redis} from "ioredis";
-import {IPlayerService} from "../Player/PlayerService";
-import {ISeriesService} from "../Series/SeriesService";
-import {ITeamService} from "../Team/TeamService";
-import {ITransactionService} from "../Transaction/TransactionService";
-import {ILogService} from "../Log/LogService";
-import {IContextService} from "../Context/ContextService";
-import {IDateTimeService} from "../DateTime/DateTimeService";
-import {add, isWithinInterval, nextMonday, setHours, setMinutes, setSeconds} from "date-fns";
-import {IPlayerHistoryService} from "../PlayerHistory/PlayerHistoryService";
-import {IDraftOrderService} from "../DraftOrder/DraftOrderService";
-import {ISeasonService} from "../Season/SeasonService";
-import {IDiscordEmbedService, IEmbedOpts} from "../DiscordEmbedService/DiscordEmbedService";
-import {IBrandingService} from "../Branding/BrandingService";
-import {IChannelMapService} from "../ChannelMap/ChannelMapService";
-import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {Client} from "@typeit/discord";
-import {TextChannel} from "discord.js";
-import {IStandingsService} from "../Standings/StandingsService";
-import {Mode} from "../../models/db/Enums/Mode";
+import { injectable, inject } from "inversify";
+import { League } from "../../models/db/Enums/League";
+import { Player } from "../../models/db/Player/Player.type";
+import { Team } from "../../models/db/Team/Team.type";
+import { TYPES } from "../types";
+import { Redis } from "ioredis";
+import { IPlayerService } from "../Player/PlayerService";
+import { ISeriesService } from "../Series/SeriesService";
+import { ITeamService } from "../Team/TeamService";
+import { ITransactionService } from "../Transaction/TransactionService";
+import { ILogService } from "../Log/LogService";
+import { IContextService } from "../Context/ContextService";
+import { IDateTimeService } from "../DateTime/DateTimeService";
+import { add, isWithinInterval, nextMonday, setHours, setMinutes, setSeconds } from "date-fns";
+import { IPlayerHistoryService } from "../PlayerHistory/PlayerHistoryService";
+import { IDraftOrderService } from "../DraftOrder/DraftOrderService";
+import { ISeasonService } from "../Season/SeasonService";
+import { IDiscordEmbedService, IEmbedOpts } from "../DiscordEmbedService/DiscordEmbedService";
+import { IBrandingService } from "../Branding/BrandingService";
+import { IChannelMapService } from "../ChannelMap/ChannelMapService";
+import { ChannelType } from "../../models/db/Enums/ChannelType";
+import { Client } from "@typeit/discord";
+import { TextChannel } from "discord.js";
+import { IStandingsService } from "../Standings/StandingsService";
+import { Mode } from "../../models/db/Enums/Mode";
 
 export interface IWaiverService {
     getAllClaims(): Promise<Array<IClaim>>;
@@ -54,7 +54,7 @@ export interface IWaiverService {
 
     sortWaiverTeamsByStandings(a: IWaiverTeam, b: IWaiverTeam): number;
 
-    sortWaiverTeamsByDraftOrder(a: IWaiverTeam, b: IWaiverTeam): number
+    sortWaiverTeamsByDraftOrder(a: IWaiverTeam, b: IWaiverTeam): number;
 }
 
 @injectable()
@@ -77,10 +77,12 @@ export class WaiverService implements IWaiverService {
     @inject(TYPES.DraftOrderService) dos: IDraftOrderService;
 
     async getAllClaims(): Promise<IClaim[]> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getKey()}:*`});
+        return new Promise(resolve => {
+            const stream = this.redis.scanStream({
+                match: `${this.getKey()}:*`,
+            });
             const claims: Array<IClaim> = [];
-            stream.on("data", async (keys) => {
+            stream.on("data", async keys => {
                 if (keys.length) {
                     for (const key of keys) {
                         const serializedClaim = await this.redis.get(key);
@@ -106,7 +108,7 @@ export class WaiverService implements IWaiverService {
 
             id: await this.getNewClaimId(),
             submitter: submitter.id,
-            timestamp: new Date().getTime()
+            timestamp: new Date().getTime(),
         };
     }
 
@@ -126,17 +128,29 @@ export class WaiverService implements IWaiverService {
     }
 
     async getClaimsString(claims: Array<IClaim>, includeTeam = false): Promise<string> {
-        return (await Promise.all(claims.map(async e => {
-            const p = await this.ps.getPlayerById(e.playerId);
-            return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${includeTeam ? ` [${e.teamName}] ` : " "}${p.name} | <@${p.discordId}>`;
-        }))).join("\n");
+        return (
+            await Promise.all(
+                claims.map(async e => {
+                    const p = await this.ps.getPlayerById(e.playerId);
+                    return `\`[${e.priority.toString().padStart(3, " ")}] [${p.salary.toFixed(1).padStart(4, "0")}]\`${
+                        includeTeam ? ` [${e.teamName}] ` : " "
+                    }${p.name} | <@${p.discordId}>`;
+                })
+            )
+        ).join("\n");
     }
 
     async getClaimsAuthorString(claims: Array<IClaim>): Promise<string> {
-        return (await Promise.all(claims.map(async e => {
-            const p = await this.ps.getPlayerById(e.playerId);
-            return `\`[${p.salary.toFixed(1).padStart(4, "0")}]\` ${p.name} | <@${p.discordId}> -> **${e.teamName}**`;
-        }))).join("\n");
+        return (
+            await Promise.all(
+                claims.map(async e => {
+                    const p = await this.ps.getPlayerById(e.playerId);
+                    return `\`[${p.salary.toFixed(1).padStart(4, "0")}]\` ${p.name} | <@${p.discordId}> -> **${
+                        e.teamName
+                    }**`;
+                })
+            )
+        ).join("\n");
     }
 
     async getClaimEmbedOpts(claims: Array<IClaim>): Promise<Array<IEmbedOpts>> {
@@ -155,7 +169,7 @@ export class WaiverService implements IWaiverService {
                 title: `${await this.bs.toProperCase(league)} Waiver Claims`,
                 desc: leagueClaims.length ? await this.getClaimsAuthorString(leagueClaims) : "*No claims*",
                 league: league,
-                includeFooter: false
+                includeFooter: false,
             });
         }
 
@@ -163,64 +177,71 @@ export class WaiverService implements IWaiverService {
     }
 
     async getClaimPeriod(date: Date = new Date()): Promise<Interval> {
-        let lastMonday = add(nextMonday(date), {days: -7});
+        let lastMonday = add(nextMonday(date), { days: -7 });
         // make it midnight becase we add hours later
         lastMonday = setHours(lastMonday, 0);
         lastMonday = setMinutes(lastMonday, 0);
         lastMonday = setSeconds(lastMonday, 0);
 
-        console.log(date, add(lastMonday, {days: 1, hours: 16}), add(lastMonday, {days: 4, hours: 18}));
+        console.log(date, add(lastMonday, { days: 1, hours: 16 }), add(lastMonday, { days: 4, hours: 18 }));
         return {
-            start: add(lastMonday, {days: 1, hours: 16}), // this Tuesday
-            end: add(lastMonday, {days: 3, hours: 18}) // this Thursday
+            start: add(lastMonday, { days: 1, hours: 16 }), // this Tuesday
+            end: add(lastMonday, { days: 3, hours: 18 }), // this Thursday
         };
     }
 
     private async isClaimable(player: Player): Promise<string | undefined> {
-        return player.team.name !== "Waivers"
-            ? `${player.name} is not on Waivers.`
-            : undefined;
+        return player.team.name !== "Waivers" ? `${player.name} is not on Waivers.` : undefined;
     }
 
     private async isLegalPriority(priority: number, team: Team, league: League): Promise<string | undefined> {
         if (priority < 1 || priority > 100) {
             return `Priority of ${priority} is not between 1 and 100 inclusive.`;
-        }
-        else {
+        } else {
             const claims = await this.getAllClaims();
-            if (claims.filter(e => e.teamName === team.name && e.league === league && Number(e.priority) === priority).length) {
+            if (
+                claims.filter(e => e.teamName === team.name && e.league === league && Number(e.priority) === priority)
+                    .length
+            ) {
                 return `Claim with Priority ${priority} already exists.`;
             }
         }
     }
 
     private async isClaimPeriod(date: Date = new Date()): Promise<string | undefined> {
-        let lastMonday = add(nextMonday(date), {days: -7});
+        let lastMonday = add(nextMonday(date), { days: -7 });
         lastMonday = setHours(lastMonday, 16); // set to 12pm Eastern
         lastMonday = setMinutes(lastMonday, 0);
         lastMonday = setSeconds(lastMonday, 0);
 
-        if (!isWithinInterval(date, {
-            start: add(lastMonday, {days: 1}), // this Tuesday
-            end: add(lastMonday, {days: 3}) // this Thursday
-        })) {
+        if (
+            !isWithinInterval(date, {
+                start: add(lastMonday, { days: 1 }), // this Tuesday
+                end: add(lastMonday, { days: 3 }), // this Thursday
+            })
+        ) {
             return "It is not currently between Tuesday, 12pm Eastern and Thursday, 12pm Eastern.";
         }
     }
 
     private async isPlayerOnCurrentWaiverPeriod(player: Player, date: Date = new Date()): Promise<string | undefined> {
-        const pHistory = (await this.phs.getPlayerHistories({
-            mleid: player.mleid,
-            team: "Waivers"
-        }))
+        const pHistory = (
+            await this.phs.getPlayerHistories({
+                mleid: player.mleid,
+                team: "Waivers",
+            })
+        )
             .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
             .shift();
-        
+
         if (!pHistory) {
-            await this.ls.warn(`${player.name} is on Waivers and has no PlayerHistories`, "WARN: isPlayerOnCurrentWaiverPeriod");
+            await this.ls.warn(
+                `${player.name} is on Waivers and has no PlayerHistories`,
+                "WARN: isPlayerOnCurrentWaiverPeriod"
+            );
         }
 
-        // if there is no player history and the player 
+        // if there is no player history and the player
         // was created within the waiver period,
         // they are on the current waiver period.
         const timeToCheck = pHistory ? pHistory.timestamp : player.created_at;
@@ -237,13 +258,18 @@ export class WaiverService implements IWaiverService {
         }
     }
 
-    async validateClaim(player: Player, team: Team, priority: number, date: Date = new Date()): Promise<Array<string> | undefined> {
+    async validateClaim(
+        player: Player,
+        team: Team,
+        priority: number,
+        date: Date = new Date()
+    ): Promise<Array<string> | undefined> {
         const validations = await Promise.all([
             this.isClaimable(player),
             this.isLegalPriority(priority, team, player.league),
             this.isClaimPeriod(date),
             // this.teamHasLeague(team, player.league),
-            this.isPlayerOnCurrentWaiverPeriod(player, date)
+            this.isPlayerOnCurrentWaiverPeriod(player, date),
         ]);
         const errors = (await Promise.all(validations)).filter(e => e);
         if (errors.length) {
@@ -257,7 +283,7 @@ export class WaiverService implements IWaiverService {
         const draftOrders = await this.dos.getDraftOrders({
             season: await this.seasonService.getCurrentSeason(),
             league: league,
-            round: 1
+            round: 1,
         });
         const season = await this.seasonService.getCurrentSeason();
         if (!season) {
@@ -270,9 +296,9 @@ export class WaiverService implements IWaiverService {
         const nonMetaTeams = await this.teamService.getTeams({
             division: {
                 name: {
-                    $ne: "Meta"
-                }
-            }
+                    $ne: "Meta",
+                },
+            },
         });
 
         for (const team of nonMetaTeams) {
@@ -282,7 +308,7 @@ export class WaiverService implements IWaiverService {
                 teamName: team.name,
                 claims: 0,
                 winPercent: Math.max(doublesStanding?.winPercent || 0, standardStanding?.winPercent ?? 0),
-                draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === team.name)?.pick || 0
+                draftOrder: draftOrders.find(e => (e.originalTeam?.name ?? e.originalTeam) === team.name)?.pick || 0,
             });
         }
 
@@ -290,7 +316,7 @@ export class WaiverService implements IWaiverService {
     }
 
     async setAllWaiversPlayersToFa(): Promise<void> {
-        const players = await this.ps.getPlayers({team: {name: "Waivers"}}, ["team"]);
+        const players = await this.ps.getPlayers({ team: { name: "Waivers" } }, ["team"]);
         for (const player of players) {
             await this.transactionService.releasePlayer(player, "FA");
         }
@@ -304,13 +330,7 @@ export class WaiverService implements IWaiverService {
 
         const allClaims = await this.getAllClaims();
         const claimedPlayers: Array<Player> = [];
-        const leagues = [
-            League.FOUNDATION,
-            League.ACADEMY,
-            League.CHAMPION,
-            League.MASTER,
-            League.PREMIER
-        ];
+        const leagues = [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER];
 
         // post a list of all the claims for record keeping purposes
         const embedOpts = await this.getClaimEmbedOpts(allClaims);
@@ -328,7 +348,7 @@ export class WaiverService implements IWaiverService {
             await this.ls.log(`WAIVERS: ${league}`);
             const processedClaims: Array<IClaim> = [];
             let leagueClaims = allClaims.filter(e => e.league === league);
-            const leaguePlayers = await this.ps.getPlayers({league: league, team: {name: "Waivers"}}, ["team"]);
+            const leaguePlayers = await this.ps.getPlayers({ league: league, team: { name: "Waivers" } }, ["team"]);
 
             // array of all teams with a claim in this league
             // sorted by claim priority
@@ -343,10 +363,12 @@ export class WaiverService implements IWaiverService {
                 }
 
                 // filter out claimed player claims and already processed claims
-                leagueClaims = leagueClaims.filter(c => !claimedPlayers.find(e => e.id === c.playerId) && !processedClaims.find(e => e.id === c.id));
+                leagueClaims = leagueClaims.filter(
+                    c => !claimedPlayers.find(e => e.id === c.playerId) && !processedClaims.find(e => e.id === c.id)
+                );
 
                 // sort teams
-                await this.seasonService.getWeek(date) >= 3
+                (await this.seasonService.getWeek(date)) >= 3
                     ? teamsWithClaims.sort(this.sortWaiverTeamsByStandings)
                     : teamsWithClaims.sort(this.sortWaiverTeamsByDraftOrder);
 
@@ -384,17 +406,23 @@ export class WaiverService implements IWaiverService {
                     await this.ls.debug(`WAIVERS: ${team.name}'s claim's player not found.`);
                     continue;
                 }
-                
+
                 // if signing this player would generate an error, cancel
                 // otherwise, sign the player
                 const errors = await this.transactionService.verifyClaimPlayer(claimee, team);
                 if (errors.length) {
                     await this.ls.warn(errors.join("\n"), `${team.name} failed to claim ${claimee.name} off Waivers.`);
-                }
-                else {
-                    await this.transactionService.signPlayer(claimee, team, await this.transactionService.discernRole(team, claimee));
+                } else {
+                    await this.transactionService.signPlayer(
+                        claimee,
+                        team,
+                        await this.transactionService.discernRole(team, claimee)
+                    );
                     claimedPlayers.push(claimee);
-                    await this.ls.debug(JSON.stringify(claimingTeam, null, 2), `${team.name} has claimed ${claimee.name} off Waivers.`);
+                    await this.ls.debug(
+                        JSON.stringify(claimingTeam, null, 2),
+                        `${team.name} has claimed ${claimee.name} off Waivers.`
+                    );
                 }
 
                 // if the team has more claims, put them back
@@ -405,7 +433,7 @@ export class WaiverService implements IWaiverService {
                 }
             }
         }
-        
+
         await this.deleteAllClaims();
         await this.setAllWaiversPlayersToFa();
         return claimedPlayers;
@@ -422,7 +450,7 @@ export class WaiverService implements IWaiverService {
     }
 
     private async getNewClaimId(): Promise<number> {
-        const current = await this.redis.get(`${this.getKey()}_id`) ?? 0;
+        const current = (await this.redis.get(`${this.getKey()}_id`)) ?? 0;
         const next = Number(current) + 1;
         await this.redis.set(`${this.getKey()}_id`, next);
         return next;
@@ -434,11 +462,9 @@ export class WaiverService implements IWaiverService {
     sortWaiverTeamsByStandings(a: IWaiverTeam, b: IWaiverTeam): number {
         if (a.claims !== b.claims) {
             return a.claims - b.claims;
-        }
-        else if (a.winPercent !== b.winPercent) {
+        } else if (a.winPercent !== b.winPercent) {
             return Number(a.winPercent) - Number(b.winPercent);
-        }
-        else {
+        } else {
             return 0;
         }
     }
@@ -449,11 +475,9 @@ export class WaiverService implements IWaiverService {
     sortWaiverTeamsByDraftOrder(a: IWaiverTeam, b: IWaiverTeam): number {
         if (a.claims !== b.claims) {
             return a.claims - b.claims;
-        }
-        else if (a.draftOrder !== b.draftOrder) {
+        } else if (a.draftOrder !== b.draftOrder) {
             return Number(b.draftOrder) - Number(a.draftOrder);
-        }
-        else {
+        } else {
             return 0;
         }
     }

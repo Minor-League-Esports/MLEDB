@@ -1,5 +1,5 @@
-import {Client} from "@typeit/discord";
-import {fileExtension} from "../constants";
+import { Client } from "@typeit/discord";
+import { fileExtension } from "../constants";
 
 export async function getDiscordClient(): Promise<Client> {
     const botName = process.env["bot"];
@@ -7,16 +7,14 @@ export async function getDiscordClient(): Promise<Client> {
         let client: Client;
         if (botName) {
             client = new Client({
-                classes: [
-                    `${__dirname}/../bot/${botName}.bot${fileExtension}`
-                ],
+                classes: [`${__dirname}/../bot/${botName}.bot${fileExtension}`],
                 silent: false,
-                variablesChar: ":"
+                variablesChar: ":",
             });
             await client.login(process.env["bot_token"]);
 
             const clearStatus = async () => {
-                await client?.user?.setPresence({status: "invisible"});
+                await client?.user?.setPresence({ status: "invisible" });
 
                 process.kill(process.pid, "SIGUSR2");
             };
@@ -30,7 +28,7 @@ export async function getDiscordClient(): Promise<Client> {
             client = new Client({
                 classes: [],
                 silent: false,
-                variablesChar: ":"
+                variablesChar: ":",
             });
             await client.login(process.env["bot_token"]);
         }

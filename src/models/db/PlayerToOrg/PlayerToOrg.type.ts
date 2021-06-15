@@ -1,13 +1,13 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {PlayerToOrgInput} from "./PlayerToOrg.inputs";
-import {Player} from "../Player/Player.type";
-import {OrgTeam} from "../Enums/OrgTeam";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, ManyToOne, PrimaryKey, Property } from "@mikro-orm/core";
+import { PlayerToOrgInput } from "./PlayerToOrg.inputs";
+import { Player } from "../Player/Player.type";
+import { OrgTeam } from "../Enums/OrgTeam";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerToOrg extends BaseEntity{
+export class PlayerToOrg extends BaseEntity {
     constructor(input: PlayerToOrgInput) {
         super();
         /*

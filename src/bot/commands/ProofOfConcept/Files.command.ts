@@ -1,36 +1,31 @@
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
-import {IFileStorageService} from "../../../services/FileStorage/FileStorageService";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {TYPES} from "../../../services/types";
-import {
-    CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput
-} from "../../helpers/CollectorHelpers";
-import {MLECommand} from "../../helpers/MLECommand";
-import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {IStreamService} from "../../../services/Stream/StreamService";
-import {lazyInject} from "../../../services/inversify.config";
-import {Message} from "discord.js";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import {MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
-
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { IBallchasingService } from "../../../services/Ballchasing/BallchasingService";
+import { IFileStorageService } from "../../../services/FileStorage/FileStorageService";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { TYPES } from "../../../services/types";
+import { CollectorHelperExitStatus, CollectorHelperFunctionOutput } from "../../helpers/CollectorHelpers";
+import { MLECommand } from "../../helpers/MLECommand";
+import { IReplayFileService, ReplayFileUploadDatas } from "../../../services/ReplayFile/ReplayFileService";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { IStreamService } from "../../../services/Stream/StreamService";
+import { lazyInject } from "../../../services/inversify.config";
+import { Message } from "discord.js";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
+import { MultiMessageCollectorHelper } from "../../helpers/CollectorHelpers";
 
 export abstract class FilesCommand {
-    @lazyInject(TYPES.FileStorageService) fileStorageService: IFileStorageService;
-    @lazyInject(TYPES.BallchasingService) ballchasingService: IBallchasingService;
+    @lazyInject(TYPES.FileStorageService)
+    fileStorageService: IFileStorageService;
+    @lazyInject(TYPES.BallchasingService)
+    ballchasingService: IBallchasingService;
     @lazyInject(TYPES.StreamService) streamService: IStreamService;
     @lazyInject(TYPES.ReplayFileService) replayFileService: IReplayFileService;
 
     @Command("bucketDebug")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Lists all files in bucket"
+        description: "Lists all files in bucket",
     })
     @MLECommand()
     async bucketDebug(command: CommandMessage): Promise<void> {
@@ -44,8 +39,8 @@ export abstract class FilesCommand {
         authTier: AuthenticationTier.ADMIN,
         description: "Upload replay files to the bot",
         documentation: {
-            verboseDescription: "Uploads replay files to the bot; does not save them to the database"
-        }
+            verboseDescription: "Uploads replay files to the bot; does not save them to the database",
+        },
     })
     @MLECommand()
     async uploadReplay(command: CommandMessage): Promise<void> {
@@ -76,7 +71,14 @@ export abstract class FilesCommand {
                         return [CollectorHelperExitStatus.WAIT, "That does not appear to be a valid replay file."];
                     }
                     if (attachment && attachment.name) {
-                        uploadDataPromises.push(this.replayFileService.uploadReplayFile(attachment.url, directory, attachment.name, attachment.size));
+                        uploadDataPromises.push(
+                            this.replayFileService.uploadReplayFile(
+                                attachment.url,
+                                directory,
+                                attachment.name,
+                                attachment.size
+                            )
+                        );
                         await message.react("✅");
                         messages.push(message);
                     }

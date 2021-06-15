@@ -10,7 +10,7 @@ import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers
 class CollectSettingsScrimState {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
-    
+
     collectSettings = async (scrim: ScrimInternal): Promise<void> => {
         const setupMessage = await this.sis.getSetupMessage(scrim);
         if (!setupMessage) {
@@ -23,14 +23,13 @@ class CollectSettingsScrimState {
             collectorType: CollectorType.REACTION,
             timeout: 1000 * 60 * 5, // 5 minutes
             max: 1,
-            filter: (reaction: MessageReaction, user: User) => !user.bot
+            filter: (reaction: MessageReaction, user: User) => !user.bot,
         });
         collector.finally(async () => {
             if (!scrim.collected.length) {
                 await this.sis.setCancelReason(scrim, "Timed out while collecting scrim settings.");
                 await this.sss.queueJob(scrim, ScrimState.CANCEL);
-            }
-            else {
+            } else {
                 await this.sss.queueJob(scrim, ScrimState.CHECK_SETTINGS);
             }
         });

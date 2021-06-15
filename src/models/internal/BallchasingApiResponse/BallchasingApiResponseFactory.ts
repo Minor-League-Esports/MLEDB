@@ -17,7 +17,7 @@ import {
     BallchasingApiTeamMovementStats,
     BallchasingApiTeamPositionStats,
     BallchasingApiTeamStats,
-    BallchasingApiUploader
+    BallchasingApiUploader,
 } from "./BallchasingApiResponse";
 
 // TODO: make error messages suck less in this file
@@ -30,14 +30,11 @@ function BallchasingApiStatsDemoFactory(input: unknown): BallchasingApiStatsDemo
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
-    if (data.hasOwnProperty("inflicted")
-        && data.hasOwnProperty("taken")
-    ) {
+    if (data.hasOwnProperty("inflicted") && data.hasOwnProperty("taken")) {
         output.inflicted = Number.parseInt(data?.inflicted?.toString() ?? "0");
         output.taken = Number.parseInt(data?.taken?.toString() ?? "0");
 
         return output as BallchasingApiStatsDemo;
-
     } else {
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Stats Demo Factory");
@@ -49,14 +46,11 @@ function BallchasingApiPlayerIdFactory(input: unknown): BallchasingApiPlayerId {
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("platform")
-        && data.hasOwnProperty("id")
-    ) {
+    if (data.hasOwnProperty("platform") && data.hasOwnProperty("id")) {
         output.platform = data.platform.toString();
         output.id = data.id.toString();
 
         return output as BallchasingApiPlayerId;
-
     } else {
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Player ID Factory");
@@ -67,34 +61,35 @@ function BallchasingApiPlayerStatsBoostFactory(input: unknown): BallchasingApiPl
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = data;
-    if (data.hasOwnProperty("bpm")
-        && data.hasOwnProperty("bcpm")
-        && data.hasOwnProperty("avg_amount")
-        && data.hasOwnProperty("amount_collected")
-        && data.hasOwnProperty("amount_stolen")
-        && data.hasOwnProperty("amount_collected_big")
-        && data.hasOwnProperty("amount_stolen_big")
-        && data.hasOwnProperty("amount_collected_small")
-        && data.hasOwnProperty("amount_stolen_small")
-        && data.hasOwnProperty("count_collected_big")
-        && data.hasOwnProperty("count_stolen_big")
-        && data.hasOwnProperty("count_collected_small")
-        && data.hasOwnProperty("count_stolen_small")
-        && data.hasOwnProperty("amount_overfill")
-        && data.hasOwnProperty("amount_overfill_stolen")
-        && data.hasOwnProperty("amount_used_while_supersonic")
-        && data.hasOwnProperty("time_zero_boost")
-        && data.hasOwnProperty("percent_zero_boost")
-        && data.hasOwnProperty("time_full_boost")
-        && data.hasOwnProperty("percent_full_boost")
-        && data.hasOwnProperty("time_boost_0_25")
-        && data.hasOwnProperty("time_boost_25_50")
-        && data.hasOwnProperty("time_boost_50_75")
-        && data.hasOwnProperty("time_boost_75_100")
-        && data.hasOwnProperty("percent_boost_0_25")
-        && data.hasOwnProperty("percent_boost_25_50")
-        && data.hasOwnProperty("percent_boost_50_75")
-        && data.hasOwnProperty("percent_boost_75_100")
+    if (
+        data.hasOwnProperty("bpm") &&
+        data.hasOwnProperty("bcpm") &&
+        data.hasOwnProperty("avg_amount") &&
+        data.hasOwnProperty("amount_collected") &&
+        data.hasOwnProperty("amount_stolen") &&
+        data.hasOwnProperty("amount_collected_big") &&
+        data.hasOwnProperty("amount_stolen_big") &&
+        data.hasOwnProperty("amount_collected_small") &&
+        data.hasOwnProperty("amount_stolen_small") &&
+        data.hasOwnProperty("count_collected_big") &&
+        data.hasOwnProperty("count_stolen_big") &&
+        data.hasOwnProperty("count_collected_small") &&
+        data.hasOwnProperty("count_stolen_small") &&
+        data.hasOwnProperty("amount_overfill") &&
+        data.hasOwnProperty("amount_overfill_stolen") &&
+        data.hasOwnProperty("amount_used_while_supersonic") &&
+        data.hasOwnProperty("time_zero_boost") &&
+        data.hasOwnProperty("percent_zero_boost") &&
+        data.hasOwnProperty("time_full_boost") &&
+        data.hasOwnProperty("percent_full_boost") &&
+        data.hasOwnProperty("time_boost_0_25") &&
+        data.hasOwnProperty("time_boost_25_50") &&
+        data.hasOwnProperty("time_boost_50_75") &&
+        data.hasOwnProperty("time_boost_75_100") &&
+        data.hasOwnProperty("percent_boost_0_25") &&
+        data.hasOwnProperty("percent_boost_25_50") &&
+        data.hasOwnProperty("percent_boost_50_75") &&
+        data.hasOwnProperty("percent_boost_75_100")
     ) {
         output.bpm = Number.parseInt(data?.bpm?.toString() ?? "0");
         output.bcpm = Number.parseFloat(data?.bcpm?.toString() ?? "0");
@@ -126,7 +121,6 @@ function BallchasingApiPlayerStatsBoostFactory(input: unknown): BallchasingApiPl
         output.percent_boost_75_100 = Number.parseFloat(data?.percent_boost_75_100?.toString() ?? "0");
 
         return output as BallchasingApiPlayerStatsBoost;
-
     } else {
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Player Stats Boost Factory");
@@ -137,24 +131,25 @@ function BallchasingApiPlayerStatsMovementFactory(input: unknown): BallchasingAp
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
-    if (data.hasOwnProperty("avg_speed")
-        && data.hasOwnProperty("total_distance")
-        && data.hasOwnProperty("time_supersonic_speed")
-        && data.hasOwnProperty("time_boost_speed")
-        && data.hasOwnProperty("time_slow_speed")
-        && data.hasOwnProperty("time_ground")
-        && data.hasOwnProperty("time_low_air")
-        && data.hasOwnProperty("time_high_air")
-        && data.hasOwnProperty("time_powerslide")
-        && data.hasOwnProperty("count_powerslide")
-        && data.hasOwnProperty("avg_powerslide_duration")
-        && data.hasOwnProperty("avg_speed_percentage")
-        && data.hasOwnProperty("percent_slow_speed")
-        && data.hasOwnProperty("percent_boost_speed")
-        && data.hasOwnProperty("percent_supersonic_speed")
-        && data.hasOwnProperty("percent_ground")
-        && data.hasOwnProperty("percent_low_air")
-        && data.hasOwnProperty("percent_high_air")
+    if (
+        data.hasOwnProperty("avg_speed") &&
+        data.hasOwnProperty("total_distance") &&
+        data.hasOwnProperty("time_supersonic_speed") &&
+        data.hasOwnProperty("time_boost_speed") &&
+        data.hasOwnProperty("time_slow_speed") &&
+        data.hasOwnProperty("time_ground") &&
+        data.hasOwnProperty("time_low_air") &&
+        data.hasOwnProperty("time_high_air") &&
+        data.hasOwnProperty("time_powerslide") &&
+        data.hasOwnProperty("count_powerslide") &&
+        data.hasOwnProperty("avg_powerslide_duration") &&
+        data.hasOwnProperty("avg_speed_percentage") &&
+        data.hasOwnProperty("percent_slow_speed") &&
+        data.hasOwnProperty("percent_boost_speed") &&
+        data.hasOwnProperty("percent_supersonic_speed") &&
+        data.hasOwnProperty("percent_ground") &&
+        data.hasOwnProperty("percent_low_air") &&
+        data.hasOwnProperty("percent_high_air")
     ) {
         output.avg_speed = Number.parseInt(data?.avg_speed?.toString() ?? "0");
         output.total_distance = Number.parseInt(data?.total_distance?.toString() ?? "0");
@@ -189,7 +184,9 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
 
     output.avg_distance_to_ball = Number.parseInt(data?.avg_distance_to_ball?.toString() ?? "0");
     output.avg_distance_to_ball_possession = Number.parseInt(data?.avg_distance_to_ball_possession?.toString() ?? "0");
-    output.avg_distance_to_ball_no_possession = Number.parseInt(data?.avg_distance_to_ball_no_possession?.toString() ?? "0");
+    output.avg_distance_to_ball_no_possession = Number.parseInt(
+        data?.avg_distance_to_ball_no_possession?.toString() ?? "0"
+    );
     output.avg_distance_to_mates = Number.parseInt(data?.avg_distance_to_mates?.toString() ?? "0");
     output.time_defensive_third = Number.parseFloat(data?.time_defensive_third?.toString() ?? "0");
     output.time_neutral_third = Number.parseFloat(data?.time_neutral_third?.toString() ?? "0");
@@ -200,7 +197,9 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
     output.time_infront_ball = Number.parseFloat(data?.time_infront_ball?.toString() ?? "0");
     output.time_most_back = Number.parseFloat(data?.time_most_back?.toString() ?? "0") ?? "0";
     output.time_most_forward = Number.parseFloat(data?.time_most_forward?.toString() ?? "0") ?? "0";
-    output.goals_against_while_last_defender = Number.parseInt(data?.goals_against_while_last_defender?.toString() ?? "0");
+    output.goals_against_while_last_defender = Number.parseInt(
+        data?.goals_against_while_last_defender?.toString() ?? "0"
+    );
     output.time_closest_to_ball = Number.parseFloat(data?.time_closest_to_ball?.toString() ?? "0");
     output.time_farthest_from_ball = Number.parseFloat(data?.time_farthest_from_ball?.toString() ?? "0");
     output.percent_defensive_third = Number.parseFloat(data?.percent_defensive_third?.toString() ?? "0");
@@ -215,18 +214,18 @@ function BallchasingApiPlayerStatsPositioningFactory(input: unknown): Ballchasin
     output.percent_closest_to_ball = Number.parseFloat(data?.percent_closest_to_ball?.toString() ?? "0");
     output.percent_farthest_from_ball = Number.parseFloat(data?.percent_farthest_from_ball?.toString() ?? "0");
     return output as BallchasingApiPlayerStatsPositioning;
-
 }
 
 function BallchasingApiPlayerStatsFactory(input: unknown): BallchasingApiPlayerStats {
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
-    if (data.hasOwnProperty("core")
-        && data.hasOwnProperty("boost")
-        && data.hasOwnProperty("movement")
-        && data.hasOwnProperty("positioning")
-        && data.hasOwnProperty("demo")
+    if (
+        data.hasOwnProperty("core") &&
+        data.hasOwnProperty("boost") &&
+        data.hasOwnProperty("movement") &&
+        data.hasOwnProperty("positioning") &&
+        data.hasOwnProperty("demo")
     ) {
         output.core = BallchasingApiPlayerStatsCoreFactory(data.core);
         output.boost = BallchasingApiPlayerStatsBoostFactory(data.boost);
@@ -235,7 +234,6 @@ function BallchasingApiPlayerStatsFactory(input: unknown): BallchasingApiPlayerS
         output.demo = BallchasingApiStatsDemoFactory(data.demo);
 
         return output as BallchasingApiPlayerStats;
-
     } else {
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Player Stats Factory");
@@ -247,15 +245,16 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("start_time")
-        && data.hasOwnProperty("end_time")
+    if (
+        data.hasOwnProperty("start_time") &&
+        data.hasOwnProperty("end_time") &&
         // && data.hasOwnProperty("name")
-        && data.hasOwnProperty("id")
-        && data.hasOwnProperty("car_id")
+        data.hasOwnProperty("id") &&
+        data.hasOwnProperty("car_id") &&
         //&& data.hasOwnProperty("car_name")
-        && data.hasOwnProperty("camera")
-        && data.hasOwnProperty("steering_sensitivity")
-        && data.hasOwnProperty("stats")
+        data.hasOwnProperty("camera") &&
+        data.hasOwnProperty("steering_sensitivity") &&
+        data.hasOwnProperty("stats")
     ) {
         output.start_time = Number.parseFloat(data?.start_time?.toString() ?? "0");
         output.end_time = Number.parseFloat(data?.end_time?.toString() ?? "0");
@@ -269,12 +268,10 @@ function BallchasingApiPlayerFactory(input: unknown): BallchasingApiPlayer {
         output.stats = BallchasingApiPlayerStatsFactory(data.stats);
 
         return output as BallchasingApiPlayer;
-
     } else {
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Player Factory");
     }
-
 }
 
 function BallchasingApiPlayerCameraFactory(input: unknown): BallchasingApiPlayerCamera {
@@ -282,13 +279,14 @@ function BallchasingApiPlayerCameraFactory(input: unknown): BallchasingApiPlayer
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("fov")
-        && data.hasOwnProperty("height")
-        && data.hasOwnProperty("pitch")
-        && data.hasOwnProperty("distance")
-        && data.hasOwnProperty("stiffness")
-        && data.hasOwnProperty("swivel_speed")
-        && data.hasOwnProperty("transition_speed")
+    if (
+        data.hasOwnProperty("fov") &&
+        data.hasOwnProperty("height") &&
+        data.hasOwnProperty("pitch") &&
+        data.hasOwnProperty("distance") &&
+        data.hasOwnProperty("stiffness") &&
+        data.hasOwnProperty("swivel_speed") &&
+        data.hasOwnProperty("transition_speed")
     ) {
         output.fov = Number.parseInt(data?.fov?.toString() ?? "0");
         output.height = Number.parseInt(data?.height?.toString() ?? "0");
@@ -310,15 +308,17 @@ function BallchasingApiPlayerStatsCoreFactory(input: unknown): BallchasingApiPla
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("shots")
-        && data.hasOwnProperty("shots_against")
-        && data.hasOwnProperty("goals")
-        && data.hasOwnProperty("goals_against")
-        && data.hasOwnProperty("saves")
-        && data.hasOwnProperty("assists")
-        && data.hasOwnProperty("score")
-        && data.hasOwnProperty("mvp")
-        && data.hasOwnProperty("shooting_percentage")) {
+    if (
+        data.hasOwnProperty("shots") &&
+        data.hasOwnProperty("shots_against") &&
+        data.hasOwnProperty("goals") &&
+        data.hasOwnProperty("goals_against") &&
+        data.hasOwnProperty("saves") &&
+        data.hasOwnProperty("assists") &&
+        data.hasOwnProperty("score") &&
+        data.hasOwnProperty("mvp") &&
+        data.hasOwnProperty("shooting_percentage")
+    ) {
         output.shots = Number.parseInt(data?.shots?.toString() ?? "0");
         output.shots_against = Number.parseInt(data?.shots_against?.toString() ?? "0");
         output.goals = Number.parseInt(data?.shots_against?.toString() ?? "0");
@@ -352,14 +352,16 @@ function BallchasingApiTeamCoreStatsFactory(input: unknown): BallchasingApiTeamC
     if (!input) throw new Error("Invalid input!");
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
-    if (data.hasOwnProperty("shots")
-        && data.hasOwnProperty("shots_against")
-        && data.hasOwnProperty("goals")
-        && data.hasOwnProperty("goals_against")
-        && data.hasOwnProperty("saves")
-        && data.hasOwnProperty("assists")
-        && data.hasOwnProperty("score")
-        && data.hasOwnProperty("shooting_percentage")) {
+    if (
+        data.hasOwnProperty("shots") &&
+        data.hasOwnProperty("shots_against") &&
+        data.hasOwnProperty("goals") &&
+        data.hasOwnProperty("goals_against") &&
+        data.hasOwnProperty("saves") &&
+        data.hasOwnProperty("assists") &&
+        data.hasOwnProperty("score") &&
+        data.hasOwnProperty("shooting_percentage")
+    ) {
         output.shots = Number.parseInt(data?.shots?.toString() ?? "0");
         output.shots_against = Number.parseInt(data?.shots_against?.toString() ?? "0");
         output.goals = Number.parseInt(data?.goals?.toString() ?? "0");
@@ -381,28 +383,29 @@ function BallchasingApiTeamBoostStatsFactory(input: unknown): BallchasingApiTeam
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("bpm")
-        && data.hasOwnProperty("bcpm")
-        && data.hasOwnProperty("avg_amount")
-        && data.hasOwnProperty("amount_collected")
-        && data.hasOwnProperty("amount_stolen")
-        && data.hasOwnProperty("amount_collected_big")
-        && data.hasOwnProperty("amount_stolen_big")
-        && data.hasOwnProperty("amount_collected_small")
-        && data.hasOwnProperty("amount_stolen_small")
-        && data.hasOwnProperty("count_collected_big")
-        && data.hasOwnProperty("count_stolen_big")
-        && data.hasOwnProperty("count_collected_small")
-        && data.hasOwnProperty("count_stolen_small")
-        && data.hasOwnProperty("amount_overfill")
-        && data.hasOwnProperty("amount_overfill_stolen")
-        && data.hasOwnProperty("amount_used_while_supersonic")
-        && data.hasOwnProperty("time_zero_boost")
-        && data.hasOwnProperty("time_full_boost")
-        && data.hasOwnProperty("time_boost_0_25")
-        && data.hasOwnProperty("time_boost_25_50")
-        && data.hasOwnProperty("time_boost_50_75")
-        && data.hasOwnProperty("time_boost_75_100")
+    if (
+        data.hasOwnProperty("bpm") &&
+        data.hasOwnProperty("bcpm") &&
+        data.hasOwnProperty("avg_amount") &&
+        data.hasOwnProperty("amount_collected") &&
+        data.hasOwnProperty("amount_stolen") &&
+        data.hasOwnProperty("amount_collected_big") &&
+        data.hasOwnProperty("amount_stolen_big") &&
+        data.hasOwnProperty("amount_collected_small") &&
+        data.hasOwnProperty("amount_stolen_small") &&
+        data.hasOwnProperty("count_collected_big") &&
+        data.hasOwnProperty("count_stolen_big") &&
+        data.hasOwnProperty("count_collected_small") &&
+        data.hasOwnProperty("count_stolen_small") &&
+        data.hasOwnProperty("amount_overfill") &&
+        data.hasOwnProperty("amount_overfill_stolen") &&
+        data.hasOwnProperty("amount_used_while_supersonic") &&
+        data.hasOwnProperty("time_zero_boost") &&
+        data.hasOwnProperty("time_full_boost") &&
+        data.hasOwnProperty("time_boost_0_25") &&
+        data.hasOwnProperty("time_boost_25_50") &&
+        data.hasOwnProperty("time_boost_50_75") &&
+        data.hasOwnProperty("time_boost_75_100")
     ) {
         output.bpm = Number.parseInt(data?.bpm?.toString() ?? "0");
         output.bcpm = Number.parseFloat(data?.bcpm?.toString() ?? "0");
@@ -437,15 +440,17 @@ function BallchasingApiTeamMovementStatsFactory(input: unknown): BallchasingApiT
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("total_distance")
-        && data.hasOwnProperty("time_supersonic_speed")
-        && data.hasOwnProperty("time_boost_speed")
-        && data.hasOwnProperty("time_slow_speed")
-        && data.hasOwnProperty("time_ground")
-        && data.hasOwnProperty("time_low_air")
-        && data.hasOwnProperty("time_high_air")
-        && data.hasOwnProperty("time_powerslide")
-        && data.hasOwnProperty("count_powerslide")) {
+    if (
+        data.hasOwnProperty("total_distance") &&
+        data.hasOwnProperty("time_supersonic_speed") &&
+        data.hasOwnProperty("time_boost_speed") &&
+        data.hasOwnProperty("time_slow_speed") &&
+        data.hasOwnProperty("time_ground") &&
+        data.hasOwnProperty("time_low_air") &&
+        data.hasOwnProperty("time_high_air") &&
+        data.hasOwnProperty("time_powerslide") &&
+        data.hasOwnProperty("count_powerslide")
+    ) {
         output.total_distance = Number.parseInt(data?.total_distance?.toString() ?? "0");
         output.time_supersonic_speed = Number.parseFloat(data?.time_supersonic_speed?.toString() ?? "0");
         output.time_boost_speed = Number.parseFloat(data?.time_boost_speed?.toString() ?? "0");
@@ -467,14 +472,15 @@ function BallchasingApiTeamPositionStatsFactory(input: unknown): BallchasingApiT
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("time_defensive_third")
-        && data.hasOwnProperty("time_neutral_third")
-        && data.hasOwnProperty("time_offensive_third")
-        && data.hasOwnProperty("time_defensive_half")
-        && data.hasOwnProperty("time_offensive_half")
-        && data.hasOwnProperty("time_behind_ball")
-        && data.hasOwnProperty("time_infront_ball")) {
-
+    if (
+        data.hasOwnProperty("time_defensive_third") &&
+        data.hasOwnProperty("time_neutral_third") &&
+        data.hasOwnProperty("time_offensive_third") &&
+        data.hasOwnProperty("time_defensive_half") &&
+        data.hasOwnProperty("time_offensive_half") &&
+        data.hasOwnProperty("time_behind_ball") &&
+        data.hasOwnProperty("time_infront_ball")
+    ) {
         output.time_defensive_third = Number.parseFloat(data?.time_defensive_third?.toString() ?? "0");
         output.time_neutral_third = Number.parseFloat(data?.time_neutral_third?.toString() ?? "0");
         output.time_offensive_third = Number.parseFloat(data?.time_offensive_third?.toString() ?? "0");
@@ -495,13 +501,14 @@ function BallchasingApiTeamStatsFactory(input: unknown): BallchasingApiTeamStats
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("ball")
-        && data.hasOwnProperty("core")
-        && data.hasOwnProperty("boost")
-        && data.hasOwnProperty("movement")
-        && data.hasOwnProperty("positioning")
-        && data.hasOwnProperty("demo")) {
-
+    if (
+        data.hasOwnProperty("ball") &&
+        data.hasOwnProperty("core") &&
+        data.hasOwnProperty("boost") &&
+        data.hasOwnProperty("movement") &&
+        data.hasOwnProperty("positioning") &&
+        data.hasOwnProperty("demo")
+    ) {
         output.ball = BallchasingApiTeamBallStatsFactory(data.ball);
         output.core = BallchasingApiTeamCoreStatsFactory(data.core);
         output.boost = BallchasingApiTeamBoostStatsFactory(data.boost);
@@ -514,7 +521,6 @@ function BallchasingApiTeamStatsFactory(input: unknown): BallchasingApiTeamStats
         console.debug(Object.keys(data));
         throw new Error("Issue located in Ballchasing Api Team Stats Factory");
     }
-
 }
 
 function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
@@ -522,11 +528,12 @@ function BallchasingApiTeamFactory(input: unknown): BallchasingApiTeam {
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("color")
-        && data.hasOwnProperty("players")
-        && Array.isArray(data.players)
-        && data.hasOwnProperty("stats")) {
-
+    if (
+        data.hasOwnProperty("color") &&
+        data.hasOwnProperty("players") &&
+        Array.isArray(data.players) &&
+        data.hasOwnProperty("stats")
+    ) {
         output.color = data.color.toString();
         output.name = data.name?.toString() ?? data.color.toString();
         output.players = data.players.map(BallchasingApiPlayerFactory);
@@ -547,10 +554,12 @@ function BallchasingApiUploaderFactory(input: unknown): BallchasingApiUploader {
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("steam_id")
-        && data.hasOwnProperty("name")
-        && data.hasOwnProperty("profile_url")
-        && data.hasOwnProperty("avatar")) {
+    if (
+        data.hasOwnProperty("steam_id") &&
+        data.hasOwnProperty("name") &&
+        data.hasOwnProperty("profile_url") &&
+        data.hasOwnProperty("avatar")
+    ) {
         output.steam_id = data.steam_id.toString();
         output.name = data.name.toString();
         output.profile_url = data.profile_url.toString();
@@ -568,9 +577,7 @@ function BallchasingApiGroupFactory(input: unknown): BallchasingApiGroup {
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("id")
-        && data.hasOwnProperty("name")
-        && data.hasOwnProperty("link")) {
+    if (data.hasOwnProperty("id") && data.hasOwnProperty("name") && data.hasOwnProperty("link")) {
         output.id = data.id.toString();
         output.name = data.name.toString();
         output.link = data.link.toString();
@@ -587,27 +594,28 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
     const data = Object.assign(input as Record<string, unknown>);
     const output: any = {};
 
-    if (data.hasOwnProperty("id")
-        && data.hasOwnProperty("link")
-        && data.hasOwnProperty("created")
-        && data.hasOwnProperty("uploader")
-        && data.hasOwnProperty("status")
-        && data.hasOwnProperty("match_guid")
-        && data.hasOwnProperty("title")
+    if (
+        data.hasOwnProperty("id") &&
+        data.hasOwnProperty("link") &&
+        data.hasOwnProperty("created") &&
+        data.hasOwnProperty("uploader") &&
+        data.hasOwnProperty("status") &&
+        data.hasOwnProperty("match_guid") &&
+        data.hasOwnProperty("title") &&
         //&& data.hasOwnProperty("recorder")
         // && data.hasOwnProperty("map_code")
         // && data.hasOwnProperty("map_name")
-        && data.hasOwnProperty("match_type")
-        && data.hasOwnProperty("team_size")
+        data.hasOwnProperty("match_type") &&
+        data.hasOwnProperty("team_size") &&
         //&& data.hasOwnProperty("playlist_id")
         //&& data.hasOwnProperty("playlist_name")
-        && data.hasOwnProperty("duration")
+        data.hasOwnProperty("duration") &&
         // && data.hasOwnProperty("overtime")
-        && data.hasOwnProperty("season")
-        && data.hasOwnProperty("date")
-        && data.hasOwnProperty("visibility")
-        && data.hasOwnProperty("blue")
-        && data.hasOwnProperty("orange")
+        data.hasOwnProperty("season") &&
+        data.hasOwnProperty("date") &&
+        data.hasOwnProperty("visibility") &&
+        data.hasOwnProperty("blue") &&
+        data.hasOwnProperty("orange")
     ) {
         output.id = data.id.toString();
         output.link = data.link.toString();
@@ -633,8 +641,7 @@ export function BallchasingApiResponseFactory(input: unknown): BallchasingApiRes
         output.season = Number.parseInt(data?.season?.toString() ?? "0");
         output.date = new Date(data.date.toString());
         output.visibility = data.visibility.toString();
-        if (data.hasOwnProperty("groups")
-            && Array.isArray(data.groups)) {
+        if (data.hasOwnProperty("groups") && Array.isArray(data.groups)) {
             output.groups = data.groups.map(BallchasingApiGroupFactory);
         }
 

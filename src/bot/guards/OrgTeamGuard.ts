@@ -1,22 +1,19 @@
-import {OrgTeam} from "../../models/db/Enums/OrgTeam";
-import {lazyInject} from "../../services/inversify.config";
-import {TYPES} from "../../services/types";
-import {ILogService} from "../../services/Log/LogService";
+import { OrgTeam } from "../../models/db/Enums/OrgTeam";
+import { lazyInject } from "../../services/inversify.config";
+import { TYPES } from "../../services/types";
+import { ILogService } from "../../services/Log/LogService";
 import { GuardFunction } from "@typeit/discord";
-import {IPlayerService} from "../../services/Player/PlayerService";
-import {IAuthenticationService} from "../../services/Authentication/AuthenticationService";
+import { IPlayerService } from "../../services/Player/PlayerService";
+import { IAuthenticationService } from "../../services/Authentication/AuthenticationService";
 
 class _OrgTeamGuard {
     @lazyInject(TYPES.LogService) ls: ILogService;
     @lazyInject(TYPES.PlayerService) ps: IPlayerService;
-    @lazyInject(TYPES.AuthenticationService) authService: IAuthenticationService;
+    @lazyInject(TYPES.AuthenticationService)
+    authService: IAuthenticationService;
 
     Init(orgTeams: OrgTeam[]): GuardFunction<"message"> {
-        return async (
-            [message],
-            client,
-            next
-        ) => {
+        return async ([message], client, next) => {
             try {
                 const player = await this.ps.getPlayerByDiscordId(message.author.id);
                 const teams = await this.ps.getOrgTeams(player);
@@ -25,7 +22,7 @@ class _OrgTeamGuard {
                 } else {
                     // Admin override
                     const authorAuthTier = await this.authService.getPermissionLevelByDiscordId(message.author.id);
-                    if(authorAuthTier === 0) {
+                    if (authorAuthTier === 0) {
                         await next();
                     }
                 }

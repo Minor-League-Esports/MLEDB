@@ -1,14 +1,14 @@
-import {Client, Discord, On} from "@typeit/discord";
+import { Client, Discord, On } from "@typeit/discord";
 import * as Path from "path";
-import {fileExtension} from "../constants";
-import {BaseBot} from "./BaseBot";
-import {lazyInject} from "../services/inversify.config";
-import {TYPES} from "../services/types";
-import {IScrimStateService} from "../services/Scrim/ScrimStateService";
-import {MikroORM} from "@mikro-orm/core";
-import {Unicode} from "../models/db/Enums/Unicode";
-import {ILogService} from "../services/Log/LogService";
-import {BotPrefixes} from "../models/db/Enums/BotPrefixes";
+import { fileExtension } from "../constants";
+import { BaseBot } from "./BaseBot";
+import { lazyInject } from "../services/inversify.config";
+import { TYPES } from "../services/types";
+import { IScrimStateService } from "../services/Scrim/ScrimStateService";
+import { MikroORM } from "@mikro-orm/core";
+import { Unicode } from "../models/db/Enums/Unicode";
+import { ILogService } from "../services/Log/LogService";
+import { BotPrefixes } from "../models/db/Enums/BotPrefixes";
 
 @Discord(BotPrefixes.EMILIO, {
     import: [
@@ -16,8 +16,8 @@ import {BotPrefixes} from "../models/db/Enums/BotPrefixes";
         Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Administration", `*.command${fileExtension}`),
-        Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`)
-    ]
+        Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
+    ],
 })
 export abstract class EmilioBot extends BaseBot {
     @lazyInject(TYPES.DiscordClient) client: Client;
@@ -30,7 +30,7 @@ export abstract class EmilioBot extends BaseBot {
 
         this.status = {
             name: `with fire. ${Unicode.FIRE}`,
-            type: "PLAYING"
+            type: "PLAYING",
         };
     }
 
@@ -40,4 +40,3 @@ export abstract class EmilioBot extends BaseBot {
         this.client.user?.setActivity(this.status);
     }
 }
-

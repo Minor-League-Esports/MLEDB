@@ -1,14 +1,14 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {PlayerStats} from "./PlayerStats.type";
-import {PlayerStatsInput, PlayerStatsQuery} from "./PlayerStats.inputs";
-import {IPlayerStatsService} from "../../../services/PlayerStats/PlayerStatsService";
-import {TYPES} from "../../../services/types";
-import {lazyInject} from "../../../services/inversify.config";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { PlayerStats } from "./PlayerStats.type";
+import { PlayerStatsInput, PlayerStatsQuery } from "./PlayerStats.inputs";
+import { IPlayerStatsService } from "../../../services/PlayerStats/PlayerStatsService";
+import { TYPES } from "../../../services/types";
+import { lazyInject } from "../../../services/inversify.config";
 
 @Resolver(() => PlayerStats)
 export class PlayerStatsResolver {
-    @lazyInject(TYPES.PlayerStatsService) playerStatsService: IPlayerStatsService;
+    @lazyInject(TYPES.PlayerStatsService)
+    playerStatsService: IPlayerStatsService;
 
     // Return all instances of PlayerStats
     @Query(() => [PlayerStats])

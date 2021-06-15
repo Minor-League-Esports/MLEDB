@@ -1,9 +1,8 @@
-import {injectable} from "inversify";
+import { injectable } from "inversify";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const createNamespace = require("cls-hooked").createNamespace;
 
 export interface IContextService {
-
     runInContext(func: CallableFunction): Promise<void>;
 
     set(name: string, value: any): Promise<void>;
@@ -15,7 +14,6 @@ const namespace = createNamespace("MLEDB");
 
 @injectable()
 export class ContextService implements IContextService {
-
     async runInContext(func: CallableFunction): Promise<void> {
         return new Promise((resolve, reject) => {
             const wrappedFunction = async () => {
@@ -42,5 +40,4 @@ export class ContextService implements IContextService {
             return undefined;
         }
     }
-
 }

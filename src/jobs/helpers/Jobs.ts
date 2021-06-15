@@ -5,5 +5,5 @@ export enum Jobs {
     REPORT_CARD = "report_card",
     ELIGIBILITY = "eligibility",
     ELO_UPDATE = "elo_update",
-    SALARY_UPDATE = "salarycheck"
+    SALARY_UPDATE = "salarycheck",
 }

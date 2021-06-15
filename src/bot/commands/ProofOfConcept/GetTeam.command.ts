@@ -1,33 +1,29 @@
-import {NotFoundError} from "@mikro-orm/core";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {Team} from "../../../models/db/Team/Team.type";
-import {TeamService} from "../../../services/Team/TeamService";
-import {MLECommand} from "../../helpers/MLECommand";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { NotFoundError } from "@mikro-orm/core";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { Team } from "../../../models/db/Team/Team.type";
+import { TeamService } from "../../../services/Team/TeamService";
+import { MLECommand } from "../../helpers/MLECommand";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
 import { RateLimitGuard } from "../../guards/RateLimitGuard";
 
 export abstract class GetTeam {
     @lazyInject(TYPES.TeamService) teamService: TeamService;
 
     @Command("team :mleid")
-    @Guard(
-        RequestContextGuard,
-        RateLimitGuard("team", 10),
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(RequestContextGuard, RateLimitGuard("team", 10), AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "See what team an MLE player is on",
         documentation: {
             verboseDescription: "See what team an MLE player is on",
             args: {
-                mleid: "The MLEID of the player to check"
-            }
-        }
+                mleid: "The MLEID of the player to check",
+            },
+        },
     })
     @MLECommand()
     async getTeam(command: CommandMessage): Promise<void> {

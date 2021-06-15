@@ -13,7 +13,6 @@ class EmptyScrimState {
         await this.sis.setCancelReason(scrim, "Your scrim is empty.");
         await this.sss.queueJob(scrim, ScrimState.CANCEL);
     };
-
 }
 
 const _scrimStateFunc = new EmptyScrimState();

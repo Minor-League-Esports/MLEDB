@@ -1,9 +1,8 @@
-import {Jobs, BaseWorker} from "../helpers";
-import {lazyInject} from "../../services/inversify.config";
-import {TYPES} from "../../services/types";
-import {ILogService} from "../../services/Log/LogService";
-import {IWaiverService} from "../../services/Waiver/WaiverService";
-
+import { Jobs, BaseWorker } from "../helpers";
+import { lazyInject } from "../../services/inversify.config";
+import { TYPES } from "../../services/types";
+import { ILogService } from "../../services/Log/LogService";
+import { IWaiverService } from "../../services/Waiver/WaiverService";
 
 class WaiversWorker extends BaseWorker {
     @lazyInject(TYPES.LogService) ls: ILogService;
@@ -17,12 +16,11 @@ class WaiversWorker extends BaseWorker {
         await this.ls.log("Evaluating waivers...");
         await this.ws.processWaivers();
         await this.ls.log("Waivers complete.");
-    }
+    };
 
     jobType() {
         return Jobs.WAIVERS;
     }
 }
-
 
 export const WaiverWorker = new WaiversWorker();

@@ -1,7 +1,7 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum DiscordRole {
-    BOT_TEAM = "822356203388010506"
+    BOT_TEAM = "822356203388010506",
 }
 
 @InputType()
@@ -11,5 +11,5 @@ export class DiscordRoleInput {
 }
 
 registerEnumType(DiscordRole, {
-    name: "DiscordRole"
+    name: "DiscordRole",
 });

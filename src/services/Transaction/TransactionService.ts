@@ -1,25 +1,25 @@
-import {inject, injectable} from "inversify";
-import {Team} from "../../models/db/Team/Team.type";
-import {Player} from "../../models/db/Player/Player.type";
-import {Role} from "../../models/db/Enums/Role";
-import {TYPES} from "../types";
-import {IPlayerService} from "../Player/PlayerService";
-import {ITeamService} from "../Team/TeamService";
-import {IEligibilityService} from "../Eligibility/EligibilityService";
-import {Redis} from "ioredis";
-import {ILogService} from "../Log/LogService";
-import {FranchiseStaff, positionToString} from "../../models/db/Enums/FranchiseStaff";
-import {IFranchiseStaffService} from "../FranchiseStaff/FranchiseStaffService";
-import {IRosterLockService} from "../RosterLock/RosterLockService";
-import {ISalaryCapService} from "../SalaryCap/SalaryCapService";
-import {ILeagueService} from "../League/LeagueService";
-import {League} from "../../models/db/Enums/League";
+import { inject, injectable } from "inversify";
+import { Team } from "../../models/db/Team/Team.type";
+import { Player } from "../../models/db/Player/Player.type";
+import { Role } from "../../models/db/Enums/Role";
+import { TYPES } from "../types";
+import { IPlayerService } from "../Player/PlayerService";
+import { ITeamService } from "../Team/TeamService";
+import { IEligibilityService } from "../Eligibility/EligibilityService";
+import { Redis } from "ioredis";
+import { ILogService } from "../Log/LogService";
+import { FranchiseStaff, positionToString } from "../../models/db/Enums/FranchiseStaff";
+import { IFranchiseStaffService } from "../FranchiseStaff/FranchiseStaffService";
+import { IRosterLockService } from "../RosterLock/RosterLockService";
+import { ISalaryCapService } from "../SalaryCap/SalaryCapService";
+import { ILeagueService } from "../League/LeagueService";
+import { League } from "../../models/db/Enums/League";
 
 export type ReleaseDestination = "FA" | "RFA" | "Waivers" | false;
 
 export interface ITransactionService {
     getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined>;
-    
+
     getOfferByTeam(player: Player, team: Team): Promise<ITransactionOffer | undefined>;
 
     makeOffer(offerer: Player, signee: Player, team: Team, position?: FranchiseStaff): Promise<ITransactionOffer>;
@@ -80,7 +80,12 @@ export interface ITransactionService {
     /**
      * Perform verifications for appointing a player, and return any errors.
      */
-    verifyAppointPlayer(author: Player, appointee: Player, team: Team, position: FranchiseStaff): Promise<Array<string>>;
+    verifyAppointPlayer(
+        author: Player,
+        appointee: Player,
+        team: Team,
+        position: FranchiseStaff
+    ): Promise<Array<string>>;
 
     /**
      * Perform verifications for dismissing a player from a staff position, and return any errors.
@@ -106,10 +111,12 @@ export class TransactionService implements ITransactionService {
     @inject(TYPES.SalaryCapService) scs: ISalaryCapService;
 
     async getOfferById(player: Player, id: number): Promise<ITransactionOffer | undefined> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:${id}*`});
+        return new Promise(resolve => {
+            const stream = this.redis.scanStream({
+                match: `${this.getPlayerkey(player)}:${id}*`,
+            });
             const offers: Array<ITransactionOffer> = [];
-            stream.on("data", async (keys) => {
+            stream.on("data", async keys => {
                 if (keys.length) {
                     for (const key of keys) {
                         const serializedOffer = await this.redis.get(key);
@@ -134,14 +141,19 @@ export class TransactionService implements ITransactionService {
         return offers.filter(e => e.team === team.name)[0];
     }
 
-    async makeOffer(offerer: Player, signee: Player, team: Team, position?: FranchiseStaff): Promise<ITransactionOffer> {
+    async makeOffer(
+        offerer: Player,
+        signee: Player,
+        team: Team,
+        position?: FranchiseStaff
+    ): Promise<ITransactionOffer> {
         const offer: ITransactionOffer = {
             id: await this.getNewTransactionId(),
             team: team.name,
             signee: signee.id,
             offerer: offerer.id,
             position: position,
-            timestamp: new Date().getTime()
+            timestamp: new Date().getTime(),
         };
         await this.setOffer(this.getTransactionKey(signee, offer.id), offer);
         return offer;
@@ -162,18 +174,19 @@ export class TransactionService implements ITransactionService {
             try {
                 await this.ls.debug(JSON.stringify(offer, null, 2), "Transaction Offer Deleted");
                 await this.redis.del(this.getTransactionKey(player, id));
-            }
-            catch (e) {
+            } catch (e) {
                 await this.ls.reportException(e, "Error while trying to clear transaction offer");
             }
         }
     }
 
     async getAllOffers(): Promise<Array<ITransactionOffer>> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getKey()}:*`});
+        return new Promise(resolve => {
+            const stream = this.redis.scanStream({
+                match: `${this.getKey()}:*`,
+            });
             const offers: Array<ITransactionOffer> = [];
-            stream.on("data", async (keys) => {
+            stream.on("data", async keys => {
                 if (keys.length) {
                     for (const key of keys) {
                         const serializedOffer = await this.redis.get(key);
@@ -191,10 +204,12 @@ export class TransactionService implements ITransactionService {
     }
 
     async clearAllOffers(): Promise<Array<ITransactionOffer>> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getKey()}:*`});
+        return new Promise(resolve => {
+            const stream = this.redis.scanStream({
+                match: `${this.getKey()}:*`,
+            });
             const offers: Array<ITransactionOffer> = [];
-            stream.on("data", async (keys) => {
+            stream.on("data", async keys => {
                 if (keys.length) {
                     for (const key of keys) {
                         const serializedOffer = await this.redis.get(key);
@@ -214,10 +229,12 @@ export class TransactionService implements ITransactionService {
     }
 
     async getAllOffersByPlayer(player: Player): Promise<Array<ITransactionOffer>> {
-        return new Promise((resolve) => {
-            const stream = this.redis.scanStream({match: `${this.getPlayerkey(player)}:*`});
+        return new Promise(resolve => {
+            const stream = this.redis.scanStream({
+                match: `${this.getPlayerkey(player)}:*`,
+            });
             const offers: Array<ITransactionOffer> = [];
-            stream.on("data", async (keys) => {
+            stream.on("data", async keys => {
                 if (keys.length) {
                     for (const key of keys) {
                         const serializedOffer = await this.redis.get(key);
@@ -262,13 +279,13 @@ export class TransactionService implements ITransactionService {
                 return maxRosterSize < 5 ? Role.NONE : Role.PlayerE;
 
             case !players.find(e => e.role === Role.PlayerF):
-                return maxRosterSize < 6 ? Role.NONE :  Role.PlayerF;
+                return maxRosterSize < 6 ? Role.NONE : Role.PlayerF;
 
             case !players.find(e => e.role === Role.PlayerG):
-                return maxRosterSize < 7 ? Role.NONE :  Role.PlayerG;
+                return maxRosterSize < 7 ? Role.NONE : Role.PlayerG;
 
             case !players.find(e => e.role === Role.PlayerH):
-                return maxRosterSize < 8 ? Role.NONE :  Role.PlayerH;
+                return maxRosterSize < 8 ? Role.NONE : Role.PlayerH;
 
             default:
                 return Role.NONE;
@@ -276,15 +293,14 @@ export class TransactionService implements ITransactionService {
     }
 
     async signPlayer(player: Player, team: Team, role: Role = Role.NONE): Promise<void> {
-        await this.playerService.updatePlayer({team: team.name, role: role}, player.id);
+        await this.playerService.updatePlayer({ team: team.name, role: role }, player.id);
     }
 
     async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {
         if (to === false) {
-            await this.playerService.updatePlayer({role: Role.NONE}, player.id);
-        }
-        else {
-            await this.playerService.updatePlayer({team: to, role: Role.NONE}, player.id);
+            await this.playerService.updatePlayer({ role: Role.NONE }, player.id);
+        } else {
+            await this.playerService.updatePlayer({ team: to, role: Role.NONE }, player.id);
         }
     }
 
@@ -338,7 +354,12 @@ export class TransactionService implements ITransactionService {
         return errors;
     }
 
-    async verifyAppointPlayer(author: Player, appointee: Player, team: Team, position: FranchiseStaff): Promise<Array<string>> {
+    async verifyAppointPlayer(
+        author: Player,
+        appointee: Player,
+        team: Team,
+        position: FranchiseStaff
+    ): Promise<Array<string>> {
         const promises: Array<Promise<string | undefined>> = [];
         promises.push(this.verifications.isFaOrSameTeam(team, appointee));
         promises.push(this.verifications.isNotRosterLock());
@@ -385,7 +406,7 @@ export class TransactionService implements ITransactionService {
     }
 
     private async getNewTransactionId(): Promise<number> {
-        const current = await this.redis.get(`${this.getKey()}_id`) ?? 0;
+        const current = (await this.redis.get(`${this.getKey()}_id`)) ?? 0;
         const next = Number(current) + 1;
         await this.redis.set(`${this.getKey()}_id`, next);
         return next;
@@ -404,7 +425,7 @@ export class TransactionService implements ITransactionService {
         },
 
         isEligible: async (player: Player): Promise<string | undefined> => {
-            if (!await this.eligibilityService.isEligible(player)) {
+            if (!(await this.eligibilityService.isEligible(player))) {
                 return `${player.name} is not eligible.`;
             }
         },
@@ -423,7 +444,7 @@ export class TransactionService implements ITransactionService {
         },
 
         isUnderSalary: async (team: Team, player: Player): Promise<string | undefined> => {
-            // Check to see if the team's cap hit is over the cap after the signing, 
+            // Check to see if the team's cap hit is over the cap after the signing,
             // and if yes, check to see if the player increased the cap hit.
             const salaryCap = await this.scs.getSalaryCapByLeague(player.league);
             const newCapHit = await this.scs.getNewCapHit(team, player);
@@ -473,25 +494,25 @@ export class TransactionService implements ITransactionService {
                         return `Teams can only have one ${positionToString(position)}.`;
                     }
                     break;
-                
+
                 case FranchiseStaff.GENERAL_MANAGER:
                     if (team.generalManager) {
                         return `Teams can only have one ${positionToString(position)}.`;
                     }
                     break;
-                
+
                 case FranchiseStaff.ASSISTANT_GENERAL_MANAGER:
                     if ((await this.fss.getAssitantGeneralManagers(team)).length >= 2) {
                         return `Teams can only have two ${positionToString(position)}s.`;
                     }
                     break;
-                
+
                 case FranchiseStaff.CAPTAIN:
                     if ((await this.fss.getCaptains(team)).length >= 4) {
                         return `Teams can only have four ${positionToString(position)}s.`;
                     }
                     break;
-                
+
                 case FranchiseStaff.PR_SUPPORT:
                     if (team.prSupport) {
                         return `Teams can only have one ${positionToString(position)}.`;
@@ -510,7 +531,11 @@ export class TransactionService implements ITransactionService {
                 : undefined;
         },
 
-        isAllowedToAppointPosition: async (author: Player, position: FranchiseStaff, team: Team): Promise<string | undefined> => {
+        isAllowedToAppointPosition: async (
+            author: Player,
+            position: FranchiseStaff,
+            team: Team
+        ): Promise<string | undefined> => {
             const authorPosition = await this.fss.getHighestStaffPosition(team, author);
             // if this isn't yourself, then you need to be able to affect the player's position
             if (!(await this.fss.canPositionAffectPosition(authorPosition, position))) {
@@ -518,27 +543,39 @@ export class TransactionService implements ITransactionService {
             }
         },
 
-        isAllowedToDismissPosition: async (author: Player, dismissee: Player, team: Team): Promise<string | undefined> => {
-            // you can always dismiss yourself 
+        isAllowedToDismissPosition: async (
+            author: Player,
+            dismissee: Player,
+            team: Team
+        ): Promise<string | undefined> => {
+            // you can always dismiss yourself
             if (author.id === dismissee.id) {
                 return;
             }
             const [authorPosition, dismisseePosition] = await Promise.all([
                 this.fss.getHighestStaffPosition(team, author),
-                this.fss.getHighestStaffPosition(team, dismissee)
+                this.fss.getHighestStaffPosition(team, dismissee),
             ]);
             // if this isn't yourself, then you need to be able to affect the player's position
             if (!(await this.fss.canPositionAffectPosition(authorPosition, dismisseePosition))) {
-                return `${author.name} cannot create transactions for players in the ${positionToString(dismisseePosition)} position.`;
+                return `${author.name} cannot create transactions for players in the ${positionToString(
+                    dismisseePosition
+                )} position.`;
             }
         },
 
-        isLegalCombinationOfPositions: async (team: Team, player: Player, position: FranchiseStaff): Promise<string | undefined> => {
+        isLegalCombinationOfPositions: async (
+            team: Team,
+            player: Player,
+            position: FranchiseStaff
+        ): Promise<string | undefined> => {
             const highestPosition = await this.fss.getHighestStaffPosition(team, player);
             if (!this.fss.positionCanAlsoHold[highestPosition].includes(position)) {
-                return `A player cannot be ${positionToString(highestPosition)} and then assume a ${positionToString(position)} role.`;
+                return `A player cannot be ${positionToString(highestPosition)} and then assume a ${positionToString(
+                    position
+                )} role.`;
             }
-        }
+        },
     };
 }
 

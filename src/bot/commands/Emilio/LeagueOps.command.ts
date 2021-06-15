@@ -1,14 +1,14 @@
-import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {MLECommand} from "../../helpers/MLECommand";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {Redis} from "ioredis";
-import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {ILogService} from "../../../services/Log/LogService";
-import {Unicode} from "../../../models/db/Enums/Unicode";
+import { Client, Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
+import { MLECommand } from "../../helpers/MLECommand";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { Redis } from "ioredis";
+import { IDiscordEmbedService } from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { ILogService } from "../../../services/Log/LogService";
+import { Unicode } from "../../../models/db/Enums/Unicode";
 
 export abstract class LeagueOpsCommand {
     @lazyInject(TYPES.DiscordClient) client: Client;
@@ -21,37 +21,39 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("say")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Speak, boy.",
     })
     @MLECommand()
     async say(command: CommandMessage): Promise<void> {
-        const rizAndSov = [
-            "190866782926536704",
-            "112140878637707264"
-        ];
+        const rizAndSov = ["190866782926536704", "112140878637707264"];
         if (rizAndSov.includes(command.author.id)) {
             const channel = command.mentions.channels.first();
             if (channel) {
-                channel.send(await this.des.getEmbed({
-                    includeBranding: false,
-                    desc: command.content.replace(`<#${channel.id}>`, "").replace(`${command.prefix}say`, "").trim()
-                }))
+                channel
+                    .send(
+                        await this.des.getEmbed({
+                            includeBranding: false,
+                            desc: command.content
+                                .replace(`<#${channel.id}>`, "")
+                                .replace(`${command.prefix}say`, "")
+                                .trim(),
+                        })
+                    )
                     .catch(e => {
-                        this.ls.reportException(e, `Error saying words\n\`IN:\` #${channel.name}\n\`ON:\` ${channel.guild.name}`);
+                        this.ls.reportException(
+                            e,
+                            `Error saying words\n\`IN:\` #${channel.name}\n\`ON:\` ${channel.guild.name}`
+                        );
                     });
             }
         }
     }
 
     @Command("report")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Mark for future reference.",
@@ -62,10 +64,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("adi :number")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:adi", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:adi", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "brick by boring brick",
@@ -75,7 +74,7 @@ export abstract class LeagueOpsCommand {
         const key = this.getRedisKey("adi");
         const key2 = this.getRedisKey("adi2");
         let count = Number(await this.redis.get(key));
-        await this.redis.get(key2)
+        (await this.redis.get(key2))
             ? await this.redis.set(key, Math.max(--count, 1))
             : await this.redis.set(key, Math.min(++count, 199));
         if (count >= 199) await this.redis.set(key2, +true);
@@ -84,10 +83,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("bw")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:bw", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:bw", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "galaxy brain",
@@ -103,10 +99,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("kd")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:kd", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:kd", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "KD",
@@ -117,10 +110,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("maple")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:maple", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:maple", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Oh, Canada...",
@@ -131,10 +121,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("ondo")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:ondo", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:ondo", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "ondofir",
@@ -147,16 +134,13 @@ export abstract class LeagueOpsCommand {
             "*Why would you do that?*",
             "*Don't make me rank you out.*",
             "https://cdn.discordapp.com/attachments/532946038080798730/709472004750704711/unknown.png",
-            "https://cdn.discordapp.com/attachments/532946038080798730/709472405914910840/unknown.png"
+            "https://cdn.discordapp.com/attachments/532946038080798730/709472405914910840/unknown.png",
         ];
         command.channel.send(responses[Math.floor(Math.random() * responses.length)]);
     }
 
     @Command("sleegi")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.ADMIN),
-        RateLimitGuard("lo:sleegi", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.ADMIN), RateLimitGuard("lo:sleegi", 5))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "haha lol sleegi",
@@ -170,10 +154,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("riz")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:riz", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:riz", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "@Riz",
@@ -184,10 +165,7 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("zb")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:zb", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:zb", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "ZeeBeeCool",
@@ -198,14 +176,13 @@ export abstract class LeagueOpsCommand {
     }
 
     @Command("soviet")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lo:sov", 5)
-    )
+    @Guard(AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lo:sov", 5))
     @Infos({
-        authTier:AuthenticationTier.COMMUNITY_MEMBER
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
     })
     async sov(command: CommandMessage): Promise<void> {
-        command.channel.send("***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* \nhttps://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png");
+        command.channel.send(
+            "***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* \nhttps://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png"
+        );
     }
 }

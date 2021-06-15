@@ -1,5 +1,5 @@
-import {Field, InputType} from "type-graphql";
-import {Conference} from "../Enums/Conference";
+import { Field, InputType } from "type-graphql";
+import { Conference } from "../Enums/Conference";
 
 @InputType()
 export class DivisionInput {
@@ -14,6 +14,4 @@ export class DivisionInput {
 }
 
 @InputType()
-export class DivisionQuery extends DivisionInput {
-
-}
+export class DivisionQuery extends DivisionInput {}

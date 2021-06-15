@@ -1,6 +1,6 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, EntityData, Enum, PrimaryKey, Property, Unique} from "@mikro-orm/core";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, EntityData, Enum, PrimaryKey, Property, Unique } from "@mikro-orm/core";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 import { ConfigKey } from "../../Enums/db/ConfigKey";
 
 @Entity()
@@ -13,7 +13,7 @@ export class Config extends BaseEntity {
     }
 
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
     @Property()
@@ -23,5 +23,4 @@ export class Config extends BaseEntity {
     @Property()
     @Field(() => String)
     value: string;
-    
 }

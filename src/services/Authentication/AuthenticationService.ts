@@ -1,14 +1,13 @@
-import {inject, injectable} from "inversify";
-import {AuthenticationTier} from "../../models/db/Enums/AuthenticationTier";
-import {User} from "discord.js";
-import {IPlayerService} from "../Player/PlayerService";
-import {TYPES} from "../types";
-import {Player} from "../../models/db/Player/Player.type";
-import {OrgTeam} from "../../models/db/Enums/OrgTeam";
-import {ITeamService} from "../Team/TeamService";
-import {Client} from "@typeit/discord";
-import {MikroORM} from "@mikro-orm/core";
-
+import { inject, injectable } from "inversify";
+import { AuthenticationTier } from "../../models/db/Enums/AuthenticationTier";
+import { User } from "discord.js";
+import { IPlayerService } from "../Player/PlayerService";
+import { TYPES } from "../types";
+import { Player } from "../../models/db/Player/Player.type";
+import { OrgTeam } from "../../models/db/Enums/OrgTeam";
+import { ITeamService } from "../Team/TeamService";
+import { Client } from "@typeit/discord";
+import { MikroORM } from "@mikro-orm/core";
 
 export interface IAuthenticationService {
     getPermissionLevelByDiscordId(id: string): Promise<AuthenticationTier>;
@@ -40,13 +39,15 @@ export class AuthenticationService implements IAuthenticationService {
         } else if (orgTeams.includes(OrgTeam.LEAGUE_OPERATIONS)) {
             return AuthenticationTier.LO;
         }
-        if(player.team.franchiseManager?.id === player.id){
+        if (player.team.franchiseManager?.id === player.id) {
             return AuthenticationTier.FRANCHISE_MANAGER;
         }
         // Compare ids to prevent reference errors
-        if (player.team.doublesAssistantGeneralManager?.id === player.id
-         || player.team.generalManager?.id === player.id
-         || player.team.standardAssistantGeneralManager?.id === player.id) {
+        if (
+            player.team.doublesAssistantGeneralManager?.id === player.id ||
+            player.team.generalManager?.id === player.id ||
+            player.team.standardAssistantGeneralManager?.id === player.id
+        ) {
             return AuthenticationTier.FRANCHISE_STAFF;
         }
 
@@ -73,5 +74,4 @@ export class AuthenticationService implements IAuthenticationService {
         const player: Player = await this.playerService.getPlayerByDiscordId(user.id, false);
         return this.getPermissionLevelByPlayer(player);
     }
-
 }

@@ -1,9 +1,9 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {MLECommand} from "../../helpers/MLECommand";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { RateLimitGuard } from "../../guards/RateLimitGuard";
+import { MLECommand } from "../../helpers/MLECommand";
 
 export abstract class StartScrimCommand {
     lies = [
@@ -35,16 +35,11 @@ export abstract class StartScrimCommand {
         "Soviet is good at coming up with lies",
         "The spartans are going to win a championship this season",
         "🐸 ₕₑₗₚ🐸🐸",
-        "I am very happy doing my job"
+        "I am very happy doing my job",
     ];
 
-
     @Command("lie")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
-        RateLimitGuard("lie", 5)
-    )
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER), RateLimitGuard("lie", 5))
     @Infos({
         authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Try it and find out...",

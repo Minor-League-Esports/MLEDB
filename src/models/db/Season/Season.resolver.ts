@@ -1,11 +1,10 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {Season} from "./Season.type";
-import {SeasonInput, SeasonQuery} from "./Season.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {ISeasonService} from "../../../services/Season/SeasonService";
-import {TYPES} from "../../../services/types";
-import {IRosterLockService} from "../../../services/RosterLock/RosterLockService";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { Season } from "./Season.type";
+import { SeasonInput, SeasonQuery } from "./Season.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { ISeasonService } from "../../../services/Season/SeasonService";
+import { TYPES } from "../../../services/types";
+import { IRosterLockService } from "../../../services/RosterLock/RosterLockService";
 
 @Resolver(() => Season)
 export class SeasonResolver {
@@ -28,13 +27,13 @@ export class SeasonResolver {
         return this.seasonService.getSeasons(q, true);
     }
 
-    @Query(() => Season, {nullable:true})
+    @Query(() => Season, { nullable: true })
     async getCurrentSeason(): Promise<Season | undefined> {
         return this.seasonService.getCurrentSeason();
     }
 
     @Query(() => Boolean)
-    async isCurrentSeasonRosterLocked(): Promise<boolean>{
+    async isCurrentSeasonRosterLocked(): Promise<boolean> {
         return this.rosterLockService.isRosterLocked();
     }
 

@@ -1,9 +1,9 @@
-import {Role} from "discord.js";
-import {injectable, inject} from "inversify";
-import {ScrimRoleIds} from "../../models/db/Enums/ScrimRoleIds";
-import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
-import {TYPES} from "../types";
+import { Role } from "discord.js";
+import { injectable, inject } from "inversify";
+import { ScrimRoleIds } from "../../models/db/Enums/ScrimRoleIds";
+import { ScrimInternal } from "../../models/internal/Scrim/Scrim";
+import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
+import { TYPES } from "../types";
 
 export interface IScrimRoleService {
     getScrimRole(scrim: ScrimInternal): Promise<Role | undefined>;

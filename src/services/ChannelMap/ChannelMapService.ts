@@ -1,9 +1,9 @@
-import {inject, injectable} from "inversify";
-import {MikroORM} from "@mikro-orm/core";
-import {TYPES} from "../types";
-import {ChannelMap} from "../../models/db/ChannelMap/ChannelMap.type";
-import {ChannelType} from "../../models/db/Enums/ChannelType";
-import {Redis} from "ioredis";
+import { inject, injectable } from "inversify";
+import { MikroORM } from "@mikro-orm/core";
+import { TYPES } from "../types";
+import { ChannelMap } from "../../models/db/ChannelMap/ChannelMap.type";
+import { ChannelType } from "../../models/db/Enums/ChannelType";
+import { Redis } from "ioredis";
 
 export interface IChannelMapService {
     getChannelIdByType(type: ChannelType): Promise<string>;
@@ -33,7 +33,11 @@ export class ChannelMapService implements IChannelMapService {
                 if (cachedValue) {
                     return cachedValue;
                 } else {
-                    const dbValue = (await this.orm.em.findOneOrFail(ChannelMap, {channelType: type})).channelId;
+                    const dbValue = (
+                        await this.orm.em.findOneOrFail(ChannelMap, {
+                            channelType: type,
+                        })
+                    ).channelId;
                     await this.redis.set(`channel-type-cache-${type}`, dbValue);
                     return dbValue;
                 }
@@ -42,7 +46,7 @@ export class ChannelMapService implements IChannelMapService {
     }
 
     async getChannelTypesById(channelId: string): Promise<ChannelType[]> {
-        return (await this.orm.em.find(ChannelMap, {channelId})).map(v => v.channelType);
+        return (await this.orm.em.find(ChannelMap, { channelId })).map(v => v.channelType);
     }
 
     async createChannelMap(channelId: string, type: ChannelType): Promise<ChannelMap> {
@@ -51,28 +55,31 @@ export class ChannelMapService implements IChannelMapService {
         channelMap.channelType = type;
         await Promise.all([
             this.orm.em.persistAndFlush(channelMap),
-            this.redis.set(`channel-type-cache-${type}`, channelId)
+            this.redis.set(`channel-type-cache-${type}`, channelId),
         ]);
         return channelMap;
     }
 
     async updateChannelMap(channelId: string, type: ChannelType): Promise<ChannelMap> {
-        const channelMap = await this.orm.em.findOneOrFail(ChannelMap, {channelType: type});
+        const channelMap = await this.orm.em.findOneOrFail(ChannelMap, {
+            channelType: type,
+        });
         channelMap.channelId = channelId;
         await Promise.all([
             this.orm.em.persistAndFlush(channelMap),
-            this.redis.set(`channel-type-cache-${type}`, channelId)
+            this.redis.set(`channel-type-cache-${type}`, channelId),
         ]);
         return channelMap;
     }
 
     async deleteChannelMapByType(channelType: ChannelType): Promise<void> {
-        const value = await this.orm.em.findOneOrFail(ChannelMap, {channelType});
+        const value = await this.orm.em.findOneOrFail(ChannelMap, {
+            channelType,
+        });
 
         await Promise.all([
             this.orm.em.removeAndFlush(value),
-            this.redis.expire(`channel-type-cache-${channelType}`, 0)
+            this.redis.expire(`channel-type-cache-${channelType}`, 0),
         ]);
     }
-
 }

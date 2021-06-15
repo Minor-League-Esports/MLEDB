@@ -1,5 +1,5 @@
-import {injectable} from "inversify";
-import {ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3} from "@aws-sdk/client-s3";
+import { injectable } from "inversify";
+import { ListBucketsCommand, ListObjectsCommand, PutObjectCommand, S3 } from "@aws-sdk/client-s3";
 import axios from "axios";
 
 export interface IFileStorageService {
@@ -14,7 +14,7 @@ export interface IFileStorageService {
 
 @injectable()
 export class FileStorageService implements IFileStorageService {
-    region = "nyc3"
+    region = "nyc3";
     s3: S3;
 
     constructor() {
@@ -23,21 +23,25 @@ export class FileStorageService implements IFileStorageService {
             endpoint: {
                 protocol: "https",
                 hostname: "nyc3.digitaloceanspaces.com",
-                path: ""
+                path: "",
             },
             credentials: {
                 secretAccessKey: process.env.file_token_secret ?? "",
-                accessKeyId: process.env.file_token ?? ""
-            }
+                accessKeyId: process.env.file_token ?? "",
+            },
         });
     }
 
-
     async uploadFile(input: Buffer, filename: string, size: number): Promise<boolean> {
         try {
-            await this.s3.send(new PutObjectCommand({
-                Body: input, Bucket: process.env.file_bucket, Key: filename, ContentLength: size
-            }));
+            await this.s3.send(
+                new PutObjectCommand({
+                    Body: input,
+                    Bucket: process.env.file_bucket,
+                    Key: filename,
+                    ContentLength: size,
+                })
+            );
             return true;
         } catch (e) {
             console.error(e);
@@ -46,7 +50,7 @@ export class FileStorageService implements IFileStorageService {
     }
 
     async listAllFiles(): Promise<string> {
-        const files = await this.s3.send(new ListObjectsCommand({Bucket: process.env.file_bucket}));
+        const files = await this.s3.send(new ListObjectsCommand({ Bucket: process.env.file_bucket }));
         return files.Contents?.map(f => f.Key).join("\n") ?? "";
     }
 
@@ -59,7 +63,7 @@ export class FileStorageService implements IFileStorageService {
         const response = await axios({
             url,
             responseType: "stream",
-            method: "get"
+            method: "get",
         });
 
         if (response.status < 400) {
@@ -71,6 +75,4 @@ export class FileStorageService implements IFileStorageService {
             throw new Error(`Unexpected response ${response.status}`);
         }
     }
-
-
 }

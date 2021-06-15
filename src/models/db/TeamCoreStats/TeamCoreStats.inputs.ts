@@ -1,5 +1,5 @@
-import {Field, InputType} from "type-graphql";
-import {Color} from "../Enums/Color";
+import { Field, InputType } from "type-graphql";
+import { Color } from "../Enums/Color";
 
 @InputType()
 export class TeamCoreStatsInput {
@@ -27,12 +27,10 @@ export class TeamCoreStatsInput {
 
     @Field(() => Number)
     time_in_side: number;
-
 }
-
 
 @InputType()
 export class TeamCoreStatsQuery extends TeamCoreStatsInput {
-    @Field(() => Number, {nullable: true})
-    id: number
+    @Field(() => Number, { nullable: true })
+    id: number;
 }

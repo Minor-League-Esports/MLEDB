@@ -1,16 +1,18 @@
-import {inject, injectable} from "inversify";
-import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
-import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "../../models/db/PlayerStatsCore/PlayerStatsCore.inputs";
-import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
-
+import { inject, injectable } from "inversify";
+import { PlayerStatsCore } from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import { PlayerStatsCoreInput, PlayerStatsCoreQuery } from "../../models/db/PlayerStatsCore/PlayerStatsCore.inputs";
+import { TYPES } from "../types";
+import { MikroORM, Populate } from "@mikro-orm/core";
 
 export interface IPlayerStatsCoreService {
     getAllPlayerStatsCore(populate?: Populate<PlayerStatsCore>): Promise<Array<PlayerStatsCore>>;
 
     getPlayerStatsCoreById(id: number, populate?: Populate<PlayerStatsCore>): Promise<PlayerStatsCore>;
 
-    getPlayerStatsCore(query: PlayerStatsCoreQuery, populate?: Populate<PlayerStatsCore>): Promise<Array<PlayerStatsCore>>;
+    getPlayerStatsCore(
+        query: PlayerStatsCoreQuery,
+        populate?: Populate<PlayerStatsCore>
+    ): Promise<Array<PlayerStatsCore>>;
 
     createPlayerStatsCore(data: PlayerStatsCoreInput): Promise<PlayerStatsCore>;
 
@@ -24,20 +26,19 @@ export class PlayerStatsCoreService implements IPlayerStatsCoreService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     getMVPR(stats: PlayerStatsCore): number {
-        return stats.goals + (stats.assists * 0.75) + (stats.saves * 0.6) + (stats.shots / 3);
+        return stats.goals + stats.assists * 0.75 + stats.saves * 0.6 + stats.shots / 3;
     }
 
     async getAllPlayerStatsCore(populate = false): Promise<Array<PlayerStatsCore>> {
-        return this.orm.em.find(PlayerStatsCore, {}, {populate});
+        return this.orm.em.find(PlayerStatsCore, {}, { populate });
     }
 
     async getPlayerStatsCoreById(id: number, populate = false): Promise<PlayerStatsCore> {
-        return this.orm.em.findOneOrFail(PlayerStatsCore, {id}, {populate});
-
+        return this.orm.em.findOneOrFail(PlayerStatsCore, { id }, { populate });
     }
 
     async getPlayerStatsCore(query: PlayerStatsCoreQuery, populate = false): Promise<Array<PlayerStatsCore>> {
-        return this.orm.em.find(PlayerStatsCore, <any>query, {populate});
+        return this.orm.em.find(PlayerStatsCore, <any>query, { populate });
     }
 
     async createPlayerStatsCore(data: PlayerStatsCoreInput): Promise<PlayerStatsCore> {
@@ -47,7 +48,9 @@ export class PlayerStatsCoreService implements IPlayerStatsCoreService {
     }
 
     async updatePlayerStatsCore(data: PlayerStatsCoreInput, id: number): Promise<PlayerStatsCore> {
-        let playerStats = await this.orm.em.findOneOrFail(PlayerStatsCore, {id});
+        let playerStats = await this.orm.em.findOneOrFail(PlayerStatsCore, {
+            id,
+        });
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;

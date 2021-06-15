@@ -1,19 +1,18 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
-import {Fixture} from "./Fixture.type";
-import {FixtureInput, FixtureQuery} from "./Fixture.inputs";
-import {League} from "../Enums/League";
-import {IFixtureService} from "../../../services/Fixture/FixtureService";
-import {TYPES} from "../../../services/types";
-import {lazyInject} from "../../../services/inversify.config";
-import {Series} from "../Series/Series.type";
-
+import { Arg, FieldResolver, Mutation, Query, Resolver, Root } from "type-graphql";
+import { Fixture } from "./Fixture.type";
+import { FixtureInput, FixtureQuery } from "./Fixture.inputs";
+import { League } from "../Enums/League";
+import { IFixtureService } from "../../../services/Fixture/FixtureService";
+import { TYPES } from "../../../services/types";
+import { lazyInject } from "../../../services/inversify.config";
+import { Series } from "../Series/Series.type";
 
 @Resolver(() => Fixture)
 export class FixtureResolver {
     @lazyInject(TYPES.FixtureService) fixtureService: IFixtureService;
 
     @FieldResolver()
-    async series(@Root() fixture: Fixture, @Arg("league", {nullable: true}) league: League): Promise<Array<Series>> {
+    async series(@Root() fixture: Fixture, @Arg("league", { nullable: true }) league: League): Promise<Array<Series>> {
         if (league) {
             return fixture.series.getItems().filter(s => s.league.toLowerCase() === league.toLowerCase());
         } else {

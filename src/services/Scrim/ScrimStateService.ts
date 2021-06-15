@@ -1,18 +1,17 @@
-import {inject, injectable} from "inversify";
-import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {ScrimState} from "../../models/internal/Scrim/ScrimState";
-import {TYPES} from "../types";
-import {IScrimManagerService} from "./ScrimManagerService";
-import {IScrimInternalService} from "./ScrimInternalService";
-import {ILogService} from "../Log/LogService";
-import {ScheduledQueue} from "../../jobs/helpers";
-import {JobsOptions} from "bullmq";
-import {Client} from "@typeit/discord";
+import { inject, injectable } from "inversify";
+import { ScrimInternal } from "../../models/internal/Scrim/Scrim";
+import { ScrimState } from "../../models/internal/Scrim/ScrimState";
+import { TYPES } from "../types";
+import { IScrimManagerService } from "./ScrimManagerService";
+import { IScrimInternalService } from "./ScrimInternalService";
+import { ILogService } from "../Log/LogService";
+import { ScheduledQueue } from "../../jobs/helpers";
+import { JobsOptions } from "bullmq";
+import { Client } from "@typeit/discord";
 
 export type ScrimStateFunction = (scrim: ScrimInternal) => Promise<void>;
 
 export interface IScrimStateService {
-
     /**
      * Restart all ongoing scrims after a bot restart.
      * Primarily meant to ensure collectors stay open.
@@ -55,12 +54,11 @@ export class ScrimStateService implements IScrimStateService {
     private jobHandlerMap: Map<ScrimState, CallableFunction>;
 
     constructor() {
-        this.scrimQueuePromise = import("../../jobs/Scrim/Scrim.Queue").then(({ScrimQueue}) => {
+        this.scrimQueuePromise = import("../../jobs/Scrim/Scrim.Queue").then(({ ScrimQueue }) => {
             this.scrimQueue = ScrimQueue;
         });
 
-
-        this.jobHandlerPromise = import("./ScrimStates/ScrimStateFuncs").then(({ScrimStateFuncs}) => {
+        this.jobHandlerPromise = import("./ScrimStates/ScrimStateFuncs").then(({ ScrimStateFuncs }) => {
             this.checkSettings = ScrimStateFuncs.checkSettings;
             this.collectSettings = ScrimStateFuncs.collectSettings;
             this.checkPlayers = ScrimStateFuncs.checkPlayers;
@@ -80,30 +78,28 @@ export class ScrimStateService implements IScrimStateService {
             this.saveScrim = ScrimStateFuncs.saveScrim;
             this.cancel = ScrimStateFuncs.cancel;
             this.done = ScrimStateFuncs.done;
-            
-            this.jobHandlerMap = new Map<ScrimState, CallableFunction>(
-                [
-                    [ScrimState.CHECK_SETTINGS, this.checkSettings],
-                    [ScrimState.COLLECT_SETTINGS, this.collectSettings],
-                    [ScrimState.CHECK_PLAYERS, this.checkPlayers],
-                    [ScrimState.COLLECT_PLAYERS, this.collectPlayers],
-                    [ScrimState.COLLECT_PINGS, this.collectPings],
-                    [ScrimState.CONFIRM_PINGS, this.confirmPings],
-                    [ScrimState.FULL, this.full],
-                    [ScrimState.EMPTY, this.empty],
-                    [ScrimState.CHECK_REPLAYS, this.checkReplays],
-                    [ScrimState.RESET_REPLAYS, this.resetReplays],
-                    [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
-                    [ScrimState.COLLECT_REPLAYS, this.collectReplays],
-                    [ScrimState.PULL_REPLAYS, this.pullReplays],
-                    [ScrimState.PARSE_REPLAYS, this.parseReplays],
-                    [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
-                    [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
-                    [ScrimState.SAVE_SCRIM, this.saveScrim],
-                    [ScrimState.CANCEL, this.cancel],
-                    [ScrimState.DONE, this.done]
-                ]
-            );
+
+            this.jobHandlerMap = new Map<ScrimState, CallableFunction>([
+                [ScrimState.CHECK_SETTINGS, this.checkSettings],
+                [ScrimState.COLLECT_SETTINGS, this.collectSettings],
+                [ScrimState.CHECK_PLAYERS, this.checkPlayers],
+                [ScrimState.COLLECT_PLAYERS, this.collectPlayers],
+                [ScrimState.COLLECT_PINGS, this.collectPings],
+                [ScrimState.CONFIRM_PINGS, this.confirmPings],
+                [ScrimState.FULL, this.full],
+                [ScrimState.EMPTY, this.empty],
+                [ScrimState.CHECK_REPLAYS, this.checkReplays],
+                [ScrimState.RESET_REPLAYS, this.resetReplays],
+                [ScrimState.AWAITING_REPLAYS, this.awaitingReplays],
+                [ScrimState.COLLECT_REPLAYS, this.collectReplays],
+                [ScrimState.PULL_REPLAYS, this.pullReplays],
+                [ScrimState.PARSE_REPLAYS, this.parseReplays],
+                [ScrimState.VERIFY_REPLAYS, this.verifyReplays],
+                [ScrimState.CONFIRM_REPLAYS, this.confirmReplays],
+                [ScrimState.SAVE_SCRIM, this.saveScrim],
+                [ScrimState.CANCEL, this.cancel],
+                [ScrimState.DONE, this.done],
+            ]);
         });
     }
 
@@ -113,11 +109,18 @@ export class ScrimStateService implements IScrimStateService {
             try {
                 await this.start(scrim);
             } catch (e) {
-                await this.ls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
+                await this.ls.reportException(
+                    e,
+                    `${scrim.state} Error re-initializing scrim by ${
+                        (
+                            await this.discordClient.users.fetch(scrim.hostDiscordId)
+                        )?.tag
+                    }.`
+                );
                 await this.sms.purgeScrim(scrim);
             }
         }
-    }
+    };
 
     start = async (scrim: ScrimInternal): Promise<void> => {
         switch (scrim.state ?? ScrimState.CHECK_SETTINGS) {
@@ -150,12 +153,12 @@ export class ScrimStateService implements IScrimStateService {
                 await this.sis.setCancelReason(scrim, "Initialization error.");
                 return await this.queueJob(scrim, ScrimState.CANCEL);
         }
-    }
+    };
 
     queueJob = async (scrim: ScrimInternal, state: ScrimState): Promise<void> => {
         await this.scrimQueuePromise;
         await this.scrimQueue.queue.add(state, JSON.stringify(scrim), await this.getJobOpts(scrim.state));
-    }
+    };
 
     getJobOpts = async (state: ScrimState): Promise<JobsOptions | undefined> => {
         switch (state) {
@@ -168,11 +171,11 @@ export class ScrimStateService implements IScrimStateService {
                     attempts: 10,
                     backoff: {
                         type: "exponential",
-                        delay: 30000
+                        delay: 30000,
                     },
                 };
         }
-    }
+    };
 
     getJobHandler = async (scrim: ScrimInternal): Promise<CallableFunction> => {
         await this.jobHandlerPromise;
@@ -182,7 +185,7 @@ export class ScrimStateService implements IScrimStateService {
         } else {
             throw new Error(`${scrim.state} No job handler found, please assign one in the ScrimStateService.`);
         }
-    }
+    };
 
     /**
      * Send the setupMessage, update scrim settings, then collect more settings or move on.
@@ -248,7 +251,7 @@ export class ScrimStateService implements IScrimStateService {
      * this happens in a command because we need the command message and passing it down the existing chain is awkward.
      */
     private collectReplays: ScrimStateFunction;
-    
+
     /**
      * Try to download replays and save the data.
      */

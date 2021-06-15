@@ -1,13 +1,14 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {StreamEvent} from "./StreamEvent.type";
-import {StreamEventInput, StreamEventQuery} from "./StreamEvent.inputs";
-import {lazyInject} from "../../../services/inversify.config";
-import {IStreamEventService} from "../../../services/StreamEvent/StreamEventService";
-import {TYPES} from "../../../services/types";
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { StreamEvent } from "./StreamEvent.type";
+import { StreamEventInput, StreamEventQuery } from "./StreamEvent.inputs";
+import { lazyInject } from "../../../services/inversify.config";
+import { IStreamEventService } from "../../../services/StreamEvent/StreamEventService";
+import { TYPES } from "../../../services/types";
 
 @Resolver(() => StreamEvent)
 export class StreamEventResolver {
-    @lazyInject(TYPES.StreamEventService) streamEventService: IStreamEventService;
+    @lazyInject(TYPES.StreamEventService)
+    streamEventService: IStreamEventService;
 
     // Return all instances of StreamEvent
     @Query(() => [StreamEvent])

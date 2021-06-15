@@ -1,28 +1,24 @@
-import {MikroORM, NotFoundError} from "@mikro-orm/core";
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {Player} from "../../../models/db/Player/Player.type";
-import {IPlayerService} from "../../../services/Player/PlayerService";
-import {MLECommand} from "../../helpers/MLECommand";
-import {TYPES} from "../../../services/types";
-import {lazyInject} from "../../../services/inversify.config";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {RequestContextGuard} from "../../guards/RequestContextGuard";
+import { MikroORM, NotFoundError } from "@mikro-orm/core";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { Player } from "../../../models/db/Player/Player.type";
+import { IPlayerService } from "../../../services/Player/PlayerService";
+import { MLECommand } from "../../helpers/MLECommand";
+import { TYPES } from "../../../services/types";
+import { lazyInject } from "../../../services/inversify.config";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
 import { RateLimitGuard } from "../../guards/RateLimitGuard";
-
 
 export class GetPlayerSalary {
     @lazyInject(TYPES.PlayerService) playerService: IPlayerService;
     orm: MikroORM;
 
     @Command("test")
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(RequestContextGuard, AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
-        description: "Test if the bot is online"
+        description: "Test if the bot is online",
     })
     async TestCommand(command: CommandMessage): Promise<void> {
         await command.react("👍");
@@ -31,17 +27,13 @@ export class GetPlayerSalary {
     // TODO: At some point, write a notnull argument guard
 
     @Command("playerSalary :mleid")
-    @Guard(
-        RequestContextGuard,
-        RateLimitGuard("playerSalary", 10),
-        AuthenticationGuard(AuthenticationTier.ADMIN)
-    )
+    @Guard(RequestContextGuard, RateLimitGuard("playerSalary", 10), AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Get the salary of a player in MLE",
         args: {
-            mleid: "The MLEID of the player to check"
-        }
+            mleid: "The MLEID of the player to check",
+        },
     })
     @MLECommand()
     async getSalary(command: CommandMessage): Promise<void> {

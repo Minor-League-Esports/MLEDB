@@ -1,16 +1,15 @@
-import {inject, injectable} from "inversify";
-import {League} from "../../models/db/Enums/League";
-import {Role} from "../../models/db/Enums/Role";
-import {LeagueEmoji} from "../../models/internal/Emojis";
-import {MikroORM, Populate} from "@mikro-orm/core";
-import {TYPES} from "../types";
-import {TeamBranding} from "../../models/db/TeamBranding/TeamBranding.type";
-import {Unicode} from "../../models/db/Enums/Unicode";
+import { inject, injectable } from "inversify";
+import { League } from "../../models/db/Enums/League";
+import { Role } from "../../models/db/Enums/Role";
+import { LeagueEmoji } from "../../models/internal/Emojis";
+import { MikroORM, Populate } from "@mikro-orm/core";
+import { TYPES } from "../types";
+import { TeamBranding } from "../../models/db/TeamBranding/TeamBranding.type";
+import { Unicode } from "../../models/db/Enums/Unicode";
 import { ILeagueBrandingService } from "../LeagueBranding/LeagueBrandingService";
 import moment from "moment";
 import "moment-timezone";
 import { ITeamService } from "../Team/TeamService";
-
 
 export interface LeagueMetaInfo {
     color: string;
@@ -25,7 +24,6 @@ export enum Colors {
     TWITCH_PURPLE = "#9147ff",
     GREEN = "#00ED14",
 }
-
 
 export interface IBrandingService {
     getMLELogoLink(): Promise<string>;
@@ -56,11 +54,13 @@ export interface IBrandingService {
 @injectable()
 export class BrandingService implements IBrandingService {
     @inject(TYPES.ORM) orm: MikroORM;
-    @inject(TYPES.LeagueBrandingService) leagueBrandingService: ILeagueBrandingService;
+    @inject(TYPES.LeagueBrandingService)
+    leagueBrandingService: ILeagueBrandingService;
     @inject(TYPES.TeamService) teamService: ITeamService;
 
     leagueMeta: LeagueMetaInfos;
-    footer = ["JUSTIIIN. JUUUSTIIIIIIN.",
+    footer = [
+        "JUSTIIIN. JUUUSTIIIIIIN.",
         "THIS IS ROCKET LEAGUE.",
         "They stay alive! We go to game five.",
         "Remkoe the first one there... A great goal by Remkoe!",
@@ -170,31 +170,47 @@ export class BrandingService implements IBrandingService {
         "Two shark.",
         "Red shark.",
         "Blue shark.",
-        "We are creatures of vibration."
-    ]
+        "We are creatures of vibration.",
+    ];
 
     async getColorByLeague(leagueName: League): Promise<string> {
-        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: leagueName.toString()}))[0];
+        const leagueBranding = (
+            await this.leagueBrandingService.getLeagueBranding({
+                league: leagueName.toString(),
+            })
+        )[0];
         return leagueBranding.color;
     }
 
     async getLeagueBadge(leagueName: League): Promise<string> {
-        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: leagueName.toString()}))[0];
+        const leagueBranding = (
+            await this.leagueBrandingService.getLeagueBranding({
+                league: leagueName.toString(),
+            })
+        )[0];
         return leagueBranding.badgeImgLink;
     }
 
     async getMLELogoLink(): Promise<string> {
-        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: League.UNKNOWN.toString()}))[0];
+        const leagueBranding = (
+            await this.leagueBrandingService.getLeagueBranding({
+                league: League.UNKNOWN.toString(),
+            })
+        )[0];
         return leagueBranding.badgeImgLink;
     }
 
     async getMLEColors(): Promise<string> {
-        const leagueBranding = (await this.leagueBrandingService.getLeagueBranding({league: League.UNKNOWN.toString()}))[0];
+        const leagueBranding = (
+            await this.leagueBrandingService.getLeagueBranding({
+                league: League.UNKNOWN.toString(),
+            })
+        )[0];
         return leagueBranding.color;
     }
 
     async getRandomFooter(): Promise<string> {
-        return (this.footer)[Math.floor(Math.random() * this.footer.length)];
+        return this.footer[Math.floor(Math.random() * this.footer.length)];
     }
 
     async teamSyntax(input: string): Promise<string> {
@@ -230,7 +246,6 @@ export class BrandingService implements IBrandingService {
         });
     }
 
-
     /**
      * Takes string and compares to League names
      * Returns string for Discord Emoji of league with that name
@@ -240,7 +255,7 @@ export class BrandingService implements IBrandingService {
      */
 
     async toLeagueEmoji(input: League): Promise<LeagueEmoji> {
-        switch(input) {
+        switch (input) {
             case League.FOUNDATION:
                 return LeagueEmoji.FOUNDATION;
             case League.ACADEMY:
@@ -268,8 +283,8 @@ export class BrandingService implements IBrandingService {
     async getTeamBranding(teamName: string, populate?: Populate<TeamBranding>): Promise<TeamBranding | undefined> {
         const special_teams = await this.teamService.getMetaTeams();
         if (!special_teams.some(t => t.name === teamName)) {
-            return await this.orm.em.findOneOrFail(TeamBranding, {team: {name: teamName}}, {populate});
-        }        
+            return await this.orm.em.findOneOrFail(TeamBranding, { team: { name: teamName } }, { populate });
+        }
     }
 
     async getEmoji(teamName: string): Promise<string> {
@@ -285,6 +300,9 @@ export class BrandingService implements IBrandingService {
     }
 
     async getDateTimeString(datetime: Date): Promise<string> {
-        return moment(datetime).tz("America/New_York").format("ddd, MMM Do, h:mma z").replace(/E[SD]T$/, "ET");
+        return moment(datetime)
+            .tz("America/New_York")
+            .format("ddd, MMM Do, h:mma z")
+            .replace(/E[SD]T$/, "ET");
     }
 }

@@ -1,10 +1,9 @@
-import {inject, injectable} from "inversify";
-import {Scrim} from "../../models/db/Scrim/Scrim.type";
-import {ScrimInput, ScrimQuery} from "../../models/db/Scrim/Scrim.inputs";
-import {TYPES} from "../types";
-import {MikroORM, Populate} from "@mikro-orm/core";
-import {Player} from "../../models/db/Player/Player.type";
-
+import { inject, injectable } from "inversify";
+import { Scrim } from "../../models/db/Scrim/Scrim.type";
+import { ScrimInput, ScrimQuery } from "../../models/db/Scrim/Scrim.inputs";
+import { TYPES } from "../types";
+import { MikroORM, Populate } from "@mikro-orm/core";
+import { Player } from "../../models/db/Player/Player.type";
 
 export interface IScrimService {
     getAllScrim(populate?: Populate<Scrim>): Promise<Array<Scrim>>;
@@ -25,16 +24,15 @@ export class ScrimService implements IScrimService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllScrim(populate = false): Promise<Array<Scrim>> {
-        return this.orm.em.find(Scrim, {}, {populate});
+        return this.orm.em.find(Scrim, {}, { populate });
     }
 
     async getScrimById(id: number, populate = false): Promise<Scrim> {
-        return this.orm.em.findOneOrFail(Scrim, {id}, {populate});
-
+        return this.orm.em.findOneOrFail(Scrim, { id }, { populate });
     }
 
     async getScrim(query: ScrimQuery, populate = false): Promise<Array<Scrim>> {
-        return this.orm.em.find(Scrim, <any>query, {populate});
+        return this.orm.em.find(Scrim, <any>query, { populate });
     }
 
     async createScrim(data: ScrimInput): Promise<Scrim> {
@@ -44,7 +42,7 @@ export class ScrimService implements IScrimService {
     }
 
     async updateScrim(data: ScrimInput, id: number): Promise<Scrim> {
-        let scrim = await this.orm.em.findOneOrFail(Scrim, {id});
+        let scrim = await this.orm.em.findOneOrFail(Scrim, { id });
         scrim = Object.assign(scrim, data);
         await this.orm.em.persistAndFlush([scrim]);
         return scrim;

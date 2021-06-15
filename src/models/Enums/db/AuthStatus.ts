@@ -1,10 +1,9 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum AuthStatus {
     NONE = "NONE",
     EXPIRED = "EXPIRED",
-    VALID = "VALID"
-
+    VALID = "VALID",
 }
 
 @InputType()
@@ -14,5 +13,5 @@ export class AuthStatusInput {
 }
 
 registerEnumType(AuthStatus, {
-    name: "AuthStatus"
+    name: "AuthStatus",
 });

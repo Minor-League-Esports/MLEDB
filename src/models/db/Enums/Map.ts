@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum Map {
     AQUADOME = "AQUADOME",
@@ -31,7 +31,7 @@ export enum Map {
     WASTELAND = "WASTELAND",
     WASTELAND_NIGHT = "WASTELAND_NIGHT",
     RIVALS_ARENA = "RIVALS_ARENA",
-    UNKNOWN = "UNKNOWN"
+    UNKNOWN = "UNKNOWN",
 }
 
 @InputType()
@@ -41,5 +41,5 @@ export class MapInput {
 }
 
 registerEnumType(Map, {
-    name: "Map"
+    name: "Map",
 });

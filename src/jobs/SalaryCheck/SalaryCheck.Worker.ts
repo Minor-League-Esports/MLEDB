@@ -2,15 +2,16 @@ import { Worker } from "bullmq";
 import { getRedis } from "../../factories/IORedisFactory";
 import { ISalaryCheckService } from "../../services/SalaryCheck/SalaryCheckService";
 import { TYPES } from "../../services/types";
-import {lazyInject} from "../../services/inversify.config";
-import {ILogService} from "../../services/Log/LogService";
+import { lazyInject } from "../../services/inversify.config";
+import { ILogService } from "../../services/Log/LogService";
 
 interface ISalaryCheck {
     run(): Promise<void>;
 }
 
 class SalaryCheck implements ISalaryCheck {
-    @lazyInject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
+    @lazyInject(TYPES.SalaryCheckService)
+    salaryCheckService: ISalaryCheckService;
     @lazyInject(TYPES.LogService) ls: ILogService;
 
     run = async () => {
@@ -25,4 +26,6 @@ async function run() {
     s.run();
 }
 
-export const SalaryCheckWorker = new Worker("salarycheck", run, { connection: getRedis() });
+export const SalaryCheckWorker = new Worker("salarycheck", run, {
+    connection: getRedis(),
+});

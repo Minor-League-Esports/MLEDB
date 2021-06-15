@@ -6,11 +6,11 @@ import { IScrimChannelService } from "../ScrimChannelService";
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
-import {IScrimEmbedService} from "../ScrimEmbedService";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
-import {IDiscordHelperService, QuickConfirmationOpts} from "../../DiscordHelper/DiscordHelperService";
-import {IScrimManagerService} from "../ScrimManagerService";
-import {Player} from "../../../models/db/Player/Player.type";
+import { IScrimEmbedService } from "../ScrimEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
+import { IDiscordHelperService, QuickConfirmationOpts } from "../../DiscordHelper/DiscordHelperService";
+import { IScrimManagerService } from "../ScrimManagerService";
+import { Player } from "../../../models/db/Player/Player.type";
 
 class FullScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
@@ -46,20 +46,20 @@ class FullScrimState {
                 return {
                     timeout: 1000 * 60 * 10, // 10 minutes
                     init: {
-                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedInit(scrim))
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedInit(scrim)),
                     },
                     onConfirm: {
                         message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedConfirm(scrim)),
                         callback: async () => {
                             await this.sis.collectConfirmation(scrim, player);
-                        }
+                        },
                     },
                     onCancel: {
-                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedCancel(scrim))
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedCancel(scrim)),
                     },
                     onTimeOut: {
-                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedTimeOut(scrim))
-                    }
+                        message: await this.des.getEmbed(await this.ses.getOptsQueuePoppedTimeOut(scrim)),
+                    },
                 };
             };
 
@@ -78,9 +78,7 @@ class FullScrimState {
 
                     await this.dhs.safeDm(
                         playerUser,
-                        await this.des.getEmbed(
-                            await this.ses.getOptsLobbyInfo(scrim, playerUser.id)
-                        )
+                        await this.des.getEmbed(await this.ses.getOptsLobbyInfo(scrim, playerUser.id))
                     );
                 }
             }
@@ -96,7 +94,7 @@ class FullScrimState {
                 for (const pId of scrim.collectConfirmationFrom) {
                     await this.sms.setQueueBanAndInc(pId, {
                         length: 60 * 60 * 12, // always 12 hours for missing a check in
-                        reason: "Auto-ban for missing check in on a popped queue."
+                        reason: "Auto-ban for missing check in on a popped queue.",
                     });
                 }
                 await this.sis.setCancelReason(scrim, "One or more players failed to check in to this scrim.");
@@ -108,10 +106,9 @@ class FullScrimState {
         // send every player the lobby info DM
         // the embed getter parses who gets the "lobby creator" field
         for (const playerDiscordId of scrim.playerDiscordIds) {
-            (await this.discordClient.users.fetch(playerDiscordId))
-                ?.send(await this.des.getEmbed(
-                    await this.ses.getOptsLobbyInfo(scrim, playerDiscordId)
-                ));
+            (await this.discordClient.users.fetch(playerDiscordId))?.send(
+                await this.des.getEmbed(await this.ses.getOptsLobbyInfo(scrim, playerDiscordId))
+            );
         }
 
         // If sss is casual then we don't care about replays
@@ -120,15 +117,13 @@ class FullScrimState {
             await this.sss.queueJob(scrim, ScrimState.DONE);
         } else {
             await this.sis.setBaseScrimPoints(scrim);
-            const pendingMessage = await (await this.scs.getPendingChannel(scrim.league))
-                .send(await this.des.getEmbed(
-                    await this.ses.getOptsPending(scrim)
-                ));
+            const pendingMessage = await (
+                await this.scs.getPendingChannel(scrim.league)
+            ).send(await this.des.getEmbed(await this.ses.getOptsPending(scrim)));
             await this.sis.setPendingMessage(scrim, pendingMessage);
             await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
         }
     };
-
 }
 
 const _scrimStateFunc = new FullScrimState();

@@ -1,30 +1,30 @@
 version: "3.4"
 services:
-  node_10_template:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    environment:
-      - NODE_ENV
-    volumes:
-      - "./src:/app/src"
+    node_10_template:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        environment:
+            - NODE_ENV
+        volumes:
+            - "./src:/app/src"
 
-  node_template:
-    build:
-      context: .
-      dockerfile: Dockerfile_12
-    environment:
-      - NODE_ENV
-    volumes:
-    - "./src:/app/src"
+    node_template:
+        build:
+            context: .
+            dockerfile: Dockerfile_12
+        environment:
+            - NODE_ENV
+        volumes:
+            - "./src:/app/src"
 
-  bot_template:
-    build:
-      context: .
-      dockerfile: Dockerfile_12
-    command: "npm run docker:bot"
-    environment:
-      - NODE_ENV
-      - bot_template
-    volumes:
-      - "./src:/app/src"
+    bot_template:
+        build:
+            context: .
+            dockerfile: Dockerfile_12
+        command: "npm run docker:bot"
+        environment:
+            - NODE_ENV
+            - bot_template
+        volumes:
+            - "./src:/app/src"

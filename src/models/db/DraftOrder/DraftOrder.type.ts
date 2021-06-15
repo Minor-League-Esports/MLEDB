@@ -1,15 +1,15 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, EntityData, Enum, ManyToOne, PrimaryKey, Property, Unique} from "@mikro-orm/core";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
-import {Season} from "../Season/Season.type";
-import {Team} from "../Team/Team.type";
-import {League} from "../Enums/League";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, EntityData, Enum, ManyToOne, PrimaryKey, Property, Unique } from "@mikro-orm/core";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
+import { Season } from "../Season/Season.type";
+import { Team } from "../Team/Team.type";
+import { League } from "../Enums/League";
 
 @Entity()
 @ObjectType()
-@Unique({properties: ["season","league","round","pick"]})
+@Unique({ properties: ["season", "league", "round", "pick"] })
 export class DraftOrder extends BaseEntity {
-    constructor(input: EntityData<DraftOrder>){
+    constructor(input: EntityData<DraftOrder>) {
         super();
         /*
             Assign all values from your CreateDraftOrderInput here
@@ -21,31 +21,30 @@ export class DraftOrder extends BaseEntity {
         Put your properties here
     */
     @PrimaryKey()
-    @Field(()=>Number)
+    @Field(() => Number)
     id: number;
 
     @ManyToOne()
-    @Field(()=>Season)
+    @Field(() => Season)
     season: Season;
 
     @ManyToOne()
-    @Field(()=>Team)
+    @Field(() => Team)
     originalTeam: Team;
 
     @ManyToOne()
-    @Field(()=>Team)
+    @Field(() => Team)
     team: Team;
 
-    @Enum(()=>League)
-    @Field(()=>League)
+    @Enum(() => League)
+    @Field(() => League)
     league: League;
 
     @Property()
-    @Field(()=>Number)
+    @Field(() => Number)
     round: number;
 
     @Property()
-    @Field(()=>Number)
+    @Field(() => Number)
     pick: number;
-
 }

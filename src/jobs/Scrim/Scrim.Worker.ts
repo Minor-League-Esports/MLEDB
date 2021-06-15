@@ -1,18 +1,18 @@
-import {BackoffOptions, Job} from "bullmq";
-import {BaseWorker, Jobs} from "../helpers";
-import {ScrimState} from "../../models/internal/Scrim/ScrimState";
-import {lazyInject} from "../../services/inversify.config";
-import {IScrimStateService} from "../../services/Scrim/ScrimStateService";
-import {TYPES} from "../../services/types";
-import {ILogService} from "../../services/Log/LogService";
-import {MikroORM} from "@mikro-orm/core";
-import {IScrimInternalService} from "../../services/Scrim/ScrimInternalService";
-import {ScrimInternal} from "../../models/internal/Scrim/Scrim";
-import {IDiscordEmbedService} from "../../services/DiscordEmbedService/DiscordEmbedService";
-import {IDiscordHelperService} from "../../services/DiscordHelper/DiscordHelperService";
-import {Client} from "@typeit/discord";
-import {IScrimManagerService} from "../../services/Scrim/ScrimManagerService";
-import {IContextService} from "../../services/Context/ContextService";
+import { BackoffOptions, Job } from "bullmq";
+import { BaseWorker, Jobs } from "../helpers";
+import { ScrimState } from "../../models/internal/Scrim/ScrimState";
+import { lazyInject } from "../../services/inversify.config";
+import { IScrimStateService } from "../../services/Scrim/ScrimStateService";
+import { TYPES } from "../../services/types";
+import { ILogService } from "../../services/Log/LogService";
+import { MikroORM } from "@mikro-orm/core";
+import { IScrimInternalService } from "../../services/Scrim/ScrimInternalService";
+import { ScrimInternal } from "../../models/internal/Scrim/Scrim";
+import { IDiscordEmbedService } from "../../services/DiscordEmbedService/DiscordEmbedService";
+import { IDiscordHelperService } from "../../services/DiscordHelper/DiscordHelperService";
+import { Client } from "@typeit/discord";
+import { IScrimManagerService } from "../../services/Scrim/ScrimManagerService";
+import { IContextService } from "../../services/Context/ContextService";
 
 class ScrimWorker extends BaseWorker {
     @lazyInject(TYPES.ScrimStateService) sss: IScrimStateService;
@@ -33,8 +33,11 @@ class ScrimWorker extends BaseWorker {
 
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = JSON.parse(job.data) as ScrimInternal;
-        if(!(await this.orm.isConnected())) {
-            await this.ls.debug("Don't worry, it's still in play.", "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)");
+        if (!(await this.orm.isConnected())) {
+            await this.ls.debug(
+                "Don't worry, it's still in play.",
+                "Pre-SCRIMJOB Wang Reconnection\n(orm was disconnected prior to scrimjob handler execution)"
+            );
             await this.orm.connect();
         }
 
@@ -50,7 +53,7 @@ class ScrimWorker extends BaseWorker {
         }
         await this.cs.set("scrim-state", scrim.state);
         return await jobHandler.bind(this.sss)(scrim);
-    }
+    };
 
     jobType(): Jobs {
         return Jobs.SCRIMS;
@@ -68,19 +71,22 @@ class ScrimWorker extends BaseWorker {
         const scrim = JSON.parse(job.data) as ScrimInternal;
 
         // If there is a backoff and we have remaining attempts, log that we're retrying a job
-        if (job.opts.backoff &&
-            job.attemptsMade < (job.opts.attempts ?? 0)) {
+        if (job.opts.backoff && job.attemptsMade < (job.opts.attempts ?? 0)) {
             let retryTimeString;
             if ((job.opts.backoff as BackoffOptions)?.delay) {
-                retryTimeString = `in ${(((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000} seconds`;
+                retryTimeString = `in ${
+                    (((job.opts.backoff as BackoffOptions).delay as number) * job.attemptsMade) / 1000
+                } seconds`;
             }
-            await this.ls.warn([retryTimeString, ...job.stacktrace].join("\n"), (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`);
+            await this.ls.warn(
+                [retryTimeString, ...job.stacktrace].join("\n"),
+                (await this.logTitle(job)) + `\nRetry #${job.attemptsMade} ${retryTimeString ?? ""}...`
+            );
 
-            // If we're pulling replays, 
+            // If we're pulling replays,
             // and we've already failed a couple times,
             // let the submitter know we're experiencing issues.
-            if (scrim.state === ScrimState.PULL_REPLAYS &&
-                job.attemptsMade === 2) {
+            if (scrim.state === ScrimState.PULL_REPLAYS && job.attemptsMade === 2) {
                 try {
                     const submitter = await this.sis.getSubmitter(scrim);
                     if (submitter) {
@@ -91,19 +97,21 @@ class ScrimWorker extends BaseWorker {
                         );
                         await this.dhs.safeDm(await this.discordClient.users.fetch(submitter.discordId), embed);
                     }
-                }
-                catch (e) {
+                } catch (e) {
                     await this.ls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }
         }
         // If there is no backoff or we're out of retries, log and cancel the scrim
         else {
-            await this.sis.setCancelReason(scrim, scrim.cancelReason ?? "An error occurred while updating scrim states.");
+            await this.sis.setCancelReason(
+                scrim,
+                scrim.cancelReason ?? "An error occurred while updating scrim states."
+            );
             this.sss.queueJob(scrim, ScrimState.CANCEL);
         }
-    }
+    };
 }
 
 const _ScrimWorker = new ScrimWorker();
-export {_ScrimWorker as ScrimWorker};
+export { _ScrimWorker as ScrimWorker };

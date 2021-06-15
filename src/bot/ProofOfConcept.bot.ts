@@ -1,11 +1,11 @@
-import {Client, Discord, On} from "@typeit/discord";
+import { Client, Discord, On } from "@typeit/discord";
 import * as Path from "path";
-import {fileExtension} from "../constants";
-import {BaseBot} from "./BaseBot";
-import {IScrimStateService} from "../services/Scrim/ScrimStateService";
-import {lazyInject} from "../services/inversify.config";
-import {TYPES} from "../services/types";
-import {ILogService} from "../services/Log/LogService";
+import { fileExtension } from "../constants";
+import { BaseBot } from "./BaseBot";
+import { IScrimStateService } from "../services/Scrim/ScrimStateService";
+import { lazyInject } from "../services/inversify.config";
+import { TYPES } from "../services/types";
+import { ILogService } from "../services/Log/LogService";
 
 @Discord("!", {
     import: [
@@ -18,8 +18,8 @@ import {ILogService} from "../services/Log/LogService";
         Path.join(__dirname, "commands", "Informational", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Management", `*.command${fileExtension}`),
         Path.join(__dirname, "commands", "Scrim", `*.command${fileExtension}`),
-        Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`)
-    ]
+        Path.join(__dirname, "commands", "Replays", `*.command${fileExtension}`),
+    ],
 })
 export abstract class ProofOfConceptBot extends BaseBot {
     @lazyInject(TYPES.DiscordClient) client: Client;
@@ -31,7 +31,7 @@ export abstract class ProofOfConceptBot extends BaseBot {
 
         this.status = {
             name: "with new features.",
-            type: "PLAYING"
+            type: "PLAYING",
         };
     }
 

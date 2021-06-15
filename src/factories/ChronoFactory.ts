@@ -4,7 +4,6 @@ import * as chrono from "chrono-node";
 const chronoEastern = chrono.casual.clone();
 
 export async function getChrono(): Promise<chrono.Chrono> {
-
     // Get our timezone offset by checking if we are in Daylight Savings Time or not
     // Daylight Savings Time is the most nonsensical thing ever created
     // https://www.change.org/search?q=daylight%20savings
@@ -34,7 +33,7 @@ export async function getChrono(): Promise<chrono.Chrono> {
                 r.end && r.end.assign("timezoneOffset", currentTimezoneOffset);
             });
             return results;
-        }
+        },
     });
 
     return chronoEastern;

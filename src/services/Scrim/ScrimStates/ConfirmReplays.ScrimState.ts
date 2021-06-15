@@ -7,8 +7,8 @@ import { IScrimStateService } from "../ScrimStateService";
 import { MessageReaction, User } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
-import {IScrimEmbedService} from "../ScrimEmbedService";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import { IScrimEmbedService } from "../ScrimEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
 
 class ConfirmReplaysScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
@@ -33,10 +33,9 @@ class ConfirmReplaysScrimState {
             replayMessage.delete();
         }
 
-        const replayConfirmationMessage =
-            await user.send(await this.des.getEmbed(
-                await this.ses.getOptsPendingReplayConfirm(scrim)
-            ));
+        const replayConfirmationMessage = await user.send(
+            await this.des.getEmbed(await this.ses.getOptsPendingReplayConfirm(scrim))
+        );
 
         this.ses.prepMessagePendingReplayConfirm(replayConfirmationMessage);
         await this.sis.setReplayMessage(scrim, replayConfirmationMessage);
@@ -47,14 +46,13 @@ class ConfirmReplaysScrimState {
             filter: (reaction: MessageReaction, user: User) => user.id === scrim.submitterDiscordId,
             collectorTarget: replayConfirmationMessage,
             timeout: 3600000, // 1 hour
-            max: 1
+            max: 1,
         });
         collector.finally(async () => {
             await this.sss.queueJob(scrim, ScrimState.CHECK_REPLAYS);
         });
         collector.start();
     };
-
 }
 
 const _scrimStateFunc = new ConfirmReplaysScrimState();

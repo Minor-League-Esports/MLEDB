@@ -1,4 +1,4 @@
-import {Field, InputType} from "type-graphql";
+import { Field, InputType } from "type-graphql";
 
 @InputType()
 export class PlayerStatsCoreInput {
@@ -30,9 +30,8 @@ export class PlayerStatsCoreInput {
     mvp: boolean;
 }
 
-
 @InputType()
 export class PlayerStatsCoreQuery extends PlayerStatsCoreInput {
-    @Field(() => Number, {nullable: true})
-    id: number
+    @Field(() => Number, { nullable: true })
+    id: number;
 }

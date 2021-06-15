@@ -1,24 +1,24 @@
-import {inject, injectable} from "inversify";
-import superagent, {Response} from "superagent";
-import {BallchasingApiResponseFactory} from "../../models/internal/BallchasingApiResponse/BallchasingApiResponseFactory";
+import { inject, injectable } from "inversify";
+import superagent, { Response } from "superagent";
+import { BallchasingApiResponseFactory } from "../../models/internal/BallchasingApiResponse/BallchasingApiResponseFactory";
 import {
     BallchasingApiPlayer,
     BallchasingApiResponse,
-    BallchasingApiTeam
+    BallchasingApiTeam,
 } from "../../models/internal/BallchasingApiResponse/BallchasingApiResponse";
-import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
-import {Map as _Map} from "../../models/db/Enums/Map";
-import {TeamCoreStats} from "../../models/db/TeamCoreStats/TeamCoreStats.type";
-import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
-import {PlayerStats} from "../../models/db/PlayerStats/PlayerStats.type";
-import {Color} from "../../models/db/Enums/Color";
-import {TYPES} from "../types";
-import {IPlayerAccountService} from "../Player/PlayerAccountService";
-import {Platform} from "../../models/db/Enums/Platform";
-import {ITeamService} from "../Team/TeamService";
-import {RateLimit} from "./RateLimit";
-import {IPlayerService} from "../Player/PlayerService";
-import {ILogService} from "../Log/LogService";
+import { SeriesReplay } from "../../models/db/SeriesReplay/SeriesReplay.type";
+import { Map as _Map } from "../../models/db/Enums/Map";
+import { TeamCoreStats } from "../../models/db/TeamCoreStats/TeamCoreStats.type";
+import { PlayerStatsCore } from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import { PlayerStats } from "../../models/db/PlayerStats/PlayerStats.type";
+import { Color } from "../../models/db/Enums/Color";
+import { TYPES } from "../types";
+import { IPlayerAccountService } from "../Player/PlayerAccountService";
+import { Platform } from "../../models/db/Enums/Platform";
+import { ITeamService } from "../Team/TeamService";
+import { RateLimit } from "./RateLimit";
+import { IPlayerService } from "../Player/PlayerService";
+import { ILogService } from "../Log/LogService";
 
 export interface IBallchasingService {
     ping(): Promise<Response>;
@@ -35,65 +35,61 @@ export interface IBallchasingService {
 }
 
 export interface BallchasingUploadResponse {
-    id: string,
-    location: string,
-    error?: string,
+    id: string;
+    location: string;
+    error?: string;
 }
 
 const rateLimitDuration = process.env.NODE_ENV === "production" ? 100 : 500;
 
 @injectable()
 export class BallchasingService implements IBallchasingService {
-    @inject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
+    @inject(TYPES.PlayerAccountService)
+    playerAccountService: IPlayerAccountService;
     @inject(TYPES.TeamService) teamService: ITeamService;
     @inject(TYPES.PlayerService) playerService: IPlayerService;
     @inject(TYPES.LogService) ls: ILogService;
     apiKey: string;
     lastRequest: number;
 
-
-    private ballchasingMapLookup: Map<string, _Map> = new Map(
-        [
-            ["underwater_p", _Map.AQUADOME],
-            ["park_p", _Map.BECKWITH_PARK],
-            ["park_night_p", _Map.BECKWITH_PARK_MIDNIGHT],
-            ["park_rainy_p", _Map.BECKWITH_PARK_STORMY],
-            ["cs_p", _Map.CHAMPIONS_FIELD],
-            ["cs_day_p", _Map.CHAMPIONS_FIELD_DAY],
-            ["stadium_p", _Map.DFH_STADIUM],
-            ["stadium_day_p", _Map.DFH_STADIUM_DAY],
-            ["stadium_winter_p", _Map.DFH_STADIUM_SNOWY],
-            ["stadium_foggy_p", _Map.DFH_STADIUM_STORMY],
-            ["farm_p", _Map.FARMSTEAD],
-            ["farm_night_p", _Map.FARMSTEAD_NIGHT],
-            ["eurostadium_p", _Map.MANNFIELD],
-            ["eurostadium_night_p", _Map.MANNFIELD_NIGHT],
-            ["eurostadium_snownight_p", _Map.MANNFIELD_SNOWY],
-            ["eurostadium_rainy_p", _Map.MANNFIELD_STORMY],
-            ["neotokyo_standard_p", _Map.NEO_TOKYO],
-            ["beach_p", _Map.SALTY_SHORES],
-            ["beach_night_p", _Map.SALTY_SHORES_NIGHT],
-            ["arc_p", _Map.STARBASE_ARC],
-            ["chn_stadium_p", _Map.FORBIDDEN_TEMPLE],
-            ["trainstation_p", _Map.URBAN_CENTRAL],
-            ["trainstation_dawn_p", _Map.URBAN_CENTRAL_DAWN],
-            ["trainstation_night_p", _Map.URBAN_CENTRAL_NIGHT],
-            ["utopiastadium_p", _Map.UTOPIA_COLISEUM],
-            ["utopiastadium_dusk_p", _Map.UTOPIA_COLISEUM_DUSK],
-            ["utopiastadium_snow_p", _Map.UTOPIA_COLISEUM_SNOWY],
-            ["wasteland_s_p", _Map.WASTELAND],
-            ["wasteland_night_s_p", _Map.WASTELAND_NIGHT],
-            ["cs_hw_p", _Map.RIVALS_ARENA]
-        ]);
-    private platformLookup: Map<string, Platform> = new Map(
-        [
-            ["XBox", Platform.XBOX],
-            ["PS4", Platform.PS4],
-            ["steam", Platform.STEAM],
-            ["epic", Platform.EPIC]
-        ]
-    )
-
+    private ballchasingMapLookup: Map<string, _Map> = new Map([
+        ["underwater_p", _Map.AQUADOME],
+        ["park_p", _Map.BECKWITH_PARK],
+        ["park_night_p", _Map.BECKWITH_PARK_MIDNIGHT],
+        ["park_rainy_p", _Map.BECKWITH_PARK_STORMY],
+        ["cs_p", _Map.CHAMPIONS_FIELD],
+        ["cs_day_p", _Map.CHAMPIONS_FIELD_DAY],
+        ["stadium_p", _Map.DFH_STADIUM],
+        ["stadium_day_p", _Map.DFH_STADIUM_DAY],
+        ["stadium_winter_p", _Map.DFH_STADIUM_SNOWY],
+        ["stadium_foggy_p", _Map.DFH_STADIUM_STORMY],
+        ["farm_p", _Map.FARMSTEAD],
+        ["farm_night_p", _Map.FARMSTEAD_NIGHT],
+        ["eurostadium_p", _Map.MANNFIELD],
+        ["eurostadium_night_p", _Map.MANNFIELD_NIGHT],
+        ["eurostadium_snownight_p", _Map.MANNFIELD_SNOWY],
+        ["eurostadium_rainy_p", _Map.MANNFIELD_STORMY],
+        ["neotokyo_standard_p", _Map.NEO_TOKYO],
+        ["beach_p", _Map.SALTY_SHORES],
+        ["beach_night_p", _Map.SALTY_SHORES_NIGHT],
+        ["arc_p", _Map.STARBASE_ARC],
+        ["chn_stadium_p", _Map.FORBIDDEN_TEMPLE],
+        ["trainstation_p", _Map.URBAN_CENTRAL],
+        ["trainstation_dawn_p", _Map.URBAN_CENTRAL_DAWN],
+        ["trainstation_night_p", _Map.URBAN_CENTRAL_NIGHT],
+        ["utopiastadium_p", _Map.UTOPIA_COLISEUM],
+        ["utopiastadium_dusk_p", _Map.UTOPIA_COLISEUM_DUSK],
+        ["utopiastadium_snow_p", _Map.UTOPIA_COLISEUM_SNOWY],
+        ["wasteland_s_p", _Map.WASTELAND],
+        ["wasteland_night_s_p", _Map.WASTELAND_NIGHT],
+        ["cs_hw_p", _Map.RIVALS_ARENA],
+    ]);
+    private platformLookup: Map<string, Platform> = new Map([
+        ["XBox", Platform.XBOX],
+        ["PS4", Platform.PS4],
+        ["steam", Platform.STEAM],
+        ["epic", Platform.EPIC],
+    ]);
 
     constructor() {
         const key = process.env["ballchasingApiKey"];
@@ -107,10 +103,9 @@ export class BallchasingService implements IBallchasingService {
     async ping(): Promise<Response> {
         let response: Response | undefined = undefined;
         try {
-            response = await superagent.get("https://ballchasing.com/api")
-                .set({
-                    Authorization: this.apiKey
-                });
+            response = await superagent.get("https://ballchasing.com/api").set({
+                Authorization: this.apiKey,
+            });
         } finally {
             this.lastRequest = new Date().getTime();
         }
@@ -124,11 +119,13 @@ export class BallchasingService implements IBallchasingService {
     async uploadReplay(file: Buffer, filename = "mle.replay"): Promise<BallchasingUploadResponse> {
         const response: Response | undefined = await superagent
             .post("https://ballchasing.com/api/v2/upload")
-            .attach("file", file, {contentType: "binary/octet-stream", filename})
+            .attach("file", file, {
+                contentType: "binary/octet-stream",
+                filename,
+            })
             .type("multipart/form-data")
             .set("Authorization", this.apiKey)
             .ok(res => res.status === 409 || res.status === 201);
-
 
         if (!response) {
             throw new Error("Response missing!");
@@ -136,9 +133,7 @@ export class BallchasingService implements IBallchasingService {
 
         if (response.body.hasOwnProperty("id") && response.body.hasOwnProperty("location"))
             return response.body as BallchasingUploadResponse;
-        else
-            throw new Error("Malformed response from ballchasing API service");
-
+        else throw new Error("Malformed response from ballchasing API service");
     }
 
     @RateLimit(rateLimitDuration)
@@ -220,8 +215,10 @@ export class BallchasingService implements IBallchasingService {
 
         seriesReplay.winningColor = teams[0].goals > teams[1].goals ? teams[0].color : teams[1].color;
 
-
-        const ParsePlayer = async (rawData: BallchasingApiPlayer, color: Color): Promise<[PlayerStatsCore, PlayerStats]> => {
+        const ParsePlayer = async (
+            rawData: BallchasingApiPlayer,
+            color: Color
+        ): Promise<[PlayerStatsCore, PlayerStats]> => {
             const playerCoreStats = new PlayerStatsCore();
             const playerStatistics = new PlayerStats();
             //player core stats.
@@ -252,10 +249,11 @@ export class BallchasingService implements IBallchasingService {
             playerCoreStats.saves = rawData.stats.core.saves;
             playerCoreStats.assists = rawData.stats.core.assists;
             playerCoreStats.mvp = rawData.stats.core.mvp ?? false;
-            playerCoreStats.mvpr = playerCoreStats.goals
-                + (playerCoreStats.assists * 0.75)
-                + (playerCoreStats.saves * 0.60)
-                + (playerCoreStats.shots / 3);
+            playerCoreStats.mvpr =
+                playerCoreStats.goals +
+                playerCoreStats.assists * 0.75 +
+                playerCoreStats.saves * 0.6 +
+                playerCoreStats.shots / 3;
 
             //playerextrastats
             playerStatistics.startTime = rawData.start_time;
@@ -305,7 +303,8 @@ export class BallchasingService implements IBallchasingService {
             //positioning stats
             playerStatistics.avgDistanceToBall = rawData.stats.positioning.avg_distance_to_ball;
             playerStatistics.avgDistanceToBallPossession = rawData.stats.positioning.avg_distance_to_ball_possession;
-            playerStatistics.avgDistanceToBallNoPossession = rawData.stats.positioning.avg_distance_to_ball_no_possession;
+            playerStatistics.avgDistanceToBallNoPossession =
+                rawData.stats.positioning.avg_distance_to_ball_no_possession;
             playerStatistics.avgDistanceToMates = rawData.stats.positioning.avg_distance_to_mates ?? 0;
             playerStatistics.timeDefensiveThird = rawData.stats.positioning.time_defensive_third;
             playerStatistics.timeNeutralThird = rawData.stats.positioning.time_neutral_third;
@@ -316,7 +315,8 @@ export class BallchasingService implements IBallchasingService {
             playerStatistics.timeInfrontBall = rawData.stats.positioning.time_infront_ball;
             playerStatistics.timeMostBack = rawData.stats.positioning.time_most_back;
             playerStatistics.timeMostForward = rawData.stats.positioning.time_most_forward;
-            playerStatistics.goalsAgainstWhileLastDefender = rawData.stats.positioning.goals_against_while_last_defender ?? 0;
+            playerStatistics.goalsAgainstWhileLastDefender =
+                rawData.stats.positioning.goals_against_while_last_defender ?? 0;
             playerStatistics.timeClosestToBall = rawData.stats.positioning.time_closest_to_ball;
             playerStatistics.timeFarthestFromBall = rawData.stats.positioning.time_farthest_from_ball;
             playerStatistics.percentDefensiveThird = rawData.stats.positioning.percent_defensive_third;
@@ -367,41 +367,55 @@ export class BallchasingService implements IBallchasingService {
             seriesReplay.playerExtraStats.add(stats);
         }
 
-
-
-        if (!isLeagueMatch) { // this is a scrim
+        if (!isLeagueMatch) {
+            // this is a scrim
             seriesReplay.winningTeam = await this.teamService.getTeamByName("FA");
-        } else { //this is a fixture
-            
-            //get collections of players on the winning team and losing team.
-            const winningPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color === seriesReplay.winningColor);
-            const losingPlayers = seriesReplay.playerCoreStats.getItems().filter(p => p.color !== seriesReplay.winningColor);
+        } else {
+            //this is a fixture
 
+            //get collections of players on the winning team and losing team.
+            const winningPlayers = seriesReplay.playerCoreStats
+                .getItems()
+                .filter(p => p.color === seriesReplay.winningColor);
+            const losingPlayers = seriesReplay.playerCoreStats
+                .getItems()
+                .filter(p => p.color !== seriesReplay.winningColor);
 
             const [winningTeam, losingTeam] = await Promise.all([
                 this.teamService.getTeamByPlayerDiscordId(winningPlayers[0].player.discordId),
-                this.teamService.getTeamByPlayerDiscordId(losingPlayers[0].player.discordId)
+                this.teamService.getTeamByPlayerDiscordId(losingPlayers[0].player.discordId),
             ]);
             //make sure all winners are on the same team, and all losers on the same team
             const [allWinners, allLosers] = await Promise.all([
-                Promise.all(winningPlayers.map(async p => await this.teamService.getTeamByPlayerDiscordId(p.player.discordId) === winningTeam)),
-                Promise.all(losingPlayers.map(async p => await this.teamService.getTeamByPlayerDiscordId(p.player.discordId) === losingTeam))
+                Promise.all(
+                    winningPlayers.map(
+                        async p => (await this.teamService.getTeamByPlayerDiscordId(p.player.discordId)) === winningTeam
+                    )
+                ),
+                Promise.all(
+                    losingPlayers.map(
+                        async p => (await this.teamService.getTeamByPlayerDiscordId(p.player.discordId)) === losingTeam
+                    )
+                ),
             ]);
 
             //throw error if this is false.
             if (!allWinners.every(p => p) || !allLosers.every(p => p)) {
-                await this.ls.log("This replay is invalid as not all players on one of the teams belong to the same team\n" +
-                    `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
-                    `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`, "Wrong Player on Team in League Match");
+                await this.ls.log(
+                    "This replay is invalid as not all players on one of the teams belong to the same team\n" +
+                        `Team 1: ${winningPlayers.map(p => p.player.name).join("/")}\n` +
+                        `Team 2: ${losingPlayers.map(p => p.player.name).join("/")}`,
+                    "Wrong Player on Team in League Match"
+                );
                 throw new Error("Wrong Player on Team in League Match");
             }
 
             //map team to the team on the team stats portion because we finally have them.
             seriesReplay.winningTeam = winningTeam.name;
-            seriesReplay.teamStats.getItems().map(t =>{
-                if (t.color === seriesReplay.winningColor){
+            seriesReplay.teamStats.getItems().map(t => {
+                if (t.color === seriesReplay.winningColor) {
                     t.team = winningTeam;
-                }else {
+                } else {
                     t.team = losingTeam;
                 }
             });

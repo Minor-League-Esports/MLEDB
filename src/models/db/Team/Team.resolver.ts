@@ -1,29 +1,28 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from "type-graphql";
-import {Team} from "./Team.type";
-import {TeamInput, TeamQuery} from "./Team.inputs";
-import {League} from "../Enums/League";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-import {ITeamService} from "../../../services/Team/TeamService";
-import {Player} from "../Player/Player.type";
-
+import { Arg, FieldResolver, Mutation, Query, Resolver, Root } from "type-graphql";
+import { Team } from "./Team.type";
+import { TeamInput, TeamQuery } from "./Team.inputs";
+import { League } from "../Enums/League";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
+import { ITeamService } from "../../../services/Team/TeamService";
+import { Player } from "../Player/Player.type";
 
 @Resolver(() => Team)
 export class TeamResolver {
     @lazyInject(TYPES.TeamService) teamService: ITeamService;
 
     @FieldResolver(() => Number)
-    async averageSalary(@Root() team: Team, @Arg("league", {nullable: true}) league?: League): Promise<number> {
+    async averageSalary(@Root() team: Team, @Arg("league", { nullable: true }) league?: League): Promise<number> {
         return this.teamService.getAverageSalaryForTeam(team, league);
     }
 
     @FieldResolver()
-    async totalSalary(@Root() team: Team, @Arg("league", {nullable: true}) league: League): Promise<number> {
+    async totalSalary(@Root() team: Team, @Arg("league", { nullable: true }) league: League): Promise<number> {
         return this.teamService.getTotalSalaryForTeam(team, league);
     }
 
     @FieldResolver()
-    async players(@Root() team: Team, @Arg("league", {nullable: true}) league: League): Promise<Array<Player>> {
+    async players(@Root() team: Team, @Arg("league", { nullable: true }) league: League): Promise<Array<Player>> {
         return this.teamService.getPlayers(team, league, false);
     }
 
@@ -47,7 +46,6 @@ export class TeamResolver {
     async teams(@Arg("q") q: TeamQuery): Promise<Array<Team>> {
         return this.teamService.getTeams(q as any, true);
     }
-
 
     @Mutation(() => Team)
     async createTeam(@Arg("data") data: TeamInput): Promise<Team> {

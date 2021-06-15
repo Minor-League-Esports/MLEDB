@@ -1,14 +1,14 @@
-import {MikroORM} from "@mikro-orm/core";
-import {EntityManager} from "@mikro-orm/postgresql";
-import {inject, injectable} from "inversify";
-import {League} from "../../models/db/Enums/League";
-import {Mode} from "../../models/db/Enums/Mode";
-import {IFixtureService} from "../Fixture/FixtureService";
-import {IReportCardsService} from "../ReportCards/ReportCardsService";
-import {ISeasonService} from "../Season/SeasonService";
-import {ISeriesService} from "../Series/SeriesService";
-import {ITeamService} from "../Team/TeamService";
-import {TYPES} from "../types";
+import { MikroORM } from "@mikro-orm/core";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { inject, injectable } from "inversify";
+import { League } from "../../models/db/Enums/League";
+import { Mode } from "../../models/db/Enums/Mode";
+import { IFixtureService } from "../Fixture/FixtureService";
+import { IReportCardsService } from "../ReportCards/ReportCardsService";
+import { ISeasonService } from "../Season/SeasonService";
+import { ISeriesService } from "../Series/SeriesService";
+import { ITeamService } from "../Team/TeamService";
+import { TYPES } from "../types";
 
 export interface IStandingsService {
     getStandings(season: number, mode: Mode, league: League): Promise<Array<ITeamStandings>>;
@@ -24,7 +24,7 @@ export class StandingsService implements IStandingsService {
     @inject(TYPES.SeriesService) seriesService: ISeriesService;
 
     async getStandings(season: number, mode: Mode, league: League): Promise<Array<ITeamStandings>> {
-        const em: EntityManager = (this.orm.em as EntityManager);
+        const em: EntityManager = this.orm.em as EntityManager;
         const queryResult = await em.execute(`
 SELECT
     TEAM.NAME AS "team_name",
@@ -53,7 +53,7 @@ GROUP BY TEAM.NAME, SERIES.LEAGUE, SERIES.MODE`);
                 gamesPlayed: Number(r["games_played"]),
                 wins: Number(r["games_won"]),
                 losses: Number(r["games_lost"]),
-                winPercent: Number(r["win_percent"])
+                winPercent: Number(r["win_percent"]),
             };
             standings.push(its);
         }

@@ -1,4 +1,4 @@
-import IORedis, {Redis} from "ioredis";
+import IORedis, { Redis } from "ioredis";
 
 let redis: Redis;
 
@@ -11,8 +11,7 @@ export function getRedis(): Redis {
         host,
         password: process.env["REDIS_PASSWORD"] ?? "",
         keepAlive: 300,
-        connectTimeout: 0
-
+        connectTimeout: 0,
     });
     return redis;
 }

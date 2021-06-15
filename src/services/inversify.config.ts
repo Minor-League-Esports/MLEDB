@@ -1,81 +1,87 @@
-import {ColorService, IColorService} from "./ColorService/ColorServiceService";
-import {ProgressBarServiceService, IProgressBarServiceService} from "./ProgressBarService/ProgressBarServiceService";
-import {TeamRoleUsageService, ITeamRoleUsageService} from "./TeamRoleUsage/TeamRoleUsageService";
-import {DraftOrderService, IDraftOrderService} from "./DraftOrder/DraftOrderService";
-import {ConfigService, IConfigService} from "./Config/ConfigService";
-import {LeagueBrandingService, ILeagueBrandingService} from "./LeagueBranding/LeagueBrandingService";
-import {ContextService, IContextService} from "./Context/ContextService";
-import {TransactionUpdateService, ITransactionUpdateService} from "./Transaction/TransactionUpdateService";
-import {EloWorkerService, IEloWorkerService} from "./Elo/EloWorkerService";
-import {DateTimeService, IDateTimeService} from "./DateTime/DateTimeService";
-import {EloDbService, IEloDbService} from "./Elo/EloDbService";
-import {ReportCardsService, IReportCardsService} from "./ReportCards/ReportCardsService";
-import {EloService, IEloService} from "./Elo/EloService";
-import {ReplayUploadService, IReplayUploadService} from "./ReplayUpload/ReplayUploadService";
-import {PlatformService, IPlatformService} from "./Platform/PlatformService";
-import {TransactionNotificationService, ITransactionNotificationService} from "./Transaction/TransactionNotificationService";
-import {RateLimitService, IRateLimitService} from "./RateLimit/RateLimitService";
-import {DiscordHelperService, IDiscordHelperService} from "./DiscordHelper/DiscordHelperService";
-import {LogService, ILogService} from "./Log/LogService";
-import {ScrimService, IScrimService} from "./Scrim/ScrimService";
-import {ITeamToCaptainService, TeamToCaptainService} from "./TeamToCaptain/TeamToCaptainService";
-import {ChannelMapService, IChannelMapService} from "./ChannelMap/ChannelMapService";
-import {FileStorageService, IFileStorageService} from "./FileStorage/FileStorageService";
-import {ITransactionService, TransactionService} from "./Transaction/TransactionService";
-import {ISalaryCapService, SalaryCapService} from "./SalaryCap/SalaryCapService";
-import {AuthenticationService, IAuthenticationService} from "./Authentication/AuthenticationService";
-import {ISeriesReplayService, SeriesReplayService} from "./SeriesReplay/SeriesReplayService";
-import {ITeamCoreStatsService, TeamCoreStatsService} from "./TeamCoreStats/TeamCoreStatsService";
-import {IStreamEventService, StreamEventService} from "./StreamEvent/StreamEventService";
-import {ISeriesService, SeriesService} from "./Series/SeriesService";
-import {ISeasonService, SeasonService} from "./Season/SeasonService";
-import {IPlayerStatsCoreService, PlayerStatsCoreService} from "./PlayerStats/PlayerStatsCoreService";
-import {IPlayerStatsService, PlayerStatsService} from "./PlayerStats/PlayerStatsService";
-import {IPlayerHistoryService, PlayerHistoryService} from "./PlayerHistory/PlayerHistoryService";
-import {IMatchService, MatchService} from "./Match/MatchService";
-import {FixtureService, IFixtureService} from "./Fixture/FixtureService";
-import {DivisionService, IDivisionService} from "./Division/DivisionService";
-import {IReplayFileService, ReplayFileService} from "./ReplayFile/ReplayFileService";
-import {IStreamService, StreamService} from "./Stream/StreamService";
-import {BallchasingService, IBallchasingService} from "./Ballchasing/BallchasingService";
-import {HelpCommandService, IHelpCommandService} from "./HelpCommand/HelpCommandService";
-import {BrandingService, IBrandingService} from "./Branding/BrandingService";
-import {ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
-import {RosterLockService, IRosterLockService} from "./RosterLock/RosterLockService";
-import {Container} from "inversify";
-import {TYPES} from "./types";
+import { ColorService, IColorService } from "./ColorService/ColorServiceService";
+import { ProgressBarServiceService, IProgressBarServiceService } from "./ProgressBarService/ProgressBarServiceService";
+import { TeamRoleUsageService, ITeamRoleUsageService } from "./TeamRoleUsage/TeamRoleUsageService";
+import { DraftOrderService, IDraftOrderService } from "./DraftOrder/DraftOrderService";
+import { ConfigService, IConfigService } from "./Config/ConfigService";
+import { LeagueBrandingService, ILeagueBrandingService } from "./LeagueBranding/LeagueBrandingService";
+import { ContextService, IContextService } from "./Context/ContextService";
+import { TransactionUpdateService, ITransactionUpdateService } from "./Transaction/TransactionUpdateService";
+import { EloWorkerService, IEloWorkerService } from "./Elo/EloWorkerService";
+import { DateTimeService, IDateTimeService } from "./DateTime/DateTimeService";
+import { EloDbService, IEloDbService } from "./Elo/EloDbService";
+import { ReportCardsService, IReportCardsService } from "./ReportCards/ReportCardsService";
+import { EloService, IEloService } from "./Elo/EloService";
+import { ReplayUploadService, IReplayUploadService } from "./ReplayUpload/ReplayUploadService";
+import { PlatformService, IPlatformService } from "./Platform/PlatformService";
+import {
+    TransactionNotificationService,
+    ITransactionNotificationService,
+} from "./Transaction/TransactionNotificationService";
+import { RateLimitService, IRateLimitService } from "./RateLimit/RateLimitService";
+import { DiscordHelperService, IDiscordHelperService } from "./DiscordHelper/DiscordHelperService";
+import { LogService, ILogService } from "./Log/LogService";
+import { ScrimService, IScrimService } from "./Scrim/ScrimService";
+import { ITeamToCaptainService, TeamToCaptainService } from "./TeamToCaptain/TeamToCaptainService";
+import { ChannelMapService, IChannelMapService } from "./ChannelMap/ChannelMapService";
+import { FileStorageService, IFileStorageService } from "./FileStorage/FileStorageService";
+import { ITransactionService, TransactionService } from "./Transaction/TransactionService";
+import { ISalaryCapService, SalaryCapService } from "./SalaryCap/SalaryCapService";
+import { AuthenticationService, IAuthenticationService } from "./Authentication/AuthenticationService";
+import { ISeriesReplayService, SeriesReplayService } from "./SeriesReplay/SeriesReplayService";
+import { ITeamCoreStatsService, TeamCoreStatsService } from "./TeamCoreStats/TeamCoreStatsService";
+import { IStreamEventService, StreamEventService } from "./StreamEvent/StreamEventService";
+import { ISeriesService, SeriesService } from "./Series/SeriesService";
+import { ISeasonService, SeasonService } from "./Season/SeasonService";
+import { IPlayerStatsCoreService, PlayerStatsCoreService } from "./PlayerStats/PlayerStatsCoreService";
+import { IPlayerStatsService, PlayerStatsService } from "./PlayerStats/PlayerStatsService";
+import { IPlayerHistoryService, PlayerHistoryService } from "./PlayerHistory/PlayerHistoryService";
+import { IMatchService, MatchService } from "./Match/MatchService";
+import { FixtureService, IFixtureService } from "./Fixture/FixtureService";
+import { DivisionService, IDivisionService } from "./Division/DivisionService";
+import { IReplayFileService, ReplayFileService } from "./ReplayFile/ReplayFileService";
+import { IStreamService, StreamService } from "./Stream/StreamService";
+import { BallchasingService, IBallchasingService } from "./Ballchasing/BallchasingService";
+import { HelpCommandService, IHelpCommandService } from "./HelpCommand/HelpCommandService";
+import { BrandingService, IBrandingService } from "./Branding/BrandingService";
+import { ArrayHelperService, IArrayHelperService } from "./ArrayHelper/ArrayHelperService";
+import { RosterLockService, IRosterLockService } from "./RosterLock/RosterLockService";
+import { Container } from "inversify";
+import { TYPES } from "./types";
 import getDecorators from "inversify-inject-decorators";
-import {MikroORM} from "@mikro-orm/core";
-import {getORM} from "../factories/ORMFactory";
-import {Redis} from "ioredis";
-import {getRedis} from "../factories/IORedisFactory";
-import {IPsyonixService, PsyonixService} from "./Psyonix/PsyonixService";
-import {Client} from "@typeit/discord";
-import {getDiscordClient} from "../factories/DiscordClientFactory";
-import {IPlayerService, PlayerService} from "./Player/PlayerService";
-import {IPlayerAccountService, PlayerAccountService} from "./Player/PlayerAccountService";
-import {ITeamService, TeamService} from "./Team/TeamService";
-import {ILeagueService, LeagueService} from "./League/LeagueService";
-import {ISalaryCheckService, SalaryCheckService} from "./SalaryCheck/SalaryCheckService";
-import {IScrimInternalService, ScrimInternalService} from "./Scrim/ScrimInternalService";
-import {IScrimStateService, ScrimStateService} from "./Scrim/ScrimStateService";
-import {IScrimChannelService, ScrimChannelService} from "./Scrim/ScrimChannelService";
-import {IScrimRoleService, ScrimRoleService} from "./Scrim/ScrimRoleService";
-import {IScrimManagerService, ScrimManagerService} from "./Scrim/ScrimManagerService";
-import {IScrimCollectorService, ScrimCollectorService} from "./Scrim/ScrimCollectorService";
-import {IScrimEmbedService, ScrimEmbedService} from "./Scrim/ScrimEmbedService";
-import {IModeService, ModeService} from "./Mode/ModeService";
-import {IDiscordEmbedService, DiscordEmbedService} from "./DiscordEmbedService/DiscordEmbedService";
+import { MikroORM } from "@mikro-orm/core";
+import { getORM } from "../factories/ORMFactory";
+import { Redis } from "ioredis";
+import { getRedis } from "../factories/IORedisFactory";
+import { IPsyonixService, PsyonixService } from "./Psyonix/PsyonixService";
+import { Client } from "@typeit/discord";
+import { getDiscordClient } from "../factories/DiscordClientFactory";
+import { IPlayerService, PlayerService } from "./Player/PlayerService";
+import { IPlayerAccountService, PlayerAccountService } from "./Player/PlayerAccountService";
+import { ITeamService, TeamService } from "./Team/TeamService";
+import { ILeagueService, LeagueService } from "./League/LeagueService";
+import { ISalaryCheckService, SalaryCheckService } from "./SalaryCheck/SalaryCheckService";
+import { IScrimInternalService, ScrimInternalService } from "./Scrim/ScrimInternalService";
+import { IScrimStateService, ScrimStateService } from "./Scrim/ScrimStateService";
+import { IScrimChannelService, ScrimChannelService } from "./Scrim/ScrimChannelService";
+import { IScrimRoleService, ScrimRoleService } from "./Scrim/ScrimRoleService";
+import { IScrimManagerService, ScrimManagerService } from "./Scrim/ScrimManagerService";
+import { IScrimCollectorService, ScrimCollectorService } from "./Scrim/ScrimCollectorService";
+import { IScrimEmbedService, ScrimEmbedService } from "./Scrim/ScrimEmbedService";
+import { IModeService, ModeService } from "./Mode/ModeService";
+import { IDiscordEmbedService, DiscordEmbedService } from "./DiscordEmbedService/DiscordEmbedService";
 import * as chrono from "chrono-node";
-import {IEligibilityService, EligibilityService} from "./Eligibility/EligibilityService";
-import {IEligibilityDataService, EligibilityDataService} from "./Eligibility/EligibilityDataService";
+import { IEligibilityService, EligibilityService } from "./Eligibility/EligibilityService";
+import { IEligibilityDataService, EligibilityDataService } from "./Eligibility/EligibilityDataService";
 import { FranchiseStaffService, IFranchiseStaffService } from "./FranchiseStaff/FranchiseStaffService";
 import { IWhiteHatService, WhiteHatService } from "./WhiteHat/WhiteHatService";
 import { IStreamEventEmbedService, StreamEventEmbedService } from "./StreamEvent/StreamEventEmbedService";
-import {ISchedulingChannelService, SchedulingChannelService} from "./SchedulingChannelService/SchedulingChannelService";
-import {IWaiverService, WaiverService} from "./Waiver/WaiverService";
-import {getChrono} from "../factories/ChronoFactory";
-import {IStandingsService, StandingsService} from "./Standings/StandingsService";
+import {
+    ISchedulingChannelService,
+    SchedulingChannelService,
+} from "./SchedulingChannelService/SchedulingChannelService";
+import { IWaiverService, WaiverService } from "./Waiver/WaiverService";
+import { getChrono } from "../factories/ChronoFactory";
+import { IStandingsService, StandingsService } from "./Standings/StandingsService";
 
 let initialized = false;
 
@@ -111,7 +117,9 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<IChannelMapService>(TYPES.ChannelMapService).to(ChannelMapService);
     myContainer.bind<IFileStorageService>(TYPES.FileStorageService).to(FileStorageService);
     myContainer.bind<ITransactionService>(TYPES.TransactionService).to(TransactionService);
-    myContainer.bind<ITransactionNotificationService>(TYPES.TransactionNotificationService).to(TransactionNotificationService);
+    myContainer
+        .bind<ITransactionNotificationService>(TYPES.TransactionNotificationService)
+        .to(TransactionNotificationService);
     myContainer.bind<ISalaryCapService>(TYPES.SalaryCapService).to(SalaryCapService);
     myContainer.bind<IAuthenticationService>(TYPES.AuthenticationService).to(AuthenticationService);
     myContainer.bind<ISeriesReplayService>(TYPES.SeriesReplayService).to(SeriesReplayService);
@@ -160,11 +168,10 @@ export const initInversify = async (withBot = false): Promise<Container> => {
     myContainer.bind<Redis>(TYPES.Redis).toConstantValue(await getRedis());
     if (withBot) {
         myContainer.bind<Client>(TYPES.DiscordClient).toConstantValue(await getDiscordClient());
-    }    
+    }
     myContainer.bind<chrono.Chrono>(TYPES.Chrono).toConstantValue(await getChrono());
 
     lazyInject = getDecorators(myContainer, true).lazyInject;
     initialized = true;
     return myContainer;
 };
-

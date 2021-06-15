@@ -1,10 +1,10 @@
-import {Job} from "bullmq";
-import {BaseWorker, Jobs} from "../helpers";
-import {lazyInject} from "../../services/inversify.config";
-import {TYPES} from "../../services/types";
-import {IEligibilityService} from "../../services/Eligibility/EligibilityService";
-import {IScrimService} from "../../services/Scrim/ScrimService";
-import {IEligibilityDataService} from "../../services/Eligibility/EligibilityDataService";
+import { Job } from "bullmq";
+import { BaseWorker, Jobs } from "../helpers";
+import { lazyInject } from "../../services/inversify.config";
+import { TYPES } from "../../services/types";
+import { IEligibilityService } from "../../services/Eligibility/EligibilityService";
+import { IScrimService } from "../../services/Scrim/ScrimService";
+import { IEligibilityDataService } from "../../services/Eligibility/EligibilityDataService";
 
 class EligibilityWorker extends BaseWorker {
     @lazyInject(TYPES.EligibilityService) es: IEligibilityService;
@@ -21,10 +21,10 @@ class EligibilityWorker extends BaseWorker {
             await this.eds.createEligibilityData({
                 player: player.id,
                 scrim: scrim.id,
-                scrimPoints: await this.es.getModifiedScrimPoints(scrim.id, player.id)
+                scrimPoints: await this.es.getModifiedScrimPoints(scrim.id, player.id),
             });
         }
-    }
+    };
 
     jobType(): Jobs {
         return Jobs.ELIGIBILITY;
@@ -32,4 +32,4 @@ class EligibilityWorker extends BaseWorker {
 }
 
 const _EligibilityWorker = new EligibilityWorker();
-export {_EligibilityWorker as EligibilityWorker};
+export { _EligibilityWorker as EligibilityWorker };

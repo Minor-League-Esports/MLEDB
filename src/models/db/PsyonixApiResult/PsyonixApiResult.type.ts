@@ -1,11 +1,11 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, PrimaryKey, Property, EntityData} from "@mikro-orm/core";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, ManyToOne, PrimaryKey, Property, EntityData } from "@mikro-orm/core";
 import { PlayerAccount } from "../PlayerAccount/PlayerAccount.type";
 
 @Entity()
 @ObjectType()
 export class PsyonixApiResult {
-    constructor(input: EntityData<PsyonixApiResult>){
+    constructor(input: EntityData<PsyonixApiResult>) {
         /*
             Assign all values from your CreatePsyonixApiResultInput here
         */
@@ -35,11 +35,11 @@ export class PsyonixApiResult {
     @Property()
     @Field(() => Number)
     tier: number;
-    
+
     @Property()
     @Field(() => Number)
     division: number;
-    
+
     @Property()
     @Field(() => Number)
     skill: number;

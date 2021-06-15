@@ -5,7 +5,7 @@ import { TYPES } from "../../types";
 import { IScrimInternalService } from "../ScrimInternalService";
 import { IScrimStateService } from "../ScrimStateService";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
 
 class ResetReplaysScrimState {
     @lazyInject(TYPES.ScrimInteralService) sis: IScrimInternalService;
@@ -17,18 +17,17 @@ class ResetReplaysScrimState {
         if (scrim.submitterDiscordId) {
             const user = await this.discordClient.users.fetch(scrim.submitterDiscordId);
             if (scrim.resetReplaysReason) {
-                user?.send(await this.des.getGenericEmbed(
-                    "Your replay submission has been reset for the following reasons.",
-                    scrim.resetReplaysReason,
-                    scrim.league
-                ));
-            }
-            else {
-                user?.send(await this.des.getGenericEmbed(
-                    "Your replay submission has been reset.",
-                    undefined,
-                    scrim.league
-                ));
+                user?.send(
+                    await this.des.getGenericEmbed(
+                        "Your replay submission has been reset for the following reasons.",
+                        scrim.resetReplaysReason,
+                        scrim.league
+                    )
+                );
+            } else {
+                user?.send(
+                    await this.des.getGenericEmbed("Your replay submission has been reset.", undefined, scrim.league)
+                );
             }
         }
 

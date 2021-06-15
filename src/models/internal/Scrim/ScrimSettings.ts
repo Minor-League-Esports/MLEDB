@@ -1,6 +1,6 @@
-import {Mode} from "../../db/Enums/Mode";
-import {ScrimInternal} from "./Scrim";
-import {ScrimType} from "../../db/Enums/ScrimType";
+import { Mode } from "../../db/Enums/Mode";
+import { ScrimInternal } from "./Scrim";
+import { ScrimType } from "../../db/Enums/ScrimType";
 
 export class ScrimSettings {
     constructor(scrim: ScrimInternal) {

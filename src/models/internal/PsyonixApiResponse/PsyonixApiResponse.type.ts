@@ -34,7 +34,8 @@ export class PsyonixApiPlayerSkills {
 }
 
 export function PsyonixApiPlayerSkillsFactory(data: Record<string, unknown>): PsyonixApiPlayerSkills {
-    if (!data.hasOwnProperty("playlist") ||
+    if (
+        !data.hasOwnProperty("playlist") ||
         !data.hasOwnProperty("tier") ||
         !data.hasOwnProperty("division") ||
         !data.hasOwnProperty("skill") ||
@@ -44,13 +45,11 @@ export function PsyonixApiPlayerSkillsFactory(data: Record<string, unknown>): Ps
         !data.hasOwnProperty("mu")
     ) {
         throw new Error("Found malformed player_skill.");
-    }
-    else {
-        // PlayerSkill Interface contract is now enforcable. 
+    } else {
+        // PlayerSkill Interface contract is now enforcable.
         return new PsyonixApiPlayerSkills(data as unknown as PlayerSkill);
     }
 }
-
 
 export class PsyonixApiUser {
     constructor(userName: string, playlists: Array<PsyonixApiPlayerSkills>, userId?: string) {
@@ -65,14 +64,18 @@ export class PsyonixApiUser {
 }
 
 export function PsyonixApiUserFactory(data: Record<string, unknown>): PsyonixApiUser {
-    if (!data.hasOwnProperty("user_name") ||
+    if (
+        !data.hasOwnProperty("user_name") ||
         !data.hasOwnProperty("player_skills") ||
-        !Array.isArray(data.player_skills)) {
+        !Array.isArray(data.player_skills)
+    ) {
         throw new Error("Found malformed user.");
     }
 
     const userName: string = (data.user_name as any).toString();
-    const playlists: Array<PsyonixApiPlayerSkills> = data.player_skills.filter((p: any) => p.playlist ?? 0 !== 0).map(PsyonixApiPlayerSkillsFactory);
+    const playlists: Array<PsyonixApiPlayerSkills> = data.player_skills
+        .filter((p: any) => p.playlist ?? 0 !== 0)
+        .map(PsyonixApiPlayerSkillsFactory);
     const userId: string = (data.user_id as any)?.toString();
     return new PsyonixApiUser(userName, playlists, userId);
 }
@@ -89,6 +92,10 @@ export class PsyonixApiResponse {
     users: Array<PsyonixApiUser>;
 }
 
-export function PsyonixApiResponseFactory(platform: Platform, status: number, users: Array<PsyonixApiUser>): PsyonixApiResponse {
+export function PsyonixApiResponseFactory(
+    platform: Platform,
+    status: number,
+    users: Array<PsyonixApiUser>
+): PsyonixApiResponse {
     return new PsyonixApiResponse(platform, status, users);
 }

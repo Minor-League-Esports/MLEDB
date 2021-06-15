@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum FranchiseStaff {
     FRANCHISE_MANAGER = 1,
@@ -67,5 +67,5 @@ export class FranchiseStaffInput {
 }
 
 registerEnumType(FranchiseStaff, {
-    name: "FranchiseStaff"
+    name: "FranchiseStaff",
 });

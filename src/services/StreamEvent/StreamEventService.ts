@@ -1,9 +1,8 @@
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
-import {StreamEvent} from "../../models/db/StreamEvent/StreamEvent.type";
-import {StreamEventInput} from "../../models/db/StreamEvent/StreamEvent.inputs";
-
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { EntityData, FilterQuery, MikroORM, Populate } from "@mikro-orm/core";
+import { StreamEvent } from "../../models/db/StreamEvent/StreamEvent.type";
+import { StreamEventInput } from "../../models/db/StreamEvent/StreamEvent.inputs";
 
 export interface IStreamEventService {
     getAllStreamEvent(populate?: Populate<StreamEvent>): Promise<Array<StreamEvent>>;
@@ -26,15 +25,15 @@ export class StreamEventService implements IStreamEventService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getAllStreamEvent(populate = false): Promise<Array<StreamEvent>> {
-        return this.orm.em.find(StreamEvent, {}, {populate});
+        return this.orm.em.find(StreamEvent, {}, { populate });
     }
 
     async getStreamEventById(id: number, populate = false): Promise<StreamEvent> {
-        return this.orm.em.findOneOrFail(StreamEvent, {id}, {populate});
+        return this.orm.em.findOneOrFail(StreamEvent, { id }, { populate });
     }
 
     async getStreamEvent(query: FilterQuery<StreamEvent>, populate = false): Promise<Array<StreamEvent>> {
-        return this.orm.em.find(StreamEvent, <any>query, {populate});
+        return this.orm.em.find(StreamEvent, <any>query, { populate });
     }
 
     async createStreamEvent(data: EntityData<StreamEvent>): Promise<StreamEvent> {
@@ -44,7 +43,7 @@ export class StreamEventService implements IStreamEventService {
     }
 
     async updateStreamEvent(data: StreamEventInput, id: number): Promise<StreamEvent> {
-        let playerStats = await this.orm.em.findOneOrFail(StreamEvent, {id});
+        let playerStats = await this.orm.em.findOneOrFail(StreamEvent, { id });
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;

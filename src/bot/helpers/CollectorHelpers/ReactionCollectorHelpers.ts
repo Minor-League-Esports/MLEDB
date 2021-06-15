@@ -1,8 +1,18 @@
 import { TextChannel } from "discord.js";
-import { CollectorHelperArgs, CollectorHelperExitStatus, CollectorHelperFunction, CollectorHelperOptions, defaultOptions } from "./index";
+import {
+    CollectorHelperArgs,
+    CollectorHelperExitStatus,
+    CollectorHelperFunction,
+    CollectorHelperOptions,
+    defaultOptions,
+} from "./index";
 
 // TODO: Make this take in a message for context that is not the initiator
-export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
+export const ReactionCollectorHelper = (
+    args: CollectorHelperArgs,
+    opts: CollectorHelperOptions = defaultOptions,
+    func: CollectorHelperFunction
+): ((...args: any[]) => void) => {
     return async (...iArgs) => {
         const context: TextChannel = <TextChannel>args.initiator.channel;
 
@@ -36,5 +46,4 @@ export const ReactionCollectorHelper = (args: CollectorHelperArgs, opts: Collect
                 break;
         }
     };
-
 };

@@ -4,20 +4,18 @@ import { TYPES } from "../../../src/services/types";
 import { Season } from "../../../src/models/db/Season/Season.type";
 
 describe("SeasonService", () => {
-
     let seasonService: ISeasonService;
 
     const startDate = new Date(2021, 2, 7);
     const weekLength = 7;
-    const testSeason = new Season({startDate, weekLength});
+    const testSeason = new Season({ startDate, weekLength });
 
     beforeEach(async () => {
-
         @injectable()
         class MockMikroORM {
             em = {
-                findOne: () => new Season(testSeason)
-            }
+                findOne: () => new Season(testSeason),
+            };
         }
 
         const mockContainer = new Container();
@@ -28,7 +26,6 @@ describe("SeasonService", () => {
     });
 
     describe("getWeek", () => {
-        
         test("pass", () => {
             expect(true).toBe(true);
         });
@@ -66,6 +63,5 @@ describe("SeasonService", () => {
 
             expect(week).toBe(0);
         });
-
     });
 });

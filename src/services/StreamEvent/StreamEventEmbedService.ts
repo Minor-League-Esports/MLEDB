@@ -11,7 +11,7 @@ import { TYPES } from "../types";
 export enum StreamEventEmbedDestination {
     STREAMER_DMS,
     MATCH_TIMES_CHANNEL,
-    SCHEDULING_CHANNEL
+    SCHEDULING_CHANNEL,
 }
 
 export interface IStreamEventEmbedService {
@@ -32,26 +32,45 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
         const embed = await this.getStreamEventEmbed(series);
 
         embed.setTitle(`${Unicode.QUESTION} Series Available ${Unicode.QUESTION}`);
-        embed.setDescription(`To claim this match for your stream, please use \`!stream ${series.id} [url]\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`);
+        embed.setDescription(
+            `To claim this match for your stream, please use \`!stream ${series.id} [url]\`.\nThe teams playing the match will be notified immediately that their match is being streamed by you.`
+        );
         embed.addField("Claim ID", series.id, true);
 
         return embed;
     }
 
-    async getStreamEventClaimedEmbed(streamEvent: StreamEvent, dest: StreamEventEmbedDestination): Promise<MessageEmbed> {
-        if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
+    async getStreamEventClaimedEmbed(
+        streamEvent: StreamEvent,
+        dest: StreamEventEmbedDestination
+    ): Promise<MessageEmbed> {
+        if (!streamEvent.series)
+            throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
         const embed = await this.getStreamEventEmbed(streamEvent.series);
 
         let desc;
         switch (dest) {
-            case StreamEventEmbedDestination.STREAMER_DMS: desc = `To unclaim this series, run \`!unstream ${streamEvent.series.id}\`.`; break;
-            case StreamEventEmbedDestination.MATCH_TIMES_CHANNEL: desc = `If you would like to be a co-caster on this stream, react with ${Unicode.MICROPHONE} to let the streamer know!`; break;
-            case StreamEventEmbedDestination.SCHEDULING_CHANNEL: desc = "Make sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit).";
+            case StreamEventEmbedDestination.STREAMER_DMS:
+                desc = `To unclaim this series, run \`!unstream ${streamEvent.series.id}\`.`;
+                break;
+            case StreamEventEmbedDestination.MATCH_TIMES_CHANNEL:
+                desc = `If you would like to be a co-caster on this stream, react with ${Unicode.MICROPHONE} to let the streamer know!`;
+                break;
+            case StreamEventEmbedDestination.SCHEDULING_CHANNEL:
+                desc =
+                    "Make sure you follow the [rules for streamed matches](https://docs.google.com/document/d/19Bm1ZUYn28Txnkgu8Qu3exOWH_6M65VkVez3_VCS7ho/edit).";
         }
 
         embed.setTitle(`${Unicode.VIDEO_CAMERA} Series Streamed ${Unicode.VIDEO_CAMERA}`);
-        embed.setDescription(`This series will be streamed ${dest !== StreamEventEmbedDestination.STREAMER_DMS && streamEvent.discordId ? `by <@${streamEvent.discordId}>` : ""} on ${streamEvent.channel}.\n${desc}`);
-        if (dest !== StreamEventEmbedDestination.SCHEDULING_CHANNEL) embed.addField("Claim ID", streamEvent.series.id, true);
+        embed.setDescription(
+            `This series will be streamed ${
+                dest !== StreamEventEmbedDestination.STREAMER_DMS && streamEvent.discordId
+                    ? `by <@${streamEvent.discordId}>`
+                    : ""
+            } on ${streamEvent.channel}.\n${desc}`
+        );
+        if (dest !== StreamEventEmbedDestination.SCHEDULING_CHANNEL)
+            embed.addField("Claim ID", streamEvent.series.id, true);
         embed.setColor(Colors.TWITCH_PURPLE);
         embed.setThumbnail("https://cdn.mlesports.dev/public/img/Twitch-Icon.png");
 
@@ -59,7 +78,8 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
     }
 
     async getStreamEventUnclaimedEmbed(streamEvent: StreamEvent): Promise<MessageEmbed> {
-        if (!streamEvent.series) throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
+        if (!streamEvent.series)
+            throw new Error(`StreamEvent with id=${streamEvent.id} has no associated series (${streamEvent.series})`);
         const embed = await this.getStreamEventEmbed(streamEvent.series);
 
         embed.setTitle(`${Unicode.REJECT} Series Not Streamed ${Unicode.REJECT}`);
@@ -73,12 +93,18 @@ export class StreamEventEmbedService implements IStreamEventEmbedService {
             includeColor: true,
             includeTimestamp: true,
             includeFooter: true,
-            includeLogo: true
+            includeLogo: true,
         });
-        
-        if (!series.scheduled_time) throw new Error(`When trying to send streamEvent embed, series with id=${series.id} has no scheduled time (${series.scheduled_time})`);
-        if (!series.fixture) throw new Error(`When trying to send streamEvent embed, series with id=${series.id} has no associated fixture (${series.fixture})`);
-        
+
+        if (!series.scheduled_time)
+            throw new Error(
+                `When trying to send streamEvent embed, series with id=${series.id} has no scheduled time (${series.scheduled_time})`
+            );
+        if (!series.fixture)
+            throw new Error(
+                `When trying to send streamEvent embed, series with id=${series.id} has no associated fixture (${series.fixture})`
+            );
+
         embed
             .addField("Match", series.fixture?.match.matchNumber, true)
             .addField("League", await this.brandingService.toProperCase(series.league), true)

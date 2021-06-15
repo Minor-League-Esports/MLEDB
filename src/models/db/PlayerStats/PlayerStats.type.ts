@@ -1,15 +1,15 @@
-import {Field, ObjectType} from "type-graphql";
-import {Entity, ManyToOne, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {PlayerStatsInput} from "./PlayerStats.inputs";
-import {PlayerStatsCore} from "../PlayerStatsCore/PlayerStatsCore.type";
-import {Platform} from "../Enums/Platform";
-import {Player} from "../Player/Player.type";
-import {SeriesReplay} from "../SeriesReplay/SeriesReplay.type";
-import {BaseEntity} from "../BaseEntity/BaseEntity.type";
+import { Field, ObjectType } from "type-graphql";
+import { Entity, ManyToOne, OneToOne, PrimaryKey, Property } from "@mikro-orm/core";
+import { PlayerStatsInput } from "./PlayerStats.inputs";
+import { PlayerStatsCore } from "../PlayerStatsCore/PlayerStatsCore.type";
+import { Platform } from "../Enums/Platform";
+import { Player } from "../Player/Player.type";
+import { SeriesReplay } from "../SeriesReplay/SeriesReplay.type";
+import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 
 @Entity()
 @ObjectType()
-export class PlayerStats extends BaseEntity{
+export class PlayerStats extends BaseEntity {
     constructor(input?: PlayerStatsInput) {
         super();
         /*
@@ -351,7 +351,7 @@ export class PlayerStats extends BaseEntity{
 
     @Property()
     @Field(() => Number)
-    time_low_air: number
+    time_low_air: number;
 
     @Property()
     @Field(() => Number)
@@ -375,7 +375,7 @@ export class PlayerStats extends BaseEntity{
 
     @Property()
     @Field(() => Number)
-    percent_slow_speed: number
+    percent_slow_speed: number;
 
     @Property()
     @Field(() => Number)
@@ -396,5 +396,4 @@ export class PlayerStats extends BaseEntity{
     @Property()
     @Field(() => Number)
     percent_high_air: number;
-
 }

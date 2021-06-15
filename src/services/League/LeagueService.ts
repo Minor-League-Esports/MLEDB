@@ -1,5 +1,5 @@
-import {League} from "../../models/db/Enums/League";
-import {injectable} from "inversify";
+import { League } from "../../models/db/Enums/League";
+import { injectable } from "inversify";
 
 export interface ILeagueService {
     resolveLeague(leagueName: string): League;
@@ -42,7 +42,7 @@ export class LeagueService implements ILeagueService {
         }
     }
     getLeagueUp(league: League): League {
-        switch(league) {
+        switch (league) {
             case League.FOUNDATION:
                 return League.ACADEMY;
             case League.ACADEMY:
@@ -56,7 +56,7 @@ export class LeagueService implements ILeagueService {
         }
     }
     getLeagueDown(league: League): League {
-        switch(league) {
+        switch (league) {
             case League.ACADEMY:
                 return League.FOUNDATION;
             case League.CHAMPION:
@@ -77,21 +77,18 @@ export class LeagueService implements ILeagueService {
             case League.CHAMPION:
             case League.MASTER:
                 return 8;
-            
+
             case League.PREMIER:
                 return 5;
-            
+
             default:
                 return 0;
         }
     }
 
-
     async discernLeagueDirection(league: League, newLeague: League): Promise<-1 | 0 | 1> {
         // It's not a rank up if the league is equal or unknown
-        if (league === League.UNKNOWN ||
-            newLeague === League.UNKNOWN ||
-            league === newLeague) {
+        if (league === League.UNKNOWN || newLeague === League.UNKNOWN || league === newLeague) {
             return 0;
         }
 
@@ -114,8 +111,7 @@ export class LeagueService implements ILeagueService {
         // Otherwise we're ranking down
         if (rankOutLeagues.includes(league)) {
             return 1;
-        }
-        else {
+        } else {
             return -1;
         }
     }

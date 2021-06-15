@@ -1,11 +1,10 @@
-import {inject, injectable} from "inversify";
-import {Series} from "../../models/db/Series/Series.type";
-import {SeriesInput, SeriesQuery} from "../../models/db/Series/Series.inputs";
-import {TYPES} from "../types";
-import {EntityData, MikroORM, Populate} from "@mikro-orm/core";
+import { inject, injectable } from "inversify";
+import { Series } from "../../models/db/Series/Series.type";
+import { SeriesInput, SeriesQuery } from "../../models/db/Series/Series.inputs";
+import { TYPES } from "../types";
+import { EntityData, MikroORM, Populate } from "@mikro-orm/core";
 import { Team } from "../../models/db/Team/Team.type";
 import { ISeriesReplayService } from "../SeriesReplay/SeriesReplayService";
-
 
 export interface ISeriesService {
     getAllSeries(populate?: Populate<Series>): Promise<Array<Series>>;
@@ -24,8 +23,8 @@ export interface ISeriesService {
 }
 
 export type GamesWon = {
-    nonDummy: number,
-    dummy: number
+    nonDummy: number;
+    dummy: number;
 };
 
 @injectable()
@@ -34,15 +33,15 @@ export class SeriesService implements ISeriesService {
     @inject(TYPES.SeriesReplayService) srs: ISeriesReplayService;
 
     async getAllSeries(populate = false): Promise<Array<Series>> {
-        return this.orm.em.find(Series, {}, {populate});
+        return this.orm.em.find(Series, {}, { populate });
     }
 
     async getSeriesById(id: number, populate: Populate<Series> = false): Promise<Series> {
-        return this.orm.em.findOneOrFail(Series, {id}, {populate});
+        return this.orm.em.findOneOrFail(Series, { id }, { populate });
     }
 
     async getSeries(query: SeriesQuery, populate = false): Promise<Array<Series>> {
-        return this.orm.em.find(Series, <any>query, {populate});
+        return this.orm.em.find(Series, <any>query, { populate });
     }
 
     async createSeries(data: SeriesInput): Promise<Series> {
@@ -52,7 +51,7 @@ export class SeriesService implements ISeriesService {
     }
 
     async updateSeries(data: EntityData<Series>, id: number): Promise<Series> {
-        let playerStats = await this.orm.em.findOneOrFail(Series, {id});
+        let playerStats = await this.orm.em.findOneOrFail(Series, { id });
         playerStats = Object.assign(playerStats, data);
         await this.orm.em.persistAndFlush([playerStats]);
         return playerStats;
@@ -64,25 +63,28 @@ export class SeriesService implements ISeriesService {
     }
 
     async getGamesWon(seriesId: number, team: Team): Promise<GamesWon> {
-        const replays = await this.srs.getSeriesReplays({series: seriesId});
-        
-        return replays.reduce((gamesWon, replay) => {
-            const winningTeamName = typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
+        const replays = await this.srs.getSeriesReplays({ series: seriesId });
 
-            if (winningTeamName === team.name) {
-                if (replay.isDummy) {
-                    return {
-                        dummy: gamesWon.dummy + 1,
-                        nonDummy: gamesWon.nonDummy
+        return replays.reduce(
+            (gamesWon, replay) => {
+                const winningTeamName =
+                    typeof replay.winningTeam === "string" ? replay.winningTeam : replay.winningTeam?.name;
+
+                if (winningTeamName === team.name) {
+                    if (replay.isDummy) {
+                        return {
+                            dummy: gamesWon.dummy + 1,
+                            nonDummy: gamesWon.nonDummy,
+                        };
+                    } else {
+                        return {
+                            dummy: gamesWon.dummy,
+                            nonDummy: gamesWon.nonDummy + 1,
+                        };
                     }
-                } else {
-                    return {
-                        dummy: gamesWon.dummy,
-                        nonDummy: gamesWon.nonDummy + 1
-                    }
-                }
-            }
-            else return gamesWon;
-        }, { nonDummy: 0, dummy: 0});
+                } else return gamesWon;
+            },
+            { nonDummy: 0, dummy: 0 }
+        );
     }
 }

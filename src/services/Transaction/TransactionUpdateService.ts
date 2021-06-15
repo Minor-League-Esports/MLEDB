@@ -1,10 +1,10 @@
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {Team} from "../../models/db/Team/Team.type";
-import {Player} from "../../models/db/Player/Player.type";
-import {IDiscordHelperService} from "../DiscordHelper/DiscordHelperService";
-import {ILogService} from "../Log/LogService";
-import {GuildMember, Role} from "discord.js";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { Team } from "../../models/db/Team/Team.type";
+import { Player } from "../../models/db/Player/Player.type";
+import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
+import { ILogService } from "../Log/LogService";
+import { GuildMember, Role } from "discord.js";
 import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
 import { IBrandingService } from "../Branding/BrandingService";
 
@@ -31,17 +31,13 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         let roleName: string;
         if (team.name === "FA") {
             roleName = "Free Agent";
-        }
-        else if (team.name === "RFA") {
+        } else if (team.name === "RFA") {
             roleName = "Restricted FA";
-        }
-        else if (team.name === "WW") {
+        } else if (team.name === "WW") {
             roleName = "Waivers";
-        }
-        else if (team.name === "Pend"){
+        } else if (team.name === "Pend") {
             roleName = "Pending FA";
-        }
-        else {
+        } else {
             roleName = team.name;
         }
 
@@ -63,17 +59,20 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         try {
             if (newTeam.callsign) {
                 await member.setNickname(`${newTeam.callsign} | ${player.name}`, "Automated transaction update");
-            }
-            else if (newTeam.callsign == ""){
+            } else if (newTeam.callsign == "") {
                 await member.setNickname(`${player.name}`, "Automated transaction update");
-            }
-            else {
+            } else {
                 await member.setNickname(`${player.name}`, "Automated transaction update");
-                await this.ls.warn("Missing Callsign Error", `Cannot set player name for new ${newTeam.name} player ${player}`);
+                await this.ls.warn(
+                    "Missing Callsign Error",
+                    `Cannot set player name for new ${newTeam.name} player ${player}`
+                );
             }
-        }
-        catch (e) {
-            await this.ls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync`);
+        } catch (e) {
+            await this.ls.reportException(
+                e,
+                `Failed to update member nickname: ${player.name} name possibly out of sync`
+            );
         }
 
         return player;
@@ -97,31 +96,37 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         if (oldRoles.length) {
             try {
                 await member.roles.remove(oldRoles);
+            } catch (e) {
+                await this.ls.reportException(
+                    e,
+                    `Failed to remove member roles: ${player.name} roles possibly out of sync\nRoles: ${oldRoles
+                        .map(e => e.name)
+                        .join(", ")}`
+                );
             }
-            catch (e) {
-                await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync\nRoles: ${oldRoles.map(e => e.name).join(", ")}`);
-            }
-        }
-        else {
+        } else {
             await this.ls.warn("Missing Team Role Error", `Cannot find ${oldTeam.name} role on ${server.name}`);
         }
-        
+
         if (newRoles.length) {
             try {
                 await member.roles.add(newRoles);
+            } catch (e) {
+                await this.ls.reportException(
+                    e,
+                    `Failed to add member roles: ${player.name} roles possibly out of sync\nRoles: ${newRoles
+                        .map(e => e.name)
+                        .join(", ")}`
+                );
             }
-            catch (e) {
-                await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync\nRoles: ${newRoles.map(e => e.name).join(", ")}`);
-            }
-        }
-        else {
+        } else {
             await this.ls.warn("Missing Team Role Error", `Cannot find ${newTeam.name} role on ${server.name}`);
         }
 
         return player;
     }
 
-    async updatePlayerFranchiseRoles(player: Player, team: Team, franchiseStaff: FranchiseStaff): Promise<Player>{
+    async updatePlayerFranchiseRoles(player: Player, team: Team, franchiseStaff: FranchiseStaff): Promise<Player> {
         const server = await this.dhs.getMainServer();
         const role = await this.dhs.getFranchiseStaffRole(franchiseStaff);
         if (!server) {
@@ -132,21 +137,24 @@ export class TransactionUpdateService implements ITransactionUpdateService {
         if (!member) {
             return player;
         }
-        
-        if (member.roles.cache.has(role.id)){
-            try{
+
+        if (member.roles.cache.has(role.id)) {
+            try {
                 await member.roles.remove(role);
+            } catch (e) {
+                await this.ls.reportException(
+                    e,
+                    `Failed to remove member roles: ${player.name} roles possibly out of sync`
+                );
             }
-            catch (e) {
-                await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync`);
-            }
-        }
-        else{
+        } else {
             try {
                 await member.roles.add(role);
-            }
-            catch (e) {
-                await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync`);
+            } catch (e) {
+                await this.ls.reportException(
+                    e,
+                    `Failed to add member roles: ${player.name} roles possibly out of sync`
+                );
             }
         }
 

@@ -1,25 +1,25 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
-import {MLECommand} from "../../helpers/MLECommand";
+import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
+import { AuthenticationGuard } from "../../guards/AuthenticationGuard";
+import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
+import { MLECommand } from "../../helpers/MLECommand";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,
     CollectorType,
-    MultiMessageCollectorHelper
+    MultiMessageCollectorHelper,
 } from "../../helpers/CollectorHelpers";
-import {Message, MessageReaction} from "discord.js";
+import { Message, MessageReaction } from "discord.js";
 
 export abstract class CollectorHelperCommand {
-
     @Command("collectorDebugOne")
     @Guard(AuthenticationGuard(AuthenticationTier.ADMIN))
     @Infos({
         authTier: AuthenticationTier.ADMIN,
         description: "Debugging command for the collector helper",
         documentation: {
-            verboseDescription: "Debugging command for the collector helper; allows you to see when different events happen"
-        }
+            verboseDescription:
+                "Debugging command for the collector helper; allows you to see when different events happen",
+        },
     })
     @MLECommand()
     async test(command: CommandMessage): Promise<void> {
@@ -37,10 +37,14 @@ export abstract class CollectorHelperCommand {
                     collector.add(func);
                     break;
                 case "react":
-                    await message.channel.send(`Adding another reaction listener! It is listening here: https://discord.com/channels/${message?.guild?.id ?? ""}/${message.channel.id}/${message.id}`);
+                    await message.channel.send(
+                        `Adding another reaction listener! It is listening here: https://discord.com/channels/${
+                            message?.guild?.id ?? ""
+                        }/${message.channel.id}/${message.id}`
+                    );
                     collector.add(reactFunc, {
                         collectorType: CollectorType.REACTION,
-                        collectorTarget: message
+                        collectorTarget: message,
                     });
                     break;
                 case "kill":
@@ -49,15 +53,11 @@ export abstract class CollectorHelperCommand {
 
             return [CollectorHelperExitStatus.WAIT];
         };
-        collector.add(
-            func
-        );
-        collector.finally(
-            async (messages: Map<string, Message>) => {
-                await Promise.all(Array.from(messages.entries()).map(async m => command.reply(m)));
-                await command.reply("This is the following message!");
-            }
-        );
+        collector.add(func);
+        collector.finally(async (messages: Map<string, Message>) => {
+            await Promise.all(Array.from(messages.entries()).map(async m => command.reply(m)));
+            await command.reply("This is the following message!");
+        });
         await command.reply(`Please say some stuff.
 \`\`\`
 continue: proceed to next

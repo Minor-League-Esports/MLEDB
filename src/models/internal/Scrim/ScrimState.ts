@@ -17,5 +17,5 @@ export enum ScrimState {
     CONFIRM_REPLAYS = "CONFIRM_REPLAYS",
     SAVE_SCRIM = "SAVE_SCRIM",
     DONE = "DONE",
-    CANCEL = "CANCEL"
+    CANCEL = "CANCEL",
 }

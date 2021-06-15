@@ -1,14 +1,18 @@
-import {Message, TextChannel} from "discord.js";
+import { Message, TextChannel } from "discord.js";
 import {
     CollectorHelperArgs,
     CollectorHelperExitStatus,
     CollectorHelperFunction,
     CollectorHelperFunctionOutput,
     CollectorHelperOptions,
-    defaultOptions
+    defaultOptions,
 } from "./index";
 
-export const SingleMessageCollectorHelper = (args: CollectorHelperArgs, opts: CollectorHelperOptions = defaultOptions, func: CollectorHelperFunction): (...args: any[]) => void => {
+export const SingleMessageCollectorHelper = (
+    args: CollectorHelperArgs,
+    opts: CollectorHelperOptions = defaultOptions,
+    func: CollectorHelperFunction
+): ((...args: any[]) => void) => {
     return async (...iArgs) => {
         let context: TextChannel;
         if (iArgs[0] instanceof Message) {

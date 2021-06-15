@@ -1,14 +1,14 @@
-import {Arg, Mutation, Query, Resolver} from "type-graphql";
-import {PlayerStatsCore} from "./PlayerStatsCore.type";
-import {PlayerStatsCoreInput, PlayerStatsCoreQuery} from "./PlayerStatsCore.inputs";
-import {IPlayerStatsCoreService} from "../../../services/PlayerStats/PlayerStatsCoreService";
-import {lazyInject} from "../../../services/inversify.config";
-import {TYPES} from "../../../services/types";
-
+import { Arg, Mutation, Query, Resolver } from "type-graphql";
+import { PlayerStatsCore } from "./PlayerStatsCore.type";
+import { PlayerStatsCoreInput, PlayerStatsCoreQuery } from "./PlayerStatsCore.inputs";
+import { IPlayerStatsCoreService } from "../../../services/PlayerStats/PlayerStatsCoreService";
+import { lazyInject } from "../../../services/inversify.config";
+import { TYPES } from "../../../services/types";
 
 @Resolver(() => PlayerStatsCore)
 export class PlayerStatsCoreResolver {
-    @lazyInject(TYPES.PlayerStatsCoreService) playerStatsCoreService: IPlayerStatsCoreService;
+    @lazyInject(TYPES.PlayerStatsCoreService)
+    playerStatsCoreService: IPlayerStatsCoreService;
 
     // Return all instances of PlayerStatsCore
     // TODO: Maybe nuke this

@@ -1,14 +1,14 @@
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {Player} from "../../models/db/Player/Player.type";
-import {FranchiseStaff} from "../../models/db/Enums/FranchiseStaff";
-import {Team} from "../../models/db/Team/Team.type";
-import {ITeamToCaptainService} from "../TeamToCaptain/TeamToCaptainService";
-import {League} from "../../models/db/Enums/League";
-import {Mode} from "../../models/db/Enums/Mode";
-import {ITeamService} from "../Team/TeamService";
-import {EntityData} from "@mikro-orm/core";
-import {TeamToCaptain} from "../../models/db/TeamToCaptain/TeamToCaptain.type";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { Player } from "../../models/db/Player/Player.type";
+import { FranchiseStaff } from "../../models/db/Enums/FranchiseStaff";
+import { Team } from "../../models/db/Team/Team.type";
+import { ITeamToCaptainService } from "../TeamToCaptain/TeamToCaptainService";
+import { League } from "../../models/db/Enums/League";
+import { Mode } from "../../models/db/Enums/Mode";
+import { ITeamService } from "../Team/TeamService";
+import { EntityData } from "@mikro-orm/core";
+import { TeamToCaptain } from "../../models/db/TeamToCaptain/TeamToCaptain.type";
 
 export type PositionResolvable = string | number;
 
@@ -18,7 +18,7 @@ export type FranchiseStaffCombinations = {
 
 export interface IFranchiseStaffService {
     positionCanAlsoHold: FranchiseStaffCombinations;
-    
+
     isFranchiseStaff(player: Player): Promise<boolean>;
 
     getHighestStaffPosition(team: Team, player: Player): Promise<FranchiseStaff>;
@@ -36,7 +36,7 @@ export interface IFranchiseStaffService {
     getLeagueByCaptain(team: Team, player: Player): Promise<League | undefined>;
 
     getPositionsByPlayer(team: Team, player: Player): Promise<Array<FranchiseStaff>>;
-    
+
     getFranchiseStaffMap(team: Team): Promise<FranchiseStaffMap>;
 
     canPositionAffectPosition(pos1: FranchiseStaff, pos2: FranchiseStaff): Promise<boolean>;
@@ -52,38 +52,30 @@ export interface IFranchiseStaffService {
 
 @injectable()
 export class FranchiseStaffService implements IFranchiseStaffService {
-    @inject(TYPES.TeamToCaptainService) teamToCaptainService: ITeamToCaptainService;
+    @inject(TYPES.TeamToCaptainService)
+    teamToCaptainService: ITeamToCaptainService;
     @inject(TYPES.TeamService) teamService: ITeamService;
 
     /**
      * All other positions you can hold, at the provided position.
      */
     positionCanAlsoHold: FranchiseStaffCombinations = {
-        [FranchiseStaff.FRANCHISE_MANAGER]: [
-            FranchiseStaff.GENERAL_MANAGER
-        ],
-        [FranchiseStaff.GENERAL_MANAGER]: [
-            FranchiseStaff.FRANCHISE_MANAGER,
-            FranchiseStaff.PR_SUPPORT
-        ],
-        [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [
-            FranchiseStaff.PR_SUPPORT
-        ],
-        [FranchiseStaff.CAPTAIN]: [
-            FranchiseStaff.PR_SUPPORT
-        ],
+        [FranchiseStaff.FRANCHISE_MANAGER]: [FranchiseStaff.GENERAL_MANAGER],
+        [FranchiseStaff.GENERAL_MANAGER]: [FranchiseStaff.FRANCHISE_MANAGER, FranchiseStaff.PR_SUPPORT],
+        [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [FranchiseStaff.PR_SUPPORT],
+        [FranchiseStaff.CAPTAIN]: [FranchiseStaff.PR_SUPPORT],
         [FranchiseStaff.PR_SUPPORT]: [
             FranchiseStaff.GENERAL_MANAGER,
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
-            FranchiseStaff.CAPTAIN
+            FranchiseStaff.CAPTAIN,
         ],
         [FranchiseStaff.NONE]: [
             FranchiseStaff.FRANCHISE_MANAGER,
             FranchiseStaff.GENERAL_MANAGER,
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             FranchiseStaff.CAPTAIN,
-            FranchiseStaff.PR_SUPPORT
-        ]
+            FranchiseStaff.PR_SUPPORT,
+        ],
     };
 
     /**
@@ -95,21 +87,18 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             FranchiseStaff.CAPTAIN,
             FranchiseStaff.PR_SUPPORT,
-            FranchiseStaff.NONE
+            FranchiseStaff.NONE,
         ],
         [FranchiseStaff.GENERAL_MANAGER]: [
             FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
             FranchiseStaff.CAPTAIN,
-            FranchiseStaff.NONE
+            FranchiseStaff.NONE,
         ],
-        [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [
-            FranchiseStaff.CAPTAIN,
-            FranchiseStaff.NONE
-        ],
+        [FranchiseStaff.ASSISTANT_GENERAL_MANAGER]: [FranchiseStaff.CAPTAIN, FranchiseStaff.NONE],
         [FranchiseStaff.CAPTAIN]: [],
         [FranchiseStaff.PR_SUPPORT]: [],
-        [FranchiseStaff.NONE]: []
-    }
+        [FranchiseStaff.NONE]: [],
+    };
 
     async isFranchiseStaff(player: Player): Promise<boolean> {
         const staff = await this.getAllFranchiseStaff(player.team);
@@ -121,7 +110,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             [team.franchiseManager?.id ?? ""]: FranchiseStaff.FRANCHISE_MANAGER,
             [team.generalManager?.id ?? ""]: FranchiseStaff.GENERAL_MANAGER,
             [team.standardAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
-            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER
+            [team.doublesAssistantGeneralManager?.id ?? ""]: FranchiseStaff.ASSISTANT_GENERAL_MANAGER,
         };
         const captains = await this.getCaptains(team);
         for (const c of captains) {
@@ -152,11 +141,21 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     async getCaptains(team: Team): Promise<Array<Player>> {
         const captains = [];
         if (team.captains) {
-            const foundationTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.FOUNDATION).catch(()=>undefined);
-            const academyTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.ACADEMY).catch(()=>undefined);
-            const championTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.CHAMPION).catch(()=>undefined);
-            const masterTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.MASTER).catch(()=>undefined);
-            const premierTeamToCaptain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, League.PREMIER).catch(()=>undefined);
+            const foundationTeamToCaptain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, League.FOUNDATION)
+                .catch(() => undefined);
+            const academyTeamToCaptain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, League.ACADEMY)
+                .catch(() => undefined);
+            const championTeamToCaptain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, League.CHAMPION)
+                .catch(() => undefined);
+            const masterTeamToCaptain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, League.MASTER)
+                .catch(() => undefined);
+            const premierTeamToCaptain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, League.PREMIER)
+                .catch(() => undefined);
 
             if (foundationTeamToCaptain?.player) captains.push(foundationTeamToCaptain.player);
             if (academyTeamToCaptain?.player) captains.push(academyTeamToCaptain.player);
@@ -168,7 +167,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
     }
 
     async getTeamToCaptains(team: Team): Promise<Array<TeamToCaptain>> {
-        return await this.teamToCaptainService.getTeamToCaptains({team: {name: team.name} }, false);
+        return await this.teamToCaptainService.getTeamToCaptains({ team: { name: team.name } }, false);
     }
 
     async getModeByAgm(player: Player, team?: Team): Promise<Mode | undefined> {
@@ -183,7 +182,9 @@ export class FranchiseStaffService implements IFranchiseStaffService {
 
     async getLeagueByCaptain(team: Team, player: Player): Promise<League | undefined> {
         for (const league of [League.PREMIER, League.MASTER, League.CHAMPION, League.ACADEMY, League.FOUNDATION]) {
-            const captain = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league).catch(() => undefined);
+            const captain = await this.teamToCaptainService
+                .getTeamToCaptainByTeamNameAndLeague(team.name, league)
+                .catch(() => undefined);
             if (captain && captain.player.id === player.id) {
                 return league;
             }
@@ -195,8 +196,11 @@ export class FranchiseStaffService implements IFranchiseStaffService {
 
         if (team.franchiseManager?.id === player.id) positions.push(FranchiseStaff.FRANCHISE_MANAGER);
         if (team.generalManager?.id === player.id) positions.push(FranchiseStaff.GENERAL_MANAGER);
-        if (team.doublesAssistantGeneralManager?.id === player.id ||
-            team.standardAssistantGeneralManager?.id === player.id) positions.push(FranchiseStaff.ASSISTANT_GENERAL_MANAGER);
+        if (
+            team.doublesAssistantGeneralManager?.id === player.id ||
+            team.standardAssistantGeneralManager?.id === player.id
+        )
+            positions.push(FranchiseStaff.ASSISTANT_GENERAL_MANAGER);
         const captainIds = (await this.getCaptains(team)).map(player => player.id);
         if (captainIds.includes(player.id)) positions.push(FranchiseStaff.CAPTAIN);
         if (team.prSupport?.id === player.id) positions.push(FranchiseStaff.PR_SUPPORT);
@@ -212,7 +216,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             const positions = await this.getPositionsByPlayer(team, player);
             staffMap[player.id] = positions;
         }
-        
+
         return staffMap;
     }
 
@@ -275,7 +279,10 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                         team.standardAssistantGeneralManager = null;
                         break;
                     }
-                    default: throw new Error(`Could not unassign assistant general manager from team=${team.name} and mode=${mode}`);
+                    default:
+                        throw new Error(
+                            `Could not unassign assistant general manager from team=${team.name} and mode=${mode}`
+                        );
                 }
                 break;
             }
@@ -290,10 +297,12 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 team.prSupport = null;
                 break;
             }
-            default: throw new Error(`Could not unassign player ${player.name} from franchise staff position ${position} on team ${team}.`);
+            default:
+                throw new Error(
+                    `Could not unassign player ${player.name} from franchise staff position ${position} on team ${team}.`
+                );
         }
         return await this.teamService.flushTeam(team);
-
     }
 
     async assignAssistantGeneralManager(team: Team, player: Player): Promise<Array<Player>> {
@@ -303,7 +312,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
                 teamInput.doublesAssistantGeneralManager = player;
                 await this.teamService.updateTeam(teamInput, team.name);
                 break;
-            
+
             case Mode.STANDARD:
                 teamInput.standardAssistantGeneralManager = player;
                 await this.teamService.updateTeam(teamInput, team.name);
@@ -319,7 +328,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
             await this.teamToCaptainService.createTeamToCaptain({
                 team: team,
                 player: player,
-                league: league
+                league: league,
             });
         }
 
@@ -328,7 +337,7 @@ export class FranchiseStaffService implements IFranchiseStaffService {
 
     async unassignCaptain(team: Team, league: League): Promise<void> {
         const ttc = await this.teamToCaptainService.getTeamToCaptainByTeamNameAndLeague(team.name, league);
-        if(ttc) {
+        if (ttc) {
             await this.teamToCaptainService.deleteTeamToCaptain(ttc.id);
         }
     }
@@ -338,13 +347,15 @@ export class FranchiseStaffService implements IFranchiseStaffService {
         const occupiedLeagues = teamToCaptains.map(ttc => ttc.league);
 
         for (const league of [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER]) {
-            if(!occupiedLeagues.includes(league)) return league as League;
+            if (!occupiedLeagues.includes(league)) return league as League;
         }
         return undefined;
     }
 
     async resolveCaptainLeague(team: Team, player: Player): Promise<League | undefined> {
-        const ttcs = await this.teamToCaptainService.getTeamToCaptains({team: {name: team.name}});
+        const ttcs = await this.teamToCaptainService.getTeamToCaptains({
+            team: { name: team.name },
+        });
         return ttcs.find(e => e.player?.id === player.id)?.league;
     }
 

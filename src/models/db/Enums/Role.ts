@@ -1,4 +1,4 @@
-import {Field, InputType, registerEnumType} from "type-graphql";
+import { Field, InputType, registerEnumType } from "type-graphql";
 
 export enum Role {
     PlayerA = "PLAYERA",
@@ -12,7 +12,7 @@ export enum Role {
     ReserveA = "RESERVEA",
     ReserveB = "RESERVEB",
     ReserveC = "RESERVEC",
-    NONE = "NONE"
+    NONE = "NONE",
 }
 
 @InputType()
@@ -22,5 +22,5 @@ export class RoleInput {
 }
 
 registerEnumType(Role, {
-    name: "Role"
+    name: "Role",
 });

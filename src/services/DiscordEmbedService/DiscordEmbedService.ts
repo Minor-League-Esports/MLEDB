@@ -1,12 +1,11 @@
-import {MessageEmbed} from "discord.js";
-import {inject, injectable} from "inversify";
-import {League} from "../../models/db/Enums/League";
-import {Unicode} from "../../models/db/Enums/Unicode";
-import {IBrandingService} from "../Branding/BrandingService";
-import {TYPES} from "../types";
+import { MessageEmbed } from "discord.js";
+import { inject, injectable } from "inversify";
+import { League } from "../../models/db/Enums/League";
+import { Unicode } from "../../models/db/Enums/Unicode";
+import { IBrandingService } from "../Branding/BrandingService";
+import { TYPES } from "../types";
 
 export interface IDiscordEmbedService {
-
     /**
      * Get a generic, MLE-branded Discord embed.
      */
@@ -18,7 +17,6 @@ export interface IDiscordEmbedService {
     getEmbed(opts?: IEmbedOpts): Promise<MessageEmbed>;
 
     getTeamEmbed(team_name: string, opts?: IEmbedOpts): Promise<MessageEmbed>;
-
 }
 
 @injectable()
@@ -27,7 +25,7 @@ export class DiscordEmbedService implements IDiscordEmbedService {
 
     limits = embedLimits;
 
-    getGenericEmbed = async (title?: string, desc?: string, league: League = League.UNKNOWN): Promise<MessageEmbed> => { 
+    getGenericEmbed = async (title?: string, desc?: string, league: League = League.UNKNOWN): Promise<MessageEmbed> => {
         const embed = new MessageEmbed()
             .setThumbnail(await this.bS.getLeagueBadge(league))
             .setColor(await this.bS.getColorByLeague(league))
@@ -43,8 +41,8 @@ export class DiscordEmbedService implements IDiscordEmbedService {
         }
 
         return embed;
-    }
-    
+    };
+
     getEmbed = async (opts: IEmbedOpts = {}): Promise<MessageEmbed> => {
         const embed = new MessageEmbed();
 
@@ -74,29 +72,26 @@ export class DiscordEmbedService implements IDiscordEmbedService {
          */
         if (embedOpts.includeBranding) {
             if (embedOpts.includeThumbnail) {
-                embed.setThumbnail(embedOpts.thumbnail ?? await this.bS.getLeagueBadge(embedOpts.league ?? League.UNKNOWN));
+                embed.setThumbnail(
+                    embedOpts.thumbnail ?? (await this.bS.getLeagueBadge(embedOpts.league ?? League.UNKNOWN))
+                );
             }
             if (embedOpts.includeColor) {
-                embed.setColor(embedOpts.color ?? await this.bS.getColorByLeague(embedOpts.league ?? League.UNKNOWN));
+                embed.setColor(embedOpts.color ?? (await this.bS.getColorByLeague(embedOpts.league ?? League.UNKNOWN)));
             }
             if (embedOpts.includeTimestamp) {
                 embed.setTimestamp();
             }
             if (embedOpts.includeFooter) {
                 const footer = (await this.bS.getRandomFooter()).substring(0, this.limits.footer);
-                if ((charCount + footer.length) <= this.limits.totalCharCount) {
-                    embed.setFooter(
-                        footer,
-                        embedOpts.includeLogo
-                            ? await this.bS.getMLELogoLink()
-                            : undefined
-                    );
+                if (charCount + footer.length <= this.limits.totalCharCount) {
+                    embed.setFooter(footer, embedOpts.includeLogo ? await this.bS.getMLELogoLink() : undefined);
                 }
             }
         }
 
         return embed;
-    }
+    };
 
     getTeamEmbed = async (team_name: string, opts?: IEmbedOpts): Promise<MessageEmbed> => {
         const branding = await this.bS.getTeamBranding(team_name);
@@ -105,18 +100,15 @@ export class DiscordEmbedService implements IDiscordEmbedService {
                 ...opts,
                 color: branding.primaryColor,
                 thumbnail: branding.logoImgLink,
-
             });
-        }
-        else {
+        } else {
             return await this.getEmbed({
                 ...opts,
                 color: await this.bS.getMLEColors(),
                 thumbnail: await this.bS.getMLELogoLink(),
             });
         }
-
-    }
+    };
 }
 
 const embedLimits = {
@@ -126,7 +118,7 @@ const embedLimits = {
     fieldText: 1024,
     footer: 2048,
     totalCharCount: 6000,
-    totalFields: 25
+    totalFields: 25,
 };
 
 export interface IEmbedOpts {
@@ -152,8 +144,7 @@ class EmbedOpts implements IEmbedOpts {
         Object.assign(this, opts);
         this.title = this.title?.substring(0, embedLimits.title);
         this.desc = this.desc?.substring(0, embedLimits.desc);
-        this.fields = this.fields.map(e => new FieldOpts(e))
-            .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+        this.fields = this.fields.map(e => new FieldOpts(e)).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
     }
 
     title?: string;

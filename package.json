@@ -20,7 +20,12 @@
     "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json",
     "prepare": "husky install",
     "fix-lines": "eslint --config ./.eslintrc.js ./src --ext .ts --fix",
-    "test": "jest"
+    "test": "jest",
+    "format": "prettier --write .",
+    "check-format": "prettier --check ."
+  },
+  "lint-staged": {
+    "**/*": "prettier --write --ignore-unknown"
   },
   "repository": {
     "type": "git",
@@ -73,8 +78,11 @@
     "@typescript-eslint/eslint-plugin": "^4.10.0",
     "@typescript-eslint/parser": "^4.10.0",
     "eslint": "^7.16.0",
-    "husky": "^4.3.7",
+    "eslint-config-prettier": "^8.3.0",
+    "husky": "^4.3.8",
     "jest": "^26.6.3",
+    "lint-staged": "^11.0.0",
+    "prettier": "2.3.1",
     "ts-jest": "^26.5.4",
     "ts-node": "^9.1.1"
   },

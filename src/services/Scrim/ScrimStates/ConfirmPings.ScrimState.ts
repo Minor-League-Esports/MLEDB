@@ -7,8 +7,8 @@ import { MessageReaction, User } from "discord.js";
 import { MultiMessageCollectorHelper, CollectorType } from "../../../bot/helpers/CollectorHelpers";
 import { Player } from "../../../models/db/Player/Player.type";
 import { ScrimState } from "../../../models/internal/Scrim/ScrimState";
-import {IDiscordEmbedService} from "../../DiscordEmbedService/DiscordEmbedService";
-import {IScrimEmbedService} from "../ScrimEmbedService";
+import { IDiscordEmbedService } from "../../DiscordEmbedService/DiscordEmbedService";
+import { IScrimEmbedService } from "../ScrimEmbedService";
 
 class ConfirmPingsScrimState {
     @lazyInject(TYPES.ScrimEmbedService) ses: IScrimEmbedService;
@@ -27,7 +27,7 @@ class ConfirmPingsScrimState {
             await this.des.getEmbed(await this.ses.getOptsQueuingConfirmPings(scrim))
         );
         this.ses.prepMessageQueuingConfirmPings(confirmationMessage);
-        const collectFrom = await this.sis.getCollectConfirmationFrom(scrim) as Array<Player>;
+        const collectFrom = (await this.sis.getCollectConfirmationFrom(scrim)) as Array<Player>;
 
         const collector = new MultiMessageCollectorHelper(confirmationMessage);
         collector.add(this.sis.collectReaction(scrim), {
@@ -35,7 +35,7 @@ class ConfirmPingsScrimState {
             collectorTarget: confirmationMessage,
             timeout: 30000, // 30 seconds
             max: collectFrom.length,
-            filter: (reaction: MessageReaction, user: User) => collectFrom.map(e => e.discordId).includes(user.id)
+            filter: (reaction: MessageReaction, user: User) => collectFrom.map(e => e.discordId).includes(user.id),
         });
         collector.finally(async () => {
             if (pingsMessage.deletable) {

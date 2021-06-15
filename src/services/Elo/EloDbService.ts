@@ -1,16 +1,21 @@
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {EntityData, MikroORM, Populate, QueryOrder, RequestContext} from "@mikro-orm/core";
-import {PlayerStatsCore} from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
-import {EloData} from "../../models/db/EloData/EloData.type";
-import {EntityManager, PostgreSqlDriver, QueryBuilder} from "@mikro-orm/postgresql";
-import {BatchEloData} from "./EloService";
-import {ILogService} from "../Log/LogService";
-import {IDateTimeService} from "../DateTime/DateTimeService";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { EntityData, MikroORM, Populate, QueryOrder, RequestContext } from "@mikro-orm/core";
+import { PlayerStatsCore } from "../../models/db/PlayerStatsCore/PlayerStatsCore.type";
+import { EloData } from "../../models/db/EloData/EloData.type";
+import { EntityManager, PostgreSqlDriver, QueryBuilder } from "@mikro-orm/postgresql";
+import { BatchEloData } from "./EloService";
+import { ILogService } from "../Log/LogService";
+import { IDateTimeService } from "../DateTime/DateTimeService";
 import { Player } from "../../models/db/Player/Player.type";
 
 export interface IEloDbService {
-    getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData>;
+    getNewEloData(
+        coreStat: PlayerStatsCore,
+        newElo: number,
+        prevEloDatas: Map<number, EloData>,
+        chain: number
+    ): Promise<EloData>;
 
     getPlayerChain(playerId: number): Promise<number>;
 
@@ -22,8 +27,8 @@ export interface IEloDbService {
 
     saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData>;
 
-    updateEloData(data: EntityData<EloData>, id: number): Promise<EloData>
-    
+    updateEloData(data: EntityData<EloData>, id: number): Promise<EloData>;
+
     getRankOutEligiblePlayerIds(): Promise<number[]>;
 
     getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(period?: Date): Promise<[number, number][]>;
@@ -41,18 +46,25 @@ export class EloDbService implements IEloDbService {
 
     getMaxChainQuery(playerId: number | unknown): QueryBuilder<EloData> {
         const qb = (this.orm.em as EntityManager).createQueryBuilder(EloData, "max_chain");
-        return qb.select("*", true)
-            .where({player: {id: playerId}})
-            .orderBy({chain: QueryOrder.DESC}).limit(1);
+        return qb
+            .select("*", true)
+            .where({ player: { id: playerId } })
+            .orderBy({ chain: QueryOrder.DESC })
+            .limit(1);
     }
 
-    async getNewEloData(coreStat: PlayerStatsCore, newElo: number, prevEloDatas: Map<number, EloData>, chain: number): Promise<EloData> {
+    async getNewEloData(
+        coreStat: PlayerStatsCore,
+        newElo: number,
+        prevEloDatas: Map<number, EloData>,
+        chain: number
+    ): Promise<EloData> {
         return this.orm.em.create(EloData, {
             player: coreStat.player.id,
             replay: coreStat.replay.id,
             elo: newElo,
             previousNode: prevEloDatas.get(coreStat.player.id),
-            chain
+            chain,
         });
     }
 
@@ -63,14 +75,16 @@ export class EloDbService implements IEloDbService {
      * @returns The player's elos.
      */
     async getPreviousEloDatas(participants: Player[], replayId?: number): Promise<Map<number, EloData>> {
-        return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
-            const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
-                const c = await _c;
-                c.set(v.id, await this.getLastPlayerElo(v.id, replayId));
-                return c;
-            }, Promise.resolve(new Map<number, EloData>()));
-            resolve(prevEloDatas);
-        }));
+        return new Promise(resolve =>
+            RequestContext.create(this.orm.em, async () => {
+                const prevEloDatas = await participants.reduce<Promise<BatchEloData>>(async (_c, v) => {
+                    const c = await _c;
+                    c.set(v.id, await this.getLastPlayerElo(v.id, replayId));
+                    return c;
+                }, Promise.resolve(new Map<number, EloData>()));
+                resolve(prevEloDatas);
+            })
+        );
     }
 
     /**
@@ -82,24 +96,28 @@ export class EloDbService implements IEloDbService {
      */
     async getLastPlayerElo(playerId: number, replayId?: number): Promise<EloData> {
         const maxChain = await this.getPlayerChain(playerId);
-        
+
         let filterQuery;
-        if (replayId) { // If replayId is given, query by nextNode.replay=replayId
+        if (replayId) {
+            // If replayId is given, query by nextNode.replay=replayId
             filterQuery = {
                 player: playerId,
                 nextNode: {
-                    replay: replayId
-                }
+                    replay: replayId,
+                },
             };
-        } else { // If replayId is not given, query by maxChain and nextNode=null
+        } else {
+            // If replayId is not given, query by maxChain and nextNode=null
             filterQuery = {
                 player: playerId,
                 chain: maxChain,
-                nextNode: null
+                nextNode: null,
             };
         }
 
-        return this.orm.em.findOneOrFail(EloData, filterQuery, {populate: true});
+        return this.orm.em.findOneOrFail(EloData, filterQuery, {
+            populate: true,
+        });
     }
 
     async getPlayerChain(playerId: number): Promise<number> {
@@ -108,14 +126,15 @@ export class EloDbService implements IEloDbService {
         return (await this.getMaxChainQuery(playerId).getSingleResult())?.chain ?? 0;
     }
 
-    getNewElo = (playerId: number, initialElo: number, maxChain: number): EloData => this.orm.em.create(EloData, {
-        player: playerId,
-        replay: null,
-        elo: initialElo,
-        previousNode: null,
-        nextNode: null,
-        chain: maxChain + 1
-    });
+    getNewElo = (playerId: number, initialElo: number, maxChain: number): EloData =>
+        this.orm.em.create(EloData, {
+            player: playerId,
+            replay: null,
+            elo: initialElo,
+            previousNode: null,
+            nextNode: null,
+            chain: maxChain + 1,
+        });
 
     async saveEloData(data: EloData | BatchEloData, em?: EntityManager): Promise<EloData | BatchEloData> {
         const realEm = em ?? this.orm.em;
@@ -130,12 +149,14 @@ export class EloDbService implements IEloDbService {
     }
 
     async updateEloData(data: EntityData<EloData>, id: number): Promise<EloData> {
-        await this.orm.em.nativeUpdate(EloData, {id}, {...data, updated_at: new Date()});
-        return new Promise(resolve => RequestContext.create(this.orm.em, async () => {
-            const found = await this.orm.em.findOneOrFail(EloData, {id});
-            
-            resolve(found);
-        }));
+        await this.orm.em.nativeUpdate(EloData, { id }, { ...data, updated_at: new Date() });
+        return new Promise(resolve =>
+            RequestContext.create(this.orm.em, async () => {
+                const found = await this.orm.em.findOneOrFail(EloData, { id });
+
+                resolve(found);
+            })
+        );
     }
 
     async getRankOutEligiblePlayerIds(): Promise<number[]> {
@@ -143,14 +164,13 @@ export class EloDbService implements IEloDbService {
         const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
         const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
 
-        const result: {player:number}[] =  await qb.select("player_id", true)
-            .where({chain: { $eq: maxChainQuery}})
+        const result: { player: number }[] = await qb
+            .select("player_id", true)
+            .where({ chain: { $eq: maxChainQuery } })
             .andWhere({
-                $or: [
-                    {elo: {$gte: 1700}},
-                    {elo: {$lt: 1300}}
-                ]
-            }).execute();
+                $or: [{ elo: { $gte: 1700 } }, { elo: { $lt: 1300 } }],
+            })
+            .execute();
 
         return result.map(p => p.player);
     }
@@ -160,58 +180,61 @@ export class EloDbService implements IEloDbService {
         const qb = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "a");
         const knex = (this.orm.em as EntityManager<PostgreSqlDriver>).getKnex();
         const maxChainQuery = this.getMaxChainQuery(knex.ref("a.player_id")).select("chain").getKnexQuery();
-        const currentEloSubQuery = (this.orm.em as EntityManager<PostgreSqlDriver>).createQueryBuilder(EloData, "b").select("b.elo").where({
-            player: {
-                id: {
-                    $eq: knex.ref("a.player_id")
-                }
-            },
-            nextNode: {
-                $eq: null
-            },
-            chain: {
-                $eq: maxChainQuery
-            }
-        }).getKnexQuery();
+        const currentEloSubQuery = (this.orm.em as EntityManager<PostgreSqlDriver>)
+            .createQueryBuilder(EloData, "b")
+            .select("b.elo")
+            .where({
+                player: {
+                    id: {
+                        $eq: knex.ref("a.player_id"),
+                    },
+                },
+                nextNode: {
+                    $eq: null,
+                },
+                chain: {
+                    $eq: maxChainQuery,
+                },
+            })
+            .getKnexQuery();
 
-        const result: {player: number,minmaxelo: number, elo: number}[] = await qb.select(["max(a.elo) + min(a.elo) as minMaxElo",`(${currentEloSubQuery})`, "a.player_id as player"])
-            .where( {chain: {$eq: maxChainQuery}})
+        const result: { player: number; minmaxelo: number; elo: number }[] = await qb
+            .select(["max(a.elo) + min(a.elo) as minMaxElo", `(${currentEloSubQuery})`, "a.player_id as player"])
+            .where({ chain: { $eq: maxChainQuery } })
             .andWhere({
                 created_at: {
-                    $gte: targetDate
-                }
+                    $gte: targetDate,
+                },
             })
             .groupBy("player_id")
             .execute();
 
-        return result.reduce<[number,number][]>((c,v) => {
+        return result.reduce<[number, number][]>((c, v) => {
             c.push([v.player, (v.elo + v.minmaxelo) / 3]);
             return c;
-        }, []) as [number,number][];
-
+        }, []) as [number, number][];
     }
 
     async getBatchEloDataByReplayId(replayId: number, populate: Populate<EloData> = false): Promise<BatchEloData> {
-        const eloDatas: EloData[] = await this.orm.em.find(EloData, {replay: {id: replayId}}, {populate});
+        const eloDatas: EloData[] = await this.orm.em.find(EloData, { replay: { id: replayId } }, { populate });
         const output = new Map<number, EloData>();
         eloDatas.forEach(ed => output.set(ed.player.id, ed));
         return output;
     }
 
     async getConnectedReplayIds(replayIds: number[]): Promise<number[]> {
-        
         const connectedSet = new Set<number>();
-        
+
         const recurse = async (rId: number) => {
             // If replay has already been processed, no need to pursue this path any more
             if (connectedSet.has(rId)) return;
             else connectedSet.add(rId);
-    
+
             const batchEloData = await this.getBatchEloDataByReplayId(rId, ["nextNode"]);
             for (const eloData of batchEloData.values()) {
                 // If no next node, we are at a leaf node, no successive replays to process
                 if (!eloData.nextNode) continue;
-    
+
                 // Find successive replayIds and add the to accumulator set
                 await recurse(eloData.nextNode.replay.id);
             }
@@ -221,7 +244,7 @@ export class EloDbService implements IEloDbService {
         for (const replayId of replayIds) {
             await recurse(replayId);
         }
-        
+
         // Don't include given replayIds in connected set
         for (const replayId of replayIds) {
             connectedSet.delete(replayId);
@@ -229,5 +252,4 @@ export class EloDbService implements IEloDbService {
 
         return Array.from(connectedSet).sort((r1, r2) => r1 - r2);
     }
-
 }

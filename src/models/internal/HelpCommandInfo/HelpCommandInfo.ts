@@ -1,5 +1,5 @@
-import {AuthenticationTier} from "../../db/Enums/AuthenticationTier";
-import {OrgTeam} from "../../db/Enums/OrgTeam";
+import { AuthenticationTier } from "../../db/Enums/AuthenticationTier";
+import { OrgTeam } from "../../db/Enums/OrgTeam";
 
 export class HelpCommandInfo {
     prefix: string;

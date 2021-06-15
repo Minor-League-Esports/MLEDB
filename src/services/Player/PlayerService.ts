@@ -1,18 +1,18 @@
-import {EntityData, FilterQuery, MikroORM} from "@mikro-orm/core";
-import {Player, PlayerCore} from "../../models/db/Player/Player.type";
-import {inject, injectable} from "inversify";
-import {TYPES} from "../types";
-import {PlayerInput} from "../../models/db/Player/Player.inputs";
-import {PubSubEngine} from "graphql-subscriptions";
-import {Platform} from "../../models/db/Enums/Platform";
-import {OrgTeam} from "../../models/db/Enums/OrgTeam";
-import {PlayerAccount} from "../../models/db/PlayerAccount/PlayerAccount.type";
-import {Populate} from "@mikro-orm/core/typings";
-import {PlayerToOrg} from "../../models/db/PlayerToOrg/PlayerToOrg.type";
-import {GuildMember, User} from "discord.js";
-import {EntityManager} from "@mikro-orm/postgresql";
-import {League} from "../../models/db/Enums/League";
-import {PlayerHistory} from "../../models/db/PlayerHistory/PlayerHistory.type";
+import { EntityData, FilterQuery, MikroORM } from "@mikro-orm/core";
+import { Player, PlayerCore } from "../../models/db/Player/Player.type";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../types";
+import { PlayerInput } from "../../models/db/Player/Player.inputs";
+import { PubSubEngine } from "graphql-subscriptions";
+import { Platform } from "../../models/db/Enums/Platform";
+import { OrgTeam } from "../../models/db/Enums/OrgTeam";
+import { PlayerAccount } from "../../models/db/PlayerAccount/PlayerAccount.type";
+import { Populate } from "@mikro-orm/core/typings";
+import { PlayerToOrg } from "../../models/db/PlayerToOrg/PlayerToOrg.type";
+import { GuildMember, User } from "discord.js";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { League } from "../../models/db/Enums/League";
+import { PlayerHistory } from "../../models/db/PlayerHistory/PlayerHistory.type";
 
 export type PlayerResolvable = Player | string | number | GuildMember | User;
 
@@ -37,7 +37,7 @@ export interface IPlayerService {
 
     getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>>;
 
-    getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>>
+    getPlayerAccountsByPlatform(player: Player, platform?: Platform): Promise<Array<PlayerAccount>>;
 
     getAllPlayers(populate?: Populate<Player>): Promise<Array<Player>>;
 
@@ -45,7 +45,11 @@ export interface IPlayerService {
 
     resolvePlayer(data: PlayerResolvable, populate?: Populate<Player>): Promise<Player | undefined>;
 
-    getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<{ from: Date, to: Date }[]>;
+    getSuspensionsForPlayerInInterval(
+        p: PlayerResolvable,
+        begin: Date,
+        end?: Date
+    ): Promise<{ from: Date; to: Date }[]>;
 
     wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean>;
 }
@@ -55,11 +59,11 @@ export class PlayerService implements IPlayerService {
     @inject(TYPES.ORM) orm: MikroORM;
 
     async getPlayerById(id: number, populate = false): Promise<Player> {
-        return this.orm.em.findOneOrFail(Player, {id}, {populate});
+        return this.orm.em.findOneOrFail(Player, { id }, { populate });
     }
 
     async getPlayers(q: FilterQuery<Player>, populate = false): Promise<Array<Player>> {
-        return this.orm.em.find(Player, q, {populate});
+        return this.orm.em.find(Player, q, { populate });
     }
 
     async createPlayer(data: PlayerInput): Promise<Player> {
@@ -69,26 +73,26 @@ export class PlayerService implements IPlayerService {
     }
 
     async updatePlayer(data: EntityData<Player>, id: number): Promise<Player> {
-        let player = await this.orm.em.findOneOrFail(Player, {id});
+        let player = await this.orm.em.findOneOrFail(Player, { id });
         player = Object.assign(player, data);
         await this.orm.em.persistAndFlush([player]);
         return player;
     }
 
     async getPlayerByMLEID(mleid: number, populate = false): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {mleid}, {populate});
+        return await this.orm.em.findOneOrFail(Player, { mleid }, { populate });
     }
 
     async getPlayerByDiscordId(discordId: string, populate = false): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {discordId}, {populate});
+        return await this.orm.em.findOneOrFail(Player, { discordId }, { populate });
     }
 
     async getPlayerByName(name: string, populate = false): Promise<Player> {
-        return await this.orm.em.findOneOrFail(Player, {name}, {populate});
+        return await this.orm.em.findOneOrFail(Player, { name }, { populate });
     }
 
     async getAllPlayers(): Promise<Array<Player>> {
-        return await this.orm.em.find(Player, {}, {populate: true});
+        return await this.orm.em.find(Player, {}, { populate: true });
     }
 
     async getPreferredPlatform(data: Player | PlayerCore): Promise<Platform> {
@@ -114,7 +118,7 @@ export class PlayerService implements IPlayerService {
     }
 
     async getPlayersByOrgTeam(orgTeam: OrgTeam): Promise<Array<Player>> {
-        const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, {orgTeam}, {populate: ["player"]});
+        const playerToOrgs: PlayerToOrg[] = await this.orm.em.find(PlayerToOrg, { orgTeam }, { populate: ["player"] });
         return playerToOrgs.map(pto => pto.player);
     }
 
@@ -130,7 +134,9 @@ export class PlayerService implements IPlayerService {
         if (!player.accounts.isInitialized()) {
             await player.accounts.init();
         }
-        return Boolean(player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC));
+        return Boolean(
+            player.accounts.getItems().find(a => a.platform === Platform.STEAM || a.platform === Platform.EPIC)
+        );
     }
 
     async resolvePlayer(data: PlayerResolvable, populate = false): Promise<Player | undefined> {
@@ -147,7 +153,7 @@ export class PlayerService implements IPlayerService {
             }
         }
 
-        // Name, tracker link? 
+        // Name, tracker link?
         if (isNaN(Number(data)) && typeof data === "string") {
             try {
                 return await this.getPlayerByName(data, populate);
@@ -156,7 +162,7 @@ export class PlayerService implements IPlayerService {
             }
         }
 
-        // MLEID, Discord ID? 
+        // MLEID, Discord ID?
         if (!isNaN(Number(data))) {
             try {
                 return await this.getPlayerByMLEID(data as number);
@@ -171,13 +177,19 @@ export class PlayerService implements IPlayerService {
         }
     }
 
-    async getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end: Date = new Date()): Promise<{ from: Date, to: Date }[]> {
+    async getSuspensionsForPlayerInInterval(
+        p: PlayerResolvable,
+        begin: Date,
+        end: Date = new Date()
+    ): Promise<{ from: Date; to: Date }[]> {
         const player = await this.resolvePlayer(p);
         if (!player) throw new Error("Could not identify player!");
         const query = `
 WITH PLAYER_HISTORIES AS (SELECT row_number() OVER (ORDER BY timestamp) AS i, timestamp, suspended, mleid
                           from PLAYER_HISTORY
-                          WHERE MLEID = ${player.mleid} AND created_at BETWEEN '${begin.toISOString()}' AND '${end.toISOString()}'
+                          WHERE MLEID = ${
+                              player.mleid
+                          } AND created_at BETWEEN '${begin.toISOString()}' AND '${end.toISOString()}'
                           ORDER BY timestamp
     )
 SELECT beginSuspension.timestamp AS "From",
@@ -197,26 +209,32 @@ FROM PLAYER_HISTORIES preSuspension
 WHERE preSuspension.suspended = false
   AND beginSuspension.suspended = true;
 `;
-        const result: EntityData<{ from: Date, to: Date }> = await (this.orm.em as EntityManager).execute(query);
-        return result.reduce((c: { from: Date, to: Date }[], v: any) => [...c, {
-            from: v["from"],
-            to: v["to"]
-        }], [] as { from: Date, to: Date }[]) ;
+        const result: EntityData<{ from: Date; to: Date }> = await (this.orm.em as EntityManager).execute(query);
+        return result.reduce(
+            (c: { from: Date; to: Date }[], v: any) => [
+                ...c,
+                {
+                    from: v["from"],
+                    to: v["to"],
+                },
+            ],
+            [] as { from: Date; to: Date }[]
+        );
     }
 
     async wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean> {
         const player = await this.resolvePlayer(p);
-        if(!player) throw new Error("Could not resolve player!");
-        if(!end) {
-            if(player.league === League.PREMIER) return true;
+        if (!player) throw new Error("Could not resolve player!");
+        if (!end) {
+            if (player.league === League.PREMIER) return true;
             end = new Date();
         }
 
         const histories = await this.orm.em.find(PlayerHistory, {
             timestamp: {
                 $gte: begin,
-                $lte: end
-            }
+                $lte: end,
+            },
         });
         return histories.some(h => h.league === League.PREMIER);
     }

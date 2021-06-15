@@ -1,5 +1,5 @@
-import {Field, InputType} from "type-graphql";
-import {Mode} from "../Enums/Mode";
+import { Field, InputType } from "type-graphql";
+import { Mode } from "../Enums/Mode";
 import { ScrimType } from "../Enums/ScrimType";
 
 @InputType()
@@ -7,10 +7,10 @@ export class ScrimInput {
     /*
         Put your inputs here
     */
-    @Field(()=>Mode)
+    @Field(() => Mode)
     mode: Mode;
 
-    @Field(()=>Number)
+    @Field(() => Number)
     author: number;
 
     @Field(() => Number)
@@ -23,10 +23,8 @@ export class ScrimInput {
     baseScrimPoints: number;
 }
 
-
-
 @InputType()
 export class ScrimQuery extends ScrimInput {
-    @Field(()=>Number, {nullable: true})
-    id: number
+    @Field(() => Number, { nullable: true })
+    id: number;
 }
