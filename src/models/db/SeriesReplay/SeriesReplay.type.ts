@@ -10,7 +10,6 @@ import {
     Property,
     Unique,
 } from "@mikro-orm/core";
-import { SeriesReplayInput } from "./SeriesReplay.inputs";
 import { Map } from "../Enums/Map";
 import { Series } from "../Series/Series.type";
 import { Team } from "../Team/Team.type";

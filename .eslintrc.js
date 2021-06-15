@@ -11,16 +11,6 @@ module.exports = {
     },
     plugins: ["@typescript-eslint"],
     rules: {
-        indent: [
-            "error",
-            4,
-            {
-                SwitchCase: 1,
-            },
-        ],
-        "linebreak-style": ["error", "unix"],
-        quotes: ["error", "double"],
-        semi: ["error", "always"],
         "@typescript-eslint/no-empty-function": ["error", { allow: ["arrowFunctions"] }],
         "no-prototype-builtins": "off",
         "@typescript-eslint/no-explicit-any": "off",

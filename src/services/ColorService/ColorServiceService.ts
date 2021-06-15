@@ -1,6 +1,5 @@
-import { inject, injectable } from "inversify";
+import { injectable } from "inversify";
 import { Color } from "../../models/db/Enums/Color";
-import { TYPES } from "../types";
 
 export interface IColorService {
     getOtherColor(color?: Color): Color | null;

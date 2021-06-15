@@ -27,8 +27,6 @@ import { IDiscordHelperService } from "../DiscordHelper/DiscordHelperService";
 import { IDateTimeService } from "../DateTime/DateTimeService";
 import { add } from "date-fns";
 import { Jobs } from "../../jobs/helpers/Jobs";
-import { Fixture } from "../../models/db/Fixture/Fixture.type";
-import { Series } from "../../models/db/Series/Series.type";
 
 export type BatchEloData = Map<number, EloData>;
 

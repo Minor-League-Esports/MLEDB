@@ -2,7 +2,6 @@ import { inject, injectable } from "inversify";
 import { SeriesReplay } from "../../models/db/SeriesReplay/SeriesReplay.type";
 import { TYPES } from "../types";
 import { EntityData, FilterQuery, MikroORM, Populate } from "@mikro-orm/core";
-import { Color } from "../../models/db/Enums/Color";
 
 export interface ISeriesReplayService {
     getAllSeriesReplays(populate?: Populate<SeriesReplay>): Promise<Array<SeriesReplay>>;

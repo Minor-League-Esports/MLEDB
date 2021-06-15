@@ -340,13 +340,11 @@ class PaginationHelper {
         }
 
         // Show control descriptions
-        if (true) {
-            helpEmbed.addField(
-                Unicode.ZERO_WIDTH_SPACE,
-                `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
-                ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`
-            );
-        }
+        helpEmbed.addField(
+            Unicode.ZERO_WIDTH_SPACE,
+            `${Unicode.REWIND} ${Unicode.FAST_FORWARD} Change Categories
+            ${Unicode.ARROW_LEFT} ${Unicode.ARROW_RIGHT} Change Pages`
+        );
 
         return helpEmbed;
     };
