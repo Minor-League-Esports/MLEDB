@@ -74,12 +74,12 @@ export class SeriesService implements ISeriesService {
                     return {
                         dummy: gamesWon.dummy + 1,
                         nonDummy: gamesWon.nonDummy
-                    }
+                    };
                 } else {
                     return {
                         dummy: gamesWon.dummy,
                         nonDummy: gamesWon.nonDummy + 1
-                    }
+                    };
                 }
             }
             else return gamesWon;

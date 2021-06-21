@@ -37,7 +37,7 @@ export class ProgressBarServiceService implements IProgressBarServiceService {
             
             return `\`\`\`${progressBar} ${progress} ${percent}\nElapsed   : ${elapsed}\nRemaining : ${remaining}\`\`\``;
         } catch (e) {
-            this.ls.error(e, `Couldn't display progress bar (${i}/${length}, ${barLength})`)
+            this.ls.error(e, `Couldn't display progress bar (${i}/${length}, ${barLength})`);
             return "";
         }
     }
