@@ -80,10 +80,10 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField("To", `${Unicode.CLOCK_11} ${await this.brandingService.getDateTimeString(to.toDate())}`, true);
 
         const doublesSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.DOUBLES);
-        embed.addField("Doubles", doublesSchedule);
+        if (doublesSchedule) embed.addField("Doubles", doublesSchedule);
 
         const standardSchedule = await this.fixtureSeriesToModeSchedule(fixture, Mode.STANDARD);
-        embed.addField("Standard", standardSchedule);
+        if (standardSchedule) embed.addField("Standard", standardSchedule);
 
         embed.addField(
             "Important Notes", 
