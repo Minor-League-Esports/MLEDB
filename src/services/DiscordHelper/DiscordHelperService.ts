@@ -53,6 +53,11 @@ export interface IDiscordHelperService {
     getMainServer(): Promise<Guild>;
 
     /**
+     * Get an array of all available auxillary servers. This does not include the Dev server and Beta server.
+     */
+    getAuxillaryServers(): Promise<Array<Guild>>;
+
+    /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
      */
     getQuickConfirmation(target: User | Player, opts: QuickConfirmationOpts): Promise<boolean>;
@@ -334,6 +339,29 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
         }
         throw new Error("Did not find any expected servers!");
+    }
+
+    async getAuxillaryServers(): Promise<Array<Guild>>{
+        const allServers = this.discordClient.guilds.cache.map(g => g.id);
+        let auxillaryServerIDs : Array<KnownServers>;
+        if(allServers.includes(KnownServers.MLE_MAIN)) {
+            auxillaryServerIDs = [KnownServers.MLE_LO, KnownServers.MLE_TRYOUT, KnownServers.MLE_COMBINE];
+        }
+        else{
+            auxillaryServerIDs = [KnownServers.MLE_DEV_AUX];
+        }
+
+        const retVal: Array<Guild> = [];
+        // We must store this in a variable to use it in the forEach.
+
+        auxillaryServerIDs.forEach(async(serverID: string) =>   {
+            if(allServers.includes(serverID)){
+                retVal.push( await this.discordClient.guilds.fetch(serverID));
+            }
+        });
+
+        return retVal;
+
     }
 
     getCommaArgs(command: CommandMessage): Promise<Array<string>> {

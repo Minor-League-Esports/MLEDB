@@ -49,28 +49,37 @@ export class TransactionUpdateService implements ITransactionUpdateService {
     }
 
     async updatePlayerName(player: Player, newTeam: Team): Promise<Player> {
-        // TODO: This should subscribe to a list of servers who want syncing or something
-        const server = await this.dhs.getMainServer();
-        if (!server) {
+        const mainServer = await this.dhs.getMainServer();
+        const auxillaryServers = await this.dhs.getAuxillaryServers();
+        if (!mainServer) {
             await this.ls.warn("Missing Main Server Error", "Cannot find main server from DiscordHelperService");
         }
 
-        const member = await server.members.fetch(player.discordId);
+        const member = await mainServer.members.fetch(player.discordId);
         if (!member) {
             return player;
         }
 
         try {
+            let nickname: string;
             if (newTeam.callsign) {
-                await member.setNickname(`${newTeam.callsign} | ${player.name}`, "Automated transaction update");
+                nickname = `${newTeam.callsign} | ${player.name}`;
             }
             else if (newTeam.callsign == ""){
-                await member.setNickname(`${player.name}`, "Automated transaction update");
+                nickname = `${player.name}`;
             }
             else {
-                await member.setNickname(`${player.name}`, "Automated transaction update");
+                nickname = `${player.name}`;
                 await this.ls.warn("Missing Callsign Error", `Cannot set player name for new ${newTeam.name} player ${player}`);
             }
+            await member.setNickname(nickname, "Automated transaction update");
+
+            auxillaryServers.forEach(async function(guild){
+                const auxMember = await guild.members.fetch(player.discordId);
+                if(auxMember){
+                    await auxMember.setNickname(nickname, "Automated transaction update");
+                }
+            });
         }
         catch (e) {
             await this.ls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync`);
