@@ -34,7 +34,14 @@ class EloUpdateWorker extends BaseWorker {
         const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(since);
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
-        if(rankdowns && !(await this.rosterLockService.isRosterLocked())) {
+        console.log("rankdown");
+        console.log(rankdowns);
+        const currentSeason = await this.seasonService.getCurrentSeason();
+        console.log("current season");
+        console.log(currentSeason);
+        console.log("rosterlock");
+        console.log(await this.rosterLockService.isRosterLocked());
+        if((rankdowns && !(currentSeason && await this.rosterLockService.isRosterLocked()))){
             await this.ls.log(Unicode.HANDS_MUSCLE, "Running Rankouts");
             if(effectiveEloTuples.length) {
                 rankoutPlayerIds = await this.ews.processAllRankouts(effectiveEloTuples);

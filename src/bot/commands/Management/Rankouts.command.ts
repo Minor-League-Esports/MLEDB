@@ -16,6 +16,8 @@ import {IEloService} from "../../../services/Elo/EloService";
 import {League} from "../../../models/db/Enums/League";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IEloWorkerService} from "../../../services/Elo/EloWorkerService";
+import {EloUpdateQueue} from "../../../jobs/EloUpdate/EloUpdate.Queue";
+import {Jobs} from "../../../jobs/helpers";
 
 
 export abstract class FranchiseCommand {
@@ -71,6 +73,40 @@ If you would like to continue with your rank down, please respond:
 
 
     }
+
+
+    @Command("runRankouts")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Run All Rankouts via ELO Manually",
+        documentation: {
+            verboseDescription: "Runs rankouts like they do on Monday at 12 Noon, but on demand",
+        }
+    })
+    async runRankouts(command: CommandMessage):Promise<void>{
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message:await this.embedService.getGenericEmbed("Confirm that you would like to run **all rankouts** manually by reacting to this message")
+            },
+            onConfirm:{
+                message: await this.embedService.getGenericEmbed("Running All Rankouts"),
+                callback: async ()=> {
+                    await EloUpdateQueue.queue.add(Jobs.ELO_UPDATE,true);
+                }
+            },
+            onCancel: {message: await this.embedService.getGenericEmbed("Cancelling.")},
+            onTimeOut: {message: await this.embedService.getGenericEmbed("Confirmation timed out.")},
+            timeout: 1000 * 60 * 5,
+        });
+
+    }
+
+
+
 
     @Command("rankout :mention :league")
     @Guard(
