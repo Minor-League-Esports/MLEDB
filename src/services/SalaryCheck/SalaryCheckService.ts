@@ -163,7 +163,7 @@ export class SalaryCheckService implements ISalaryCheckService {
             
             for (const playlist of playlists) {
                 // If not 1s, 2s, or 3s -> don't save rank data
-                if (![10, 11, 12].includes(playlist.playlist)) continue;
+                if (![10, 11, 13].includes(playlist.playlist)) continue;
 
                 let playerAccount;
                 try {

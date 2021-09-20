@@ -163,6 +163,7 @@ export class ScrimStateService implements IScrimStateService {
             // It's rather long because it's not uncommon for Ballchasing to have some downtime.
             // I promise the 4:20 thing was a coincidence.
             case ScrimState.PULL_REPLAYS:
+            case ScrimState.AWAITING_REPLAYS:
                 return {
                     removeOnComplete: true,
                     attempts: 10,
