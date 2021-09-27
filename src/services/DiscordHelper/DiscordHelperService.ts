@@ -184,6 +184,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             };
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `Failed to send DM to ${user.tag}`);
             if (fallback) {
                 try {
@@ -194,6 +195,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     };
                 }
                 catch (e) {
+                    if (!(e instanceof Error)) throw e;
                     await this.ls.reportException(e, `Failed to utilize ${fallback.channel} as fallback for DMing ${user.tag}`);
                     return {
                         success: false,
@@ -243,6 +245,7 @@ export class DiscordHelperService implements IDiscordHelperService {
             try {
                 await opts.init.callback();
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                 confirmationMessage.edit(opts.onCancel.message);
                 return false;
@@ -267,6 +270,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                         try {
                             await opts.onCancel.callback();
                         } catch (e) {
+                            if (!(e instanceof Error)) throw e;
                             await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                             // no edit of message here because we're failing anyway
                         }
@@ -296,6 +300,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onConfirm.callback();
                     } catch (e) {
+                        if (!(e instanceof Error)) throw e;
                         await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;
@@ -310,6 +315,7 @@ export class DiscordHelperService implements IDiscordHelperService {
                     try {
                         await opts.onTimeOut.callback();
                     } catch (e) {
+                        if (!(e instanceof Error)) throw e;
                         await this.ls.reportException(e, "An error occurred while running a callback during a quick confirmation.");
                         confirmationMessage.edit(opts.onCancel.message);
                         return false;

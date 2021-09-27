@@ -1,0 +1,25 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ScrimState = void 0;
+var ScrimState;
+(function (ScrimState) {
+    ScrimState["CHECK_SETTINGS"] = "CHECK_SETTINGS";
+    ScrimState["COLLECT_SETTINGS"] = "COLLECT_SETTINGS";
+    ScrimState["CHECK_PLAYERS"] = "CHECK_PLAYERS";
+    ScrimState["COLLECT_PLAYERS"] = "COLLECT_PLAYERS";
+    ScrimState["COLLECT_PINGS"] = "COLLECT_PINGS";
+    ScrimState["CONFIRM_PINGS"] = "CONFIRM_PINGS";
+    ScrimState["FULL"] = "FULL";
+    ScrimState["EMPTY"] = "EMPTY";
+    ScrimState["CHECK_REPLAYS"] = "CHECK_REPLAYS";
+    ScrimState["AWAITING_REPLAYS"] = "AWAITING_REPLAYS";
+    ScrimState["RESET_REPLAYS"] = "RESET_REPLAYS";
+    ScrimState["COLLECT_REPLAYS"] = "COLLECT_REPLAYS";
+    ScrimState["PULL_REPLAYS"] = "PULL_REPLAYS";
+    ScrimState["PARSE_REPLAYS"] = "PARSE_REPLAYS";
+    ScrimState["VERIFY_REPLAYS"] = "VERIFY_REPLAYS";
+    ScrimState["CONFIRM_REPLAYS"] = "CONFIRM_REPLAYS";
+    ScrimState["SAVE_SCRIM"] = "SAVE_SCRIM";
+    ScrimState["DONE"] = "DONE";
+    ScrimState["CANCEL"] = "CANCEL";
+})(ScrimState = exports.ScrimState || (exports.ScrimState = {}));

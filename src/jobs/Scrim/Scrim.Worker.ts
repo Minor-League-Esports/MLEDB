@@ -93,6 +93,7 @@ class ScrimWorker extends BaseWorker {
                     }
                 }
                 catch (e) {
+                    if (!(e instanceof Error)) throw e;
                     await this.ls.reportException(e, "Error while trying to DM submitter about replay failure.");
                 }
             }

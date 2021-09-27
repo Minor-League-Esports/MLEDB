@@ -1,0 +1,515 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() { return m[k]; } });
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SeriesType = exports.EloService = void 0;
+const inversify_1 = require("inversify");
+const types_1 = require("../types");
+const Color_1 = require("../../models/db/Enums/Color");
+const Mode_1 = require("../../models/db/Enums/Mode");
+const League_1 = require("../../models/db/Enums/League");
+const Role_1 = require("../../models/db/Enums/Role");
+const lodash_1 = require("lodash");
+const Emojis_1 = require("../../models/db/Enums/Emojis");
+const FranchiseStaff_1 = require("../../models/db/Enums/FranchiseStaff");
+const date_fns_1 = require("date-fns");
+const Jobs_1 = require("../../jobs/helpers/Jobs");
+const PROGRESS_BAR_LENGTH = 20;
+let EloService = class EloService {
+    constructor() {
+        this.modeNumberLookup = {
+            [Mode_1.Mode.SOLO]: 1,
+            [Mode_1.Mode.DOUBLES]: 2,
+            [Mode_1.Mode.STANDARD]: 3
+        };
+        this.kFactors = {
+            [League_1.League.PREMIER]: 6,
+            [League_1.League.MASTER]: 6,
+            [League_1.League.CHAMPION]: 6,
+            [League_1.League.ACADEMY]: 6,
+            [League_1.League.FOUNDATION]: 6
+        };
+        this.salaryLookup = new Map([
+            [League_1.League.FOUNDATION, new Map([
+                    [1650, 10],
+                    [1600, 9.5],
+                    [1550, 9],
+                    [1475, 8.5],
+                    [1400, 8],
+                    [1325, 7.5],
+                    [1275, 7],
+                    [1150, 6.5],
+                    [1000, 6.0],
+                    [800, 5.5],
+                    [0, 5],
+                ])],
+            [League_1.League.ACADEMY, new Map([
+                    [1625, 12.5],
+                    [1550, 12],
+                    [1475, 11.5],
+                    [1400, 11],
+                    [0, 10.5],
+                ])],
+            [League_1.League.CHAMPION, new Map([
+                    [1600, 14.5],
+                    [1500, 14],
+                    [1400, 13.5],
+                    [0, 13],
+                ])],
+            [League_1.League.MASTER, new Map([
+                    [1600, 16.5],
+                    [1500, 16],
+                    [1400, 15.5],
+                    [0, 15],
+                ])],
+            [League_1.League.PREMIER, new Map([
+                    [2400, 23],
+                    [2300, 22.5],
+                    [2200, 22],
+                    [2100, 21.5],
+                    [2000, 21],
+                    [1900, 20.5],
+                    [1800, 20],
+                    [1700, 19.5],
+                    [1600, 19],
+                    [1525, 18.5],
+                    [1450, 18],
+                    [1375, 17.5],
+                    [0, 17],
+                ])],
+            [League_1.League.UNKNOWN, new Map([[0, 0]])]
+        ]);
+    }
+    getMode(replay) {
+        if (replay.series.scrim) {
+            return replay.series.scrim.mode;
+        }
+        else if (replay.series.fixture) {
+            return replay.series.mode;
+        }
+        else {
+            throw new Error("Series does not have a scrim or a fixture!");
+        }
+    }
+    async calculatePlayerElos(replayId, forceReplayElo = false) {
+        const replay = await this.srs.getSeriesReplayById(replayId, ["playerCoreStats", "teamStats", "series.scrim", "series.fixture"]);
+        const participants = replay.playerCoreStats.getItems().map(pcs => pcs.player);
+        const prevEloDatas = await this.eloDbService.getPreviousEloDatas(participants, forceReplayElo ? replayId : undefined);
+        const coreStats = replay.playerCoreStats.getItems(false);
+        const teamStats = replay.teamStats.getItems(false);
+        if (replay.series.league === League_1.League.UNKNOWN)
+            throw new Error("Cannot calculate ELO for series with unknown league");
+        const kFactor = this.getKFactors(replay.series.league, replay.series.fixture !== undefined);
+        const eloSumByTeam = this.getEloSumByTeam(coreStats, prevEloDatas);
+        const goalDiffByTeam = this.getGoalDiffByTeam(teamStats);
+        const mvprSumByTeam = this.getMvprSumsByTeam(coreStats);
+        const winner = replay.winningColor;
+        const playersPerTeam = this.modeNumberLookup[this.getMode(replay)];
+        const probabilityPerTeam = this.getProbabilitiesByTeam(eloSumByTeam, playersPerTeam);
+        const output = new Map();
+        for (const coreStat of coreStats) {
+            let probMod;
+            if (coreStat.color === winner) {
+                probMod = 1 - probabilityPerTeam[coreStat.color];
+            }
+            else {
+                probMod = 0 - probabilityPerTeam[coreStat.color];
+            }
+            const r = prevEloDatas.get(coreStat.player.id);
+            if (!r)
+                throw new Error(`Missing previous elo data for player ${coreStat.player.id} | This should not be possible`);
+            const fGd = (Math.log10(Math.abs(goalDiffByTeam[coreStat.color])) + 1);
+            const winMod = (coreStat.color === winner ? 1.0 : -1.0);
+            // If the team has 0 MVPR, we should default to 1 / numPlayers to avoid dividing by 0
+            const mvprP = mvprSumByTeam[coreStat.color] ? (coreStat.mvpr / mvprSumByTeam[coreStat.color]) : 1 / playersPerTeam;
+            const newElo = ((r.elo) +
+                (fGd * kFactor * playersPerTeam) *
+                    ((probMod) +
+                        (winMod * probMod * (mvprP - 1 / playersPerTeam))));
+            const newEloData = await this.eloDbService.getNewEloData(coreStat, newElo, prevEloDatas, await this.eloDbService.getPlayerChain(coreStat.player.id));
+            output.set(coreStat.player.id, newEloData);
+            const prevNode = prevEloDatas.get(coreStat.player.id);
+            if (!prevNode)
+                throw new Error("This is impossible!");
+            prevNode.nextNode = newEloData;
+        }
+        return output;
+    }
+    getEloSumByTeam(coreStats, prevEloDatas) {
+        const eloSumByTeam = coreStats.reduce((r, v) => {
+            const prevElo = prevEloDatas.get(v.player.id);
+            if (!prevElo)
+                throw new Error("Could not find previous Elo Data. This should literally never occur and something is very broken.");
+            r[v.color] += prevElo.elo;
+            return r;
+        }, { [Color_1.Color.BLUE]: 0, [Color_1.Color.ORANGE]: 0 });
+        return eloSumByTeam;
+    }
+    getGoalDiffByTeam(teamStats) {
+        const goalDiffByTeam = teamStats.reduce((r, v) => {
+            r[v.color] = v.goals - v.goals_against;
+            return r;
+        }, { [Color_1.Color.BLUE]: 0, [Color_1.Color.ORANGE]: 0 });
+        return goalDiffByTeam;
+    }
+    getMvprSumsByTeam(coreStats) {
+        const mvprSumByTeam = coreStats.reduce((r, v) => {
+            r[v.color] += v.mvpr;
+            return r;
+        }, { [Color_1.Color.BLUE]: 0, [Color_1.Color.ORANGE]: 0 });
+        return mvprSumByTeam;
+    }
+    getProbabilitiesByTeam(eloSumByTeam, teamSize) {
+        const blueEloAvg = eloSumByTeam[Color_1.Color.BLUE] / teamSize;
+        const orangeEloAvg = eloSumByTeam[Color_1.Color.ORANGE] / teamSize;
+        const bluePow = (orangeEloAvg - blueEloAvg) / 400;
+        const blueProb = 1 / (1 + Math.pow(10, bluePow));
+        return {
+            [Color_1.Color.BLUE]: blueProb,
+            [Color_1.Color.ORANGE]: 1 - blueProb
+        };
+    }
+    async initializePlayer(playerId, initialElo) {
+        const maxChain = await this.eloDbService.getPlayerChain(playerId);
+        const newElo = this.eloDbService.getNewElo(playerId, initialElo, maxChain);
+        const player = await this.playerService.getPlayerById(playerId, false);
+        newElo.league = player.league;
+        await this.eloDbService.saveEloData(newElo);
+        return newElo;
+    }
+    getSalaryByEloAndLeague(elo, league) {
+        if (league === League_1.League.UNKNOWN) {
+            throw new Error("Cannot lookup salary for unknown league");
+        }
+        const eloMins = this.salaryLookup.get(league);
+        for (const min of eloMins.keys()) {
+            if (elo >= min) {
+                return eloMins.get(min);
+            }
+        }
+        throw new Error(`Unable to find matching salary for elo ${elo} in league ${league}`);
+    }
+    async processRankOut(playerId, to, up) {
+        const player = await this.playerService.getPlayerById(playerId, ["team"]);
+        const highestStaffPosition = await this.franchiseStaffService.getHighestStaffPosition(player.team, player);
+        const newElo = up ? 1399 : 1600;
+        const newSalary = this.getSalaryByEloAndLeague(newElo, to);
+        const playerInput = {
+            league: to,
+            salary: newSalary,
+            role: Role_1.Role.NONE
+        };
+        if (!up) {
+            if ([FranchiseStaff_1.FranchiseStaff.FRANCHISE_MANAGER, FranchiseStaff_1.FranchiseStaff.GENERAL_MANAGER, FranchiseStaff_1.FranchiseStaff.ASSISTANT_GENERAL_MANAGER].includes(highestStaffPosition)) {
+                const server = await this.dhs.getMainServer();
+                const serverRoles = server.roles.cache;
+                if (!serverRoles)
+                    throw new Error(`No roles found in server with id=${server.id}`);
+                const role = serverRoles.find(role => role.name.toLowerCase() === "restricted fa");
+                if (!role)
+                    throw new Error(`Couldn't find Restricted FA role in server with id=${server.id}`);
+                const endDate = (0, date_fns_1.add)(this.dts.getPreviousMondayForDate(new Date(), true), { days: +35 });
+                const msDiff = endDate.getTime() - new Date().getTime();
+                await this.playerService.updatePlayer({ suspended: true, role: Role_1.Role.NONE }, player.id);
+                const { RFAQueue } = await Promise.resolve().then(() => __importStar(require("../../jobs/Queues")));
+                await RFAQueue.queue.add(Jobs_1.Jobs.RFA, { mleid: player.mleid }, { delay: msDiff });
+                const member = await server.members.fetch(player.discordId);
+                member.roles.add(role);
+            }
+            else {
+                playerInput.team = "Waivers";
+            }
+        }
+        await this.playerService.updatePlayer(playerInput, playerId);
+        return await this.initializePlayer(playerId, newElo);
+    }
+    /**
+     * Marks replays as NCP=true/false, and updates the associated Elo of those replays and all connected replays accordingly.
+     * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
+     * all subsequent replays where those player's played need to be recalculated.
+     * @param replayId The replay to mark NCP=true/false.
+     * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
+     * @returns A string containing status of what was updated.
+     */
+    async markReplaysNcp(replayIds, isNcp, progressMessage, winningTeam) {
+        var _a;
+        const r = Math.floor(Math.random() * 10000);
+        this.ls.debug(`(${r}) begin markReplaysNcp: replayIds=${replayIds}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+        // Winning team must be specified if NCPing replays
+        if (isNcp && !winningTeam)
+            return;
+        // Make sure we are considering replayIds in chronological order
+        replayIds.sort();
+        // Gather replays
+        const replayPromises = replayIds.map(rId => this.srs.getSeriesReplayById(rId, ["teamStats"]));
+        const replays = await Promise.all(replayPromises);
+        // Check to make sure the winning team played in each replay
+        if (winningTeam) {
+            for (const replay of replays) {
+                if (replay.isDummy)
+                    continue; // Don't need to check dummy replays
+                const teamsInReplay = (await replay.teamStats.loadItems()).map(tcs => tcs.team);
+                if (!teamsInReplay.includes(winningTeam)) {
+                    await progressMessage.edit(`The team \`${winningTeam.name}\` did not play in replay with id \`${replay.id}\` (${teamsInReplay.map(t => t === null || t === void 0 ? void 0 : t.name).join(" v. ")}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                    this.ls.warn(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                    throw new Error(`Could not find team=${winningTeam.name} on replay with id=${replay.id}, cannot mark as NCP`);
+                }
+            }
+        }
+        // Set replays to NCP true/false and update winning team/color
+        for (const replay of replays) {
+            let newWinningTeam;
+            let newWinningColor;
+            // Handle NCPing/Un-NCPing with non-dummy/dummy replays
+            if (isNcp) {
+                // Set winningTeam to newWinningTeam
+                newWinningTeam = winningTeam !== null && winningTeam !== void 0 ? winningTeam : await this.ts.getTeamByName("FA");
+                if (!replay.isDummy) {
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                }
+                else {
+                    // Set winningColor to null
+                    newWinningColor = null;
+                }
+            }
+            else {
+                if (!replay.isDummy) {
+                    // Set winningTeam based on goals scored
+                    const winningTeam = (_a = (await replay.teamStats.loadItems()).find(tcs => tcs.goals > tcs.goals_against)) === null || _a === void 0 ? void 0 : _a.team;
+                    if (!winningTeam)
+                        throw new Error(`Could not find winning team when un-NCPing replay with id=${replay.id}`);
+                    newWinningTeam = winningTeam;
+                    // Set winningColor depending on previous/new winningTeam
+                    newWinningColor = winningTeam === replay.winningTeam
+                        ? replay.winningColor
+                        : this.cs.getOtherColor(replay.winningColor);
+                }
+            }
+            // If Un-NCPing a dummy replay, just delete it
+            if (!isNcp && replay.isDummy) {
+                await this.srs.deleteSeriesReplay(replay.id);
+            }
+            else {
+                await this.srs.updateSeriesReplay({
+                    ncp: isNcp,
+                    winningTeam: newWinningTeam,
+                    winningColor: newWinningColor
+                }, replay.id);
+            }
+        }
+        await progressMessage.edit(`Set replay(s) to \`ncp=${isNcp}\`\nFinding connected replays...`);
+        const connectedReplayIds = await this.eloDbService.getConnectedReplayIds(replayIds);
+        await progressMessage.edit(`Found ${connectedReplayIds.length} connected replays...`);
+        await this.ls.debug(`(${r}) Found ${connectedReplayIds.length} connected replays...`);
+        // If we are NCPing the replays
+        if (isNcp) {
+            // Set each series replay to NCP true/false
+            for (const replay of replays) {
+                if (replay.isDummy)
+                    continue;
+                // Set elo connected to this replayId to their previous node elo, removing any affect on elo from this replay
+                const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(replay.id, ["previousNode"]);
+                for (const ed of batchEloData.values()) {
+                    if (!ed.previousNode)
+                        throw new Error(`Error setting replayId=${replay.id} to NCP because related EloData with id=${ed.id} has no previous node.`);
+                    ed.elo = ed.previousNode.elo;
+                    await this.eloDbService.updateEloData({ elo: ed.previousNode.elo }, ed.id);
+                }
+            }
+        }
+        else { // If we are un-NCPing the replays, include them for recalculation
+            const nonDummyIds = replays.filter(r => !r.isDummy).map(r => r.id);
+            connectedReplayIds.unshift(...nonDummyIds);
+        }
+        // Only edit progressMessage every 5 seconds
+        const startTime = new Date(Date.now());
+        const updateProgressBar = (0, lodash_1.throttle)((i) => progressMessage.edit(`Processing connected replays...${this.pbs.progressBar(i, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}`), 5000, { leading: true });
+        updateProgressBar(0);
+        await progressMessage.react(Emojis_1.Emojis.LOADING);
+        this.ls.debug(`(${r}) Processing connected replays...`);
+        // For each connected replayId
+        for (let i = 0; i < connectedReplayIds.length; i++) {
+            const rId = connectedReplayIds[i];
+            this.ls.debug(`(${r}) Processing replayId=${rId}...`);
+            const batchEloData = await this.eloDbService.getBatchEloDataByReplayId(rId);
+            const newBatchEloData = await this.calculatePlayerElos(rId, true);
+            // Reassign the elo on each EloData to the new calculated Elo
+            for (const ed of batchEloData.values()) {
+                const newElo = newBatchEloData.get(ed.player.id);
+                if (!newElo)
+                    throw new Error(`Error reassigning Elo for playerId=${ed.player.id} on replayId=${rId} when marking replayIds=[${replayIds.join(", ")}] as ncp=${isNcp}.`);
+                await this.eloDbService.updateEloData({ elo: newElo.elo }, ed.id);
+            }
+            updateProgressBar(i);
+        }
+        // Cancel remaining progressBar updates
+        updateProgressBar.cancel();
+        // Show full progress bar with "Done"
+        await progressMessage.reactions.removeAll();
+        progressMessage.edit(`${this.pbs.progressBar(connectedReplayIds.length - 1, connectedReplayIds.length, PROGRESS_BAR_LENGTH, startTime)}Done.`);
+        this.ls.debug(`(${r}) end markReplaysNcp`);
+        return `\`${replayIds.length === 1
+            ? `replayId=${replayIds[0]}`
+            : `replayIds=[${replayIds.join(", ")}]`}\` successfully marked \`ncp=${isNcp}\`, ${winningTeam
+            ? `\`winningTeam=${winningTeam.name}\``
+            : ""} with updated elo, and all connected replays had their elo updated.`;
+    }
+    /**
+     * Marks a series (with either a fixture or scrim) as full_ncp=true/false, marks all associated replays as ncp=true, and updates the associated Elo of those replays and all connected replays accordingly.
+     * "Connected" replays are where replays in which one of the player's in the NCP replay has played. Since the NCP replay will have its elo affects removed,
+     * all subsequent replays where those player's played need to be recalculated.
+     * @param seriesId The series to mark full_ncp=true/false.
+     * @param isNcp Whether the given replayId should be marked NCP or un-NCP.
+     * @param progressMessage A message to update with the progress of the NCP processing.
+     * @param seriesType Whether the series is a fixture or scrim series, used for input validation and for difference in actions between fixtures/scrims.
+     * @param winningTeam The team that should win the NCP. Required if seriesType=Fixture and isNcp=true.
+     * @param numReplays The number of replays that should be in the series. Optional. Used to add dummy replays in place of replays that weren't submitted for some reason.
+     * @returns A string containing a summary of the actions that took place when the processing has completed.
+     */
+    async markSeriesNcp(seriesId, isNcp, progressMessage, seriesType, winningTeam, numReplays) {
+        const r = Math.floor(Math.random() * 10000);
+        this.ls.debug(`(${r}) begin markSeriesNcp: seriesId=${seriesId}, isNcp=${isNcp}, winningTeam=${winningTeam}`);
+        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+        if (seriesType === SeriesType.Fixture) {
+            if (!series.fixture) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated fixture. If this is a scrim, please use \`!ncpScrim\` or \`!unNcpScrim\`. If this actually is a league play series, ping Bot Team.`);
+                return;
+            }
+            // Winning team must be specified if NCPing replays
+            if (isNcp && !winningTeam) {
+                await progressMessage.edit("When NCPing a series associated with a fixture, you must specify a winningTeam");
+                return;
+            }
+            // Check to make sure the winning team played in the series/fixture
+            if (winningTeam
+                && series.fixture.home !== winningTeam
+                && series.fixture.away !== winningTeam) {
+                await progressMessage.edit(`The team \`${winningTeam === null || winningTeam === void 0 ? void 0 : winningTeam.name}\` did not play in series with id \`${series.id}\` (${series.fixture.away.name} v. ${series.fixture.home.name}), and therefore cannot be marked as the winner of this NCP. Cancelling process with no action taken.`);
+                return;
+            }
+        }
+        else if (seriesType === SeriesType.Scrim) {
+            if (!series.scrim) {
+                await progressMessage.edit(`Error: series with id=\`${seriesId}\` has no associated scrim. If this is a league play series, please use \`!ncpSeries\` or \`!unNcpSeries\`. If this actually is a scrim, ping Bot Team.`);
+                return;
+            }
+            winningTeam = await this.ts.resolveTeam("FA");
+        }
+        else {
+            throw new Error();
+        }
+        const seriesReplays = await this.srs.getSeriesReplays({ series: { id: seriesId } }, false);
+        // Add dummy replays
+        let dummiesNeeded;
+        if (numReplays) {
+            dummiesNeeded = numReplays - seriesReplays.length;
+            for (let i = 0; i < dummiesNeeded; i++) {
+                await this.srs.createDummySeriesReplay(seriesId);
+            }
+        }
+        // Set series to Full NCP and set winning team
+        await this.ss.updateSeries({ fullNcp: isNcp }, seriesId);
+        await progressMessage.edit(`Set series to \`fullNcp=${isNcp}\`...`);
+        // Update each series replay (including any dummies) to NCP
+        const seriesReplaysWithDummies = await this.srs.getSeriesReplays({ series: { id: seriesId } }, false);
+        const replayIds = seriesReplaysWithDummies.map(seriesReplay => seriesReplay.id);
+        await progressMessage.edit(`Marking series replays as \`ncp=${isNcp}\`...`);
+        await this.markReplaysNcp(replayIds, isNcp, progressMessage, winningTeam);
+        this.ls.debug(`(${r}) end markSeriesNcp`);
+        const seriesTypeStr = seriesType === SeriesType.Fixture ? "fixture" : seriesType === SeriesType.Scrim ? "scrim" : null;
+        return `\`seriesId=${seriesId}\` ${seriesTypeStr ? `(${seriesTypeStr})` : ""} successfully marked \`fullNcp=${isNcp}\` with updated elo, and all connected replays had their elo updated.${numReplays && dummiesNeeded ? ` **${dummiesNeeded} dummy replay(s)** were added to the series.` : ""}`;
+    }
+    getKFactors(league, isLeagueMatch) {
+        if (isLeagueMatch && league !== League_1.League.UNKNOWN) {
+            return this.kFactors[league] * 2;
+        }
+        else if (this.kFactors.hasOwnProperty(league) && league !== League_1.League.UNKNOWN) {
+            return this.kFactors[league];
+        }
+        else {
+            throw new Error(`Invalid league "${league}" given. K Factor not available`);
+        }
+    }
+};
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.SeriesService),
+    __metadata("design:type", Object)
+], EloService.prototype, "ss", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.SeriesReplayService),
+    __metadata("design:type", Object)
+], EloService.prototype, "srs", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.LogService),
+    __metadata("design:type", Object)
+], EloService.prototype, "ls", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.EloDbService),
+    __metadata("design:type", Object)
+], EloService.prototype, "eloDbService", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.PlayerService),
+    __metadata("design:type", Object)
+], EloService.prototype, "playerService", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.ProgressBarServiceService),
+    __metadata("design:type", Object)
+], EloService.prototype, "pbs", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.ColorService),
+    __metadata("design:type", Object)
+], EloService.prototype, "cs", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.TeamService),
+    __metadata("design:type", Object)
+], EloService.prototype, "ts", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.FranchiseStaffService),
+    __metadata("design:type", Object)
+], EloService.prototype, "franchiseStaffService", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.DiscordHelperService),
+    __metadata("design:type", Object)
+], EloService.prototype, "dhs", void 0);
+__decorate([
+    (0, inversify_1.inject)(types_1.TYPES.DateTimeService),
+    __metadata("design:type", Object)
+], EloService.prototype, "dts", void 0);
+EloService = __decorate([
+    (0, inversify_1.injectable)()
+], EloService);
+exports.EloService = EloService;
+var SeriesType;
+(function (SeriesType) {
+    SeriesType[SeriesType["Fixture"] = 0] = "Fixture";
+    SeriesType[SeriesType["Scrim"] = 1] = "Scrim";
+})(SeriesType = exports.SeriesType || (exports.SeriesType = {}));

@@ -113,6 +113,7 @@ export class ScrimStateService implements IScrimStateService {
             try {
                 await this.start(scrim);
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `${scrim.state} Error re-initializing scrim by ${(await this.discordClient.users.fetch(scrim.hostDiscordId))?.tag}.`);
                 await this.sms.purgeScrim(scrim);
             }

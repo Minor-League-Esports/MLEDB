@@ -175,8 +175,9 @@ export class BallchasingService implements IBallchasingService {
             try {
                 return BallchasingApiResponseFactory(response.body);
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "Failed to Parse Replay File");
-                throw new Error(e);
+                throw e;
             }
         }
     }
@@ -185,8 +186,9 @@ export class BallchasingService implements IBallchasingService {
         try {
             return BallchasingApiResponseFactory(response.body);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to Parse Replay File");
-            throw new Error(e);
+            throw e;
         }
     }
 

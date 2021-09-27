@@ -36,7 +36,8 @@ export abstract class BaseWorker {
                     await this.contextService.runInContext(namespaced);
                 }));
             } catch (e) {
-                await this.ls.error(e?.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e?.message}`);
+                if (!(e instanceof Error)) throw e;
+                await this.ls.error(e.stack, (await this.logTitle(job)) + `\n\`FAILED:\` ${e.message}`);
                 throw e;
             }
         };

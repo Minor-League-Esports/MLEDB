@@ -21,7 +21,8 @@ class AuthGuard {
                     await next();
                 }
             } catch (e) {
-                await this.ls.warn(e);
+                if (!(e instanceof Error)) throw e;
+                await this.ls.warn(e.message);
             }
         };
     }

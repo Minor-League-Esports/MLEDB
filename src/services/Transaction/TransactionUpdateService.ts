@@ -73,6 +73,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
             }
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync`);
         }
 
@@ -99,6 +100,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.remove(oldRoles);
             }
             catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync\nRoles: ${oldRoles.map(e => e.name).join(", ")}`);
             }
         }
@@ -111,6 +113,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.add(newRoles);
             }
             catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync\nRoles: ${newRoles.map(e => e.name).join(", ")}`);
             }
         }
@@ -138,6 +141,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.remove(role);
             }
             catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync`);
             }
         }
@@ -146,6 +150,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                 await member.roles.add(role);
             }
             catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync`);
             }
         }

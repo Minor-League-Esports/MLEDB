@@ -40,8 +40,9 @@ export function MLECommand(errorMsg = "Sorry, we've encountered an error"): Call
                 const result = await method.apply(this, args);
                 return result;
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await message.reply(errorMsg);
-                serviceWrap.ls.warn(e);
+                serviceWrap.ls.warn(e.message);
             }
         };
         return descriptor;
