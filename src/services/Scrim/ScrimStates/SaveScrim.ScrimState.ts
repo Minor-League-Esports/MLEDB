@@ -55,10 +55,12 @@ class SaveScrimScrimState {
                 await this.ls.log(5);
                 return;
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "Error Saving Scrim ELO!");
                 throw e;
             }
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
             await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
             await this.sss.queueJob(scrim, ScrimState.CANCEL);

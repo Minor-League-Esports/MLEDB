@@ -155,10 +155,10 @@ export class ScrimManagerService implements IScrimManagerService {
     }
 
     purgeScrimBySnowflake = async (snowflake: Snowflake): Promise<boolean> => {
-        if (this.redis.exists(this.getKey(snowflake))) {
+        if (await this.redis.exists(this.getKey(snowflake))) {
             return Boolean(await this.redis.del(this.getKey(snowflake)));
         }
-        if (this.redis.exists(this.getMasterKey(snowflake))) {
+        if (await this.redis.exists(this.getMasterKey(snowflake))) {
             return Boolean(await this.redis.del(this.getKey(snowflake)));
         }
         return false;

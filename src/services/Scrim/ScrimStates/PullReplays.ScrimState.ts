@@ -32,6 +32,7 @@ class PullReplaysScrimState {
             bcUploadResponse.push(...await this.sis.getReplayUploadResponses(scrim));
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to upload replays.`);
             throw e;
         }
@@ -47,6 +48,7 @@ class PullReplaysScrimState {
             }
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to download replays.`);
             throw e;
         }
@@ -62,6 +64,7 @@ class PullReplaysScrimState {
             await this.sis.pushReplayDownloadResponses(scrim, bcApiResponses);
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `${scrim.state} ${user.tag ?? ""} Failed to parse replays.`);
             await this.sis.setResetReplaysReason(scrim, "There was an error while attempting to parse your replays. Usually this means that one of your replays featured players switching teams after `GO!`.");
             await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);

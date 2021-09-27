@@ -106,6 +106,7 @@ export class EloWorkerService implements IEloWorkerService {
 
                             await this.markPlayerRankdownNotice(playerId);
                         } catch (e) {
+                            if (!(e instanceof Error)) throw e;
                             console.warn(e.message, `Error notifying player ${playerId} of rank down eligibility`);
                         }
                     }
