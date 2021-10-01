@@ -1,7 +1,7 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
-import {positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
+import {FranchiseStaff, positionToStringAbbr} from "../../../models/db/Enums/FranchiseStaff";
 import {Role} from "../../../models/db/Enums/Role";
 import {Player} from "../../../models/db/Player/Player.type";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
@@ -13,7 +13,7 @@ import {ITeamService} from "../../../services/Team/TeamService";
 import {ITransactionOffer, ITransactionService} from "../../../services/Transaction/TransactionService";
 import {TYPES} from "../../../services/types";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
-import { RateLimitGuard } from "../../guards/RateLimitGuard";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {MLECommand} from "../../helpers/MLECommand";
 import {MikroORM} from "@mikro-orm/core";
@@ -373,6 +373,99 @@ export abstract class TransactionsCommand {
         });
     }
 
+    @Command("appointGM :team :position :mention")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.LO)
+    )
+    @Infos({
+        authTier: AuthenticationTier.LO,
+        description: "Appoint a General Manager for a Franchise",
+        documentation: {
+            verboseDescription: "Appoints General Managers for Franchise.",
+            args: {
+                team: "The full name of the team to which you are appointing a player as GM",
+                position: "The position to which you want to assign the player (ex: g, gm, general, general manager)",
+                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+            }
+        }
+    })
+    @MLECommand()
+    async appointGM(command: CommandMessage): Promise<void> {
+        if (command.mentions.users.size > 1) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("You may only ping one player per command usage.")
+            );
+        }
+
+        // Parse all the needed args using helper functions
+        const [author, team, appointee, position] = await Promise.all([
+            this.ps.resolvePlayer(command.author.id),
+            this.ts.getTeamByName(command.args["team"], ["players", "captains"]),
+            this.ps.resolvePlayer(command.mentions.users.first() ?? command.args["mention"], ["team"]),
+            this.fss.resolvePosition(command.args["position"])
+        ]);
+
+        // Make sure everything is defined
+        if (!author){
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "You are not a player. How did you become staff?.")
+            );
+            return;
+        }
+        if (!position) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which position you're trying to appoint.")
+            );
+            return;
+        }
+        if (!appointee) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you mentioned.")
+            );
+            return;
+        }
+        if (!team) {
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out which team you mentioned")
+            );
+            return;
+        }
+
+        const confirmationEmbed = await this.des.getGenericEmbed("Confirm Appointment Offer", `Please confirm you wish to offer <@${appointee.discordId}> a ${positionToStringAbbr(position).toUpperCase()} position, or cancel if you don't.`);
+        const timedOutEmbed = await this.des.getGenericEmbed("Appointment Offer Timed Out", `Confirmation timed out, please use \`${command.prefix}${command.commandName}\` again.`);
+        const cancelledEmbed = await this.des.getGenericEmbed("Appointment Offer Cancelled", `Your ${positionToStringAbbr(position).toUpperCase()} offer to <@${appointee.discordId}> has been cancelled.`);
+        const confirmedEmbed = await this.des.getGenericEmbed("Appointment Offer Received", `<@${appointee.discordId}> has received your ${positionToStringAbbr(position).toUpperCase()} offer.`);
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {message: confirmationEmbed},
+            onConfirm: {
+                message: confirmedEmbed,
+                callback: async () => {
+                    const offer = await this.transactionService.makeOffer(author, appointee, team, position);
+                    // If they're already on the team, just do the thing and clear the offer
+                    if (team.name === appointee.team.name) {
+                        await this.transactionService.clearOffer(appointee, offer.id);
+                        await this.transactionService.appointPlayer(appointee, team, position);
+                        await this.dmSigneeAccepted(offer, appointee);
+                    }
+                    // Otherwise we need to confirm
+                    else {
+                        await this.dmOfferReceived(offer, appointee);
+                    }
+                }
+            },
+            onCancel: {message: cancelledEmbed},
+            onTimeOut: {message: timedOutEmbed}
+        });
+    }
+
+
     @Command("appoint :position :mention")
     @Guard(
         RequestContextGuard,
@@ -430,6 +523,14 @@ export abstract class TransactionsCommand {
             await this.dhs.safeDm(
                 command.author,
                 await this.des.getGenericEmbed("Appointment Failed", "I couldn't figure out who you mentioned.")
+            );
+            return;
+        }
+
+        if(position === FranchiseStaff.GENERAL_MANAGER){
+            await this.dhs.safeDm(
+                command.author,
+                await this.des.getGenericEmbed("Appointment Failed", "You must contact League Operations to receive approval to appoint a General Manager")
             );
             return;
         }
