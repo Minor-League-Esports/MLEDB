@@ -1103,6 +1103,10 @@ TYPE    : ${scrim.scrimType}`;
                 break;
             
             case ScrimType.ROUND_ROBIN:
+                if (scrim.mode == Mode.STANDARD){
+                    scrim.baseScrimPoints = 8;
+                    break;
+                }
                 scrim.baseScrimPoints = 6;
                 break;
             
