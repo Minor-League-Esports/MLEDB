@@ -106,6 +106,7 @@ export class ScrimChannelService implements IScrimChannelService {
             return await this.getLeagueScrimChannel(league);
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "getScrimChannel");
             return await this.getDefaultScrimChannel();
         }

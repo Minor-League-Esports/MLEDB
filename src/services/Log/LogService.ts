@@ -97,7 +97,7 @@ export class LogService implements ILogService {
             timestamp: date
         }});
         if(process.env.NODE_ENV == "production"){
-            await fallbackChannel.send("<@&774811862607986698> fix this ^^");
+            await fallbackChannel.send("<@&881194215244193852> fix this ^^");
         }
     }
 

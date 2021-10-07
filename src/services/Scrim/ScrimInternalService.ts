@@ -1103,6 +1103,10 @@ TYPE    : ${scrim.scrimType}`;
                 break;
             
             case ScrimType.ROUND_ROBIN:
+                if (scrim.mode == Mode.STANDARD){
+                    scrim.baseScrimPoints = 8;
+                    break;
+                }
                 scrim.baseScrimPoints = 6;
                 break;
             
@@ -1124,6 +1128,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.setupMessageId);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to getSetupMessage");
             return undefined;
         }
@@ -1141,6 +1146,7 @@ TYPE    : ${scrim.scrimType}`;
             return await channel?.messages.fetch(scrim.queueMessageId);
         } catch (e) {
             //await this.ls.reportException(e, "Failed to getQueueMessage");
+            if (!(e instanceof Error)) throw e;
             return undefined;
         }
     }
@@ -1159,6 +1165,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.pingsMessageId);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to getPingsMessage");
             return undefined;
         }
@@ -1181,6 +1188,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.pendingMessageId);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to getPendingMessage");
             return undefined;
         }
@@ -1201,6 +1209,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.replayMessageId);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to getReplayMessage");
             return undefined;
         }
@@ -1217,6 +1226,7 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.replayErrorMessageId);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Failed to getReplayErrorMessage");
             return undefined;
         }

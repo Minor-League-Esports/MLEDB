@@ -25,8 +25,7 @@ const RequestContextGQLMiddleware: (x: MikroORM) => MiddlewareFn = (x: MikroORM)
 const GraphQLExceptionMiddleware: MiddlewareFn = async (data, next) => {
     try {
         await next();
-    } catch (_e) {
-        const e: Error = _e;
+    } catch (e) {
         console.warn(e);
         if(e instanceof GraphQLError) {
             return e;
