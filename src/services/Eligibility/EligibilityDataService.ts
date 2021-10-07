@@ -17,6 +17,8 @@ export interface IEligibilityDataService {
     getEligibilityDatas(q: FilterQuery<EligibilityData>, populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
 
     getCutoffDateForPlayer(playerId: number, asOf: Date): Promise<[Date, number] | []>;
+
+    getEligibilityDataByScrimIdAndPlayer(playerId: number, scrimId:number): Promise<boolean>;
 }
 
 @injectable()
@@ -67,5 +69,13 @@ export class EligibilityDataService implements IEligibilityDataService {
         } else {
             return [];
         }
+    }
+
+    async getEligibilityDataByScrimIdAndPlayer(playerId:number, scrimId:number): Promise<boolean>{
+        const em: EntityManager = (this.orm.em as EntityManager);
+        const result = await em.execute(`
+        SELECT ID FROM eligibility_data WHERE eligibility_data.player_id = ${playerId} AND eligibility_data.scrim_id = ${scrimId}
+        `);
+        return !!result.length;
     }
 }
