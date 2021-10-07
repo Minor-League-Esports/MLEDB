@@ -1145,8 +1145,8 @@ TYPE    : ${scrim.scrimType}`;
         try {
             return await channel?.messages.fetch(scrim.queueMessageId);
         } catch (e) {
+            //await this.ls.reportException(e, "Failed to getQueueMessage");
             if (!(e instanceof Error)) throw e;
-            await this.ls.reportException(e, "Failed to getQueueMessage");
             return undefined;
         }
     }
