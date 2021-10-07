@@ -164,6 +164,7 @@ export class TransactionService implements ITransactionService {
                 await this.redis.del(this.getTransactionKey(player, id));
             }
             catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "Error while trying to clear transaction offer");
             }
         }

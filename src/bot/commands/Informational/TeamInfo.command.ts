@@ -116,12 +116,14 @@ export abstract class TeamInfoCommand {
                     capHit = await this.scs.getCapHit(team, league);
                 }
                 catch (e) {
+                    if (!(e instanceof Error)) throw e;
                     await this.ls.reportException(e, "Error while trying to get salary cap hit");
                 }
                 try {
                     cap = await this.scs.getSalaryCapByLeague(league);
                 }
                 catch (e) {
+                    if (!(e instanceof Error)) throw e;
                     await this.ls.reportException(e, "Error while trying to get salary cap");
                 }
                 const title = `\`[${capHit.toFixed(1)} / ${cap.toFixed(1)}]\` ${league}`;

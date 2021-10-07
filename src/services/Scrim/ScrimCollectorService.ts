@@ -614,6 +614,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
 
                 await this.sis.pushReplayUploadResponses(scrim, uploadData.map(e => e.ballchasing));
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, `${scrim.state} Ballchasing API Error`);
                 throw e;
             }

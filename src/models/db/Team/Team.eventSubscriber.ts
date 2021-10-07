@@ -92,6 +92,7 @@ export class TeamSubscriber implements EventSubscriber<Team> {
                     }
                 }
             } catch (e) {
+                if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "Soviet needs to see this");
             }
 

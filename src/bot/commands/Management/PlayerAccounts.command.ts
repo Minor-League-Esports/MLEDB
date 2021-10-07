@@ -96,11 +96,13 @@ export abstract class PlayerAccountsCommand {
                         try {
                             results = await this.ballchasingService.getReplayStats(uploadResult.ballchasing.id);
                         }catch(e){
+                            if (!(e instanceof Error)) throw e;
+
                             embed.setTitle("Invalid Replay");
                             embed.setDescription("Please run this command with another replay.");
                             await embedMessage.edit(embed);
                             await this.ls.reportException(e,"Failed to get replay stats for adding an account.");
-                            throw new Error(e);
+                            throw e;
                         }
                         if (results && results.hasOwnProperty("blue")
                             && results.hasOwnProperty("orange")) {
@@ -367,8 +369,7 @@ export abstract class PlayerAccountsCommand {
                 }))
             });
             await command.reply(response);
-        }catch (_e) {
-            const e: Error = _e;
+        }catch (e) {
             if (e instanceof NotFoundError) {
                 await command.reply("You have not been located in our Player Database." +
                     " Verify that you have been a Free Agent at one point before trying this command again");
@@ -456,6 +457,7 @@ Please be sure you are the sole owner of this account before adding it. If you a
                         await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
                         return [CollectorHelperExitStatus.SUCCESS];
                     } catch (e) {
+                        if (!(e instanceof Error)) throw e;
                         await this.ls.reportException(e, "Error while adding account");
                         embed.setDescription("I'm sorry, that account appears to be registered to another player.")
                             .spliceFields(0, embed.fields.length);

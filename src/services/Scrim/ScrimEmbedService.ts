@@ -170,6 +170,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
                 await message.react(reaction);
             }
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, `${scrim.state} Error while preparing setup embed.`);
         }
         return;
@@ -181,7 +182,7 @@ ${Unicode.ZERO_WIDTH_SPACE}`;
                 await message.react(reaction);
             }
         } catch (e) {
-
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Error while preparing setup confirmation embed.");
         }
         return;

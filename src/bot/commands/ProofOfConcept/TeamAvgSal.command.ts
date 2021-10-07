@@ -43,8 +43,7 @@ export abstract class TeamAvgSalCommand {
             const salary = await this.teamService.getAverageSalaryForTeam(team);
 
             await command.reply(`The ${team.name} have an average salary of ${salary}`);
-        } catch (_e) {
-            const e: Error = _e;
+        } catch (e) {
             if (e instanceof NotFoundError) {
                 await command.reply("Invalid team given, did you type it correctly?");
                 return;

@@ -41,6 +41,7 @@ export abstract class PreventRankoutCommand {
             await this.eloWorkerService.preventPlayerRankout(player.id);
             await command.reply(`${player.name} will not change leagues automatically the next time rankouts are processed.`);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             this.ls.warn(e.message + "\n" + e.stack);
             await command.reply("I couldn't figure out who you were talking about, please make sure you are using a valid MLEID or Discord Mention.");
         }
