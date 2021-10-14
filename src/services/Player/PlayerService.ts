@@ -199,8 +199,8 @@ WHERE preSuspension.suspended = false
 `;
         const result: EntityData<{ from: Date, to: Date }> = await (this.orm.em as EntityManager).execute(query);
         return result.reduce((c: { from: Date, to: Date }[], v: any) => [...c, {
-            from: v["from"],
-            to: v["to"]
+            from: v["From"],
+            to: v["To"]
         }], [] as { from: Date, to: Date }[]) ;
     }
 
