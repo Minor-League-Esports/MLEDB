@@ -445,7 +445,7 @@ export abstract class NcpCommands {
         authTier: AuthenticationTier.ADMIN,
         description: "Add a single dummy replay (NCP) to a series.",
         documentation: {
-            verboseDescription: "Add a single dummy replay (NCP) to a series. Useful when teams only submit 4/5 replays, and you need to add a 5th that contains no stats.",
+            verboseDescription: "Add a single dummy replay (NCP) to a series. Useful when teams don't submit all 5 replays for a series, and you need to add some that contain no stats but still have a winner.",
             args: {
                 seriesId: "The series to add a dummy replay to.",
                 winningTeam: "The team that should be the winner of the dummy replay",
