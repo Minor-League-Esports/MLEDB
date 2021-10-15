@@ -20,7 +20,8 @@
     "build-types": "tsc --declaration --emitDeclarationOnly --outDir types --rootDir src -p tsconfig.json",
     "prepare": "husky install",
     "fix-lines": "eslint --config ./.eslintrc.js ./src --ext .ts --fix",
-    "test": "jest"
+    "test": "jest",
+    "lint": "eslint src"
   },
   "repository": {
     "type": "git",
