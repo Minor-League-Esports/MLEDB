@@ -436,6 +436,93 @@ export abstract class NcpCommands {
         });
     }
 
+    @Command("addDummyReplay :seriesId :winningTeam")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN)
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Add a single dummy replay (NCP) to a series.",
+        documentation: {
+            verboseDescription: "Add a single dummy replay (NCP) to a series. Useful when teams only submit 4/5 replays, and you need to add a 5th that contains no stats.",
+            args: {
+                seriesId: "The series to add a dummy replay to.",
+                winningTeam: "The team that should be the winner of the dummy replay",
+            }
+        }
+    })
+    async addDummyReplay(command: CommandMessage): Promise<void> {
+        const {seriesId} = command.args;
+
+        if (!seriesId) {
+            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+
+        const seriesIdNum = Number.parseInt(seriesId);
+        if (!seriesIdNum) {
+            await command.reply("`seriesId` must be an integer");
+            return;
+        }
+
+        const {winningTeam} = command.args;
+        if (!winningTeam) {
+            await command.reply(`\`winningTeam\` is missing. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+        let winningTeamObj: Team;
+        try {
+            winningTeamObj = await this.ts.getTeamByName(winningTeam);
+        } catch (e) {
+            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
+            return;
+        }
+
+        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+        if (series.scrim) {
+            await command.reply("You cannot add dummy replays to a scrim.");
+            return;
+        }
+
+        if (!series.fixture) {
+            throw new Error(`Could not find a fixture associated with series with id=${seriesId}`);
+        }
+
+        const {home, away} = series.fixture;
+        if (home !== winningTeamObj && away !== winningTeamObj) {
+            await command.reply(`The team \`${winningTeamObj.name}\` did not play in series with id \`${seriesId.id}\` (${home} v. ${away}), and therefore cannot be marked as the winner of this dummy replay. Cancelling process with no action taken.`);
+            return;
+        }
+
+        await this.dhs.getQuickConfirmation(command.author, {
+            init: {
+                message: `You are about to add 1 dummy replay to \`seriesId=${seriesIdNum}\` with ${winningTeamObj.name} as the winner. This will have no effect on any player's ELO. Please confirm.`
+            },
+            onConfirm: {
+                message: `Confirmed. Adding 1 dummy replay to \`seriesId=${seriesIdNum}\`, processing...`,
+                callback: async () => {
+                    await this.srs.createDummySeriesReplay(seriesId, winningTeamObj);
+                    const scoreStr = await this.ss.getSeriesScoreStr(seriesId);
+                    await command.reply(`Created dummy replay on series with \`id=${seriesId}\` with winning team ${winningTeamObj.name}.\nNew series score is now ${scoreStr}`);
+                }
+            },
+            onCancel: {
+                message: `Cancelled. Please use \`${command.prefix}addDummyReplay\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+            onTimeOut: {
+                message: `Timed out. Please use \`${command.prefix}addDummyReplay\` again.`,
+                callback: async () => {
+                    await command.reply("Confirmation cancelled or timed out, no action taken.");
+                }
+            },
+        });
+
+    }
+
     @Command("getConnectedReplays :replayId")
     @Guard(
         RequestContextGuard,
@@ -544,30 +631,10 @@ export abstract class NcpCommands {
             return;
         }
 
-        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+        const series = await this.ss.getSeriesById(seriesId);
+        const scoreStr = await this.ss.getSeriesScoreStr(seriesId);
 
-        let outcomeStr: string | undefined;
-        if (series.fixture) {
-            const homeTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.home);
-            const awayTeamGamesWon = await this.ss.getGamesWon(seriesId, series.fixture.away);
-            const homeTeamDummies = homeTeamGamesWon.dummy;
-            const homeTeamNonDummies = homeTeamGamesWon.nonDummy;
-            const awayTeamDummies = awayTeamGamesWon.dummy;
-            const awayTeamNonDummies = awayTeamGamesWon.nonDummy;
-            const showDummies = homeTeamGamesWon.dummy || awayTeamGamesWon.dummy;
-
-            const homeTeamScoreStr = `${showDummies
-                ? `${homeTeamNonDummies} (${homeTeamDummies})`
-                : homeTeamNonDummies}`;
-
-            const awayTeamScoreStr = `${showDummies
-                ? `(${awayTeamDummies}) ${awayTeamNonDummies}`
-                : awayTeamNonDummies}`;
-
-            outcomeStr = `, ${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`;
-        }
-
-        await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${outcomeStr ?? ""}.`);
+        await command.reply(`Series \`${seriesId}\` is marked as \`fullNcp=${series.fullNcp}\`${`, ${scoreStr}` ?? ""}.`);
 
     }
 }
