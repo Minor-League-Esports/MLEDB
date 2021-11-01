@@ -20,6 +20,7 @@ WORKDIR /app
 
 COPY --from=BUILD_IMAGE /app/dist /app/dist
 COPY --from=BUILD_IMAGE /app/node_modules /app/node_modules
+COPY ca-certificate.crt ca-certificate.crt
 
 FROM $BASE_IMAGE AS BOT_IMAGE
 CMD node ./dist/bot.index.js
