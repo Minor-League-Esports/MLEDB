@@ -1,16 +1,24 @@
 import {MikroORM} from "@mikro-orm/core";
+import {readFileSync} from "fs";
 
 let orm: MikroORM;
 
 export async function getORM(): Promise<MikroORM> {
     if (orm) return orm;
+    const ca = readFileSync("ca-certificate.crt").toString();
+
     orm = await MikroORM.init({
         entities: process.env.NODE_ENV === "development"
             ? ["./src/models/**/*.type.ts", "./src/models/**/*.core.ts"]
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "postgresql",
         driverOptions: {
-            connection: {ssl: true}
+            connection: {
+                ssl: {
+                    rejectUnauthorized: false,
+                    ca: ca,
+                }
+            }
         },
         clientUrl: process.env["connstring"],
         subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
@@ -19,12 +27,6 @@ export async function getORM(): Promise<MikroORM> {
             expiration: 100,
             options: {}
         },
-        // pool: {
-        //     min: 2,
-        //     max: 10,
-        //     idleTimeoutMillis: 500,
-        //     reapIntervalMillis: 1000
-        // }
     });
 
     // Try to connect to the database once every minute
