@@ -149,7 +149,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
-        const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
+        const fixtures = await this.FixtureService.getFixtures({ channelId }, ["series", "match"]);
         if (fixtures.length > 1) {
             const fixtureIds = fixtures.map(f => f.id);
             throw new Error(`Multiple fixtures found with matching 'channelId' when scheduling (ids: [${fixtureIds}], channelId: ${channelId})`);
@@ -267,9 +267,10 @@ export abstract class ScheduleMatchCommand {
 
     getTeamRoles = (command: CommandMessage, fixture: Fixture, channelRoles: Collection<string, Role>): TeamRoles => {
         if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
-        const homeRole = channelRoles.find(role => role.name === fixture.home.name);
+        const homeRole = channelRoles.find(role => role.name === String(fixture.home));
+        console.log(homeRole);
         if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
-        const awayRole = channelRoles.find(role => role.name === fixture.away.name);
+        const awayRole = channelRoles.find(role => role.name === String(fixture.away));
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         return {homeRole, awayRole};

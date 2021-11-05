@@ -168,7 +168,8 @@ export class BallchasingService implements IBallchasingService {
 
     @RateLimit(rateLimitDuration)
     async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
-        if (depth > 3) {
+        // Arbitrary number of retries
+        if (depth > 15) {
             throw new Error("Replay took too long to process");
         }
 
@@ -180,9 +181,9 @@ export class BallchasingService implements IBallchasingService {
         }
 
         if (response.body.hasOwnProperty("status") && response.body.status === "pending") {
-            // Retry in 10 seconds
+            // Retry in depth * 15 seconds
             const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-            await sleep(10000);
+            await sleep(depth * 15 * 1000);
             await this.ls.log("Retrying...");
             return await this.getReplayStats(replayId, depth + 1);
         } else {
