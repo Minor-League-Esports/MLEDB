@@ -36,7 +36,7 @@ export interface IDiscordHelperService {
 
     getTeamRole(team: Team): Promise<Role>;
 
-    getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>;
+    getFranchiseStaffRole(franchiseStaff: FranchiseStaff, server?: Guild): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -164,8 +164,11 @@ export class DiscordHelperService implements IDiscordHelperService {
         return role;
     }
 
-    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>{
-        const server = await this.getMainServer();
+    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff, server?: Guild): Promise<Role>{
+        if(server === undefined){
+            server = await this.getMainServer();
+        }
+
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name.toLowerCase() === positionToString(franchiseStaff).toLowerCase());
