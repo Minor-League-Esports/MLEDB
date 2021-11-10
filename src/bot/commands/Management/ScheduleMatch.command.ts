@@ -149,7 +149,7 @@ export abstract class ScheduleMatchCommand {
     @lazyInject(TYPES.DiscordClient) discordClient: Client;
 
     findFixtureFromChannelId = async (channelId: string): Promise<Fixture> => {
-        const fixtures = await this.FixtureService.getFixtures({ channelId }, true);
+        const fixtures = await this.FixtureService.getFixtures({ channelId }, ["series", "match"]);
         if (fixtures.length > 1) {
             const fixtureIds = fixtures.map(f => f.id);
             throw new Error(`Multiple fixtures found with matching 'channelId' when scheduling (ids: [${fixtureIds}], channelId: ${channelId})`);
