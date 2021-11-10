@@ -168,10 +168,6 @@ export class BallchasingService implements IBallchasingService {
 
     @RateLimit(rateLimitDuration)
     async getReplayStats(replayId: string, depth = 0): Promise<BallchasingApiResponse> {
-        // Arbitrary number of retries
-        if (depth > 15) {
-            throw new Error("Replay took too long to process");
-        }
 
         const response: Response | undefined = await superagent
             .get(`https://ballchasing.com/api/replays/${replayId}`)
