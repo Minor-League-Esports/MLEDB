@@ -267,10 +267,9 @@ export abstract class ScheduleMatchCommand {
 
     getTeamRoles = (command: CommandMessage, fixture: Fixture, channelRoles: Collection<string, Role>): TeamRoles => {
         if (!channelRoles) throw new Error(`No roles found in channel ${command.channel.id}`);
-        const homeRole = channelRoles.find(role => role.name === String(fixture.home));
-        console.log(homeRole);
+        const homeRole = channelRoles.find(role => role.name === fixture.home.name);
         if (!homeRole) throw new Error(`Couldn't find Home team role in channel ${command.channel.id}`);
-        const awayRole = channelRoles.find(role => role.name === String(fixture.away));
+        const awayRole = channelRoles.find(role => role.name === fixture.away.name);
         if (!awayRole) throw new Error(`Couldn't find Away team role in channel ${command.channel.id}`);
 
         return {homeRole, awayRole};
