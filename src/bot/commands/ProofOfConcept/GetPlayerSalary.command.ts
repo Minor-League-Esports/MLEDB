@@ -58,8 +58,7 @@ export class GetPlayerSalary {
                 player = await this.playerService.getPlayerByMLEID(mleid, true);
             }
             await command.reply(`The player ${player.name} has a current salary is ${player.salary}!`);
-        } catch (_e) {
-            const e: Error = _e;
+        } catch (e) {
             if (e instanceof NotFoundError) {
                 await command.reply("Invalid MLEID given, did you type it correctly?");
                 return;

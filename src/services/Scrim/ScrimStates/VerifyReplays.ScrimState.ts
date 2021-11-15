@@ -47,6 +47,7 @@ class VerifyReplaysScrimState {
             await this.ses.getOptsPendingReplayConfirm(scrim);
         }
         catch (e) {
+            if (!(e instanceof Error)) throw e;
             const msg = "Failed to generate confirmation message.";
             await this.ls.reportException(e, `${scrim.state} ${msg}`);
             return msg;
@@ -113,7 +114,8 @@ class VerifyReplaysScrimState {
 ${missingTeams.map(r => `\`BLUE  :\` ${r.blue.map(p => p.name).join(", ")}\n\`ORANGE:\` ${r.orange.map(p => p.name).join(", ")}\n`).join("\n")}`;
             }
         }
-        catch (e) { 
+        catch (e) {
+            if (!(e instanceof Error)) throw e;
             const msg = "Error attempting to verify teams in replays.";
             await this.ls.reportException(e, `${scrim.state} ${msg}`);
             return msg;

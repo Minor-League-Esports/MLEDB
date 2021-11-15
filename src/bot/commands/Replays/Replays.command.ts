@@ -179,6 +179,7 @@ export abstract class ReplayUploadCommand {
         try {
             replays = await this.replayUploadService.upload(command, true);
         }catch(e){
+            if (!(e instanceof Error)) throw e;
             if(!e.message){
                 await this.replayUploadService.deleteKey(series.id);
                 return;
@@ -327,6 +328,7 @@ export abstract class ReplayUploadCommand {
             const seriesReportCard = await this.reportCardsService.getReportCard(Number(command.args["seriesId"]));
             await command.channel.send(seriesReportCard);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Error retriving report card by command.");
             await command.reply(`Series by id ${command.args["seriesId"]} not found.`);
         }

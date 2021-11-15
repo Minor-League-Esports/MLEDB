@@ -38,8 +38,9 @@ export abstract class WhoAmICommand {
             const player = await this.playerService.getPlayerByDiscordId(command.author.id);
             await command.reply(`You are ${player.name} and your MLEID is ${player.mleid}. Your authentication level is ${await this.authService.getPermissionLevelByDiscordId(command.author.id)}`);
         } catch (e) {
+            if (!(e instanceof Error)) throw e;
             await command.reply("You do not appear to be in MLE!");
-            this.ls.warn(e);
+            this.ls.warn(e.message);
         }
     }
 }

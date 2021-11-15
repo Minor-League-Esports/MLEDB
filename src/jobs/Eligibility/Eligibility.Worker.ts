@@ -18,6 +18,9 @@ class EligibilityWorker extends BaseWorker {
     readonly handler = async (job: Job): Promise<void> => {
         const scrim = await this.ss.getScrimById(job.data.dbScrimId);
         for (const player of await this.ss.getPlayersFromScrim(scrim.id)) {
+            if(await this.eds.getEligibilityDataByScrimIdAndPlayer(player.id,scrim.id)){
+                continue;
+            }
             await this.eds.createEligibilityData({
                 player: player.id,
                 scrim: scrim.id,

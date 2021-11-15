@@ -46,8 +46,7 @@ export abstract class GetTeam {
             }
 
             await command.reply(`You are on the ${team.name} (and they are bad).`);
-        } catch (_e) {
-            const e: Error = _e;
+        } catch (e) {
             if (e instanceof NotFoundError) {
                 await command.reply("Invalid MLEID given, did you type it correctly?");
                 return;

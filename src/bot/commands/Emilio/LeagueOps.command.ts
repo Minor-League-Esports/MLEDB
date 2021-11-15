@@ -9,6 +9,7 @@ import {Redis} from "ioredis";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {ILogService} from "../../../services/Log/LogService";
 import {Unicode} from "../../../models/db/Enums/Unicode";
+import { RequestContextGuard } from "../../guards/RequestContextGuard";
 
 export abstract class LeagueOpsCommand {
     @lazyInject(TYPES.DiscordClient) client: Client;
@@ -22,7 +23,8 @@ export abstract class LeagueOpsCommand {
 
     @Command("say")
     @Guard(
-        AuthenticationGuard(AuthenticationTier.ADMIN)
+        AuthenticationGuard(AuthenticationTier.ADMIN),
+        RequestContextGuard
     )
     @Infos({
         authTier: AuthenticationTier.ADMIN,
@@ -32,7 +34,8 @@ export abstract class LeagueOpsCommand {
     async say(command: CommandMessage): Promise<void> {
         const rizAndSov = [
             "190866782926536704",
-            "112140878637707264"
+            "112140878637707264",
+            "353194025995730945"
         ];
         if (rizAndSov.includes(command.author.id)) {
             const channel = command.mentions.channels.first();
@@ -207,5 +210,17 @@ export abstract class LeagueOpsCommand {
     })
     async sov(command: CommandMessage): Promise<void> {
         command.channel.send("***The Crucifixion of Morality***\n\n*The Crucifixion of Morality is an image of 69 horseshoe crabmen and an alpaca. The alpaca is striking a menacing pose. The 69 horseshoe crabmen are burning.* \nhttps://cdn.mlesports.dev/public/The_Crucifixion_of_Morality.png");
+    }
+
+    @Command("kunics")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("lo:kunics", 5)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER
+    })
+    async kunics(command: CommandMessage): Promise<void> {
+        command.channel.send("***P I V O T***\n***I V O T***\n***V O T***\n***O T***\n***T***");
     }
 }
