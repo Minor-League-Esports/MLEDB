@@ -155,6 +155,15 @@
     "@types/body-parser": "1.19.1",
     "universalify": "2.0.0",
     "@types/node-fetch": "2.5.8",
-    "es-abstract": "1.18.0-next.1"
+    "es-abstract": "1.18.0-next.1",
+    "has-symbols": "1.0.2",
+    "call-bind": "1.0.2",
+    "get-intrinsic": "1.1.1",
+    "is-callable": "1.2.4",
+    "is-regex": "1.1.4",
+    "object-inspect": "1.11.0",
+    "string.prototype.trimend": "1.0.4",
+    "string.prototype.trimstart": "1.0.4",
+    "is-symbol": "1.0.4"
   }
 }
