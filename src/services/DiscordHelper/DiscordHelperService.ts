@@ -36,7 +36,7 @@ export interface IDiscordHelperService {
 
     getTeamRole(team: Team): Promise<Role>;
 
-    getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>;
+    getFranchiseStaffRole(franchiseStaff: FranchiseStaff, server?: Guild): Promise<Role>;
 
     /**
      * Attempt to send a message to a discord user.
@@ -51,6 +51,11 @@ export interface IDiscordHelperService {
      *      else use the dev server.
      */
     getMainServer(): Promise<Guild>;
+
+    /**
+     * Get an array of all available auxillary servers. This does not include the Dev server and Beta server.
+     */
+    getAuxillaryServers(): Promise<Array<Guild>>;
 
     /**
      * Get confirmation of something from a user, via DMs, with optional callbacks on each possible outcome.
@@ -159,8 +164,11 @@ export class DiscordHelperService implements IDiscordHelperService {
         return role;
     }
 
-    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff): Promise<Role>{
-        const server = await this.getMainServer();
+    async getFranchiseStaffRole(franchiseStaff: FranchiseStaff, server?: Guild): Promise<Role>{
+        if(server === undefined){
+            server = await this.getMainServer();
+        }
+
         const serverRoles = server.roles.cache;
         if (!serverRoles) throw new Error(`No roles found in server with id=${server.id}`);
         const role = serverRoles.find(role => role.name.toLowerCase() === positionToString(franchiseStaff).toLowerCase());
@@ -340,6 +348,29 @@ export class DiscordHelperService implements IDiscordHelperService {
             return this.discordClient.guilds.fetch(KnownServers.MLE_DEV);
         }
         throw new Error("Did not find any expected servers!");
+    }
+
+    async getAuxillaryServers(): Promise<Array<Guild>>{
+        const allServers = this.discordClient.guilds.cache.map(g => g.id);
+        let auxillaryServerIDs : Array<KnownServers>;
+        if(allServers.includes(KnownServers.MLE_MAIN)) {
+            auxillaryServerIDs = [KnownServers.MLE_LO, KnownServers.MLE_TRYOUT, KnownServers.MLE_COMBINE];
+        }
+        else{
+            auxillaryServerIDs = [KnownServers.MLE_DEV_AUX];
+        }
+
+        const retVal: Array<Guild> = [];
+        // We must store this in a variable to use it in the forEach.
+
+        auxillaryServerIDs.forEach(async(serverID: string) =>   {
+            if(allServers.includes(serverID)){
+                retVal.push( await this.discordClient.guilds.fetch(serverID));
+            }
+        });
+
+        return retVal;
+
     }
 
     getCommaArgs(command: CommandMessage): Promise<Array<string>> {
