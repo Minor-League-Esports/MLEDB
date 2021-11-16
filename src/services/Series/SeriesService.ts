@@ -21,6 +21,8 @@ export interface ISeriesService {
     getScheduledTime(data: Series): Date | undefined;
 
     getGamesWon(seriesId: number, team: Team): Promise<GamesWon>;
+
+    getSeriesScoreStr(seriesId: number): Promise<string>;
 }
 
 export type GamesWon = {
@@ -84,5 +86,36 @@ export class SeriesService implements ISeriesService {
             }
             else return gamesWon;
         }, { nonDummy: 0, dummy: 0});
+    }
+
+    async getSeriesScoreStr(seriesId: number): Promise<string> {
+        const series = await this.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
+
+        let outcomeStr: string | undefined;
+        if (series.fixture) {
+            const homeTeamGamesWon = await this.getGamesWon(seriesId, series.fixture.home);
+            const awayTeamGamesWon = await this.getGamesWon(seriesId, series.fixture.away);
+            console.log(homeTeamGamesWon);
+            console.log(awayTeamGamesWon);
+            const homeTeamDummies = homeTeamGamesWon.dummy;
+            const homeTeamNonDummies = homeTeamGamesWon.nonDummy;
+            const awayTeamDummies = awayTeamGamesWon.dummy;
+            const awayTeamNonDummies = awayTeamGamesWon.nonDummy;
+            const showDummies = homeTeamGamesWon.dummy || awayTeamGamesWon.dummy;
+
+            const homeTeamScoreStr = `${showDummies
+                ? `${homeTeamNonDummies} (${homeTeamDummies})`
+                : homeTeamNonDummies}`;
+
+            const awayTeamScoreStr = `${showDummies
+                ? `(${awayTeamDummies}) ${awayTeamNonDummies}`
+                : awayTeamNonDummies}`;
+
+            outcomeStr = `${series.fixture.away.name} ${awayTeamScoreStr}-${homeTeamScoreStr} ${series.fixture.home.name}`;
+        } else {
+            throw new Error(`series with id=${seriesId} has no associated fixture`);
+        }
+
+        return outcomeStr;
     }
 }
