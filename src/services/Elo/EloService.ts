@@ -509,7 +509,7 @@ export class EloService implements IEloService {
         if (numReplays) {
             dummiesNeeded = numReplays - seriesReplays.length;
             for (let i = 0; i < dummiesNeeded; i++) {
-                await this.srs.createDummySeriesReplay(seriesId);
+                await this.srs.createDummySeriesReplay(seriesId, winningTeam);
             }
         }
 

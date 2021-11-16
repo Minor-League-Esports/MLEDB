@@ -2,6 +2,7 @@ import {inject, injectable} from "inversify";
 import {SeriesReplay} from "../../models/db/SeriesReplay/SeriesReplay.type";
 import {TYPES} from "../types";
 import {EntityData, FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
+import { Team } from "../../models/db/Team/Team.type";
 
 
 export interface ISeriesReplayService {
@@ -17,7 +18,7 @@ export interface ISeriesReplayService {
 
     deleteSeriesReplay(id: number): Promise<SeriesReplay | null>;
 
-    createDummySeriesReplay(seriesId: number): Promise<SeriesReplay>;
+    createDummySeriesReplay(seriesId: number, winningTeam?: Team): Promise<SeriesReplay>;
 }
 
 @injectable()
@@ -53,14 +54,15 @@ export class SeriesReplayService implements ISeriesReplayService {
         return seriesReplay;
     }
 
-    async createDummySeriesReplay(seriesId: number): Promise<SeriesReplay> {
-        const seriesReplay = new SeriesReplay({
+    async createDummySeriesReplay(seriesId: number, winningTeam?: Team): Promise<SeriesReplay> {
+        const toCreate = new SeriesReplay({
+            winningTeam: winningTeam,
             duration: -1,
             overtime: false,
             series: seriesId,
             isDummy: true
         });
-        await this.createSeriesReplay(seriesReplay);
+        const seriesReplay = await this.createSeriesReplay(toCreate);
         return seriesReplay;
     }
 }
