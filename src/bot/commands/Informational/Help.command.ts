@@ -308,7 +308,7 @@ class PaginationHelper {
         
         for (const c of commands) {
             helpEmbed.addField(
-                `\`${c.prefix}${c.command}${c.arguments.length ? " " : ""}${c.arguments.map(a => `[${a}]`).join(" ")}\``,
+                `\`${c.prefix.replace(/\\/g, "")}${c.command}${c.arguments.length ? " " : ""}${c.arguments.map(a => `[${a}]`).join(" ")}\``,
                 c.description
             );
         }
