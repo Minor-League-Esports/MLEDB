@@ -146,7 +146,7 @@ export class ReplayUploadService implements IReplayUploadService {
     }
 
     async setIsUploading(seriesId: number): Promise<boolean> {
-        return Boolean(await this.redis.set(this.getKey(seriesId), "true"));
+        return Boolean(await this.redis.set(this.getKey(seriesId), "true","ex",600)); //10 mins
     }
 
     async deleteKey(seriesId: number): Promise<boolean> {

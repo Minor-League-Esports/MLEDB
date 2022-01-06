@@ -88,6 +88,8 @@ export class DiscordHelperService implements IDiscordHelperService {
                 throw new Error("Invalid Player Identifier!");
             }
             return this.playerService.getPlayerByDiscordId(discordId);
+        } else if (playerIdentifier.startsWith("id_")) {
+            return this.playerService.getPlayerByDiscordId(playerIdentifier.substr(3));
         } else {
             throw new Error("Invalid Player Identifier!");
         }

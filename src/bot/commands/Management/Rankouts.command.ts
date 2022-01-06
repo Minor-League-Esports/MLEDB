@@ -81,7 +81,7 @@ If you would like to continue with your rank down, please respond:
         authTier: AuthenticationTier.LO,
         description: "Rank a player into a specific league",
         documentation: {
-            verboseDescription: "Manually rank a player into the specified league.",
+            verboseDescription: "Manually rank a player into the specified league. (if Discord ID add id_ before the id!)",
         }
     })
     async rankout(command: CommandMessage): Promise<void> {

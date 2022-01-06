@@ -94,7 +94,7 @@ export abstract class TransactionsCommand {
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -193,7 +193,7 @@ export abstract class TransactionsCommand {
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 position: "The position to which you want to assign the player (ex: f, fm, franchise, franchise manager)",
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -287,7 +287,7 @@ export abstract class TransactionsCommand {
             args: {
                 team: "The franchise name (must be properly capitalized)",
                 slot: "The slot to which you want to sign the player (ex: a, b, c, none (for inactive))",
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -385,7 +385,7 @@ export abstract class TransactionsCommand {
             verboseDescription: "If the player is already on your franchise, this appointment is automatic. Otherwise, they must confirm.",
             args: {
                 position: "The position to which you want to assign the player (ex: g, gm, general, general manager)",
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -484,7 +484,7 @@ export abstract class TransactionsCommand {
             verboseDescription: "Dismiss a staff member from your franchise. Does not remove them from the roster.",
             args: {
                 position: "The position to which you want to assign the player (ex: g, gm, general, general manager)",
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -575,7 +575,7 @@ export abstract class TransactionsCommand {
         documentation: {
             verboseDescription: "Offer a player an Active Roster slot on your franchise. Once you submit this offer, the player will receive a DM and will have 24 hours to accept the offer before it expires.",
             args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -656,7 +656,7 @@ export abstract class TransactionsCommand {
         documentation: {
             verboseDescription: "Release a player from their Active Roster slot. Once you submit this release, the player will be moved to waivers. **WARNING**: This is not reversible!",
             args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID(add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
@@ -731,7 +731,7 @@ export abstract class TransactionsCommand {
         documentation: {
             verboseDescription: "Revoke an open Active Roster offer you have made previously. Will notify the player that was offered a spot that the offer has been revoked.",
             args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })

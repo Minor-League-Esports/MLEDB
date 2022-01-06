@@ -149,6 +149,13 @@ export class PlayerService implements IPlayerService {
 
         // Name, tracker link? 
         if (isNaN(Number(data)) && typeof data === "string") {
+            if (data.startsWith("id_")){
+                try{
+                    return await this.getPlayerByDiscordId(data.substr(3));
+                }catch{
+                    // proooooobably don't care about this error
+                }
+            }
             try {
                 return await this.getPlayerByName(data, populate);
             } catch {
@@ -164,7 +171,7 @@ export class PlayerService implements IPlayerService {
                 // don't care about this error
             }
             try {
-                return await this.getPlayerByDiscordId(data as string);
+                return await this.getPlayerByDiscordId(data.toString());
             } catch {
                 // don't care about this error
             }
