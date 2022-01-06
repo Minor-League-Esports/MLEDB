@@ -70,13 +70,14 @@ export abstract class PlayerInfoCommand {
         documentation: {
             verboseDescription: "Shows a player's salary information including MLE Name, MLEID, League, Team, Salary, Scrim Points, and Eligibility",
             args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
     @MLECommand()
     async LOSalary(command: CommandMessage): Promise<void> {
         try {
+            console.log(command.args["mention"]);
             const player = await this.playerService.resolvePlayer(command.mentions.users.first() ?? command.args["mention"]);
             if (!player) {
                 await this.discordHelperService.safeDm(

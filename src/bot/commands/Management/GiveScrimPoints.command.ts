@@ -28,7 +28,7 @@ export abstract class GiveScrimPointsCommand {
         documentation: {
             verboseDescription: "Gives a player scrim points by specifying both point value and days ago they should have received the points",
             args: {
-                identification: "The player you'd like to give scrim points to by MLE ID or mention",
+                identification: "The player you'd like to give scrim points to by MLE ID or mention (add id_ before the discord id!)",
                 points: "The amount of points, negative numbers will take away scrim points.",
             }
         }
