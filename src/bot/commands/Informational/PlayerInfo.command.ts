@@ -70,7 +70,7 @@ export abstract class PlayerInfoCommand {
         documentation: {
             verboseDescription: "Shows a player's salary information including MLE Name, MLEID, League, Team, Salary, Scrim Points, and Eligibility",
             args: {
-                mention: "An MLEID, Discord ID, Ping, or Player Name (must be properly capitalized)"
+                mention: "An MLEID, Discord ID (add id_ before the id!), Ping, or Player Name (must be properly capitalized)"
             }
         }
     })
