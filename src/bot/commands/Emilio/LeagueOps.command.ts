@@ -223,4 +223,16 @@ export abstract class LeagueOpsCommand {
     async kunics(command: CommandMessage): Promise<void> {
         command.channel.send("***P I V O T***\n***I V O T***\n***V O T***\n***O T***\n***T***");
     }
+
+    @Command("haim")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("lo:haim", 5)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER
+    })
+    async haim(command:CommandMessage):Promise<void>{
+        command.channel.send("https://cdn.discordapp.com/attachments/670665177863028750/940985245786837022/ezgif.com-gif-maker_1.gif");
+    }
 }
