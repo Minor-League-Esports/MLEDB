@@ -110,7 +110,6 @@ export class BrandingService implements IBrandingService {
         "gg",
         "Dewwepllpmemtn tweakm is wooking fow mow bewa tewers uwu",
         "Bunger.",
-        "Free Sleeg",
         "See ball hit ball. Boost > Ball",
         "Wait...What's that? That's Kunics Flying backward. It's a double touch into your own net. BOONICS!",
         "Plus ultra!",
@@ -168,7 +167,8 @@ export class BrandingService implements IBrandingService {
         "Two shark.",
         "Red shark.",
         "Blue shark.",
-        "We are creatures of vibration."
+        "We are creatures of vibration.",
+        "#SovForPrez"
     ]
 
     async getColorByLeague(leagueName: League): Promise<string> {
