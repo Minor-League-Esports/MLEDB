@@ -73,8 +73,8 @@ export abstract class ProofOfConceptBot extends BaseBot {
         list, it has been added. If new member does not have it, and it is in the change list, that means it was removed.
 
          */
-        const rolesAdded = changedRoles.filter(role => newMember.roles.cache.has(role.id));
-        const rolesRemoved = changedRoles.filter(role => !newMember.roles.cache.has(role.id));
+        const rolesAdded = changedRoles.filter((role: { id: any; }) => newMember.roles.cache.has(role.id));
+        const rolesRemoved = changedRoles.filter((role: { id: any; }) => !newMember.roles.cache.has(role.id));
 
         //iterate through known servers
         for (const guild_id of Object.values(KnownServers)) {
@@ -98,14 +98,14 @@ export abstract class ProofOfConceptBot extends BaseBot {
                         }
                     }
                     if (roleDiff) { //if the roles have changed
-                        rolesAdded.forEach(role => {
-                            const findRole = guild.roles.cache.find(r => r.name === role.name); //do we see the role?
+                        rolesAdded.forEach((role: { name: any; }) => {
+                            const findRole = guild.roles.cache.find((r: { name: any; }) => r.name === role.name); //do we see the role?
                             if (findRole && !member.roles.cache.has(findRole.id)) {//if we found the role, and the user does not already have the role, add it
-                                member.roles.add(findRole).catch((e) => this.ls.log(`Could not add ${role.name} to ${member.nickname} also ${e}`)); //actually display some information here
+                                member.roles.add(findRole).catch((e: any) => this.ls.log(`Could not add ${role.name} to ${member.nickname} also ${e}`)); //actually display some information here
                             }
                         });
-                        rolesRemoved.forEach(role => {
-                            const findRole = guild.roles.cache.find(r => r.name === role.name);
+                        rolesRemoved.forEach((role: { name: any; }) => {
+                            const findRole = guild.roles.cache.find((r: { name: any; }) => r.name === role.name);
                             if (findRole && member.roles.cache.has(findRole.id)) {
                                 member.roles.remove(findRole).catch(() => this.ls.log("Could not remove role to user")); //actually display some information here
                             }
@@ -139,8 +139,8 @@ export abstract class ProofOfConceptBot extends BaseBot {
             }
             //roles
             if(mainServerMemberRoles){
-                mainServerMemberRoles.forEach(role => {
-                    const findRole = member.guild.roles.cache.find(r => r.name === role.name);
+                mainServerMemberRoles.forEach((role: { name: any; }) => {
+                    const findRole = member.guild.roles.cache.find((r: { name: any; }) => r.name === role.name);
                     if(findRole){
                         member.roles.add(findRole).catch(() => this.ls.log(`Could not add ${role.name} to ${member.nickname}`));
                     }
