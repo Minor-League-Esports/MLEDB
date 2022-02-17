@@ -40,6 +40,7 @@
     "@typeit/discord": "^4.0.8",
     "@types/aws4": "^1.5.1",
     "@types/express-jwt": "^6.0.0",
+    "@types/ioredis": "^4.28.8",
     "@types/jsonwebtoken": "^8.5.0",
     "@types/lodash": "^4.14.170",
     "@types/superagent": "^4.1.10",

@@ -356,7 +356,7 @@ export class DiscordHelperService implements IDiscordHelperService {
         const allServers = this.discordClient.guilds.cache.map(g => g.id);
         let auxillaryServerIDs : Array<KnownServers>;
         if(allServers.includes(KnownServers.MLE_MAIN)) {
-            auxillaryServerIDs = [KnownServers.MLE_LO, KnownServers.MLE_TRYOUT, KnownServers.MLE_COMBINE];
+            auxillaryServerIDs = [KnownServers.MLE_LO, KnownServers.MLE_TRYOUT];
         }
         else{
             auxillaryServerIDs = [KnownServers.MLE_DEV_AUX];

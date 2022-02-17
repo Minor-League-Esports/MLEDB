@@ -22,15 +22,6 @@ export class Queue {
                 state: "Complete"
             }));
         });
-
-        this.queue.on("stalled", (job: Job) => {
-            this.ls.log(JSON.stringify({
-                keys: Object.keys(job),
-                id: job.id,
-                queue: this.jobType,
-                state: "Failed"
-            }));
-        });
     }
     jobType: Jobs;
     queue: BullQueue;

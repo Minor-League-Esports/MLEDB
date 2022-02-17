@@ -6,10 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY . ./
 
-RUN    npm i --no-progress yarn@1.17.0 \
-    && yarn --prod --flat --non-interactive --link-duplicates \
-    && yarn run build \
-    && yarn cache clean
+RUN    npm i && npm run build
 
 # aws-sdk is fucking huge, we literally just need s3
 # RUN npm run build

@@ -83,7 +83,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                     }
                 }
                 catch (e){
-                    await this.ls.reportException(e, `Failed to update member nickname: ${player.name} name possibly out of sync in ${guild.name}`);
+                    await this.ls.reportException(e as Error, `Failed to update member nickname: ${player.name} name possibly out of sync in ${guild.name}`);
                 }
             });
         }
@@ -153,7 +153,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                     await auxMember.roles.remove(oldRolesAux);
                 }
                 catch (e) {
-                    await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync in ${server.name}\nRoles: ${oldRolesAux.map(e => e.name).join(", ")}`);
+                    await this.ls.reportException(e as Error, `Failed to remove member roles: ${player.name} roles possibly out of sync in ${server.name}\nRoles: ${oldRolesAux.map(e => e.name).join(", ")}`);
                 }
             }
             else {
@@ -165,7 +165,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                     await auxMember.roles.add(newRolesAux);
                 }
                 catch (e) {
-                    await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync in ${server.name}\nRoles: ${newRolesAux.map(e => e.name).join(", ")}`);
+                    await this.ls.reportException(e as Error, `Failed to add member roles: ${player.name} roles possibly out of sync in ${server.name}\nRoles: ${newRolesAux.map(e => e.name).join(", ")}`);
                 }
             }
             else {
@@ -229,7 +229,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                     await auxMember.roles.remove(auxRole);
                 }
                 catch (e) {
-                    await this.ls.reportException(e, `Failed to remove member roles: ${player.name} roles possibly out of sync in ${server}`);
+                    await this.ls.reportException(e as Error, `Failed to remove member roles: ${player.name} roles possibly out of sync in ${server}`);
                 }
             }
             else{
@@ -237,7 +237,7 @@ export class TransactionUpdateService implements ITransactionUpdateService {
                     await auxMember.roles.add(auxRole);
                 }
                 catch (e) {
-                    await this.ls.reportException(e, `Failed to add member roles: ${player.name} roles possibly out of sync in ${server}`);
+                    await this.ls.reportException(e as Error, `Failed to add member roles: ${player.name} roles possibly out of sync in ${server}`);
                 }
             }
             
