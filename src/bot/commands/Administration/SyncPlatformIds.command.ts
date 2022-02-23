@@ -1,4 +1,4 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
@@ -10,12 +10,18 @@ import { IPlayerAccountService } from "../../../services/Player/PlayerAccountSer
 import { Platform } from "../../../models/db/Enums/Platform";
 import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
 import { ILogService } from "../../../services/Log/LogService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {KnownServers} from "../../../models/internal/KnownServers";
 
 export abstract class FixPlatformIdsCommand {
 
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.LogService) ls: ILogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs : IDiscordHelperService;
+    @lazyInject(TYPES.DiscordEmbedService) des:IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) client: Client;
 
     @Command("syncPlatformIds")
     @Guard(
@@ -73,5 +79,44 @@ export abstract class FixPlatformIdsCommand {
                 await this.playerAccountService.updatePlayerAccount(input, player.id);
             }
         }
+    }
+
+    @Command("syncUsers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN),
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Syncs Roles and Nickname Across MLE Main, RL LO, and Tryout Server.",
+        documentation: {
+            verboseDescription: "Adds a fake role to everyone to trigger Guild Member update. Needs to be batched to avoid global rate limits."
+        }
+    })
+    @MLECommand()
+    async syncUsers(message: CommandMessage): Promise<void>{
+        await this.dhs.getQuickConfirmation(message.author,{
+            init: {message: await this.des.getGenericEmbed("Confirm that you would like to actually sync all users nicknames and roles. **THIS IS AN INTENSIVE OPERATION**")},
+            onConfirm: {
+                message: await this.des.getGenericEmbed("Users Synchronized Successfully"),
+                loadingMessage: await this.des.getGenericEmbed("Synchronizing Users."),
+                callback: async () => {
+                    try {
+                        const guild = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
+                        const members = await guild.members.fetch(); //returns a set of Snowflake, GuildMember
+
+                        for(const member of members.values()){
+                            await member.roles.add("946058526554460261"); //adds synch role.
+                        }
+                    } catch (e) {
+                        await this.ls.error(e,"SERVER SYNCHRONIZATION ERROR");
+                    }
+                }
+            },
+            onCancel: {message: await this.des.getGenericEmbed("Synch Cancelled Due to Error.")},
+            onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out.")},
+            timeout: 1000 * 60 * 5,
+            reactOnConfirm:true
+        });
     }
 }
