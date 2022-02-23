@@ -104,9 +104,15 @@ export abstract class FixPlatformIdsCommand {
                     try {
                         const guild = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
                         const members = await guild.members.fetch(); //returns a set of Snowflake, GuildMember
+                        let timer = 0;
 
                         for(const member of members.values()){
                             await member.roles.add("946058526554460261"); //adds synch role.
+                            timer += 1;
+                            if (timer === 5){
+                                await new Promise(f => setTimeout(f,5000));
+                                timer = 0;
+                            }
                         }
                     } catch (e) {
                         await this.ls.error(e,"SERVER SYNCHRONIZATION ERROR");
