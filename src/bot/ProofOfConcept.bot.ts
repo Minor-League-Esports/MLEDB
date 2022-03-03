@@ -88,7 +88,7 @@ export abstract class ProofOfConceptBot extends BaseBot {
                 const guild = await this.client.guilds.fetch(guild_id); //get the guild so we can make changes using it
                 try {
                     const member = await guild.members.fetch(newMember.user.id); //get the member so we can make changes to them
-                    if (newMember.nickname) { //TODO: if the nickname has changed and it exists, change the nickname to the updated new nickname (add if nicknamediff after server synch command).
+                    if (nicknameDiff && newMember.nickname) { //if the nickname has changed and it exists, change the nickname to the updated new nickname
                         try {
                             await member.setNickname(newMember.nickname);
 

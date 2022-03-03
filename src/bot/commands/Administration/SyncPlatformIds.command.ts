@@ -5,11 +5,11 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
-import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
-import { Platform } from "../../../models/db/Enums/Platform";
-import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import { ILogService } from "../../../services/Log/LogService";
+import {IPsyonixService} from "../../../services/Psyonix/PsyonixService";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {Platform} from "../../../models/db/Enums/Platform";
+import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
+import {ILogService} from "../../../services/Log/LogService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {KnownServers} from "../../../models/internal/KnownServers";
@@ -101,17 +101,52 @@ export abstract class FixPlatformIdsCommand {
                 message: await this.des.getGenericEmbed("Users Synchronized Successfully"),
                 loadingMessage: await this.des.getGenericEmbed("Synchronizing Users."),
                 callback: async () => {
-                    try {
-                        const guild = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
-                        const members = await guild.members.fetch(); //returns a set of Snowflake, GuildMember
-                        let timer = 0;
+                    try { //actual logic begins here
 
-                        for(const member of members.values()){
-                            await member.roles.add("946058526554460261"); //adds synch role.
-                            timer += 1;
-                            if (timer === 5){
-                                await new Promise(f => setTimeout(f,5000));
-                                timer = 0;
+                        //get all guild objects to avoid extraneous loop API calls
+                        const mleMain = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
+                        const mleLO = await this.client.guilds.fetch(KnownServers.MLE_LO);
+                        const mleTryout = await this.client.guilds.fetch(KnownServers.MLE_TRYOUT);
+
+                        //get all MLE Main Members
+                        const members = await mleMain.members.fetch(); //returns a set of Snowflake, GuildMember
+
+                        //defines our servers to sync to. Only these two are cared about.
+                        const shortenedServerList = [KnownServers.MLE_LO,KnownServers.MLE_TRYOUT];
+
+                        //for each member
+                        for(const member of members){
+                            //for each server we want to sync to
+                            for (const serverId of shortenedServerList){
+
+                                //set a workspace related to a server. swap it if we're looking at the other one.
+                                let workingServer = mleLO;
+                                if(serverId === KnownServers.MLE_TRYOUT){
+                                    workingServer = mleTryout;
+                                }
+
+                                //find the server member in the aux server, we operate using this. Probably a way to reduce the number of api calls here as well, just lazy rn
+                                const foundServerMember = await workingServer.members.fetch(member[0]);
+
+                                //move on if we don't find them.
+                                if(!foundServerMember){
+                                    continue;
+                                }
+
+                                //if they've got a nickname, lets make sure its the same one as in the main server
+                                if(member[1].nickname) {
+                                    await foundServerMember.setNickname(member[1].nickname);
+                                }
+                                //for each of the main server member's roles
+                                member[1].roles.cache.forEach((role: {name:any;}) => {
+                                    //does this role exist by name in the auxilary server
+                                    const findRole = workingServer.roles.cache.find(r => r.name === role.name);
+
+                                    //if the role exists AND the found server member does not already have the role, then add it.
+                                    if (findRole && !foundServerMember.roles.cache.has(findRole.id)){
+                                        foundServerMember.roles.add(findRole).catch(()=> this.ls.log(`Could not add ${role.name} to ${member[1].nickname}`));
+                                    }
+                                });
                             }
                         }
                     } catch (e) {
