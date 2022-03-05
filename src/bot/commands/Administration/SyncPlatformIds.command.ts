@@ -1,21 +1,27 @@
-import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
+import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
-import { IPlayerAccountService } from "../../../services/Player/PlayerAccountService";
-import { Platform } from "../../../models/db/Enums/Platform";
-import { PlayerAccountInput } from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
-import { ILogService } from "../../../services/Log/LogService";
+import {IPsyonixService} from "../../../services/Psyonix/PsyonixService";
+import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
+import {Platform} from "../../../models/db/Enums/Platform";
+import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
+import {ILogService} from "../../../services/Log/LogService";
+import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
+import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import {KnownServers} from "../../../models/internal/KnownServers";
 
 export abstract class FixPlatformIdsCommand {
 
     @lazyInject(TYPES.PsyonixService) psyonixService: IPsyonixService;
     @lazyInject(TYPES.PlayerAccountService) playerAccountService: IPlayerAccountService;
     @lazyInject(TYPES.LogService) ls: ILogService;
+    @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
+    @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
+    @lazyInject(TYPES.DiscordClient) client: Client;
 
     @Command("syncPlatformIds")
     @Guard(
@@ -37,12 +43,12 @@ export abstract class FixPlatformIdsCommand {
         const accountsByPlatform = {
             [Platform.PS4]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.PS4),
             [Platform.XBOX]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.XBOX),
-            [Platform.EPIC]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.EPIC)        
+            [Platform.EPIC]: await this.playerAccountService.getPlayerAccountsByPlatform(Platform.EPIC)
         };
 
         for (const entry of Object.entries(accountsByPlatform)) {
             const [platform, accounts] = entry;
-            
+
             for (const account of accounts) {
                 const currPlatformId = account.platformId;
 
@@ -56,7 +62,7 @@ export abstract class FixPlatformIdsCommand {
                     continue;
                 }
                 if (response.users.length > 1) throw new Error("Psyonix API returned more than 1 user when we gave it 1 account, something is wrong");
-                
+
                 const psyonixUserName = response.users[0].userName;
 
                 // If our platformId matches what Psyonix has, we don't need to fix anything, so skip
@@ -69,9 +75,104 @@ export abstract class FixPlatformIdsCommand {
                 const input = new PlayerAccountInput();
                 Object.assign(input, player);
                 input.platformId = psyonixUserName;
-                
+
                 await this.playerAccountService.updatePlayerAccount(input, player.id);
             }
         }
+    }
+
+    @Command("syncUsers")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN),
+    )
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Syncs Roles and Nickname Across MLE Main, RL LO, and Tryout Server.",
+        documentation: {
+            verboseDescription: "Takes every single MLE member then checks and syncs across the LO and Tryout Servers. Not to be used without informing all Admins."
+        }
+    })
+    @MLECommand()
+    async syncUsers(message: CommandMessage): Promise<void> {
+        await this.dhs.getQuickConfirmation(message.author, {
+            init: {message: await this.des.getGenericEmbed("Confirm that you would like to actually sync all users nicknames and roles. **THIS IS AN INTENSIVE OPERATION**")},
+            onConfirm: {
+                message: await this.des.getGenericEmbed("Users Synchronized Successfully"),
+                loadingMessage: await this.des.getGenericEmbed("Synchronizing Users."),
+                callback: async () => {
+                    try { //actual logic begins here
+
+                        //get all guild objects to avoid extraneous loop API calls
+                        const mleMain = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
+                        const mleLO = await this.client.guilds.fetch(KnownServers.MLE_LO);
+                        const mleTryout = await this.client.guilds.fetch(KnownServers.MLE_TRYOUT);
+
+                        //get all MLE Main Members
+                        const mainMembers = await mleMain.members.fetch(); //returns a set of Snowflake, GuildMember
+                        const loMembers = await mleLO.members.fetch();
+                        const tryoutMembers = await mleTryout.members.fetch();
+
+                        const mainToLOMemberList = loMembers.intersect(mainMembers);
+                        const mainToTryoutMemberList = tryoutMembers.intersect(mainMembers);
+
+                        //defines our servers to sync to. Only these two are cared about.
+
+                        for (const mainServerMember of mainToLOMemberList) {
+
+                            const foundServerMember = loMembers.get(mainServerMember[0]);
+
+                            if (!foundServerMember) {
+                                continue;
+                            }
+
+                            if (mainServerMember[1].nickname && mainServerMember[1].nickname !== foundServerMember.nickname) {
+                                await foundServerMember.setNickname(mainServerMember[1].nickname).catch(()=>this.ls.error(`Can't add ${foundServerMember.nickname} nickname in Tryout Server)`));
+                            }
+
+                            await Promise.all(mainServerMember[1].roles.cache.map((role: { name: any; }) => {
+                                //does this role exist by name in the auxilary server
+                                const findRole = mleLO.roles.cache.find(r => r.name === role.name);
+
+                                //if the role exists AND the found server member does not already have the role, then add it.
+                                if (findRole && !foundServerMember.roles.cache.has(findRole.id)) {
+                                    return foundServerMember.roles.add(findRole).catch(() => this.ls.error(`Could not add ${role.name} to ${mainServerMember[1].nickname} in LO SERVER`));
+                                }
+                            }));
+
+                        }
+
+                        await this.ls.warn("LO DONE!", "PART 1 COMPLETED");
+
+                        for (const mainServerMember of mainToTryoutMemberList) {
+                            const foundServerMember = tryoutMembers.get(mainServerMember[0]);
+                            if (!foundServerMember) {
+                                continue;
+                            }
+                            if (mainServerMember[1].nickname && mainServerMember[1].nickname !== foundServerMember.nickname) {
+                                await foundServerMember.setNickname(mainServerMember[1].nickname).catch(()=>this.ls.error(`Can't add ${foundServerMember.nickname} nickname in Tryout Server)`));
+                            }
+                            await Promise.all(mainServerMember[1].roles.cache.map((role: { name: any; }) => {
+                                //does this role exist by name in the auxilary server
+                                const findRole = mleTryout.roles.cache.find(r => r.name === role.name);
+
+                                //if the role exists AND the found server member does not already have the role, then add it.
+                                if (findRole && !foundServerMember.roles.cache.has(findRole.id)) {
+                                    return foundServerMember.roles.add(findRole).catch(() => this.ls.error(`Could not add ${role.name} to ${mainServerMember[1].nickname} in Tryout Server`));
+                                }
+                            }));
+                        }
+                        await this.ls.warn("TRYOUT DONE!", "PART 2 COMPLETED");
+
+                    } catch (e) {
+                        await this.ls.error(e, "SERVER SYNCHRONIZATION ERROR");
+                    }
+                }
+            },
+            onCancel: {message: await this.des.getGenericEmbed("Synchronization Cancelled Due to Error.")},
+            onTimeOut: {message: await this.des.getGenericEmbed("Confirmation timed out.")},
+            timeout: 1000 * 60 * 5,
+            reactOnConfirm: true
+        });
     }
 }
