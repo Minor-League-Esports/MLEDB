@@ -1,9 +1,11 @@
 import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
+import {ILogService} from "../../Log/LogService";
 import {EligibilityDataInput} from "../../models/db/EligibilityData/EligibilityData.inputs";
 import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
 import {TYPES} from "../types";
+import {lazyInject} from "../inversify.config";
 
 export interface IEligibilityDataService {
     getAllEligibilityData(populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>>;
@@ -24,6 +26,7 @@ export interface IEligibilityDataService {
 @injectable()
 export class EligibilityDataService implements IEligibilityDataService {
     @inject(TYPES.ORM) orm: MikroORM;
+    @lazyInject(TYPES.LogService) ls: ILogService;
 
     async getAllEligibilityData(populate?: Populate<EligibilityData>): Promise<Array<EligibilityData>> {
         return this.orm.em.find(EligibilityData, {}, {populate});
@@ -35,8 +38,13 @@ export class EligibilityDataService implements IEligibilityDataService {
 
     async createEligibilityData(data: EligibilityDataInput): Promise<EligibilityData> {
         const eligibilityData = new EligibilityData(data);
-        await this.orm.em.persistAndFlush([eligibilityData]);
+        try{
+            await this.orm.em.persistAndFlush([eligibilityData]);
+        } catch (e) {
+            await this.ls.reportException(e, `PlayerID:${eligibilityData.player} ScrimID:${eligibilityData.scrim} Failed to map Eligibility Data.`);
+        }
         return eligibilityData;
+
     }
 
     async updateEligibilityData(data: EligibilityDataInput, id: number): Promise<EligibilityData> {
