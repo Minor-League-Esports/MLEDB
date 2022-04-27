@@ -1,7 +1,7 @@
 import {FilterQuery, MikroORM, Populate} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {inject, injectable} from "inversify";
-import {ILogService} from "../../Log/LogService";
+import {ILogService} from "../Log/LogService";
 import {EligibilityDataInput} from "../../models/db/EligibilityData/EligibilityData.inputs";
 import {EligibilityData} from "../../models/db/EligibilityData/EligibilityData.type";
 import {TYPES} from "../types";
