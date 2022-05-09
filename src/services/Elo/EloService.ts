@@ -87,7 +87,6 @@ export class EloService implements IEloService {
         [Mode.STANDARD]: 3
     };
     kFactors = {
-        [League.PREMIERPLUS]: 6,
         [League.PREMIER]: 6,
         [League.MASTER]: 6,
         [League.CHAMPION]: 6,
@@ -135,9 +134,6 @@ export class EloService implements IEloService {
             [1400, 19],
             [1325, 18.5],
             [1150, 18],
-        ])],
-        [League.PREMIERPLUS, new Map([
-            [0, 21],
         ])],
         [League.UNKNOWN, new Map([[0, 0]])]
     ])

@@ -6,11 +6,9 @@ export enum League {
     CHAMPION = "CHAMPION",
     MASTER = "MASTER",
     PREMIER = "PREMIER",
-    PREMIERPLUS = "PREMIERPLUS",
     UNKNOWN = "UNKNOWN"
 }
 export const LeagueOrdinals = [
-    League.PREMIERPLUS,
     League.PREMIER,
     League.MASTER,
     League.CHAMPION,
