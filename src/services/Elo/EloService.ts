@@ -87,6 +87,7 @@ export class EloService implements IEloService {
         [Mode.STANDARD]: 3
     };
     kFactors = {
+        [League.PREMIERPLUS]: 6,
         [League.PREMIER]: 6,
         [League.MASTER]: 6,
         [League.CHAMPION]: 6,
@@ -95,48 +96,48 @@ export class EloService implements IEloService {
     };
     salaryLookup: Map<League, Map<number, number>> = new Map<League, Map<number, number>>([
         [League.FOUNDATION, new Map<number, number>([
-            [1675, 10],
+            [1650, 10],
             [1600, 9.5],
-            [1525, 9],
-            [1450, 8.5],
-            [1375, 8],
-            [1300, 7.5],
-            [1225, 7],
-            [1150, 6.5],
-            [1075, 6.0],
-            [0, 5.5],
+            [1550, 9],
+            [1500, 8.5],
+            [1450, 8],
+            [1400, 7.5],
+            [1350, 7],
+            [1300, 6.5],
+            [1250, 6.0],
+            [1200, 5.5],
+            [0, 5],
         ])],
         [League.ACADEMY, new Map([
             [1650, 12.5],
-            [1550, 12],
-            [1450, 11.5],
+            [1525, 12],
+            [1425, 11.5],
             [1350, 11],
             [0, 10.5],
         ])],
         [League.CHAMPION, new Map([
-            [1625, 14.5],
-            [1500, 14],
-            [1375, 13.5],
+            [1600, 15],
+            [1525, 14.5],
+            [1425, 14],
+            [1350, 13.5],
             [0, 13],
         ])],
         [League.MASTER, new Map([
-            [1625, 16.5],
-            [1500, 16],
-            [1375, 15.5],
-            [0, 15],
+            [1600, 17.5],
+            [1525, 17],
+            [1425, 16.5],
+            [1350, 16],
+            [0, 15.5],
         ])],
         [League.PREMIER, new Map([
-            [1850, 22],
-            [1800, 21.5],
-            [1750, 21],
-            [1700, 20.5],
             [1650, 20],
-            [1600, 19.5],
-            [1550, 19],
-            [1500, 18.5],
-            [1425, 18],
-            [1350, 17.5],
-            [0, 17],
+            [1525, 19.5],
+            [1400, 19],
+            [1325, 18.5],
+            [1150, 18],
+        ])],
+        [League.PREMIERPLUS, new Map([
+            [0, 21],
         ])],
         [League.UNKNOWN, new Map([[0, 0]])]
     ])
@@ -272,7 +273,7 @@ export class EloService implements IEloService {
             role: Role.NONE
         };
 
-        if (!up){ 
+        if (!up){ //TODO: Change this for forced rankdowns as it will treat it the same as if they accepted one
             if ([FranchiseStaff.FRANCHISE_MANAGER, FranchiseStaff.GENERAL_MANAGER, FranchiseStaff.ASSISTANT_GENERAL_MANAGER].includes(highestStaffPosition)) {
                 const server = await this.dhs.getMainServer();
                 const serverRoles = server.roles.cache;
