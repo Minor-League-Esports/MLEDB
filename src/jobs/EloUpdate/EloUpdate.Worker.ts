@@ -30,7 +30,6 @@ class EloUpdateWorker extends BaseWorker {
         const rankdowns = job.data.rankdowns ?? true;
 
         const since = addDays(new Date(), -14);
-
         const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(since);
         let rankoutPlayerIds: number[] = [];
         // Process rankouts
