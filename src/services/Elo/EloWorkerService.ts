@@ -79,24 +79,50 @@ export class EloWorkerService implements IEloWorkerService {
                 const player = await this.playerService.getPlayerById(playerId);
 
                 try {
-                    //rankout ML Check
-                    if (player.league === League.MASTER && playerElo > 1800){
+                    //rankout PL Check
+                    if (player.league === League.PREMIER && playerElo > 1800){
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
                     }
+
                     //regular rankouts
-                    if (playerElo >= 1750) {
-                        if (player.league === League.PREMIER) {
+                    if (playerElo >= 1700) {
+
+                        if (player.league === League.PREMIERPLUS) {
                             await this.ls.log(`${player.name} is performing *exceptionally* well in Premier, and probably needs to go find an org to play for`, `${Unicode.HANDS_MUSCLE} RLCS TIME ${Unicode.HANDS_MUSCLE}`);
-                            continue;
-                        }
-                        if (player.league !== League.MASTER){
+                        } else {
                             await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                             rankoutPlayers.push(player.id);
                         }
 
 
-                    } else if (playerElo < 1250) {
+                    } else if (playerElo < 1150) {//Force Rankdown logic first
+                        if (player.league === League.FOUNDATION) {
+                            await this.ls.log(`${player.name} is performing insanely pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
+                            continue;
+                        }
+                        try {
+                            const user = await this.client.users.fetch(player.discordId);
+                            const embed = await this.discordEmbedService.getGenericEmbed("Forced Rank Down", "You have fallen below the elo threshold for a forced rankdown and will be placed into the league below", this.leagueService.getLeagueDown(player.league));
+                            if (process.env?.PRODUCTION === "true") {
+                                await user.send(embed);
+                            } else {
+                                const teams = await player.orgTeams.loadItems();
+                                if (teams.some(t => t.orgTeam === OrgTeam.MLEDB_ADMIN)) {
+                                    // Player is a developer, and should get the message for debug purposes
+                                    await user.send(embed);
+                                }
+                            }
+
+                            await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
+                            rankoutPlayers.push(player.id);
+                        } catch (e) {
+                            if (!(e instanceof Error)) throw e;
+                            console.warn(e.message, `Error notifying player ${playerId} of rank down eligibility`);
+                        }
+
+
+                    } else if (playerElo < 1250 && playerElo >= 1150) {
                         if (player.league === League.FOUNDATION) {
                             await this.ls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;

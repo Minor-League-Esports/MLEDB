@@ -37,6 +37,10 @@ export class LeagueService implements ILeagueService {
             case "PL":
             case "PREMIER":
                 return League.PREMIER;
+            case "P+":
+            case "PL+":
+            case "PREMIERPLUS":
+                return League.PREMIERPLUS;
             default:
                 return League.UNKNOWN;
         }
@@ -51,6 +55,8 @@ export class LeagueService implements ILeagueService {
                 return League.MASTER;
             case League.MASTER:
                 return League.PREMIER;
+            case League.PREMIER:
+                return League.PREMIERPLUS;
             default:
                 return League.UNKNOWN;
         }
@@ -65,6 +71,8 @@ export class LeagueService implements ILeagueService {
                 return League.CHAMPION;
             case League.PREMIER:
                 return League.MASTER;
+            case League.PREMIERPLUS:
+                return League.PREMIER;
             default:
                 return League.UNKNOWN;
         }
