@@ -133,7 +133,7 @@ export class EloService implements IEloService {
             [1525, 19.5],
             [1400, 19],
             [1325, 18.5],
-            [1150, 18],
+            [0, 18],
         ])],
         [League.UNKNOWN, new Map([[0, 0]])]
     ])
@@ -261,7 +261,7 @@ export class EloService implements IEloService {
     async processRankOut(playerId: number, to: League, up: boolean): Promise<EloData> {
         const player = await this.playerService.getPlayerById(playerId, ["team"]);
         const highestStaffPosition = await this.franchiseStaffService.getHighestStaffPosition(player.team, player);
-        const newElo = up ? 1399 : 1600;
+        const newElo = up ? 1349 : 1651;
         const newSalary = this.getSalaryByEloAndLeague(newElo, to);
         const playerInput: PlayerInput = {
             league: to,

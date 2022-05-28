@@ -79,18 +79,19 @@ export class EloWorkerService implements IEloWorkerService {
                 const player = await this.playerService.getPlayerById(playerId);
 
                 try {
-                    //rankout PL Check
+                    //rankout PL Check. Not going to rankout during the season so will just rankout manually
+                    /*
                     if (player.league === League.PREMIER && playerElo > 1800){
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
                     }
-
+                    */
                     //regular rankouts
                     if (playerElo >= 1700) {
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
 
-                    } else if (playerElo < 1150) {//Force Rankdown logic first
+                    } else if (playerElo < 1200) {//Force Rankdown logic first
                         if (player.league === League.FOUNDATION) {
                             await this.ls.log(`${player.name} is performing insanely pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
@@ -116,7 +117,7 @@ export class EloWorkerService implements IEloWorkerService {
                         }
 
 
-                    } else if (playerElo < 1250 && playerElo >= 1150) {
+                    } else if (playerElo < 1300 && playerElo >= 1200) {
                         if (player.league === League.FOUNDATION) {
                             await this.ls.log(`${player.name} is performing pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
