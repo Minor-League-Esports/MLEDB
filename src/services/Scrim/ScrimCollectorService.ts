@@ -228,7 +228,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                     this.verifications.hasAccounts(player),
                     this.verifications.isQueueBanned(player),
                     this.verifications.isLeagueLocked(scrim, player),
-                    this.verifications.requiresPcPlayer(scrim, player)
+                    this.verifications.requiresPcPlayer(scrim, player),
+                    this.verifications.isFormerPlayer(player)
                 ]));
                 const errors = checks.filter(e => e);
                 if (errors.length) {
@@ -289,7 +290,8 @@ export class ScrimCollectorService implements IScrimCollectorService {
                         this.verifications.isQueueBanned(player),
                         this.verifications.isQueuedInScrim(scrim, player),
                         this.verifications.isAlreadyTeamed(scrim, player),
-                        this.verifications.isLeagueLocked(scrim, player)
+                        this.verifications.isLeagueLocked(scrim, player),
+                        this.verifications.isFormerPlayer(player)
                     ]));
                     const errors = checks.filter(e => e);
                     if (errors.length) {
@@ -408,6 +410,7 @@ export class ScrimCollectorService implements IScrimCollectorService {
             ...players.map(p => this.verifications.hasAccounts(p)),
             ...players.map(p => this.verifications.isQueueBanned(p)),
             ...players.map(p => this.verifications.isLeagueLocked(scrim, p)),
+            ...players.map(p => this.verifications.isFormerPlayer(p)),
         ]));
         const errors = checks.filter(e => e);
         if (errors.length) {
@@ -731,6 +734,12 @@ export class ScrimCollectorService implements IScrimCollectorService {
         isQueueBanned: async (player: Player): Promise<string | undefined> => {
             if (await this.sms.isQueueBanned(player.discordId)) {
                 return `${player.name} is currently banned from joining queues.`;
+            }
+        },
+
+        isFormerPlayer: async (player: Player): Promise<string | undefined> => {
+            if (player.team.name == "FP") {
+                return `${player.name} is former player and can not join scrims`;
             }
         }
     };

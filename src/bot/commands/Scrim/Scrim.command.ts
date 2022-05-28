@@ -69,9 +69,15 @@ export abstract class StartScrimCommand {
         let player: Player;
         try {
             player = await this.ps.getPlayerByDiscordId(author.id, ["team"]);
+
+            if (player.team.name == "FP"){
+                await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are a Former Player", "In order to queue, please apply for Free Agency in <#920494372196327474> and wait for your application to be processed."));
+                return;
+            }
+
         }
         catch (e) {
-            await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#435916842343727106> and wait for your application to be processed."));
+            await this.dhs.safeDm(command.author, await this.des.getGenericEmbed("You are not a Free Agent or player.", "In order to queue, please apply for Free Agency in <#920494372196327474> and wait for your application to be processed."));
 
             if (this.discordClient.user) {
                 await command.reactions.cache.get(Emojis.LOADING)?.users.remove(this.discordClient.user.id);
