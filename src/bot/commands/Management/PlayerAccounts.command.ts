@@ -143,8 +143,8 @@ export abstract class PlayerAccountsCommand {
 
                                         switch (platform) {
                                             case Platform.EPIC: {
-                                                content = baseTrackerLink + "epic/" + encodeURI(player.name);
-                                                playerAccount.tracker = `${baseTrackerLink}epic/${encodeURI(player.name)}`;
+                                                content = baseTrackerLink + "epic/" + player.name;
+                                                playerAccount.tracker = `${baseTrackerLink}epic/${player.name}`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
@@ -155,14 +155,14 @@ export abstract class PlayerAccountsCommand {
                                                 break;
                                             }
                                             case Platform.PS4: {
-                                                content = baseTrackerLink + "psn/" + encodeURI(player.name);
-                                                playerAccount.tracker = `${baseTrackerLink}psn/${encodeURI(player.name)}`;
+                                                content = baseTrackerLink + "psn/" + player.name;
+                                                playerAccount.tracker = `${baseTrackerLink}psn/${player.name}`;
                                                 playerAccount.platformId = player.id.id;
                                                 break;
                                             }
                                             case Platform.XBOX: {
-                                                content = baseTrackerLink + "xbl/" + encodeURI(player.name);
-                                                playerAccount.tracker = `${baseTrackerLink}xbl/${encodeURI(player.name)}`;
+                                                content = baseTrackerLink + "xbl/" + player.name;
+                                                playerAccount.tracker = `${baseTrackerLink}xbl/${player.name}`;
                                                 playerAccount.platformId = player.name;
                                                 break;
                                             }
