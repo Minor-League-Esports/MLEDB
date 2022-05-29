@@ -51,6 +51,8 @@ export class LeagueService implements ILeagueService {
                 return League.MASTER;
             case League.MASTER:
                 return League.PREMIER;
+            case League.PREMIER:
+                return League.UNKNOWN;
             default:
                 return League.UNKNOWN;
         }

@@ -37,6 +37,7 @@ export class EligibilityDataService implements IEligibilityDataService {
         const eligibilityData = new EligibilityData(data);
         await this.orm.em.persistAndFlush([eligibilityData]);
         return eligibilityData;
+
     }
 
     async updateEligibilityData(data: EligibilityDataInput, id: number): Promise<EligibilityData> {
