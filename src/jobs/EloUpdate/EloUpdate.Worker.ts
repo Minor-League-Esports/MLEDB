@@ -29,8 +29,7 @@ class EloUpdateWorker extends BaseWorker {
     readonly handler = async (job: Job<{rankdowns: boolean}>): Promise<void> => {
         const rankdowns = job.data.rankdowns ?? true;
 
-        const since = addDays(new Date(), -30);
-
+        const since = addDays(new Date(), -14);
         const effectiveEloTuples: [number,number][] = await this.eloDbService.getEffectiveEloAndPlayerIdForPlayersWithEloInPeriod(since);
         let rankoutPlayerIds: number[] = [];
         // Process rankouts

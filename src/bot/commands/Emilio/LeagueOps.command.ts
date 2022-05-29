@@ -155,23 +155,6 @@ export abstract class LeagueOpsCommand {
         command.channel.send(responses[Math.floor(Math.random() * responses.length)]);
     }
 
-    @Command("sleegi")
-    @Guard(
-        AuthenticationGuard(AuthenticationTier.ADMIN),
-        RateLimitGuard("lo:sleegi", 5)
-    )
-    @Infos({
-        authTier: AuthenticationTier.ADMIN,
-        description: "haha lol sleegi",
-    })
-    @MLECommand()
-    async sleegi(command: CommandMessage): Promise<void> {
-        const key = this.getRedisKey("sleegi");
-        const count = Number(await this.redis.get(key)) || 1;
-        await this.redis.set(key, count + 1);
-        command.channel.send(`<@125180434924437504> has been pinged ${count} times!`);
-    }
-
     @Command("riz")
     @Guard(
         AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),

@@ -54,16 +54,17 @@ class SaveScrimScrimState {
                 ]);
                 await this.ls.log(5);
                 return;
-            } catch (e) {
+            } catch (e) { //Saving Elo Catch
                 if (!(e instanceof Error)) throw e;
                 await this.ls.reportException(e, "Error Saving Scrim ELO!");
-                throw e;
+                await this.sis.setCancelReason(scrim, "There was a problem saving scrim to the database please contact a bot team member. Scrim will Cancel.");
+                await this.sss.queueJob(scrim, ScrimState.CANCEL);
             }
-        } catch (e) {
+        } catch (e) { //Saving Series Catch. Always happens before elo so if series didnt save then that means nothing else tried to save so just try again
             if (!(e instanceof Error)) throw e;
             await this.ls.reportException(e, "Saving Scrim Error. This means there is now likely broken data!");
-            await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again.");
-            await this.sss.queueJob(scrim, ScrimState.CANCEL);
+            await this.sis.setCancelReason(scrim, "There was a problem saving your scrim. Please try again. If this problem persists contact a bot team member");
+            await this.sss.queueJob(scrim, ScrimState.RESET_REPLAYS);
         }
 
     }
