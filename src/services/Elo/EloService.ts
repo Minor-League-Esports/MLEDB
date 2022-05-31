@@ -108,7 +108,7 @@ export class EloService implements IEloService {
             [0, 5],
         ])],
         [League.ACADEMY, new Map([
-            [1650, 12.5],
+            [1600, 12.5],
             [1525, 12],
             [1425, 11.5],
             [1350, 11],
