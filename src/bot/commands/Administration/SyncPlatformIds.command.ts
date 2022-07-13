@@ -13,6 +13,13 @@ import {ILogService} from "../../../services/Log/LogService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
 import {KnownServers} from "../../../models/internal/KnownServers";
+import {RateLimitGuard} from "../../guards/RateLimitGuard";
+import {IPlayerService} from "../../../services/Player/PlayerService";
+import {ITeamService} from "../../../services/Team/TeamService";
+import {ITransactionUpdateService} from "../../../services/Transaction/TransactionUpdateService";
+import {ILeagueService} from "../../../services/League/LeagueService";
+import {League} from "../../../models/db/Enums/League";
+import {Role} from "discord.js";
 
 export abstract class FixPlatformIdsCommand {
 
@@ -22,6 +29,10 @@ export abstract class FixPlatformIdsCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
     @lazyInject(TYPES.DiscordEmbedService) des: IDiscordEmbedService;
     @lazyInject(TYPES.DiscordClient) client: Client;
+    @lazyInject(TYPES.PlayerService) playerService : IPlayerService;
+    @lazyInject(TYPES.TeamService) teamService: ITeamService;
+    @lazyInject(TYPES.TransactionUpdateService) transactionUpdateService: ITransactionUpdateService;
+    @lazyInject(TYPES.LeagueService) leagueService: ILeagueService;
 
     @Command("syncPlatformIds")
     @Guard(
@@ -174,5 +185,73 @@ export abstract class FixPlatformIdsCommand {
             timeout: 1000 * 60 * 5,
             reactOnConfirm: true
         });
+    }
+    @Command("databasesync")
+    @Infos({
+        authTier: AuthenticationTier.ADMIN,
+        description: "Dont run this command. Only Adi or Ondo should do this.",
+        documentation: {
+            verboseDescription: "Syncs users nicknames and roles to the db standard. Again. If you are not Adi or Ondo, please do not touch this command with a x where x is an element of the real numbers set foot pole."
+        }
+    })
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.ADMIN),
+        RateLimitGuard("databasesync", 30)
+    )
+    @MLECommand()
+    async databasesync():Promise<void>{
+        //ok lets fuck around and find out.
+        const mleMain = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
+        const members = await mleMain.members.fetch();
+
+        for (const member of members.values()) {
+            try{
+                const player = await this.playerService.getPlayerByDiscordId(member.id,true);
+
+                const listOfTeams = await this.teamService.getAllTeams();
+                const rolesForTeams: Role[] = [];
+                await Promise.all(listOfTeams.map(async team => {
+                    const roles = await this.transactionUpdateService.getDiscordTeamRoles(member, team);
+                    rolesForTeams.push(...roles);
+                }));
+
+                const listOfLeagues = [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER];
+                const rolesForLeagues: Role[] = [];
+                await Promise.all(listOfLeagues.map(league => {
+                    const role = mleMain.roles.cache.find(r => r.name.toUpperCase() === league);
+                    if (role) rolesForLeagues.push(role);
+                    else this.ls.warn(`Database syncer command could not find the role for league: ${league}`);
+                }));
+
+                const allRoles = rolesForTeams.concat(rolesForLeagues);
+
+                if (player.team.name.toLowerCase() === "fp") {
+                    const rolesToTake = allRoles.filter(r => member.roles.cache.has(r.id));
+
+                    await Promise.all(rolesToTake.map(r => member.roles.remove(r))).catch(() => {
+                        this.ls.warn("Database syncer failed to remove a role");
+                    });
+                } else {
+                    const playerTeamRoles = await this.transactionUpdateService.getDiscordTeamRoles(member, player.team);
+                    const playerLeagueRole = rolesForLeagues.find(r => r.name.toUpperCase() === player.league);
+                    if (!playerLeagueRole) continue;
+
+                    const correctRoles = [...playerTeamRoles, playerLeagueRole];
+
+                    const rolesToGive = correctRoles.filter(r => !member.roles.cache.has(r.id));
+                    const rolesToTake = allRoles.filter(r => member.roles.cache.has(r.id) && !correctRoles.some(rr => rr.id === r.id));
+
+                    await Promise.all(rolesToTake.map(r => member.roles.remove(r))).catch(() => {
+                        this.ls.warn("Database syncer failed to remove a role");
+                    });
+                    await Promise.all(rolesToGive.map(r => member.roles.add(r))).catch(() => {
+                        this.ls.warn("Database syncer failed to add a role");
+                    });
+                }
+            } catch {
+                continue;
+            }
+        }
     }
 }
