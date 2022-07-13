@@ -228,7 +228,7 @@ export abstract class LeagueOpsCommand {
         authTier:AuthenticationTier.COMMUNITY_MEMBER
     })
     async rexton(command:CommandMessage):Promise<void>{
-        command.channel.send("https://cdn.discordapp.com/attachments/851549136230547528/996593840557412462/image_15.png");
+        command.channel.send("https://media.discordapp.net/attachments/832819833611223081/996629449242058852/image_15_1.png");
     }
 
     @Command("hoos")

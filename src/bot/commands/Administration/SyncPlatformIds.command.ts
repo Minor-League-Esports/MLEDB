@@ -218,11 +218,11 @@ export abstract class FixPlatformIdsCommand {
 
                 const listOfLeagues = [League.FOUNDATION, League.ACADEMY, League.CHAMPION, League.MASTER, League.PREMIER];
                 const rolesForLeagues: Role[] = [];
-                await Promise.all(listOfLeagues.map(league => {
+                listOfLeagues.forEach(league => {
                     const role = mleMain.roles.cache.find(r => r.name.toUpperCase() === league);
                     if (role) rolesForLeagues.push(role);
                     else this.ls.warn(`Database syncer command could not find the role for league: ${league}`);
-                }));
+                });
 
                 const allRoles = rolesForTeams.concat(rolesForLeagues);
 
