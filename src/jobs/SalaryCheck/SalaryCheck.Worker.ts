@@ -21,6 +21,7 @@ class SalaryCheck implements ISalaryCheck {
 
 // TODO: talk with Soviet about BaseWorker / Queue refactoring
 async function run() {
+    return // TODO: Temporary Turnoff
     const s = new SalaryCheck();
     s.run();
 }
