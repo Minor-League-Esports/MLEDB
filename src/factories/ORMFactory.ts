@@ -13,7 +13,7 @@ export async function getORM(): Promise<MikroORM> {
             : ["./dist/models/**/*.type.js", "./dist/models/**/*.core.js"],
         type: "postgresql",
         driverOptions: {
-            connection: {
+            connection: Boolean(process.env.SPROCKET) ? {} : {
                 ssl: {
                     rejectUnauthorized: false,
                     ca: ca,
@@ -22,7 +22,7 @@ export async function getORM(): Promise<MikroORM> {
         },
         clientUrl: process.env["connstring"],
         subscribers: (await import("../models/db/EventSubscribers")).Subscribers,
-        debug: Boolean(process.env?.NODE_ENV !== "production"),
+        debug: Boolean(process.env?.NODE_ENV !== "production" || process.env.SPROCKET),
         resultCache: {
             expiration: 100,
             options: {}
