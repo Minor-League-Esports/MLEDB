@@ -186,27 +186,29 @@ export abstract class FixPlatformIdsCommand {
             reactOnConfirm: true
         });
     }
+
     @Command("databasesync")
+    @Guard(
+        RequestContextGuard,
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("databasesync", 30)
+    )
     @Infos({
-        authTier: AuthenticationTier.ADMIN,
+        authTier: AuthenticationTier.COMMUNITY_MEMBER,
         description: "Dont run this command. Only Adi or Ondo should do this.",
         documentation: {
             verboseDescription: "Syncs users nicknames and roles to the db standard. Again. If you are not Adi or Ondo, please do not touch this command with a x where x is an element of the real numbers set foot pole."
         }
     })
-    @Guard(
-        RequestContextGuard,
-        AuthenticationGuard(AuthenticationTier.ADMIN),
-        RateLimitGuard("databasesync", 30)
-    )
     @MLECommand()
-    async databasesync():Promise<void>{
-        //ok lets fuck around and find out.
+    async databasesync(command:CommandMessage):Promise<void>{
+        
         const mleMain = await this.client.guilds.fetch(KnownServers.MLE_MAIN);
         const members = await mleMain.members.fetch();
 
         for (const member of members.values()) {
             try{
+                await this.ls.log(`${member.displayName} is doing something`);
                 const player = await this.playerService.getPlayerByDiscordId(member.id,true);
 
                 const listOfTeams = await this.teamService.getAllTeams();
@@ -253,5 +255,6 @@ export abstract class FixPlatformIdsCommand {
                 continue;
             }
         }
+        await command.reply("It is done. Hopefully you don't ever need this again.");
     }
 }
