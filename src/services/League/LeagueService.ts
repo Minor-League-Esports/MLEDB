@@ -81,7 +81,7 @@ export class LeagueService implements ILeagueService {
                 return 8;
             
             case League.PREMIER:
-                return 5;
+                return 6;
             
             default:
                 return 0;
