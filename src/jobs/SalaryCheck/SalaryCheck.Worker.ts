@@ -12,11 +12,7 @@ interface ISalaryCheck {
 class SalaryCheck implements ISalaryCheck {
     @lazyInject(TYPES.SalaryCheckService) salaryCheckService: ISalaryCheckService;
     @lazyInject(TYPES.LogService) ls: ILogService;
-
     run = async () => {
-        // TODO: Temporary Turnoff
-        await this.ls.log("Salaries have been disabled");
-        return;
         await this.ls.log("Running salaries...");
         this.salaryCheckService.pingAllValidPlatforms();
     };
