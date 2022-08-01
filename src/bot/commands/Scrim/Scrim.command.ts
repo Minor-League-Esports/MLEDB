@@ -63,7 +63,7 @@ export abstract class StartScrimCommand {
             .setURL("")
             .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
             .setColor(0xfebe2a)
-            .addField("Please visit xxx to queue a scrim and submit replays!","\u200B");
+            .addField("Please visit https://app.sprocket.gg/ to queue a scrim and submit replays!","\u200B");
         await command.reply(embed);
     }
 
@@ -84,10 +84,10 @@ export abstract class StartScrimCommand {
     async queueReplays(command: CommandMessage): Promise<void> {
         const embed = new MessageEmbed()
             .setTitle("Discord Scrims Disabled!")
-            .setURL("")
+            .setURL("https://app.sprocket.gg/")
             .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
             .setColor(0xfebe2a)
-            .addField("Please visit xxx to queue a scrim and submit replays!","\u200B");
+            .addField("Please visit https://app.sprocket.gg/ to queue a scrim and submit replays!","\u200B");
         await command.reply(embed);
     }
 }
