@@ -1,5 +1,4 @@
 import {Client, Command, CommandMessage, Guard, Infos} from "@typeit/discord";
-import {ScrimInternal} from "../../../models/internal/Scrim/Scrim";
 import {lazyInject} from "../../../services/inversify.config";
 import {IPlayerService} from "../../../services/Player/PlayerService";
 import {IScrimManagerService} from "../../../services/Scrim/ScrimManagerService";
@@ -10,24 +9,13 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {ScrimState} from "../../../models/internal/Scrim/ScrimState";
-import {
-    CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    MultiMessageCollectorHelper
-} from "../../helpers/CollectorHelpers";
-import {Message, MessageEmbed} from "discord.js";
+import {MessageEmbed} from "discord.js";
 import {IScrimInternalService} from "../../../services/Scrim/ScrimInternalService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
-import {ScrimType} from "../../../models/db/Enums/ScrimType";
+import {IReplayFileService} from "../../../services/ReplayFile/ReplayFileService";
 import {IPlayerAccountService} from "../../../services/Player/PlayerAccountService";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IScrimEmbedService} from "../../../services/Scrim/ScrimEmbedService";
-import {Player} from "../../../models/db/Player/Player.type";
-import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
-import {Emojis} from "../../../models/db/Enums/Emojis";
-import {Unicode} from "../../../models/db/Enums/Unicode";
 import {ILogService} from "../../../services/Log/LogService";
 
 export abstract class StartScrimCommand {
