@@ -87,11 +87,16 @@ export class EloWorkerService implements IEloWorkerService {
                     }
                     */
                     //regular rankouts
-                    if (playerElo >= 1700) {
+                    if (player.league === League.FOUNDATION && playerElo >= 1750) {
                         await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
                         rankoutPlayers.push(player.id);
 
-                    } else if (playerElo < 1200) {//Force Rankdown logic first
+                    } else if ((player.league != League.FOUNDATION && player.league != League.PREMIER) && playerElo >= 1700) {
+                        await this.eloService.processRankOut(player.id, this.leagueService.getLeagueUp(player.league), true);
+                        rankoutPlayers.push(player.id);
+
+                    }
+                    else if (playerElo < 1200) {//Force Rankdown logic first
                         if (player.league === League.FOUNDATION) {
                             await this.ls.log(`${player.name} is performing insanely pooly in Foundation, and probably needs a coach to help them out`, `${Unicode.ELEVATOR} HELP NEEDED ${Unicode.ELEVATOR}`);
                             continue;
