@@ -54,13 +54,3 @@ jobs:
         if: always()
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK }}
-      - run: |
-          curl -XPOST ${{ secrets.MASTER_BOT_HOOK_1 }}
-          curl -XPOST ${{ secrets.MASTER_BOT_HOOK_2 }}
-          curl -XPOST ${{ secrets.MASTER_WORKER_HOOK }}
-        if: ${{ steps.extract_branch.outputs.branch == 'master' && success() }}
-
-      - run: |
-          curl -XPOST ${{ secrets.STAGING_BOT_HOOK }}
-          curl -XPOST ${{ secrets.STAGING_WORKER_HOOK }}
-        if: ${{ steps.extract_branch.outputs.branch == 'staging' && success() }}
