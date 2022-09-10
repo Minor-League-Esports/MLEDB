@@ -14,7 +14,7 @@ import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {League} from "../../../models/db/Enums/League";
 import {CollectorHelperExitStatus, MultiMessageCollectorHelper} from "../../helpers/CollectorHelpers";
-import {Message} from "discord.js";
+import {Message, MessageEmbed} from "discord.js";
 import {Unicode} from "../../../models/db/Enums/Unicode";
 
 export abstract class RankdownCommand{
@@ -40,34 +40,12 @@ export abstract class RankdownCommand{
         }
     })
     async rankdown(command: CommandMessage): Promise<void> {
-        const playerDiscordId = command.author.id;
-        const player = await this.playerService.getPlayerByDiscordId(playerDiscordId);
-        const playerHasNotice = await this.ews.checkPlayerRankdownNotice(player.id);
-
-        if (player.league === League.FOUNDATION || !playerHasNotice) {
-            await command.reply(await this.embedService.getGenericEmbed("You are not eligible for a rank down", "You may only rank down if you have received a notification from me that you are eligible"));
-            return;
-        }
-        const collector = new MultiMessageCollectorHelper(command);
-        const confirmationText = `${player.name} has accepted a rank down`;
-        collector.add(async (message: Message) => {
-            if (message.content === confirmationText) {
-                await this.eloService.processRankOut(player.id, this.leagueService.getLeagueDown(player.league), false);
-                await this.ews.clearPlayerRankdownNotice(player.id);
-                return [CollectorHelperExitStatus.SUCCESS];
-            } else {
-                return [CollectorHelperExitStatus.FAIL, `Please respond \`${confirmationText}\` to accept.`];
-            }
-        });
-        await command.reply(await this.embedService.getGenericEmbed("You are eligible for a rank down",
-            `Once you rank down, you may be ineligible for playoff series.
-
-${Unicode.WARNING} ***You will be ranked down immediately, and will be unable to play in games in your current league for this week*** ${Unicode.WARNING}
-
-If you would like to continue with your rank down, please respond:
-\`\`\`${confirmationText}\`\`\``));
-        collector.start();
-
-
+        const embed = new MessageEmbed()
+            .setTitle("MLEDB Rankdowns Disabled!")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("Sprocket now handles all rankdowns. Lo.rankdown no longer functions and will shortly be removed.","\u200B");
+        await command.reply(embed);
     }
 }
