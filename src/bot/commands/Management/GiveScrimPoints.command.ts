@@ -7,9 +7,9 @@ import {MLECommand} from "../../helpers/MLECommand";
 import {lazyInject} from "../../../services/inversify.config";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {TYPES} from "../../../services/types";
-import {EligibilityDataInput} from "../../../models/db/EligibilityData/EligibilityData.inputs";
 import {IEligibilityDataService} from "../../../services/Eligibility/EligibilityDataService";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
+import { MessageEmbed } from "discord.js";
 
 @injectable()
 export abstract class GiveScrimPointsCommand {
@@ -35,38 +35,12 @@ export abstract class GiveScrimPointsCommand {
     })
     @MLECommand()
     async giveScrimPoints(command: CommandMessage): Promise<void>{
-        if (!command.args){
-            await command.reply("You need to add arguments here. Please use format `!giveScrimPoints [identification] [pointValue]`");
-            return ;
-        }
-        if(!command.args["identification"]){
-            await command.reply("You need to add a player identification. Please use format `!giveScrimPoints [identification] [pointValue]`");
-            return ;
-
-        }
-        if(!command.args["points"]){
-            await command.reply("You need to specify a number of points. Please use format `!giveScrimPoints [identification] [pointValue]`");
-            return ;
-        }
-        try {
-            const player = await this.dhs.resolvePlayerId(command.args["identification"].toString());
-            const points = Number.parseInt(command.args["points"]);
-
-            const eDInput = new EligibilityDataInput();
-
-            eDInput.player = player.id;
-            eDInput.scrimPoints = points;
-            eDInput.scrim = -1;
-
-            await this.eds.createEligibilityData(eDInput);
-
-            const embed = await this.des.getGenericEmbed(`${player.name} has been given ${points} scrim points by LO` );
-            await command.reply(embed);
-        }
-        catch (e) {
-            const embed = await this.des.getGenericEmbed("Failure to assign Scrim Points. Please check parameters and use format `!giveScrimPoints [identification] [pointValue]`" );
-            await command.reply(embed);
-            return;
-        }
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 }

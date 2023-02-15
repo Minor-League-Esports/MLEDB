@@ -1,12 +1,11 @@
 import { Command, CommandMessage, Guard, Infos } from "@typeit/discord";
-import { MessageAttachment } from "discord.js";
+import { MessageAttachment, MessageEmbed } from "discord.js";
 import { injectable } from "inversify";
 import moment from "moment";
 import { AuthenticationTier } from "../../../models/db/Enums/AuthenticationTier";
-import { Team } from "../../../models/db/Team/Team.type";
 import { IDiscordHelperService } from "../../../services/DiscordHelper/DiscordHelperService";
 import { IEloDbService } from "../../../services/Elo/EloDbService";
-import { IEloService, SeriesType } from "../../../services/Elo/EloService";
+import { IEloService } from "../../../services/Elo/EloService";
 import { lazyInject } from "../../../services/inversify.config";
 import { ISeriesService } from "../../../services/Series/SeriesService";
 import { ISeriesReplayService } from "../../../services/SeriesReplay/SeriesReplayService";
@@ -48,61 +47,13 @@ export abstract class NcpCommands {
      * have played in, etc, etc. All \"connected\" replays have their Elo recalculated chronologically.\nThis action can be reversed by `!unNcpReplay`.
      */
     async ncpReplay(command: CommandMessage): Promise<void> {
-        const {replayId} = command.args;
-        if (!replayId) {
-            await command.reply("Missing `replayId`. Please use format `!ncpReplay [replayId] [winningTeam]`.");
-            return;
-        }
-
-        const replayIdNum = Number.parseInt(replayId);
-        if (!replayIdNum) {
-            await command.reply("Replay ID must be an integer");
-            return;
-        }
-
-        const {winningTeam} = command.args;
-        if (!winningTeam) {
-            await command.reply("Missing `winningTeam`. Please use format `!ncpReplay [replayId] [winningTeam]`.");
-            return;
-        }
-        let winningTeamObj: Team;
-        try {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
-        } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`!ncpReplay [replayId] [winningTeam]\`.`);
-            return;
-        }
-
-        const winningTeamStr = winningTeamObj
-            ? `with ${winningTeamObj.name} as the winner`
-            : "with no winner";
-        
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to mark \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. Marking \`replayId=${replayIdNum}\` as an NCP ${winningTeamStr}, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], true, progressMessage, winningTeamObj);
-                    if (response) await command.reply(response);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}ncpReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}ncpReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("unNcpReplay :replayId")
@@ -122,44 +73,13 @@ export abstract class NcpCommands {
     })
     @MLECommand()
     async unNcpReplay(command: CommandMessage): Promise<void> {
-        const {replayId} = command.args;
-        if (!replayId) {
-            await command.reply(`Missing \`replayId\`. Please use format \`${command.prefix}unNcpReplay\`.`);
-            return;
-        }
-
-        const replayIdNum = Number.parseInt(replayId);
-        if (!replayIdNum) {
-            await command.reply("Replay ID must be an integer");
-            return;
-        }
-
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to *un-mark* \`replayId=${replayIdNum}\` as an NCP, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. *Un-marking* \`replayId=${replayIdNum}\` as an NCP, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markReplaysNcp([replayIdNum], false, progressMessage);
-                    if (response) await command.reply(response);            
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}ncpReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}ncpReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("ncpSeries :seriesId :winningTeam :numReplays")
@@ -184,73 +104,13 @@ export abstract class NcpCommands {
      * Mark a given series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.
      */
     async ncpSeries(command: CommandMessage): Promise<void> {
-        const {seriesId, numReplays} = command.args;
-
-        if (!seriesId) {
-            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const seriesIdNum = Number.parseInt(seriesId);
-        if (!seriesIdNum) {
-            await command.reply("`seriesId` must be an integer");
-            return;
-        }
-
-        const {winningTeam} = command.args;
-        if (!winningTeam) {
-            await command.reply(`\`winningTeam\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-        let winningTeamObj: Team;
-        try {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
-        } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const winningTeamStr = winningTeamObj
-            ? `with ${winningTeamObj.name} as the winner`
-            : "with no winner";
-
-        if (!numReplays) {
-            await command.reply(`\`numReplays\` is missing. Please use format \`${command.prefix}ncpSeries [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const numReplaysNum = Number.parseInt(numReplays);
-        if (!numReplaysNum || numReplaysNum <= 0) {
-            await command.reply("`numReplays` must be a positive integer");
-            return;
-        }
-    
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to mark \`seriesId=${seriesIdNum}\` as a Full NCP ${winningTeamStr}, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` as Full NCP ${winningTeamStr}, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Fixture, winningTeamObj, numReplaysNum);
-                    if (response) await command.reply(response);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}ncpSeries\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}ncpSeries\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("unNcpSeries :seriesId")
@@ -273,45 +133,13 @@ export abstract class NcpCommands {
      * Un-mark a given series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.
      */
     async unNcpSeries(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
-
-        if (!seriesId) {
-            await command.reply(`Series ID is missing. Please use format \`${command.prefix}unNcpSeries [seriesId]\`.`);
-            return;
-        }
-
-        const seriesIdNum = Number.parseInt(seriesId);
-        if (!seriesIdNum) {
-            await command.reply("Replay ID must be an integer");
-            return;
-        }
-
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` as a Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` as Full NCP, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` as Full NCP, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Fixture);
-                    if (response) await command.reply(response);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}unNcpSeries\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}unNcpSeries\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("ncpScrim :seriesId")
@@ -334,45 +162,13 @@ export abstract class NcpCommands {
      * Mark a given scrim series as a Full NCP. This removes any effect on Elo from this entire series by marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help ncpReplay` for more info.
      */
     async ncpScrim(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
-
-        if (!seriesId) {
-            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}ncpScrim [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const seriesIdNum = Number.parseInt(seriesId);
-        if (!seriesIdNum) {
-            await command.reply("`seriesId` must be an integer");
-            return;
-        }
-
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to mark \`seriesId=${seriesIdNum}\` (scrim) as a Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. Marking \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, true, progressMessage, SeriesType.Scrim);
-                    if (response) await command.reply(response);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}ncpScrim\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}ncpScrim\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("unNcpScrim :seriesId")
@@ -395,45 +191,13 @@ export abstract class NcpCommands {
      * Un-mark a given scrim series as a Full NCP. This restores the Elo effects of this series by un-marking all replays in this series as NCPs and recalculating the Elo of all connected replays. See `!help unNcpReplay` for more info.
      */
     async unNcpScrim(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
-
-        if (!seriesId) {
-            await command.reply(`Series ID is missing. Please use format \`${command.prefix}unNcpScrim [seriesId]\`.`);
-            return;
-        }
-
-        const seriesIdNum = Number.parseInt(seriesId);
-        if (!seriesIdNum) {
-            await command.reply("Replay ID must be an integer");
-            return;
-        }
-
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to *un-mark* \`seriesId=${seriesIdNum}\` (scrim) as a Full NCP, updating its elo and the elo of all connected replays. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. *Un-marking* \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`,
-                callback: async () => {
-                    await command.reply(`Confirmed. **Un-marking** \`seriesId=${seriesIdNum}\` (scrim) as Full NCP, processing...`);
-                    const progressMessage = await command.reply("Processing...");
-                    const response = await this.eloService.markSeriesNcp(seriesIdNum, false, progressMessage, SeriesType.Scrim);
-                    if (response) await command.reply(response);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}unNcpScrim\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}unNcpScrim\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("addDummyReplay :seriesId :winningTeam")
@@ -453,74 +217,13 @@ export abstract class NcpCommands {
         }
     })
     async addDummyReplay(command: CommandMessage): Promise<void> {
-        const {seriesId} = command.args;
-
-        if (!seriesId) {
-            await command.reply(`\`seriesId\` is missing. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const seriesIdNum = Number.parseInt(seriesId);
-        if (!seriesIdNum) {
-            await command.reply("`seriesId` must be an integer");
-            return;
-        }
-
-        const {winningTeam} = command.args;
-        if (!winningTeam) {
-            await command.reply(`\`winningTeam\` is missing. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-        let winningTeamObj: Team;
-        try {
-            winningTeamObj = await this.ts.getTeamByName(winningTeam);
-        } catch (e) {
-            await command.reply(`Unknown team \`${winningTeam}\`. Please use format \`${command.prefix}addDummyReplay [replayId] [winningTeam] [numReplays]\`.`);
-            return;
-        }
-
-        const series = await this.ss.getSeriesById(seriesId, ["fixture.home", "fixture.away"]);
-        if (series.scrim) {
-            await command.reply("You cannot add dummy replays to a scrim.");
-            return;
-        }
-
-        if (!series.fixture) {
-            throw new Error(`Could not find a fixture associated with series with id=${seriesId}`);
-        }
-
-        const {home, away} = series.fixture;
-        if (home !== winningTeamObj && away !== winningTeamObj) {
-            await command.reply(`The team \`${winningTeamObj.name}\` did not play in series with id \`${seriesId.id}\` (${home} v. ${away}), and therefore cannot be marked as the winner of this dummy replay. Cancelling process with no action taken.`);
-            return;
-        }
-
-        await this.dhs.getQuickConfirmation(command.author, {
-            init: {
-                message: `You are about to add 1 dummy replay to \`seriesId=${seriesIdNum}\` with ${winningTeamObj.name} as the winner. This will have no effect on any player's ELO. Please confirm.`
-            },
-            onConfirm: {
-                message: `Confirmed. Adding 1 dummy replay to \`seriesId=${seriesIdNum}\`, processing...`,
-                callback: async () => {
-                    await this.srs.createDummySeriesReplay(seriesId, winningTeamObj);
-                    const scoreStr = await this.ss.getSeriesScoreStr(seriesId);
-                    await command.reply(`Created dummy replay on series with \`id=${seriesId}\` with winning team ${winningTeamObj.name}.\nNew series score is now ${scoreStr}`);
-                }
-            },
-            onCancel: {
-                message: `Cancelled. Please use \`${command.prefix}addDummyReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-            onTimeOut: {
-                message: `Timed out. Please use \`${command.prefix}addDummyReplay\` again.`,
-                callback: async () => {
-                    await command.reply("Confirmation cancelled or timed out, no action taken.");
-                }
-            },
-        });
-
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("getConnectedReplays :replayId")

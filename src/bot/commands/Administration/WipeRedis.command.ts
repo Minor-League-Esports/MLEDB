@@ -3,17 +3,10 @@ import {RequestContextGuard} from "../../guards/RequestContextGuard";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
-import {
-    CollectorHelperExitStatus,
-    CollectorHelperFunctionOutput,
-    MultiMessageCollectorHelper
-} from "../../helpers/CollectorHelpers";
-import {MessageEmbed, MessageReaction, User} from "discord.js";
+import {MessageEmbed} from "discord.js";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
-import {League} from "../../../models/db/Enums/League";
-import {Unicode} from "../../../models/db/Enums/Unicode";
 import {Redis} from "ioredis";
 
 export abstract class WipeRedisCommand {
@@ -35,33 +28,12 @@ export abstract class WipeRedisCommand {
     })
     async requestQueueWipe(message: CommandMessage): Promise<void> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
-            .setTitle(`${message.author.username} has requested a queue wipe`)
-            .setDescription(`Please confirm with ${Unicode.CHECKMARK_GREEN}`);
-
-        await message.channel.send("<@&808032074220306432>");
-        const embedMessage = await message.channel.send(embed);
-
-
-        const collector = new MultiMessageCollectorHelper(message);
-        collector.add(async (reaction: MessageReaction, user: User): Promise<CollectorHelperFunctionOutput> => {
-            if (!(await message?.guild?.members.fetch(user.id))?.roles.resolveID("808032074220306432")) {
-                return [CollectorHelperExitStatus.WAIT];
-            } else {
-                await this._wipe();
-                await message.channel.send("Queue has been wiped");
-                if (embedMessage.deletable)
-                    await embedMessage.delete();
-                if (message.deletable)
-                    await message.delete();
-                return [CollectorHelperExitStatus.SUCCESS];
-            }
-        }, {
-            collectorTarget: embedMessage,
-            filter: () => true,
-            timeout: 600000 // 10 minutes
-        });
-
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await message.reply(embed);
     }
 
     @Command("wipeQueue")
@@ -77,8 +49,13 @@ export abstract class WipeRedisCommand {
         }
     })
     async wipeQueue(message: CommandMessage): Promise<void> {
-        await this._wipe();
-        await message.reply("Done.");
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await message.reply(embed);
     }
 
     private async _wipe(): Promise<void> {

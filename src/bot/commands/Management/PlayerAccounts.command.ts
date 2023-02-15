@@ -3,14 +3,12 @@ import {lazyInject} from "../../../services/inversify.config";
 import {TYPES} from "../../../services/types";
 import {Command, CommandMessage, Guard, Infos} from "@typeit/discord";
 import {MLECommand} from "../../helpers/MLECommand";
-import {NotFoundError} from "@mikro-orm/core";
 import {IPlayerService} from "../../../services/Player/PlayerService";
-import {Message, MessageAttachment, MessageEmbed, MessageReaction, User} from "discord.js";
+import {Message, MessageAttachment, MessageEmbed} from "discord.js";
 import * as superagent from "superagent";
 import {
     CollectorHelperExitStatus,
     CollectorHelperFunctionOutput,
-    CollectorType,
     MultiMessageCollectorHelper,
 } from "../../helpers/CollectorHelpers";
 import {PlayerAccountInput} from "../../../models/db/PlayerAccount/PlayerAccount.inputs";
@@ -18,7 +16,6 @@ import {Platform} from "../../../models/db/Enums/Platform";
 import {AuthenticationGuard} from "../../guards/AuthenticationGuard";
 import {AuthenticationTier} from "../../../models/db/Enums/AuthenticationTier";
 import {RequestContextGuard} from "../../guards/RequestContextGuard";
-import {League} from "../../../models/db/Enums/League";
 import {IBrandingService} from "../../../services/Branding/BrandingService";
 import {IReplayFileService, ReplayFileUploadDatas} from "../../../services/ReplayFile/ReplayFileService";
 import {IBallchasingService} from "../../../services/Ballchasing/BallchasingService";
@@ -26,7 +23,6 @@ import {IPlatformService} from "../../../services/Platform/PlatformService";
 import {ILogService} from "../../../services/Log/LogService";
 import {RateLimitGuard} from "../../guards/RateLimitGuard";
 import {IDiscordEmbedService} from "../../../services/DiscordEmbedService/DiscordEmbedService";
-import { Unicode } from "../../../models/db/Enums/Unicode";
 import { IPsyonixService } from "../../../services/Psyonix/PsyonixService";
 import {BotPrefixes} from "../../../models/db/Enums/BotPrefixes";
 
@@ -326,57 +322,13 @@ export abstract class PlayerAccountsCommand {
     )
     @MLECommand()
     async getPlayerAccountHistory(command: CommandMessage): Promise<void> {
-        // if (!command.args["mleid"]) {
-        //     await command.reply("MLEID is missing, please use format `!accounts [mleid]`");
-        //     return;
-        // }
-        //
-        // const mleid = command.args["mleid"];
-        // try {
-        //     let accounts: PlayerAccount[];
-        //     let player: Player;
-        //     if (mleid === "me") {
-        //         accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
-        //         player = await this.playerService.getPlayerByDiscordId(command.author.id);
-        //     } else {
-        //         accounts = await this.playerAccountService.getPlayerAccountsByMLEID(mleid);
-        //         player = await this.playerService.getPlayerByMLEID(mleid, true);
-        //     }
-        //     await command.reply(`${player.name}'s accounts: \n${accounts.map(a => `${a.platform} | ${a.tracker.split(" ").join("%20")} | ${a.platformId}`).join("\n")}`);
-        // } catch (_e) {
-        //     const e: Error = _e;
-        //     if (e instanceof NotFoundError) {
-        //         await command.reply("Invalid MLEID given, did you type it correctly?");
-        //         return;
-        //     }
-        //     throw e;
-        // }
-        try{
-            const accounts = await this.playerAccountService.getPlayerAccountsByDiscordId(command.author.id);
-            const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-            const response = await this.des.getEmbed({
-                title: `${player.name}'s accounts`,
-                league: player.league,
-                includeThumbnail: false,
-                includeLogo: false,
-                fields: accounts.map(pa => ({
-                    name: pa.platform,
-                    text: pa.tracker?.split(" ")?.join("%20") ||
-                        (pa.platformId
-                            ? `https://rocketleague.tracker.network/rocket-league/profile/${this.platformService.platformToRtn(pa.platform)}/${pa.platformId}`.split(" ").join("%20") + " (Auto Generated Link)"
-                            : "No Tracker Available."),
-                    inline: false
-                }))
-            });
-            await command.reply(response);
-        }catch (e) {
-            if (e instanceof NotFoundError) {
-                await command.reply("You have not been located in our Player Database." +
-                    " Verify that you have been a Free Agent at one point before trying this command again");
-                return;
-            }
-            throw e;
-        }
+        const embed = new MessageEmbed()
+            .setTitle("Account List Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("Viewing your accounts has been disabled as this method no longer works correctly. Please contact Sprocket Support to report an account.","\u200B");
+        await command.reply(embed);
     }
 
     @Command("addAccount")
@@ -395,92 +347,11 @@ export abstract class PlayerAccountsCommand {
     @MLECommand()
     async addPlayerAccount(command: CommandMessage): Promise<void> {
         const embed = new MessageEmbed()
-            .setColor(await this.brandingService.getColorByLeague(League.UNKNOWN))
-            .setTitle("Account Reporting Utility")
-            .setDescription("Are you reporting with a `tracker` or a `replay`? If you are submitting an epic account, you must submit a ranked replay that you played the full duration of.")
-            .addField("Tracker", Unicode.NUM_ONE, true)
-            .addField("Replay", Unicode.NUM_TWO, true);
-
-        const embedMessage = await command.reply(embed);
-        await embedMessage.react(Unicode.NUM_ONE);
-        await embedMessage.react(Unicode.NUM_TWO);
-        const collector = new MultiMessageCollectorHelper(command);
-        await collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-            let account: PlayerAccountInput;
-            switch (reaction.emoji.name) {
-                case Unicode.NUM_ONE: {
-                    if (reaction.message.channel.type !== "dm") {
-                        await embedMessage.reactions.removeAll();
-                    }
-                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                    account = await this.reportWithTracker(command, embed, embedMessage);
-                    break;
-                }
-                case Unicode.NUM_TWO: {
-                    if (reaction.message.channel.type !== "dm") {
-                        await embedMessage.reactions.removeAll();
-                    }
-                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                    account = await this.reportWithReplay(command, embed, embedMessage);
-                    break;
-                }
-                default: {
-                    return [CollectorHelperExitStatus.WAIT];
-                }
-            }
-            await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-            if (reaction.message.channel.type !== "dm") {
-                await embedMessage.reactions.removeAll();
-            }
-            await embedMessage.edit(
-                embed.setDescription(`Adding a new account is permanent, and it cannot be removed. 
-Please be sure you are the sole owner of this account before adding it. If you are sure, react with ${Unicode.CHECKMARK_GREEN}, if you want to cancel, react with ${Unicode.REJECT}`)
-                    .addField("Tracker Link", account.tracker)
-                    .addField("I am sure", Unicode.CHECKMARK_GREEN)
-                    .addField("I am not sure", Unicode.REJECT)
-            );
-            const reactionFilterFunction = (reaction: MessageReaction, user: User) => user.id === command.author.id && (reaction.emoji.name === Unicode.CHECKMARK_GREEN || reaction.emoji.name === Unicode.REJECT);
-            embedMessage.react(Unicode.CHECKMARK_GREEN).then(()=>{embedMessage.react(Unicode.REJECT);});
-
-            collector.add(async (reaction: MessageReaction): Promise<CollectorHelperFunctionOutput> => {
-                if (reaction.message.channel.type !== "dm") {
-                    await embedMessage.reactions.removeAll();
-                }
-                await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                if (reaction.emoji.name === Unicode.CHECKMARK_GREEN) {
-                    if (reaction.message.channel.type !== "dm") {
-                        await embedMessage.reactions.removeAll();
-                    }
-                    await embedMessage.edit(embed.spliceFields(0, embed.fields.length));
-                    try {
-                        await this.playerAccountService.createPlayerAccount(account);
-                        await embedMessage.edit(embed.setDescription(`Thank you!\nAccount added! You can run ${BotPrefixes.EMILIO}accounts to confirm.`).spliceFields(0, embed.fields.length));
-                        return [CollectorHelperExitStatus.SUCCESS];
-                    } catch (e) {
-                        if (!(e instanceof Error)) throw e;
-                        await this.ls.reportException(e, "Error while adding account");
-                        embed.setDescription("I'm sorry, that account appears to be registered to another player.")
-                            .spliceFields(0, embed.fields.length);
-                        await embedMessage.edit(embed);
-                        return [CollectorHelperExitStatus.DIE];
-                    }
-                } else {
-                    await embedMessage.edit(embed.setDescription("Cancelled"));
-                    return [CollectorHelperExitStatus.DIE];
-                }
-            }, {
-                filter: reactionFilterFunction,
-                timeout: 60000,
-                collectorTarget: embedMessage,
-                collectorType: CollectorType.REACTION
-            });
-
-            return [CollectorHelperExitStatus.SUCCESS];
-        }, {
-            collectorType: CollectorType.REACTION,
-            collectorTarget: embedMessage,
-            filter: (arg0: MessageReaction, user: User) => user.id === command.author.id
-        })
-            .start();
+            .setTitle("Account Self-Reporting Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("Please contact Sprocket Support through the chat bubble on the Sprocket website to report an account.","\u200B");
+        await command.reply(embed);
     }
 }
