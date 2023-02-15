@@ -8,6 +8,7 @@ import {TYPES} from "../../../services/types";
 import {IDiscordHelperService} from "../../../services/DiscordHelper/DiscordHelperService";
 import {IEloWorkerService} from "../../../services/Elo/EloWorkerService";
 import {ILogService} from "../../../services/Log/LogService";
+import { MessageEmbed } from "discord.js";
 
 export abstract class PreventRankoutCommand {
     @lazyInject(TYPES.DiscordHelperService) dhs: IDiscordHelperService;
@@ -31,22 +32,12 @@ export abstract class PreventRankoutCommand {
     })
     @MLECommand()
     async preventRankout(command: CommandMessage): Promise<void> {
-        if (!command.args["id"]) {
-            await command.reply("Please provide a player identifier");
-            return;
-        }
-
-        try {
-            const player = await this.dhs.resolvePlayerId(command.args["id"]);
-            await this.eloWorkerService.preventPlayerRankout(player.id);
-            await command.reply(`${player.name} will not change leagues automatically the next time rankouts are processed.`);
-        } catch (e) {
-            if (!(e instanceof Error)) throw e;
-            this.ls.warn(e.message + "\n" + e.stack);
-            await command.reply("I couldn't figure out who you were talking about, please make sure you are using a valid MLEID or Discord Mention.");
-        }
-
-
-
+        const embed = new MessageEmbed()
+            .setTitle("Command Disabled")
+            .setURL("https://app.sprocket.gg/")
+            .setThumbnail("https://cdn.discordapp.com/attachments/822338110494081024/1003654983452987493/Yellow_-_Square2x.png")
+            .setColor(0xfebe2a)
+            .addField("This command no longer functions.","\u200B");
+        await command.reply(embed);
     }
 }
