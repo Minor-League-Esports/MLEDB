@@ -74,14 +74,14 @@ export class LeagueService implements ILeagueService {
 
     getMaxRosterSize(league: League): number {
         switch (league) {
-            case League.FOUNDATION:
             case League.ACADEMY:
             case League.CHAMPION:
             case League.MASTER:
                 return 8;
             
+            case League.FOUNDATION:
             case League.PREMIER:
-                return 6;
+                return 7;
             
             default:
                 return 0;
