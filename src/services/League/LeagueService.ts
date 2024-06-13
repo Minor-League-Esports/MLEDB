@@ -77,11 +77,9 @@ export class LeagueService implements ILeagueService {
             case League.ACADEMY:
             case League.CHAMPION:
             case League.MASTER:
-                return 8;
-            
             case League.FOUNDATION:
             case League.PREMIER:
-                return 7;
+                return 8;
             
             default:
                 return 0;
