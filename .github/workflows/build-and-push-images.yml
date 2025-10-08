@@ -39,7 +39,7 @@ jobs:
           file: travis/travis.Dockerfile
           target: BOT_IMAGE
           push: true
-          tags: actualsovietshark/bot:${{ steps.extract_branch.outputs.branch }}
+          tags: asaxplayinghorse/bot:${{ steps.extract_branch.outputs.branch }}
       - name: Build Worker Docker Image
         uses: docker/build-push-action@v2
         with:
@@ -49,7 +49,7 @@ jobs:
           file: travis/travis.Dockerfile
           target: WORKER_IMAGE
           push: true
-          tags: actualsovietshark/worker:${{ steps.extract_branch.outputs.branch }}
+          tags: asaxplayinghorse/worker:${{ steps.extract_branch.outputs.branch }}
       - uses: sarisia/actions-status-discord@v1
         if: always()
         with:
