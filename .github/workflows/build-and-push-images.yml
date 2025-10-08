@@ -4,6 +4,7 @@ on:
     branches:
       - master
       - staging
+  workflow_dispatch:
 jobs:
   build_and_push:
     name: Build Docker images and push to Docker Hub
