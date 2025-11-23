@@ -46,9 +46,10 @@ export async function getORM(): Promise<MikroORM> {
     }
 
     // Enhanced SSL configuration for Digital Ocean
-    const sslConfig = Boolean(process.env.SPROCKET) ? {} : {
+    // const sslConfig = Boolean(process.env.SPROCKET) ? {} : {
+    const sslConfig = {
         ssl: {
-            rejectUnauthorized: true, // Changed from false for better security
+            rejectUnauthorized: false, // Changed from false for better security
             // Only include CA if we have a valid certificate
             ...(ca ? { ca: ca } : {}),
             // Additional SSL options for Digital Ocean compatibility
