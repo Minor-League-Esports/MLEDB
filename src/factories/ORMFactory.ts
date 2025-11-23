@@ -27,7 +27,7 @@ export async function getORM(): Promise<MikroORM> {
 
                 // Log certificate details for debugging
                 const certLines = certContent.split('\n');
-                const subjectLine = certLines.find(line => line.includes("Subject:"));
+                const subjectLine = certLines.find((line: string) => line.includes("Subject:"));
                 if (subjectLine) {
                     console.log("[ORMFactory] Certificate subject:", subjectLine.trim());
                 }
@@ -37,7 +37,7 @@ export async function getORM(): Promise<MikroORM> {
                 ca = undefined; // Don't use invalid certificate
             }
         } catch (error) {
-            console.error("[ORMFactory] Failed to load CA certificate:", error.message);
+            console.error("[ORMFactory] Failed to load CA certificate:", (error as Error).message);
             console.error("[ORMFactory] Certificate file path:", process.cwd() + "/" + certPath);
             ca = undefined; // Don't fail completely, allow system certificates
         }
@@ -79,11 +79,7 @@ export async function getORM(): Promise<MikroORM> {
             min: 1,
             max: 10,
             acquireTimeoutMillis: 30000,
-            createTimeoutMillis: 30000,
-            destroyTimeoutMillis: 5000,
             idleTimeoutMillis: 30000,
-            reapIntervalMillis: 1000,
-            createRetryIntervalMillis: 200,
         },
     });
 
@@ -95,7 +91,7 @@ export async function getORM(): Promise<MikroORM> {
                 try {
                     await orm.close();
                 } catch (closeError) {
-                    console.log("[ORMFactory] Error closing connection (may already be closed):", closeError.message);
+                    console.log("[ORMFactory] Error closing connection (may already be closed):", (closeError as Error).message);
                 }
 
                 let retryCount = 0;
@@ -108,7 +104,7 @@ export async function getORM(): Promise<MikroORM> {
                         return;
                     } catch (connectError) {
                         retryCount++;
-                        console.error(`[ORMFactory] Reconnection attempt ${retryCount} failed:`, connectError.message);
+                        console.error(`[ORMFactory] Reconnection attempt ${retryCount} failed:`, (connectError as Error).message);
                         if (retryCount < maxRetries) {
                             await new Promise(resolve => setTimeout(resolve, 5000 * retryCount)); // Exponential backoff
                         }
@@ -118,7 +114,7 @@ export async function getORM(): Promise<MikroORM> {
                 console.error("[ORMFactory] Failed to reconnect after all attempts");
             }
         } catch (error) {
-            console.error("[ORMFactory] Error in connection monitoring:", error.message);
+            console.error("[ORMFactory] Error in connection monitoring:", (error as Error).message);
         }
     };
 
@@ -131,7 +127,7 @@ export async function getORM(): Promise<MikroORM> {
         await orm.connect();
         console.log("[ORMFactory] Initial database connection successful");
     } catch (initialError) {
-        console.error("[ORMFactory] Initial database connection failed:", initialError.message);
+        console.error("[ORMFactory] Initial database connection failed:", (initialError as Error).message);
         throw initialError;
     }
 
