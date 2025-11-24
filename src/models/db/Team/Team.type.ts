@@ -7,7 +7,7 @@ import { TeamToCaptain } from "../TeamToCaptain/TeamToCaptain.type";
 import { BaseEntity } from "../BaseEntity/BaseEntity.type";
 import { TeamBranding } from "../TeamBranding/TeamBranding.type";
 
-@Entity({ schema: 'mledb' })
+@Entity()
 @ObjectType()
 export class Team extends BaseEntity {
     constructor(input: TeamInput) {
