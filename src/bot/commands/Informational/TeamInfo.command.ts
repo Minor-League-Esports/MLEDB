@@ -88,6 +88,7 @@ export abstract class TeamInfoCommand {
         }, { [League.UNKNOWN]: [], [League.FOUNDATION]: [], [League.ACADEMY]: [], [League.CHAMPION]: [], [League.MASTER]: [], [League.PREMIER]: [] });
 
         console.log("Roster processed");
+        console.log(`Roster: ${JSON.stringify(roster)}`);
         const embed = await this.des.getTeamEmbed(team.name, { title: `${team.name} Roster` });
 
         if (team.franchiseManager) {
@@ -122,6 +123,7 @@ export abstract class TeamInfoCommand {
         const leagueToPlayers = (Object.entries(roster) as [League, string[]][]).sort(
             ([league1]: [League, string[]], [league2]: [League, string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
         );
+        console.log(`leagueToPlayers: ${JSON.stringify(leagueToPlayers)}`);
         console.log("Processing leagues");
         for (const [league, players] of leagueToPlayers) {
             if (players.length) {
