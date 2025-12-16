@@ -52,8 +52,12 @@ export class PlayerSubscriber implements EventSubscriber<Player> {
             const oldTeamName = args.changeSet?.originalEntity?.team;
             const oldTeam = await this.teamService.getTeamByName(oldTeamName, ["branding"]);
 
-            RequestContext.create(this.orm.em, async () => {
-                await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
+            // Properly await the franchise staff cleanup to prevent race conditions
+            await new Promise<void>(resolve => {
+                RequestContext.create(this.orm.em, async () => {
+                    await this.franchiseStaffService.removePlayerFromFranchiseStaff(args.entity, oldTeam);
+                    resolve();
+                });
             });
         }
 

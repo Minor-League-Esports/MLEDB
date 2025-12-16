@@ -281,6 +281,18 @@ export class TransactionService implements ITransactionService {
     }
 
     async releasePlayer(player: Player, to: ReleaseDestination = "Waivers"): Promise<void> {
+        // If player is leaving their team (not just losing active roster role),
+        // remove them from all franchise staff positions first
+        if (to !== false) {
+            const currentTeam = player.team;
+            const metaTeams = ["FA", "RFA", "Waivers"];
+
+            // Only clean up staff positions if they're currently on a real team
+            if (!metaTeams.includes(currentTeam.name)) {
+                await this.fss.removePlayerFromFranchiseStaff(player, currentTeam);
+            }
+        }
+
         if (to === false) {
             await this.playerService.updatePlayer({role: Role.NONE}, player.id);
         }
