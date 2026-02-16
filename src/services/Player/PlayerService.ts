@@ -234,15 +234,15 @@ WHERE preSuspension.suspended = false
 
         const player = await this.resolvePlayer(p);
         if (!player) throw new Error("Could not identify player!");
-        const query = `SELECT
-                        sm.id AS sprocket_player_id
-                       FROM sprocket.player p
-                            INNER JOIN sprocket.member sm ON sm.id = p."memberId"
-                            INNER JOIN sprocket.user_authentication_account uaa ON sm."userId" = uaa."userId"
-                        WHERE uaa."accountId" = '${player.discordId}'`;
+        const query = `
+        SELECT sm.id AS sprocket_member_id
+        FROM sprocket.player p
+        INNER JOIN sprocket.member sm ON sm.id = p."memberId"
+        INNER JOIN sprocket.user_authentication_account uaa ON sm."userId" = uaa."userId"
+        WHERE uaa."accountId" = '${player.discordId}'`;
 
-        const result: EntityData<{sprocket_player_id: number}> = await (this.orm.em as EntityManager).execute(query);
+        const result: EntityData<{sprocket_member_id: number}> = await (this.orm.em as EntityManager).execute(query);
 
-        return result.sprocket_player_id;
+        return result.sprocket_member_id;
     }
 }
