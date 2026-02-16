@@ -48,6 +48,8 @@ export interface IPlayerService {
     getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<{ from: Date, to: Date }[]>;
 
     wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean>;
+
+    getSprocketPlayerID(p: PlayerResolvable): Promise<number>;
 }
 
 @injectable()
@@ -226,5 +228,15 @@ WHERE preSuspension.suspended = false
             }
         });
         return histories.some(h => h.league === League.PREMIER);
+    }
+
+    async getSprocketPlayerID(p: PlayerResolvable): Promise<number> {
+
+        //TODO: Get query from owner of white sedan
+        const query = ``
+
+        const result: EntityData<{sprocket_player_id: Number}> = await (this.orm.em as EntityManager).execute(query);
+
+        return result.sprocket_player_id
     }
 }
