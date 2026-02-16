@@ -115,7 +115,7 @@ export abstract class PlayerInfoCommand {
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card Now Available on Evidence ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
             .setURL(`https://evidence.mlesports.gg/players/${this.playerService.getSprocketPlayerID(player)}/`)
-            .setDescription (`Evidence Player Page`)
+            .setDescription ("Evidence Player Page")
             /* Code below is getting replaced with evidence link instead. Leaving it here in case you need to revert to original functionality
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
