@@ -113,16 +113,17 @@ export abstract class PlayerInfoCommand {
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
-            .setTitle(`${player.name}'s Salary Card ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
+            .setTitle(`${player.name}'s Salary Card Now Available on Evidence ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
+            .setURL(`https://evidence.mlesports.gg/players/${this.playerService.getSprocketPlayerID(player)}/`)
+            .setDescription (`Evidence Player Page`)
+            /* Code below is getting replaced with evidence link instead. Leaving it here in case you need to revert to original functionality
             .addField("MLEID", player.mleid,true)
             .addField("League", await this.brandingService.toProperCase(playerLeague), true)
             .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
             .addField("Salary", player.salary.toFixed(1), true)
             .addField("Scrim Points", await this.es.getScrimPoints(player), true)
             .addField("30 Points Until", await this.es.getLapseDate(player), true)
-            //.addField('\u200B','\u200B') TODO: Include if the below is implemented (blank line)
-            //TODO: See if Player MMR is required and if so include here
-            //TODO: Add Scrim points and Eligibility Information when done with issues.
+            */
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
     }
