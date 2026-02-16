@@ -146,13 +146,9 @@ export abstract class PlayerInfoCommand {
     @MLECommand()
     async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
-        const commaArgs = await this.discordHelperService.getCommaArgs(command);
-        const rawDate = new Date();
-        const dateArg = commaArgs.shift() ?? rawDate.toString();
-        const date = this.chrono.parseDate(dateArg, rawDate) ?? rawDate;
         await command.reply(await this.des.getGenericEmbed(
-            `You have ${await this.es.getScrimPoints(player, date)} Scrim Points as of ${date.toLocaleString()} UTC.`,
-            undefined,
+            "Your scrim points are now available on Evidence!",
+            `[Evidence Player Page](https://evidence.mlesports.gg/players/${this.playerService.getSprocketPlayerID(player)}/)`,
             player.league
         ));
     }
