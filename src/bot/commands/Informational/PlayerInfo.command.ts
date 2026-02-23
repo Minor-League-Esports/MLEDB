@@ -114,16 +114,8 @@ export abstract class PlayerInfoCommand {
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card Now Available on Evidence ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
-            .setURL(`https://evidence.mlesports.gg/players/${this.playerService.getSprocketPlayerID(player)}/`)
+            .setURL(`https://evidence.mlesports.gg/players/${this.playerService.getSprocketMemberID(player)}/`)
             .setDescription ("Evidence Player Page")
-            /* Code below is getting replaced with evidence link instead. Leaving it here in case you need to revert to original functionality
-            .addField("MLEID", player.mleid,true)
-            .addField("League", await this.brandingService.toProperCase(playerLeague), true)
-            .addField("Team", await this.brandingService.teamSyntax(player.team.name), true)
-            .addField("Salary", player.salary.toFixed(1), true)
-            .addField("Scrim Points", await this.es.getScrimPoints(player), true)
-            .addField("30 Points Until", await this.es.getLapseDate(player), true)
-            */
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
     }
@@ -148,7 +140,7 @@ export abstract class PlayerInfoCommand {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
         await command.reply(await this.des.getGenericEmbed(
             "Your scrim points are now available on Evidence!",
-            `[Evidence Player Page](https://evidence.mlesports.gg/players/${this.playerService.getSprocketPlayerID(player)}/)`,
+            `[Evidence Player Page](https://evidence.mlesports.gg/players/${this.playerService.getSprocketMemberID(player)}/)`,
             player.league
         ));
     }

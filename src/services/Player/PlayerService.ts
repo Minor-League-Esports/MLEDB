@@ -49,7 +49,7 @@ export interface IPlayerService {
 
     wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean>;
 
-    getSprocketPlayerID(p: PlayerResolvable): Promise<number>;
+    getSprocketMemberID(p: PlayerResolvable): Promise<number>;
 }
 
 @injectable()
@@ -230,14 +230,13 @@ WHERE preSuspension.suspended = false
         return histories.some(h => h.league === League.PREMIER);
     }
 
-    async getSprocketPlayerID(p: PlayerResolvable): Promise<number> {
+    async getSprocketMemberID(p: PlayerResolvable): Promise<number> {
 
         const player = await this.resolvePlayer(p);
         if (!player) throw new Error("Could not identify player!");
         const query = `
         SELECT sm.id AS sprocket_member_id
-        FROM sprocket.player p
-        INNER JOIN sprocket.member sm ON sm.id = p."memberId"
+        FROM sprocket.member sm
         INNER JOIN sprocket.user_authentication_account uaa ON sm."userId" = uaa."userId"
         WHERE uaa."accountId" = '${player.discordId}'`;
 

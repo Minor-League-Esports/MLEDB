@@ -15,8 +15,6 @@ import { Role } from "../../../models/db/Enums/Role";
 import { League, LeagueOrdinals } from "../../../models/db/Enums/League";
 import { ILeagueService } from "../../../services/League/LeagueService";
 import { IPlayerService } from "../../../services/Player/PlayerService";
-//import { EmbedFieldData } from "discord.js";
-//import { Player } from "../../../models/db/Player/Player.type";
 import { IEligibilityService } from "../../../services/Eligibility/EligibilityService";
 import { IFranchiseStaffService } from "../../../services/FranchiseStaff/FranchiseStaffService";
 import { ISalaryCapService } from "../../../services/SalaryCap/SalaryCapService";
@@ -203,55 +201,13 @@ export abstract class TeamInfoCommand {
             await command.reply(await this.des.getGenericEmbed("Please provide a valid team name!", ""));
             return;
         }
-        /* Dont need this section for converting to evidence but leaving code here just incase we need to revert.
-        let players = await this.playerService.getPlayers({ team: team, league: league });
-
-        if (players.length === 0) {
-            await command.reply(await this.des.getGenericEmbed("There are no players rostered to this team", ""));
-            return;
-        }
-        
-        players = players.sort((a, b) => Number(a.role.toString() < b.role.toString()) ? -1 : Number(a.role.toString() === b.role.toString()) ? 0 : 1);
-        */
 
         const embed = await this.des.getTeamEmbed(team.name);
         embed.setTitle(`${team.name} Eligibility Information Now On Evidence!`)
             .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/`);
 
-        /* Dont need this section for converting to evidence but leaving code here just incase we need to revert.
-        const embedDatas = await Promise.all(players.map(async (p) => await this.getEligibilityInfos(p)));
-
-        embed.addFields(
-            ...embedDatas
-        );
-        if (players.length % 3 === 1) {
-            embed.addField(Unicode.BLANK, Unicode.BLANK, true).addField(Unicode.BLANK, Unicode.BLANK, true);
-        }
-        if (players.length % 3 === 2) {
-            embed.addField(Unicode.BLANK, Unicode.BLANK, true);
-        }
-        */
         await command.reply(embed);
     }
-    /* Dont need this section for converting to evidence but leaving code here just incase we need to revert.
-    private async getEligibilityInfos(player: Player): Promise<EmbedFieldData> {
-        const salary = player.salary.toFixed(1);
-        const scrimPoints = await this.es.getScrimPoints(player);
-        let lapseDate = await this.es.getLapseDate(player);
-        lapseDate = lapseDate === "*Currently Ineligible*" ? Unicode.REJECT : lapseDate;
-
-        const slot = player.role.toString().startsWith("P") ? player.role.toString().slice(6) : "Role Not Specified";
-        //TODO: Show Slot usages here. Make sure to modify the things below to reflect that.
-
-        const infoAsString = `
-\`Slot:   \` ${slot}
-\`Salary: \` ${salary}       
-\`Points: \` ${scrimPoints}
-\`Until:  \` ${lapseDate}
-`;
-        return { name: player.name, value: infoAsString, inline: true };
-    }
-    */
 
 
 }
