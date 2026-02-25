@@ -240,8 +240,8 @@ WHERE preSuspension.suspended = false
         INNER JOIN sprocket.user_authentication_account uaa ON sm."userId" = uaa."userId"
         WHERE uaa."accountId" = '${player.discordId}'`;
 
-        const result: EntityData<{sprocket_member_id: number}> = await (this.orm.em as EntityManager).execute(query);
-
-        return result.sprocket_member_id;
+        const result = await (this.orm.em as EntityManager).execute(query) as Array<{ sprocket_member_id: number }>;
+        if (!result || result.length === 0) throw new Error("Sprocket member not found for player");
+        return Number(result[0].sprocket_member_id);
     }
 }

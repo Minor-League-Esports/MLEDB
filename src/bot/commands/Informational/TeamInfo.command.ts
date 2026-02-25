@@ -69,7 +69,7 @@ export abstract class TeamInfoCommand {
 
         const embed = await this.des.getTeamEmbed(team.name);
         embed.setTitle(`${team.name} Eligibility and Roster Information Now On Evidence!`)
-            .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/`);
+            .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/)`);
 
         console.log("Sending reply");
         await command.reply(embed);
@@ -124,7 +124,7 @@ export abstract class TeamInfoCommand {
 
         const embed = await this.des.getTeamEmbed(team.name);
         embed.setTitle(`${team.name} Eligibility Information Now On Evidence!`)
-            .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/`);
+            .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/)`);
 
         await command.reply(embed);
     }
