@@ -48,6 +48,8 @@ export interface IPlayerService {
     getSuspensionsForPlayerInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<{ from: Date, to: Date }[]>;
 
     wasPlayerPremierLeagueInInterval(p: PlayerResolvable, begin: Date, end?: Date): Promise<boolean>;
+
+    getSprocketMemberID(p: PlayerResolvable): Promise<number>;
 }
 
 @injectable()
@@ -226,5 +228,20 @@ WHERE preSuspension.suspended = false
             }
         });
         return histories.some(h => h.league === League.PREMIER);
+    }
+
+    async getSprocketMemberID(p: PlayerResolvable): Promise<number> {
+
+        const player = await this.resolvePlayer(p);
+        if (!player) throw new Error("Could not identify player!");
+        const query = `
+        SELECT sm.id AS sprocket_member_id
+        FROM sprocket.member sm
+        INNER JOIN sprocket.user_authentication_account uaa ON sm."userId" = uaa."userId"
+        WHERE uaa."accountId" = '${player.discordId}'`;
+
+        const result: EntityData<{sprocket_member_id: number}> = await (this.orm.em as EntityManager).execute(query);
+
+        return result.sprocket_member_id;
     }
 }
