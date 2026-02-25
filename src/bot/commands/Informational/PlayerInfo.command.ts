@@ -111,12 +111,12 @@ export abstract class PlayerInfoCommand {
         const d = new Date();
         const playerLeague = player.league;
         const memberID = await this.playerService.getSprocketMemberID(player);
+        
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card Now Available on Evidence ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
-            .setURL(`https://evidence.mlesports.gg/players/${memberID}/`)
-            .setDescription ("Evidence Player Page")
+            .setDescription(`[Evidence Player Page](https://evidence.mlesports.gg/players/${memberID}/)`)
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
     }
