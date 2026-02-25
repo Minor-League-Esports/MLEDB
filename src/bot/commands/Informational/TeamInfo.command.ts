@@ -67,89 +67,9 @@ export abstract class TeamInfoCommand {
             return;
         }
 
-        console.log(`Fetching roster for team: ${team.name}`);
-        const roster: Record<League, Array<string>> = (await team.players.init()).getItems().sort((a, b) => {
-            return Number(a.role.toString() < b.role.toString()) ? -1 : Number(a.role.toString() === b.role.toString()) ? 0 : 1;
-        }).reduce<Record<League, Array<string>>>((r, p) => {
-            if (!r.hasOwnProperty(p.league)) {
-                r[p.league] = [];
-            }
-            if (p.role === Role.NONE) {
-                return r;
-            }
-
-            let salString = p.salary.toFixed(1).toString();
-            if (salString.length === 3) salString = salString + " ";
-
-            r[p.league].push(`\`${p.role.toString().startsWith("P") ? p.role.toString().slice(6) + " | " : Unicode.BLANK}${salString} | ${p.name}\``);
-            return r;
-        }, { [League.UNKNOWN]: [], [League.FOUNDATION]: [], [League.ACADEMY]: [], [League.CHAMPION]: [], [League.MASTER]: [], [League.PREMIER]: [] });
-
-        console.log("Roster processed");
-        console.log(`Roster: ${JSON.stringify(roster)}`);
-        const embed = await this.des.getTeamEmbed(team.name, { title: `${team.name} Roster` });
-
-        if (team.franchiseManager) {
-            console.log("Adding Franchise Manager");
-            embed.addField("Franchise Manager", team.franchiseManager.name, true);
-        }
-
-        if (team.generalManager) {
-            console.log("Adding General Manager");
-            embed.addField("General Manager", team.generalManager.name);
-        }
-
-        console.log("Fetching AGMs");
-        const agms = await this.fss.getAssitantGeneralManagers(team);
-        if (agms.length) {
-            console.log(`Found ${agms.length} AGMs`);
-            embed.addField("Assistant General Manager", agms.map(e => e.name).sort().join("\n"));
-        }
-
-        console.log("Fetching Captains");
-        const captains = await this.fss.getCaptains(team);
-        if (captains.length) {
-            console.log(`Found ${captains.length} Captains`);
-            embed.addField("Captains", captains.map(e => e.name).sort().join("\n"));
-        }
-
-        if (team.prSupport) {
-            console.log("Adding PR Support");
-            embed.addField("PR Support", team.prSupport.name);
-        }
-
-        const leagueToPlayers = (Object.entries(roster) as [League, string[]][]).sort(
-            ([league1]: [League, string[]], [league2]: [League, string[]]) => LeagueOrdinals.indexOf(league1) - LeagueOrdinals.indexOf(league2)
-        );
-        console.log(`leagueToPlayers: ${JSON.stringify(leagueToPlayers)}`);
-        console.log("Processing leagues");
-        for (const [league, players] of leagueToPlayers) {
-            if (players.length) {
-                console.log(`Processing league: ${league} with ${players.length} players`);
-                let capHit = 0;
-                let cap = 0;
-                try {
-                    console.log(`Fetching cap hit for ${league}`);
-                    capHit = await this.scs.getCapHit(team, league);
-                }
-                catch (e) {
-                    console.log(`Error fetching cap hit for ${league}`, e);
-                    if (!(e instanceof Error)) throw e;
-                    await this.ls.reportException(e, "Error while trying to get salary cap hit");
-                }
-                try {
-                    console.log(`Fetching salary cap for ${league}`);
-                    cap = await this.scs.getSalaryCapByLeague(league);
-                }
-                catch (e) {
-                    console.log(`Error fetching salary cap for ${league}`, e);
-                    if (!(e instanceof Error)) throw e;
-                    await this.ls.reportException(e, "Error while trying to get salary cap");
-                }
-                const title = `\`[${capHit.toFixed(1)} / ${cap.toFixed(1)}]\` ${league}`;
-                embed.addField(title, players.join("\n"));
-            }
-        }
+        const embed = await this.des.getTeamEmbed(team.name);
+        embed.setTitle(`${team.name} Eligibility and Roster Information Now On Evidence!`)
+            .setDescription(`[Evidence Team Page](https://evidence.mlesports.gg/franchises/${team.name}/`);
 
         console.log("Sending reply");
         await command.reply(embed);

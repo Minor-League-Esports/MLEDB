@@ -110,11 +110,12 @@ export abstract class PlayerInfoCommand {
     private async buildPlayerSalaryEmbed(player: Player) {
         const d = new Date();
         const playerLeague = player.league;
+        const memberID = await this.playerService.getSprocketMemberID(player);
         const salaryEmbed = new MessageEmbed()
             .setColor(await this.brandingService.getColorByLeague(playerLeague))
             .setThumbnail(await this.brandingService.getLeagueBadge(playerLeague))
             .setTitle(`${player.name}'s Salary Card Now Available on Evidence ${await this.whs.isWhiteHat(player) ? WhiteHatEmoji.WHITEHAT : ""}`)
-            .setURL(`https://evidence.mlesports.gg/players/${this.playerService.getSprocketMemberID(player)}/`)
+            .setURL(`https://evidence.mlesports.gg/players/${memberID}/`)
             .setDescription ("Evidence Player Page")
             .setFooter(`${await this.brandingService.getRandomFooter()} · ${d.toLocaleString("en-US", {timeZone: "America/New_York"})}`);
         return salaryEmbed;
@@ -138,9 +139,10 @@ export abstract class PlayerInfoCommand {
     @MLECommand()
     async scrimPoints(command: CommandMessage): Promise<void> {
         const player = await this.playerService.getPlayerByDiscordId(command.author.id);
+        const memberID = await this.playerService.getSprocketMemberID(player);
         await command.reply(await this.des.getGenericEmbed(
             "Your scrim points are now available on Evidence!",
-            `[Evidence Player Page](https://evidence.mlesports.gg/players/${this.playerService.getSprocketMemberID(player)}/)`,
+            `[Evidence Player Page](https://evidence.mlesports.gg/players/${memberID}/)`,
             player.league
         ));
     }
