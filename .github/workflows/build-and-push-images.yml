@@ -5,22 +5,27 @@ on:
       - master
       - staging
   workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAMESPACE: ${{ github.repository_owner }}
+
 jobs:
   build_and_push:
-    name: Build Docker images and push to Docker Hub
+    name: Build Docker images and push to GHCR
     runs-on: ubuntu-latest
     steps:
-      - name: Extract branch name
-        shell: bash
-        run: echo "##[set-output name=branch;]$(echo ${GITHUB_REF#refs/heads/})"
-        id: extract_branch
       - name: Check out the repo
         uses: actions/checkout@v2
-      - name: Log in to Docker Hub
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build Core Docker Image
         uses: docker/build-push-action@v2
         with:
@@ -28,29 +33,30 @@ jobs:
           file: travis/travis.Dockerfile
           target: APP_IMAGE
           push: false
-          tags: mledb/core:${{ steps.extract_branch.outputs.branch }}
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/core:${{ github.ref_name }}
           build-args:
             BASE_IMAGE=none
       - name: Build Bot Docker Image
         uses: docker/build-push-action@v2
         with:
           build-args:
-            BASE_IMAGE=mledb/core:${{ steps.extract_branch.outputs.branch }}
+            BASE_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/core:${{ github.ref_name }}
           context: .
           file: travis/travis.Dockerfile
           target: BOT_IMAGE
           push: true
-          tags: asaxplayinghorse/bot:${{ steps.extract_branch.outputs.branch }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/bot:${{ github.ref_name }}
       - name: Build Worker Docker Image
         uses: docker/build-push-action@v2
         with:
           build-args:
-            BASE_IMAGE=mledb/core:${{ steps.extract_branch.outputs.branch }}
+            BASE_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/core:${{ github.ref_name }}
           context: .
           file: travis/travis.Dockerfile
           target: WORKER_IMAGE
           push: true
-          tags: asaxplayinghorse/worker:${{ steps.extract_branch.outputs.branch }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/worker:${{ github.ref_name }}
       - uses: sarisia/actions-status-discord@v1
         if: always()
         with:
