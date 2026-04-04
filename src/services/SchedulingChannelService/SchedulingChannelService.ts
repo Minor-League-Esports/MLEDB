@@ -88,7 +88,7 @@ export class SchedulingChannelService implements ISchedulingChannelService {
         embed.addField(
             "Important Notes", 
             `- *Both teams are required to save and submit replays for __all series__!*
-             - Submit replays for this series using the \`${BotPrefixes.EMILIA}submit [league] [mode]\` command in this channel.
+             - Submit replays for this series through [Sprocket](https://app.sprocket.gg/league).
              - If a series is being played on stream, be sure to follow the rules in the [broadcast rulebook](https://mlesports.gg/broadcast-rule-book//).
              - Have Fun!`
         );

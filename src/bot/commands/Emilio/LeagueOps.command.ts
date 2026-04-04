@@ -373,4 +373,16 @@ export abstract class LeagueOpsCommand {
             "Thomas Edison didn’t invent the lightbulb."];
         await command.channel.send(factList[Math.floor(Math.random()*factList.length)]);
     }
+
+    @Command("nim")
+    @Guard(
+        AuthenticationGuard(AuthenticationTier.COMMUNITY_MEMBER),
+        RateLimitGuard("lo:nim", 5)
+    )
+    @Infos({
+        authTier:AuthenticationTier.COMMUNITY_MEMBER
+    })
+    async nim(command:CommandMessage):Promise<void>{
+        command.channel.send("<@160614094997553152> is great.");
+    }
 }
